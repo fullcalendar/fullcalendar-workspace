@@ -183,8 +183,10 @@ export function EventCalendar({
         start: (addButton ? 'add ' : '') + 'today prev,next title',
         end: availableViews.join(','),
       }}
+      toolbarLayout="wrap"
       toolbarClass={(info) => joinClassNames(
-        'p-4 flex flex-row flex-wrap items-center justify-between gap-3',
+        'p-4',
+        info.layout !== 'none' && 'gap-3',
         'bg-(--fc-monarch-background) border-(--fc-monarch-border)',
         !info.borderlessX && 'border-x',
       )}
@@ -196,7 +198,7 @@ export function EventCalendar({
         !info.borderlessBottom && 'border-b',
         !(info.borderlessBottom || info.borderlessX) && 'rounded-b-xl',
       )}
-      toolbarSectionClass="shrink-0 flex flex-row items-center gap-3"
+      toolbarSectionClass={(info) => info.layout !== 'none' && 'gap-3'}
       toolbarTitleClass="text-2xl font-bold"
       buttonGroupClass={(info) => joinClassNames(
         'rounded-full flex flex-row items-center',

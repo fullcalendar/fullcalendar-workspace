@@ -135,11 +135,13 @@ export const defaultUiEventCalendarOptions: {
     /* Toolbar
     --------------------------------------------------------------------------------------------- */
 
+    toolbarLayout: 'wrap',
+
     toolbarClass: (info) => joinClassNames(
-      'flex flex-row flex-wrap items-center justify-between gap-5',
+      info.layout !== 'none' && 'gap-5',
       info.borderlessX && 'px-3',
     ),
-    toolbarSectionClass: 'shrink-0 flex flex-row items-center gap-5',
+    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-5',
     toolbarTitleClass: 'text-2xl font-bold text-(--fc-pulse-foreground)',
 
     buttonGroupClass: (info) => joinClassNames(
