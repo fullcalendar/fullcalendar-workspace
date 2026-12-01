@@ -1,5 +1,5 @@
 import { CalendarOptions, joinClassNames, ViewOptions } from '@fullcalendar/react'
-import { createEventCalendarOptions, EventCalendarOptionParams } from './options-event-calendar'
+import { createEventCalendarOptions, EventCalendarOptionParams, EventCalendarSizeClasses } from './options-event-calendar'
 import * as svgs from './ui-default-svgs'
 
 // neutral buttons
@@ -44,7 +44,7 @@ export const params: EventCalendarOptionParams = {
   faintHoverPressableClass,
 
   // popover
-  popoverClass: 'bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) shadow-md',
+  popoverClass: 'bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) rounded-(--fc-classic-popover-radius) overflow-hidden [box-shadow:var(--fc-classic-popover-shadow)]',
   popoverHeaderClass: 'border-b border-(--fc-classic-border) bg-(--fc-classic-muted)',
 
   // event content
@@ -64,7 +64,37 @@ export const params: EventCalendarOptionParams = {
   nowBorderTopColorClass: 'border-t-(--fc-classic-now)',
 }
 
-const baseEventCalendarOptions = createEventCalendarOptions(params)
+/*
+Classic's size and shape variables (--fc-classic-*), so an app can resize parts without forking the
+theme. The vanilla theme.css declares their defaults, once, under :where(:root), so any app
+declaration on :root wins. Tailwind forks don't get theme.css, so their compiled templates replace
+the variables with plain utilities (see "Classic's size variables" in AGENTS.md).
+*/
+export const sizeClasses: EventCalendarSizeClasses = {
+  dayHeaderFontSizeClass: 'text-(length:--fc-classic-day-header-font-size) leading-[calc(1.25/0.875)]',
+  dayNumberFontSizeClass: 'text-(length:--fc-classic-day-number-font-size) leading-[calc(1.25/0.875)]',
+  dayNumberSpacingClass: 'p-(--fc-classic-day-number-padding)',
+  narrowDayNumberSpacingClass: 'px-1 py-0.5',
+  slotHeaderFontSizeClass: 'text-(length:--fc-classic-slot-header-font-size) leading-[calc(1.25/0.875)]',
+  moreLinkFontSizeClass: 'text-(length:--fc-classic-more-link-font-size) leading-[calc(1/0.75)]',
+  eventFontSizeClass: 'text-(length:--fc-classic-event-font-size) leading-[calc(1/0.75)]',
+  blockEventTitleFontWeightClass: 'font-(--fc-classic-block-event-title-font-weight)',
+  eventRadiusClass: 'rounded-(--fc-classic-event-radius)',
+  eventRadiusStartClass: 'rounded-s-(--fc-classic-event-radius)',
+  eventRadiusEndClass: 'rounded-e-(--fc-classic-event-radius)',
+  eventRadiusTopClass: 'rounded-t-(--fc-classic-event-radius)',
+  eventRadiusBottomClass: 'rounded-b-(--fc-classic-event-radius)',
+  eventMarginInlineClass: 'mx-(--fc-classic-event-margin-inline)',
+  eventMarginStartClass: 'ms-(--fc-classic-event-margin-inline)',
+  eventMarginEndClass: 'me-(--fc-classic-event-margin-inline)',
+  eventMarginBottomClass: 'mb-(--fc-classic-event-margin-bottom)',
+  rowEventInnerSpacingClass: 'p-(--fc-classic-event-padding) gap-1',
+  rowEventTimeTitleSpacingClass: '',
+  nowLineTopClass: 'border-t-(length:--fc-classic-now-line-width)',
+  nowLineStartClass: 'border-s-(length:--fc-classic-now-line-width)',
+}
+
+const baseEventCalendarOptions = createEventCalendarOptions(params, sizeClasses)
 
 export const defaultUiEventCalendarOptions: {
   optionDefaults: CalendarOptions
@@ -73,7 +103,7 @@ export const defaultUiEventCalendarOptions: {
   optionDefaults: {
     ...baseEventCalendarOptions.optionDefaults,
 
-    className: 'gap-5',
+    className: 'gap-(--fc-classic-toolbar-view-gap)',
     viewClass: (info) => {
       const hasBorderTop = info.options.headerToolbar || !info.borderlessTop
       const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom
@@ -83,6 +113,8 @@ export const defaultUiEventCalendarOptions: {
         hasBorderTop && 'border-t',
         hasBorderBottom && 'border-b',
         hasBorderX && 'border-x',
+        (hasBorderTop && hasBorderX) && 'rounded-t-(--fc-classic-view-radius)',
+        (hasBorderBottom && hasBorderX) && 'rounded-b-(--fc-classic-view-radius)',
       )
     },
 
@@ -92,27 +124,35 @@ export const defaultUiEventCalendarOptions: {
     toolbarLayout: 'wrap',
 
     toolbarClass: (info) => joinClassNames(
-      info.layout !== 'none' && 'gap-3',
-      info.borderlessX && 'px-3',
+      info.layout !== 'none' && 'gap-(--fc-classic-toolbar-gap)',
+      info.borderlessX
+        ? 'p-(--fc-classic-toolbar-borderless-padding)'
+        : 'p-(--fc-classic-toolbar-padding)',
     ),
-    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-3',
-    toolbarTitleClass: 'text-2xl font-bold',
+    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-(--fc-classic-toolbar-gap)',
+    toolbarTitleClass: joinClassNames(
+      'text-(length:--fc-classic-toolbar-title-font-size) leading-[calc(2/1.5)]',
+      'font-(--fc-classic-toolbar-title-font-weight)',
+    ),
 
     buttonGroupClass: 'flex flex-row items-center',
     buttonClass: (info) => joinClassNames(
-      'py-2 border-x flex flex-row items-center',
+      'border-x flex flex-row items-center',
       'focus-visible:outline-3 outline-(--fc-classic-button-outline)',
       'print:bg-white',
-      'text-sm text-(--fc-classic-button-foreground) print:text-black',
-      info.isIconOnly ? 'px-2.5' : 'px-3',
+      'text-(length:--fc-classic-button-font-size) leading-[calc(1.25/0.875)]',
+      'text-(--fc-classic-button-foreground) print:text-black',
+      info.isIconOnly
+        ? 'p-(--fc-classic-icon-button-padding)'
+        : 'p-(--fc-classic-button-padding)',
       info.buttonGroup
-        ? 'first:rounded-s-[4px] last:rounded-e-[4px]'
-        : 'rounded-[4px]',
+        ? 'first:rounded-s-(--fc-classic-button-radius) last:rounded-e-(--fc-classic-button-radius)'
+        : 'rounded-(--fc-classic-button-radius)',
       info.isSelected
         ? 'border-(--fc-classic-button-strong-border) bg-(--fc-classic-button-strong)'
         : 'border-(--fc-classic-button-border) hover:border-(--fc-classic-button-strong-border) active:border-(--fc-classic-button-strong-border) print:border-(--fc-classic-button-strong-border) bg-(--fc-classic-button) hover:bg-(--fc-classic-button-strong) active:bg-(--fc-classic-button-strong)',
       info.isDisabled
-        && 'opacity-65 pointer-events-none', // bypass hover styles
+        && 'opacity-(--fc-classic-button-disabled-opacity) pointer-events-none', // bypass hover styles
     ),
 
     buttons: {

@@ -60,10 +60,66 @@ export interface EventCalendarOptionParams {
   nowBorderTopColorClass: string
 }
 
+/*
+Classic's sizes and shapes, for the parts an app most often resizes. The default UI reads them from
+--fc-classic-* variables (see ui-default-options-event-calendar.ts), so an app can change them
+without forking the theme. Other UIs keep fixedSizeClasses. Narrow cells have no variables.
+*/
+export interface EventCalendarSizeClasses {
+  dayHeaderFontSizeClass: string
+  dayNumberFontSizeClass: string
+  dayNumberSpacingClass: string
+  narrowDayNumberSpacingClass: string
+  slotHeaderFontSizeClass: string
+  moreLinkFontSizeClass: string
+  eventFontSizeClass: string
+  blockEventTitleFontWeightClass: string
+  eventRadiusClass: string
+  eventRadiusStartClass: string
+  eventRadiusEndClass: string
+  eventRadiusTopClass: string
+  eventRadiusBottomClass: string
+  eventMarginInlineClass: string
+  eventMarginStartClass: string
+  eventMarginEndClass: string
+  eventMarginBottomClass: string
+  rowEventInnerSpacingClass: string // padding, and the gap between the time and title
+  rowEventTimeTitleSpacingClass: string
+  nowLineTopClass: string
+  nowLineStartClass: string
+}
+
+export const fixedSizeClasses: EventCalendarSizeClasses = {
+  dayHeaderFontSizeClass: 'text-sm',
+  dayNumberFontSizeClass: 'text-sm',
+  dayNumberSpacingClass: 'mx-1 my-1',
+  narrowDayNumberSpacingClass: 'mx-1 my-0.5',
+  slotHeaderFontSizeClass: 'text-sm',
+  moreLinkFontSizeClass: 'text-xs',
+  eventFontSizeClass: 'text-xs',
+  blockEventTitleFontWeightClass: '',
+  eventRadiusClass: 'rounded-sm',
+  eventRadiusStartClass: 'rounded-s-sm',
+  eventRadiusEndClass: 'rounded-e-sm',
+  eventRadiusTopClass: 'rounded-t-sm',
+  eventRadiusBottomClass: 'rounded-b-sm',
+  eventMarginInlineClass: 'mx-0.5',
+  eventMarginStartClass: 'ms-0.5',
+  eventMarginEndClass: 'me-0.5',
+  eventMarginBottomClass: 'mb-px',
+  rowEventInnerSpacingClass: 'py-px gap-0.5',
+  rowEventTimeTitleSpacingClass: 'px-px',
+  nowLineTopClass: 'border-t',
+  nowLineStartClass: 'border-s',
+}
+
 // usually 11px font / 12px line-height
 export const xxsTextClass = 'text-[0.6875rem]/[1.090909]'
 
-export function createEventCalendarOptions(params: EventCalendarOptionParams): {
+export function createEventCalendarOptions(
+  params: EventCalendarOptionParams,
+  sizes: EventCalendarSizeClasses = fixedSizeClasses,
+): {
   optionDefaults: CalendarOptions
   views?: { [viewName: string]: ViewOptions }
 } {
@@ -99,8 +155,8 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
     --------------------------------------------------------------------------------------------- */
 
     listItemEventClass: (info) => joinClassNames(
-      `mb-px p-px rounded-sm`,
-      info.isNarrow ? 'mx-px' : 'mx-0.5',
+      `${sizes.eventMarginBottomClass} p-px ${sizes.eventRadiusClass}`,
+      info.isNarrow ? 'mx-px' : sizes.eventMarginInlineClass,
       info.isSelected
         ? joinClassNames(params.mutedBgClass, info.isDragging && 'shadow-sm')
         : (info.isInteractive ? params.mutedHoverPressableClass : params.mutedHoverClass),
@@ -114,7 +170,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
     listItemEventInnerClass: (info) => joinClassNames(
       'flex flex-row items-center',
       'py-px gap-0.5',
-      info.isNarrow ? xxsTextClass : 'text-xs',
+      info.isNarrow ? xxsTextClass : sizes.eventFontSizeClass,
     ),
 
     listItemEventTimeClass: 'px-px whitespace-nowrap overflow-hidden shrink-1', // shrinks second
@@ -124,13 +180,13 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
     --------------------------------------------------------------------------------------------- */
 
     rowEventClass: (info) => joinClassNames(
-      info.isStart && joinClassNames('rounded-s-sm', info.isNarrow ? 'ms-px' : 'ms-0.5'),
-      info.isEnd && joinClassNames('rounded-e-sm', info.isNarrow ? 'me-px' : 'me-0.5'),
+      info.isStart && joinClassNames(sizes.eventRadiusStartClass, info.isNarrow ? 'ms-px' : sizes.eventMarginStartClass),
+      info.isEnd && joinClassNames(sizes.eventRadiusEndClass, info.isNarrow ? 'me-px' : sizes.eventMarginEndClass),
     ),
 
-    rowEventInnerClass: 'py-px gap-0.5',
-    rowEventTimeClass: 'px-px',
-    rowEventTitleClass: 'px-px',
+    rowEventInnerClass: sizes.rowEventInnerSpacingClass,
+    rowEventTimeClass: sizes.rowEventTimeTitleSpacingClass,
+    rowEventTitleClass: sizes.rowEventTimeTitleSpacingClass,
 
     /* Day Row > More-Link
     --------------------------------------------------------------------------------------------- */
@@ -145,7 +201,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
     rowMoreLinkInnerClass: (info) => joinClassNames(
       'p-px',
-      info.isNarrow ? xxsTextClass : 'text-xs',
+      info.isNarrow ? xxsTextClass : sizes.moreLinkFontSizeClass,
     ),
   }
 
@@ -200,13 +256,16 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
       blockEventInnerClass: 'text-(--fc-event-contrast-color) print:text-black',
       blockEventTimeClass: 'whitespace-nowrap overflow-hidden shrink-1', // shrinks second
-      blockEventTitleClass: 'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+      blockEventTitleClass: joinClassNames(
+        'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+        sizes.blockEventTitleFontWeightClass,
+      ),
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
 
       rowEventClass: (info) => joinClassNames(
-        'mb-px border-y',
+        `${sizes.eventMarginBottomClass} border-y`,
         info.isStart && 'border-s',
         info.isEnd && 'border-e',
       ),
@@ -227,7 +286,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
       rowEventInnerClass: (info) => joinClassNames(
         'flex flex-row items-center',
-        info.isNarrow ? xxsTextClass : 'text-xs',
+        info.isNarrow ? xxsTextClass : sizes.eventFontSizeClass,
       ),
 
       rowEventTimeClass: 'font-bold',
@@ -237,8 +296,8 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
       columnEventClass: (info) => joinClassNames(
         'border-x',
-        info.isStart && 'border-t rounded-t-sm',
-        info.isEnd && 'mb-px border-b rounded-b-sm',
+        info.isStart && `border-t ${sizes.eventRadiusTopClass}`,
+        info.isEnd && `${sizes.eventMarginBottomClass} border-b ${sizes.eventRadiusBottomClass}`,
         `ring ${params.bgRingColorClass}`,
       ),
 
@@ -270,7 +329,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
       columnEventTitleClass: (info) => joinClassNames(
         !info.isShort &&  'py-0.5',
-        (info.isShort || info.isNarrow) ? xxsTextClass : 'text-xs',
+        (info.isShort || info.isNarrow) ? xxsTextClass : sizes.eventFontSizeClass,
       ),
 
       /* More-Link
@@ -290,7 +349,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
       ),
       columnMoreLinkInnerClass: (info) => joinClassNames(
         'p-0.5',
-        info.isNarrow ? xxsTextClass : 'text-xs',
+        info.isNarrow ? xxsTextClass : sizes.moreLinkFontSizeClass,
       ),
 
       /* Day Header
@@ -311,7 +370,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
 
       dayHeaderInnerClass: (info) => joinClassNames(
         'mx-1 my-0.5 flex flex-col',
-        info.isNarrow ? xxsTextClass : 'text-sm',
+        info.isNarrow ? xxsTextClass : sizes.dayHeaderFontSizeClass,
       ),
 
       dayHeaderDividerClass: `border-b ${params.borderColorClass}`,
@@ -327,10 +386,10 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
       ),
 
       dayCellTopInnerClass: (info) => joinClassNames(
-        'mx-1 whitespace-nowrap',
+        'whitespace-nowrap',
         info.isNarrow
-          ? `my-0.5 ${xxsTextClass}`
-          : 'my-1 text-sm',
+          ? `${sizes.narrowDayNumberSpacingClass} ${xxsTextClass}`
+          : `${sizes.dayNumberSpacingClass} ${sizes.dayNumberFontSizeClass}`,
         info.isOther && params.faintFgClass,
         info.monthText && 'font-bold',
       ),
@@ -463,7 +522,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         slotHeaderClass: 'justify-end', // h-align
         slotHeaderInnerClass: (info) => joinClassNames(
           'mx-1 my-0.5',
-          info.isNarrow ? xxsTextClass : 'text-sm',
+          info.isNarrow ? xxsTextClass : sizes.slotHeaderFontSizeClass,
         ),
 
         slotHeaderDividerClass: `border-e ${params.borderColorClass}`,
@@ -478,7 +537,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
           `border-s-[6px] ${params.nowBorderStartColorClass}`,
         ),
 
-        nowIndicatorLineClass: `border-t ${params.nowBorderColorClass}`,
+        nowIndicatorLineClass: `${sizes.nowLineTopClass} ${params.nowBorderColorClass}`,
       },
       list: {
         listDayClass: (info) => joinClassNames(

@@ -6,12 +6,14 @@ import classicEventCalendarRaw from '../../../ui-default-react-tailwind/src/them
 import formaEventCalendarRaw from '../../../ui-default-react-tailwind/src/theme-forma/_compiled/event-calendar-simple.tsx?raw'
 import monarchEventCalendarRaw from '../../../ui-default-react-tailwind/src/theme-monarch/_compiled/event-calendar-simple.tsx?raw'
 import pulseEventCalendarRaw from '../../../ui-default-react-tailwind/src/theme-pulse/_compiled/event-calendar-simple.tsx?raw'
+import classicEventCalendarTailwindRaw from '../../../ui-default-react-tailwind/src/theme-classic/_compiled/event-calendar-simple-tailwind.tsx?raw'
 
 import breezySchedulerRaw from '../../../ui-default-react-tailwind/src/theme-breezy/_compiled/scheduler-simple.tsx?raw'
 import classicSchedulerRaw from '../../../ui-default-react-tailwind/src/theme-classic/_compiled/scheduler-simple.tsx?raw'
 import formaSchedulerRaw from '../../../ui-default-react-tailwind/src/theme-forma/_compiled/scheduler-simple.tsx?raw'
 import monarchSchedulerRaw from '../../../ui-default-react-tailwind/src/theme-monarch/_compiled/scheduler-simple.tsx?raw'
 import pulseSchedulerRaw from '../../../ui-default-react-tailwind/src/theme-pulse/_compiled/scheduler-simple.tsx?raw'
+import classicSchedulerTailwindRaw from '../../../ui-default-react-tailwind/src/theme-classic/_compiled/scheduler-simple-tailwind.tsx?raw'
 
 import breezyThemeCssRaw from '../../../../standard/packages/preact/src/themes/breezy/theme.css?raw'
 import classicThemeCssRaw from '../../../../standard/packages/preact/src/themes/classic/theme.css?raw'
@@ -52,6 +54,17 @@ const compiledSchedulerByTheme: Record<string, string> = {
   forma: formaSchedulerRaw,
   monarch: monarchSchedulerRaw,
   pulse: pulseSchedulerRaw,
+}
+
+/*
+Templates for Tailwind forks, for themes whose plain-CSS fork reads size variables from theme.css.
+The other themes use one template for both.
+*/
+const tailwindEventCalendarByTheme: Record<string, string> = {
+  classic: classicEventCalendarTailwindRaw,
+}
+const tailwindSchedulerByTheme: Record<string, string> = {
+  classic: classicSchedulerTailwindRaw,
 }
 
 const themeCssByTheme: Record<string, string> = {
@@ -95,7 +108,7 @@ export function getCompiledEventCalendar(
   themeName: string,
   needsThemeCss: boolean,
 ): string {
-  let code = compiledEventCalendarByTheme[themeName]
+  let code = (!needsThemeCss && tailwindEventCalendarByTheme[themeName]) || compiledEventCalendarByTheme[themeName]
 
   code = code.replace('import React from \'react\'', '')
 
@@ -114,8 +127,11 @@ export function getCompiledEventCalendar(
   return code.trim()
 }
 
-export function getCompiledScheduler(themeName: string): string {
-  let code = compiledSchedulerByTheme[themeName]
+export function getCompiledScheduler(
+  themeName: string,
+  needsThemeCss: boolean,
+): string {
+  let code = (!needsThemeCss && tailwindSchedulerByTheme[themeName]) || compiledSchedulerByTheme[themeName]
 
   code = code.replace('import React from \'react\'', '')
 

@@ -8,6 +8,7 @@ import '@fullcalendar/react/skeleton.css'
 import './lib/tailwind.css'
 import './lib/ui-default-fonts.js'
 import './lib/ui-default-palettes.css'
+import './lib/ui-default-sizes.css'
 
 import { EventCalendar as BreezyEventCalendar } from '@fullcalendar/ui-default-react-tailwind/theme-breezy/event-calendar'
 import { Scheduler as BreezyScheduler } from '@fullcalendar/ui-default-react-tailwind/theme-breezy/scheduler'

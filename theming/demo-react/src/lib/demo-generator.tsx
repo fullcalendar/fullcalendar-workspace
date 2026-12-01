@@ -152,11 +152,11 @@ function CodeDialog({ activeDialog, onClose }: { activeDialog: CodeDialogParams 
     )
 
     if (isFork) {
-      if (activeDialog.isScheduler) {
-        sourceFiles['scheduler.tsx'] = getCompiledScheduler(activeDialog.themeName)
-      }
-
       const needsThemeCss = styling !== 'tailwind'
+
+      if (activeDialog.isScheduler) {
+        sourceFiles['scheduler.tsx'] = getCompiledScheduler(activeDialog.themeName, needsThemeCss)
+      }
 
       sourceFiles['event-calendar.tsx'] = getCompiledEventCalendar(activeDialog.themeName, needsThemeCss)
 

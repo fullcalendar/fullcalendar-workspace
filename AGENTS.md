@@ -50,8 +50,26 @@ All themes start out as configuration files and tailwind classnames and are manu
   - theming/theme-*-tailwind/src/ui-default-options-{event-calendar,scheduler}.tsx?
 - Compiles to:
   - theming/ui-default-react-tailwind/src/theme-*/_compiled/{event-calendar,scheduler}(-simple)?.tsx?
+  - For Classic only, theming/ui-default-react-tailwind/src/theme-classic/_compiled/{event-calendar,scheduler}-simple-tailwind.tsx (see [Classic's Size Variables](#classics-size-variables))
 
 The `-simple` compiled files are copy-paste fork templates for end-users. All three reset classnames (see [Reset Classnames](#reset-classnames-root-reset--button-reset--link-reset) below) are obligatory in every `-simple` file. **Stripping for Tailwind users:** the demo generator strips all three from generated code when the user picks Tailwind (`needsThemeCss === false`) via regex in `theming/demo-react/src/lib/demo-generator-code.ts`.
+
+#### Classic's Size Variables
+
+Classic reads its sizes and shapes from `--fc-classic-*` variables, such as `rounded-(--fc-classic-event-radius)`. Each default is declared once, in the `:where(:root)` block at the top of `standard/packages/preact/src/themes/classic/theme.css`. Never write a `var()` fallback in a class.
+
+| Target | Sizes |
+|---|---|
+| Source (`theme-classic-tailwind`) | variables |
+| JS plugin (`index.tsx`, `theme.css`) | variables |
+| Plain-CSS fork templates (`*-simple.tsx`), paired with `theme.css` | variables |
+| Tailwind fork templates (`*-simple-tailwind.tsx`) | plain utilities |
+| Compiled Tailwind components (`event-calendar.tsx`, `scheduler.tsx`) | plain utilities |
+| Tailwind dev demo | variables, declared in `theming/demo-react/src/lib/ui-default-sizes.css`. Copy a changed default there |
+
+A Tailwind fork doesn't get `theme.css`, so compile its sizes to plain utilities, such as `rounded-sm`, with the table in `theming/ui-default-react-tailwind/scripts/check-classic-templates.mjs`. Derive them from the variables, never the other way around, since `text-sm` could be any of several variables. When you add or change a variable, update that table.
+
+That script runs in the package's build. It checks that the Tailwind fork templates match the plain-CSS ones, that the plain-utility files have no size variables, and that every class in the plain-CSS templates has a rule in `theme.css`.
 
 ### Default-UI JS Plugin
 

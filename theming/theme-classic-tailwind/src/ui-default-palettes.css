@@ -25,9 +25,6 @@ NOTE: button/toolbar UI is not defined here
   --fc-classic-highlight: color-mix(in oklab, var(--color-cyan-100) 40%, transparent);
   --fc-classic-today: color-mix(in oklab, var(--color-yellow-400) 15%, transparent);
   --fc-classic-now: var(--color-red-500);
-  /* non-colors */
-  --fc-classic-small-dot-width: 8px;
-  --fc-classic-large-dot-width: 10px;
 
   /* neutral backgrounds */
   --fc-classic-background: var(--color-white);
