@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
+import * as vdom from 'fullcalendar/preact'
 import { strictModeFactor } from 'fullcalendar/protected-api'
-import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import interactionPlugin from 'fullcalendar/interaction'
+import classicThemePlugin from 'fullcalendar/themes/classic'
+import resourceTimelinePlugin from 'fullcalendar-scheduler/resource-timeline'
+import { appendTestElement, initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { isForceReact } from '@fullcalendar-tests/standard/src/lib/env'
+import { createPartsPlugin, SCHEDULER_PART_NAMES } from '@fullcalendar-tests/standard/src/lib/parts'
+import testPlugin from '@fullcalendar-tests/standard/src/lib/test-plugin'
 import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { getRectCenter, pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
@@ -58,6 +65,33 @@ describe('resource timeline resource area', () => {
       )
       expect(Math.abs(getResourceAreaWidth(calendar.el) - defaultWidth)).toBeLessThan(2)
     })
+
+    it('follows each drag of its divider, and keeps its width across views', async () => {
+      const calendar = initCalendar({ initialView: 'resourceTimelineDay', resourceColumnsWidth: 200 })
+      await waitForSettle()
+
+      async function dragDivider(deltaXs: number[]) {
+        const grabPoint = getRectCenter(queryPart(calendar.el, 'resourceColumnDivider')!.getBoundingClientRect())
+        await pointer.press(grabPoint, async () => {
+          for (const deltaX of deltaXs) {
+            await pointer.move({ x: grabPoint.x + deltaX, y: grabPoint.y })
+            await waitForSettle()
+          }
+        })
+        await waitForSettle()
+      }
+
+      await dragDivider([20, 60])
+      expect(Math.abs(getResourceAreaWidth(calendar.el) - 260)).toBeLessThan(2)
+
+      await dragDivider([-10, -30]) // from where the first drag left it
+      expect(Math.abs(getResourceAreaWidth(calendar.el) - 230)).toBeLessThan(2)
+
+      await dragDivider([]) // a click
+      calendar.changeView('resourceTimelineWeek')
+      await waitForSettle()
+      expect(Math.abs(getResourceAreaWidth(calendar.el) - 230)).toBeLessThan(2)
+    })
   })
 
   describe('columns', () => {
@@ -99,6 +133,53 @@ describe('resource timeline resource area', () => {
 
       const newWidths = expectColumnWidthsInSync(calendar.el)
       expect(Math.abs(newWidths[0] - (origWidths[0] + 20))).toBeLessThanOrEqual(1)
+    })
+
+    /*
+    React's StrictMode, in development, calls each ref with the element, then null, then the element
+    again. That used to rebuild the resizer's drag listener on every render, so a resize stopped after
+    its first movement. StrictMode is React only, so this runs only against the React-rendering builds.
+    */
+    it.skipIf(!isForceReact)('keeps resizing a column past its first movement, in Strict Mode', async () => {
+      const react = vdom as any
+      const containerEl = appendTestElement(document.createElement('div'))
+      const root = react.createRoot(containerEl)
+
+      try {
+        react.flushSync(() => {
+          root.render(react.createElement(react.StrictMode, null,
+            react.createElement(react.FullCalendar, {
+              plugins: [
+                interactionPlugin,
+                resourceTimelinePlugin,
+                classicThemePlugin,
+                testPlugin,
+                createPartsPlugin('test-scheduler-parts', SCHEDULER_PART_NAMES),
+              ],
+              schedulerLicenseKey: 'AGPL-My-Frontend-And-Backend-Are-Open-Source',
+              timeZone: 'UTC',
+              ...options,
+            }),
+          ))
+        })
+        await waitForSettle()
+        const origWidths = expectColumnWidthsInSync(containerEl)
+
+        const resizerEl = queryPart(getResourceColumnHeaders(containerEl)[0], 'resourceColumnResizer')!
+        const grabPoint = getRectCenter(resizerEl.getBoundingClientRect())
+        await pointer.press(grabPoint, async () => {
+          for (const dx of [10, 20, 30]) {
+            await pointer.move({ x: grabPoint.x + dx, y: grabPoint.y })
+            await waitForSettle()
+          }
+        })
+        await waitForSettle()
+
+        const newWidths = expectColumnWidthsInSync(containerEl)
+        expect(Math.abs(newWidths[0] - (origWidths[0] + 30))).toBeLessThanOrEqual(1)
+      } finally {
+        root.unmount()
+      }
     })
 
     it('applies resourceColumns widths set after init', async () => {

@@ -86,32 +86,38 @@ export class ResizableTwoCol extends BaseComponent<ResizableTwoColProps, Resizab
       const resizerEl = this.resizerElRef.current
       const dragging = this.resizerDragging = new ElementDraggingImpl(resizerEl)
 
+      let isRtl = false
+      let viewWidth = 0
+      let origWidth = 0
+      let origWidthConfig: DimConfig
+      let newWidthConfig: DimConfig | undefined
+
       dragging.emitter.on('dragstart', () => {
-        const isRtl = computeElIsRtl(resizerEl)
-        const viewWidth = this.rootEl.getBoundingClientRect().width
-        const origWidth = this.startElRef.current.getBoundingClientRect().width
-        const origWidthConfig = this.widthConfig
-        let newWidthConfig: DimConfig | undefined
-
-        dragging.emitter.on('dragmove', (pev: PointerDragEvent) => {
-          const newWidth = Math.min(
-            origWidth + pev.deltaX * (isRtl ? -1 : 1),
-            viewWidth,
-          )
-          newWidthConfig = resizeDimConfig(origWidthConfig, newWidth, viewWidth)
-
-          this.setState({
-            widthOverride: newWidthConfig,
-          })
-        })
-
-        dragging.emitter.on('dragend', () => {
-          if (newWidthConfig) {
-            setRef(this.props.resizedWidthConfigRef, newWidthConfig)
-          }
-        })
+        isRtl = computeElIsRtl(resizerEl)
+        viewWidth = this.rootEl.getBoundingClientRect().width
+        origWidth = this.startElRef.current.getBoundingClientRect().width
+        origWidthConfig = this.widthConfig
+        newWidthConfig = undefined
 
         dragging.setAutoScrollEnabled(false) // because gets weird with auto-scrolling time area
+      })
+
+      dragging.emitter.on('dragmove', (pev: PointerDragEvent) => {
+        const newWidth = Math.min(
+          origWidth + pev.deltaX * (isRtl ? -1 : 1),
+          viewWidth,
+        )
+        newWidthConfig = resizeDimConfig(origWidthConfig, newWidth, viewWidth)
+
+        this.setState({
+          widthOverride: newWidthConfig,
+        })
+      })
+
+      dragging.emitter.on('dragend', () => {
+        if (newWidthConfig) {
+          setRef(this.props.resizedWidthConfigRef, newWidthConfig)
+        }
       })
     }
   }

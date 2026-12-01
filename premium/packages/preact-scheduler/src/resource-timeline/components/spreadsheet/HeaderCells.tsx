@@ -110,22 +110,24 @@ export class HeaderCells extends BaseComponent<HeaderCellsProps> {
 
     if (ElementDraggingImpl) {
       let dragging = new ElementDraggingImpl(resizerEl)
+      let isRtl = false
+      let startWidth = 0
 
       dragging.emitter.on('dragstart', () => {
-        const isRtl = computeElIsRtl(resizerEl)
-        const startWidth = this.props.colWidths[colIndex]
-
-        dragging.emitter.on('dragmove', (pev: PointerDragEvent) => {
-          if (this.props.onColResize) {
-            this.props.onColResize(
-              colIndex,
-              startWidth + pev.deltaX * (isRtl ? -1 : 1),
-            )
-          }
-        })
+        isRtl = computeElIsRtl(resizerEl)
+        startWidth = this.props.colWidths[colIndex]
 
         // because gets weird with auto-scrolling time area
         dragging.setAutoScrollEnabled(false)
+      })
+
+      dragging.emitter.on('dragmove', (pev: PointerDragEvent) => {
+        if (this.props.onColResize) {
+          this.props.onColResize(
+            colIndex,
+            startWidth + pev.deltaX * (isRtl ? -1 : 1),
+          )
+        }
       })
 
       return dragging
