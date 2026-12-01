@@ -92,6 +92,10 @@
   left: 50%
 }
 
+.z-\(--mui-zIndex-modal\) {
+  z-index: var(--mui-zIndex-modal)
+}
+
 .-order-1 {
   order: -1
 }
@@ -483,10 +487,6 @@
 
 .bg-\(--mui-palette-background-paper\) {
   background-color: var(--mui-palette-background-paper)
-}
-
-.\[--fc-popover-z\:var\(--mui-zIndex-modal\)\] {
-  --fc-popover-z: var(--mui-zIndex-modal)
 }
 
 @media not print {
