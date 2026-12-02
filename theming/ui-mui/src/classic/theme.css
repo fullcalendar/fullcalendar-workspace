@@ -192,10 +192,6 @@
   display: contents
 }
 
-.block {
-  display: block
-}
-
 .flex {
   display: flex
 }
@@ -569,10 +565,6 @@
   padding-block: 0.125rem
 }
 
-.py-1 {
-  padding-block: .25rem
-}
-
 .py-1\.5 {
   padding-block: 0.375rem
 }
@@ -645,10 +637,6 @@
   white-space: nowrap
 }
 
-.whitespace-pre {
-  white-space: pre
-}
-
 .text-\(--fc-event-contrast-color\) {
   color: var(--fc-event-contrast-color)
 }
@@ -703,11 +691,6 @@
 
 .ring-\(--mui-palette-background-paper\) {
   --fc-classic-ring-color: var(--mui-palette-background-paper)
-}
-
-.outline {
-  outline-style: solid;
-  outline-width: 1px
 }
 
 .outline-3 {

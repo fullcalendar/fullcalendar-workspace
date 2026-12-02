@@ -248,10 +248,6 @@
   margin-left: -.25rem
 }
 
-.block {
-  display: block
-}
-
 .flex {
   display: flex
 }
@@ -752,10 +748,6 @@
   white-space: nowrap
 }
 
-.whitespace-pre {
-  white-space: pre
-}
-
 .text-\(--fc-event-color\) {
   color: var(--fc-event-color)
 }
@@ -824,11 +816,6 @@
   --fc-monarch-ring-color: var(--mui-palette-background-paper)
 }
 
-.outline {
-  outline-style: solid;
-  outline-width: 1px
-}
-
 .outline-3 {
   outline-style: solid;
   outline-width: 3px
@@ -844,11 +831,6 @@
 
 .outline-none {
   outline-style: none !important /* HACK */
-}
-
-.not-last\:border-b:not(:last-child) {
-  border-bottom-style: var(--fc-monarch-border-style);
-  border-bottom-width: 1px
 }
 
 @media (hover:hover) {
@@ -873,10 +855,6 @@
   }
 }
 
-.group-focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:is(:where(.group):focus-visible *) {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
-}
-
 .group-focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:is(:where(.group):focus-visible *) {
   background-color: rgba(var(--mui-palette-text-primaryChannel)/.16)
 }
@@ -892,10 +870,6 @@
 
 .group-active\:bg-\[rgba\(var\(--mui-palette-secondary-mainChannel\)_\/_0\.8\)\]:is(:where(.group):active *) {
   background-color: rgba(var(--mui-palette-secondary-mainChannel)/.8)
-}
-
-.group-active\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:is(:where(.group):active *) {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
 }
 
 .group-active\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:is(:where(.group):active *) {
@@ -940,10 +914,6 @@
   }
 }
 
-.focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:focus-visible {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
-}
-
 .focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:focus-visible {
   background-color: rgba(var(--mui-palette-text-primaryChannel)/.16)
 }
@@ -979,10 +949,6 @@
 
 .active\:bg-\[rgba\(var\(--mui-palette-secondary-mainChannel\)_\/_0\.8\)\]:active {
   background-color: rgba(var(--mui-palette-secondary-mainChannel)/.8)
-}
-
-.active\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:active {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
 }
 
 .active\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:active {

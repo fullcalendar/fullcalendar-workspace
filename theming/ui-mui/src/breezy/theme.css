@@ -240,10 +240,6 @@
   margin-left: -.25rem
 }
 
-.block {
-  display: block
-}
-
 .flex {
   display: flex
 }
@@ -639,10 +635,6 @@
   padding: .5rem
 }
 
-.p-3 {
-  padding: .75rem
-}
-
 .p-4 {
   padding: 1rem
 }
@@ -665,10 +657,6 @@
 
 .px-2 {
   padding-inline: .5rem
-}
-
-.px-3 {
-  padding-inline: .75rem
 }
 
 .px-4 {
@@ -726,11 +714,6 @@
 .text-\[0\.6875rem\]\/\[1\.090909\] {
   font-size: .6875rem;
   line-height: 1.09091
-}
-
-.text-base {
-  font-size: 1rem;
-  line-height: calc(1.5/1)
 }
 
 .text-sm {
@@ -841,11 +824,6 @@
   --fc-breezy-ring-color: var(--mui-palette-background-paper)
 }
 
-.outline {
-  outline-style: solid;
-  outline-width: 1px
-}
-
 .outline-3 {
   outline-style: solid;
   outline-width: 3px
@@ -865,11 +843,6 @@
 
 .outline-none {
   outline-style: none !important /* HACK */
-}
-
-.not-last\:border-b:not(:last-child) {
-  border-bottom-style: var(--fc-breezy-border-style);
-  border-bottom-width: 1px
 }
 
 @media (hover:hover) {

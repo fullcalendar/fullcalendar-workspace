@@ -228,10 +228,6 @@
   display: contents
 }
 
-.block {
-  display: block
-}
-
 .flex {
   display: flex
 }
@@ -729,11 +725,6 @@
   --fc-pulse-ring-color: var(--mui-palette-background-paper)
 }
 
-.outline {
-  outline-style: solid;
-  outline-width: 1px
-}
-
 .outline-3 {
   outline-style: solid;
   outline-width: 3px
@@ -757,11 +748,6 @@
 
 .\[background\:linear-gradient\(rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\,rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\)_var\(--mui-palette-background-paper\)\] {
   background: linear-gradient(rgba(var(--mui-palette-text-primaryChannel)/.04), rgba(var(--mui-palette-text-primaryChannel)/.04))var(--mui-palette-background-paper)
-}
-
-.group-not-last\/day\:border-b:is(:where(.group\/day):not(:last-child) *) {
-  border-bottom-style: var(--fc-pulse-border-style);
-  border-bottom-width: 1px
 }
 
 @media (hover:hover) {
@@ -836,10 +822,6 @@
     background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
   }
 
-  .hover\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.12\)\]:hover {
-    background-color: rgba(var(--mui-palette-text-primaryChannel)/.12)
-  }
-
   .hover\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:hover {
     background-color: rgba(var(--mui-palette-text-primaryChannel)/.16)
   }
@@ -851,10 +833,6 @@
 
 .focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\]:focus-visible {
   background-color: rgba(var(--mui-palette-text-primaryChannel)/.04)
-}
-
-.focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:focus-visible {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
 }
 
 .focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:focus-visible {
