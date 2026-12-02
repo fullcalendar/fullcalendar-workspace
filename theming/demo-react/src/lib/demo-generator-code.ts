@@ -166,7 +166,7 @@ export function getPaletteCss(
   } else if (classNameOverride) {
     css = css.replaceAll('[data-color-scheme=dark]', `.dark`)
   } else if (mediaQueryOverride) {
-    css = css.replaceAll('@media not print', '@media (prefers-color-scheme: dark) and (not print)')
+    css = css.replaceAll('@media not print', '@media screen and (prefers-color-scheme: dark)')
     css = css.replaceAll('[data-color-scheme=dark]', ':root')
   }
 
@@ -205,7 +205,7 @@ export function getAppCss(
   }
 }`
     ) : (
-      `@media (prefers-color-scheme: dark) and (not print) {
+      `@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
   }
