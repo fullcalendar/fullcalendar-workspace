@@ -68,7 +68,7 @@ export const params: EventCalendarOptionParams = {
 Classic's size and shape variables (--fc-classic-*), so an app can resize parts without forking the
 theme. The vanilla theme.css declares their defaults, once, under :where(:root), so any app
 declaration on :root wins. Tailwind forks don't get theme.css, so their compiled templates replace
-the variables with plain utilities (see "Classic's size variables" in AGENTS.md).
+the variables with plain utilities (see "Classic's Size Variables" in theming/PIPELINE.md).
 */
 export const sizeClasses: EventCalendarSizeClasses = {
   dayHeaderFontSizeClass: 'text-(length:--fc-classic-day-header-font-size) leading-[calc(1.25/0.875)]',

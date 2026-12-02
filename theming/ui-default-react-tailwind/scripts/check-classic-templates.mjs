@@ -1,5 +1,5 @@
 /*
-Checks Classic's hand-compiled files (see "Classic's Size Variables" in AGENTS.md):
+Checks Classic's hand-compiled files (see "Classic's Size Variables" in theming/PIPELINE.md):
 1. The Tailwind fork templates are the plain-CSS ones with each size variable replaced, as in TO_PLAIN.
 2. The compiled Tailwind components have no size variables either.
 3. Every class in the plain-CSS fork templates has a rule in theme.css, which is what those forks get.
