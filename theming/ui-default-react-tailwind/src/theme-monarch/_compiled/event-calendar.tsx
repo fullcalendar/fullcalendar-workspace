@@ -205,7 +205,7 @@ export function EventCalendar({
         info.hasSelection && 'border border-(--fc-monarch-border)'
       )}
       buttonClass={(info) => joinClassNames(
-        'py-2.5 rounded-full flex flex-row items-center text-sm',
+        'py-2.5 rounded-full flex flex-row items-center whitespace-nowrap text-sm',
         info.isIconOnly ? 'px-2.5' : 'px-5',
         info.buttonGroup?.hasSelection && '-m-px',
         (info.isIconOnly || (info.buttonGroup?.hasSelection && !info.isSelected))

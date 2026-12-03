@@ -137,7 +137,7 @@ export const defaultUiEventCalendarOptions: {
 
     buttonGroupClass: 'flex flex-row items-center',
     buttonClass: (info) => joinClassNames(
-      'border-x flex flex-row items-center',
+      'border-x flex flex-row items-center whitespace-nowrap',
       'focus-visible:outline-3 outline-(--fc-classic-button-outline)',
       'print:bg-white',
       'text-(length:--fc-classic-button-font-size) leading-[calc(1.25/0.875)]',

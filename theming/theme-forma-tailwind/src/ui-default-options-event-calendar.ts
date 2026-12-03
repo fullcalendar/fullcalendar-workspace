@@ -163,7 +163,7 @@ export const defaultUiEventCalendarOptions: {
 
     buttonGroupClass: 'flex flex-row items-center',
     buttonClass: (info) => joinClassNames(
-      'group py-1.5 rounded-sm flex flex-row items-center text-sm',
+      'group py-1.5 rounded-sm flex flex-row items-center whitespace-nowrap text-sm',
       info.isIconOnly ? 'px-2' : 'px-3',
       info.isIconOnly
         // ghost-button

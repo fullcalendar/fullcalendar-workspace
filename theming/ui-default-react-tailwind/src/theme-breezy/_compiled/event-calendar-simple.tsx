@@ -225,7 +225,7 @@ export function EventCalendar({
         !info.hasSelection && 'rounded-md shadow-xs',
       )}
       buttonClass={(info) => joinClassNames(
-        'group py-2 flex flex-row items-center text-sm button-reset',
+        'group py-2 flex flex-row items-center whitespace-nowrap text-sm button-reset',
         info.isIconOnly ? 'px-2' : 'px-3',
         info.buttonGroup?.hasSelection ? joinClassNames(
           'rounded-md font-medium',

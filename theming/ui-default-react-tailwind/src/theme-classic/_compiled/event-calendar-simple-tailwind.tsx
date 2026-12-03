@@ -145,7 +145,7 @@ export function EventCalendar({
       toolbarTitleClass="text-2xl font-bold"
       buttonGroupClass="flex flex-row items-center"
       buttonClass={(info) => joinClassNames(
-        'border-x flex flex-row items-center focus-visible:outline-3 outline-(--fc-classic-button-outline) print:bg-white text-sm text-(--fc-classic-button-foreground) print:text-black button-reset',
+        'border-x flex flex-row items-center whitespace-nowrap focus-visible:outline-3 outline-(--fc-classic-button-outline) print:bg-white text-sm text-(--fc-classic-button-foreground) print:text-black button-reset',
         info.isIconOnly ? 'px-2.5 py-2' : 'px-3 py-2',
         info.buttonGroup
           ? 'first:rounded-s-[4px] last:rounded-e-[4px]'

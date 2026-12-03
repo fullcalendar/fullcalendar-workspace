@@ -208,7 +208,7 @@ export function EventCalendar({
           : `bg-(--fc-pulse-secondary) ${smallBoxShadowClass}`
       )}
       buttonClass={(info) => joinClassNames(
-        'group py-2 flex flex-row items-center text-sm',
+        'group py-2 flex flex-row items-center whitespace-nowrap text-sm',
         info.isIconOnly ? 'px-2.5' : 'px-4',
         info.buttonGroup?.hasSelection
           ? joinClassNames(
