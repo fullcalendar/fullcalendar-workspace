@@ -569,6 +569,9 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         ----------------------------------------------------------------------------------------- */
 
         allDayHeaderClass: 'items-center', // v-align
+        // one slot tall when empty: the same vertical margin and text size as
+        // slotHeaderInnerClass, which sets a slot's height, so change the two together. A row
+        // with one all-day event is 7px taller (3px when narrow)
         allDayHeaderInnerClass: (info) => joinClassNames(
           `m-2 ${params.mutedFgClass}`,
           info.isNarrow ? xxsTextClass : 'text-xs',

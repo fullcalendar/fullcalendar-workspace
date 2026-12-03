@@ -632,6 +632,9 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         ----------------------------------------------------------------------------------------- */
 
         allDayHeaderClass: 'items-center', // v-align
+        // no jump: margins + line height (40px, 36px when narrow) are at least the height of a row
+        // with one all-day event (39px, 31px), so the row keeps its height when its last event goes.
+        // Retune if events change
         allDayHeaderInnerClass: (info) => joinClassNames(
           `m-3 ${params.faintFgClass}`,
           info.isNarrow ? xxsTextClass : 'text-xs',

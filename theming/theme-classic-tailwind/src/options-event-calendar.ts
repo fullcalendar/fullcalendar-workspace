@@ -509,6 +509,10 @@ export function createEventCalendarOptions(
         ----------------------------------------------------------------------------------------- */
 
         allDayHeaderClass: 'items-center justify-end', // v-align, h-align
+        // no jump: margins + line height (36px) are at least the height of a row with one all-day
+        // event (35px), so the row keeps its height when its last event goes. Retune if events
+        // change, and note that the --fc-classic-event-* variables change them. Narrow columns grow
+        // 2px, which is fine
         allDayHeaderInnerClass: (info) => joinClassNames(
           'mx-1 my-2 text-end',
           info.isNarrow ? xxsTextClass : 'text-sm',
