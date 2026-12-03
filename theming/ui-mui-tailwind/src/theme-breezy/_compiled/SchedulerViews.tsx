@@ -111,7 +111,7 @@ export default function SchedulerViews({
             ),
             info.hasNavLink && 'hover:underline',
           ),
-          slotHeaderDividerClass: `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] shadow-sm`,
+          slotHeaderDividerClass: `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] not-print:shadow-sm`,
 
           ...userViews?.timeline,
         },

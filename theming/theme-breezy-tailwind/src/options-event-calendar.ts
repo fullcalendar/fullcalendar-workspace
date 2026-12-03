@@ -597,7 +597,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         dayHeaderClass: getNormalDayHeaderBorderClass,
         dayHeaderDividerClass: (info) => joinClassNames(
           info.multiMonthColumns === 1 &&
-            `border-b ${params.strongBorderColorClass} shadow-sm`
+            `border-b ${params.strongBorderColorClass} not-print:shadow-sm`
         ),
         tableBodyClass: (info) => joinClassNames(
           info.multiMonthColumns > 1 &&

@@ -95,7 +95,7 @@ export function SchedulerViews({
             ],
             info.hasNavLink && 'hover:underline',
           ),
-          slotHeaderDividerClass: 'border-b border-foreground/20 shadow-sm',
+          slotHeaderDividerClass: 'border-b border-foreground/20 not-print:shadow-sm',
 
           ...userViews?.timeline,
         },

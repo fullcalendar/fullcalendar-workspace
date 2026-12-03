@@ -442,7 +442,7 @@ export function EventCalendarViews({
         multiMonth: {
           ...dayRowCommonClasses,
           dayHeaderClass: getNormalDayHeaderBorderClass,
-          dayHeaderDividerClass: (info) => cn(info.multiMonthColumns === 1 && 'border-b border-foreground/20 shadow-sm'),
+          dayHeaderDividerClass: (info) => cn(info.multiMonthColumns === 1 && 'border-b border-foreground/20 not-print:shadow-sm'),
           dayCellClass: getNormalDayCellBorderColorClass,
           dayCellBottomClass: getShortDayCellBottomClass,
           tableBodyClass: (info) => cn(info.multiMonthColumns > 1 && 'border rounded-md shadow-xs overflow-hidden'),

@@ -709,10 +709,6 @@
   box-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a
 }
 
-.shadow-sm {
-  box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a
-}
-
 .ring {
   box-shadow: 0 0 0 1px var(--fc-pulse-ring-color, currentcolor)
 }

@@ -114,7 +114,7 @@ export function Scheduler({
             ),
             info.hasNavLink && 'hover:underline',
           ),
-          slotHeaderDividerClass: 'border-b border-(--fc-breezy-strong-border) shadow-sm',
+          slotHeaderDividerClass: 'border-b border-(--fc-breezy-strong-border) not-print:shadow-sm',
 
           ...userViews?.timeline,
         },
