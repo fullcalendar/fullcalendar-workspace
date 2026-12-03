@@ -578,6 +578,8 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         ),
         slotHeaderInnerClass: (info) => joinClassNames(
           'relative ms-2 me-3 my-2',
+          // 2px higher than centered (my-2 plus half the line is 18px/14px), on purpose:
+          // lowercase "am"/"pm" sits on the line
           info.isNarrow
             ? `-top-4 ${xxsTextClass}`
             : '-top-5 text-sm',
