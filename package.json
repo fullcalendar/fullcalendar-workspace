@@ -55,6 +55,16 @@
         "peerDependencies": {
           "@angular/compiler": "^16.0.0"
         }
+      },
+      "@angular/core@16": {
+        "peerDependencies": {
+          "@angular/compiler": "^16.0.0"
+        },
+        "peerDependenciesMeta": {
+          "@angular/compiler": {
+            "optional": true
+          }
+        }
       }
     },
     "peerDependencyRules": {
