@@ -88,8 +88,8 @@ export const sizeClasses: EventCalendarSizeClasses = {
   eventMarginStartClass: 'ms-(--fc-classic-event-margin-inline)',
   eventMarginEndClass: 'me-(--fc-classic-event-margin-inline)',
   eventMarginBottomClass: 'mb-(--fc-classic-event-margin-bottom)',
-  rowEventInnerSpacingClass: 'p-(--fc-classic-event-padding) gap-1',
-  rowEventTimeTitleSpacingClass: '',
+  rowEventInnerSpacingClass: 'py-(--fc-classic-event-padding) gap-0.5',
+  rowEventTimeTitleSpacingClass: 'px-(--fc-classic-event-padding)',
   nowLineTopClass: 'border-t-(length:--fc-classic-now-line-width)',
   nowLineStartClass: 'border-s-(length:--fc-classic-now-line-width)',
 }

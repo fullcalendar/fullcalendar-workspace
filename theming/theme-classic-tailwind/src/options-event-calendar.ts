@@ -83,8 +83,8 @@ export interface EventCalendarSizeClasses {
   eventMarginStartClass: string
   eventMarginEndClass: string
   eventMarginBottomClass: string
-  rowEventInnerSpacingClass: string // padding, and the gap between the time and title
-  rowEventTimeTitleSpacingClass: string
+  rowEventInnerSpacingClass: string // vertical padding, and the gap between the time and title
+  rowEventTimeTitleSpacingClass: string // horizontal padding, on the time and title themselves, so custom eventContent reaches the edges
   nowLineTopClass: string
   nowLineStartClass: string
 }

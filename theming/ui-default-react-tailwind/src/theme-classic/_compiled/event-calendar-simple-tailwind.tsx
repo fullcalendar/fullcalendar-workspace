@@ -76,7 +76,9 @@ const dayRowCommonClasses: CalendarOptions = {
     info.isEnd && joinClassNames('rounded-e-sm', info.isNarrow ? 'me-px' : 'me-0.5'),
   ),
 
-  rowEventInnerClass: 'p-px gap-1',
+  rowEventInnerClass: 'py-px gap-0.5',
+  rowEventTimeClass: 'px-px',
+  rowEventTitleClass: 'px-px',
 
   /* Day Row > More-Link
   ----------------------------------------------------------------------------------------------- */
