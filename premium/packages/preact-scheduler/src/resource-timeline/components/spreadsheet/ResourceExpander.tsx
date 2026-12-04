@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { BaseComponent, ContentContainer, generateClassName } from '@fullcalendar/preact/protected-api'
+import { BaseComponent, ContentContainer, generateClassName, hasCustomRenderingHandler } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import type { Ref } from 'react'
 import { ResourceExpanderInfo } from '../../structs'
@@ -17,6 +17,8 @@ export class ResourceExpander extends BaseComponent<ResourceExpanderProps> {
     const { options } = this.context
     const classNameGenerator = options.resourceExpanderClass
     const contentGenerator = options.resourceExpanderContent
+    const hasContent = Boolean(contentGenerator) ||
+      hasCustomRenderingHandler('resourceExpanderContent', options) // a UI-framework slot/template
 
     const renderProps: ResourceExpanderInfo = {
       isExpanded: props.isExpanded,
@@ -36,13 +38,13 @@ export class ResourceExpander extends BaseComponent<ResourceExpanderProps> {
         onClick={props.onExpanderClick}
         ref={props.elRef}
       >
-        {contentGenerator && (
+        {hasContent && (
           <ContentContainer<ResourceExpanderInfo>
             tag='span'
             style={{ display: 'contents' }}
             attrs={{ 'aria-hidden': true }}
             renderProps={renderProps}
-            generatorName={undefined}
+            generatorName='resourceExpanderContent'
             customGenerator={contentGenerator}
           />
         )}
