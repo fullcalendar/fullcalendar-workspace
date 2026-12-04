@@ -47,6 +47,7 @@ export class ResourceCell extends BaseComponent<ResourceCellProps> {
       resource: props.resource,
       field: props.field,
       fieldValue: props.fieldValue,
+      index: colSpec.index!, // set by processColOptions
       context,
     })
 
@@ -158,6 +159,7 @@ interface RenderPropsInput {
   resource: Resource
   field: string
   fieldValue: any
+  index: number
   context: ViewContext
 }
 
@@ -166,6 +168,7 @@ function refineRenderProps(input: RenderPropsInput): ResourceCellInfo {
     resource: new ResourceApi(input.context, input.resource),
     field: input.field,
     fieldValue: input.fieldValue,
+    index: input.index,
     view: input.context.viewApi,
   }
 }

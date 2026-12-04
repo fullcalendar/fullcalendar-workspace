@@ -213,7 +213,9 @@ export const OPTION_REFINERS = {
 
   /**
    * Custom content for each `resourceColumnHeader` part, injected inside it in place of its default
-   * content.
+   * content. Its info's `level` is `0` for a column's header, with the column's `field` and `index` (its
+   * position in `resourceColumns`), and `1` for the super-header above the columns. A column's own
+   * `headerContent` wins over it.
    * @see https://fullcalendar.io/docs/resource-column-header-render-hooks
    */
   resourceColumnHeaderContent: identity as Identity<ContentGenerator<ResourceColumnHeaderInfo>>,
@@ -262,6 +264,8 @@ export const OPTION_REFINERS = {
 
   /**
    * Custom content for each `resourceCell` part, injected inside it in place of its default content.
+   * Its info has the column's `field` and `index` (its position in `resourceColumns`). A column's own
+   * `cellContent` wins over it.
    * @see https://fullcalendar.io/docs/resource-cell-render-hooks
    */
   resourceCellContent: identity as Identity<ContentGenerator<ResourceCellInfo>>,

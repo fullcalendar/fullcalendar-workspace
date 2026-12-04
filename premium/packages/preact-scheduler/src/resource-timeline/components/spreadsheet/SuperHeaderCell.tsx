@@ -31,7 +31,7 @@ export class SuperHeaderCell extends BaseComponent<SuperHeaderCellProps> {
   render() {
     let { props, context } = this
     let { renderHooks, forPrint } = props
-    let renderProps: ResourceColumnHeaderInfo = { view: context.viewApi }
+    let renderProps: ResourceColumnHeaderInfo = { level: 1, view: context.viewApi }
     const { options } = context
 
     return (

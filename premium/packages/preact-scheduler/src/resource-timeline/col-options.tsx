@@ -30,9 +30,13 @@ export function processColOptions(options: ViewOptionsRefined) {
   let groupRowDepth = 0
   let foundMainColSpec = false
 
-  for (let colSpec of allColSpecs) {
-    (colSpec.group ? groupColSpecs : resourceColSpecs).push({
+  for (let index = 0; index < allColSpecs.length; index++) {
+    let colSpec = allColSpecs[index]
+    let destColSpecs = colSpec.group ? groupColSpecs : resourceColSpecs
+
+    destColSpecs.push({
       ...colSpec,
+      index,
       isMain: (
         (!colSpec.group && !foundMainColSpec)
           ? (foundMainColSpec = true)

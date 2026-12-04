@@ -62,6 +62,50 @@ describe('with resource-timeline view', () => {
   });
 });
 
+// A resourceColumnHeaderContent template tells columns apart by field and index
+
+@Component({
+  template: `
+    <full-calendar [options]="calendarOptions">
+      <ng-template #resourceColumnHeaderContent let-arg>
+        <b class="my-template">{{ arg.level }} {{ arg.field }} {{ arg.index }}</b>
+      </ng-template>
+    </full-calendar>
+  `,
+})
+class ResourceColumnHeaderTemplateHostComponent {
+  calendarOptions: CalendarOptions = {
+    ...DEFAULT_OPTIONS,
+    plugins: [classicThemePlugin, resourceTimelinePlugin],
+    initialView: 'resourceTimelineDay',
+    resourceColumns: [
+      { field: 'title' },
+      { field: 'occupancy' },
+    ],
+    resources: [{ id: 'a', title: 'a', occupancy: 40 }],
+  };
+}
+
+describe('with a resourceColumnHeaderContent template', () => {
+  let fixture: ComponentFixture<ResourceColumnHeaderTemplateHostComponent>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [FullCalendarModule],
+      declarations: [ResourceColumnHeaderTemplateHostComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ResourceColumnHeaderTemplateHostComponent);
+    fixture.detectChanges();
+  });
+
+  it('receives each column\'s level, field and index, with no super-header', () => {
+    const texts = Array.from(fixture.nativeElement.querySelectorAll('.my-template'))
+      .map((el: any) => el.textContent.trim());
+    expect(texts).toEqual(['0 title 0', '0 occupancy 1']);
+  });
+});
+
 // Regression test for an Angular-rendered event spanning adjacent view ranges.
 // https://github.com/fullcalendar/fullcalendar/issues/8085
 

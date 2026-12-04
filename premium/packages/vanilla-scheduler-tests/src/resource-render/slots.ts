@@ -36,6 +36,22 @@ describe('resource area slots', () => {
     expect(headerContentCallCnt).toBe(0)
   })
 
+  it('gives a resourceColumnHeaderContent slot each column\'s level, field and index, with no super-header', async () => {
+    const calendar = initCalendar({
+      ...options,
+      ...buildSlotOptions({
+        resourceColumnHeaderContent: (info) => `${info.level} ${info.field} ${info.index}`,
+      }),
+      resourceColumns: [
+        { field: 'title' },
+        { field: 'occupancy' },
+      ],
+    })
+    await waitForSettle()
+
+    expect(getResourceColumnHeaders(calendar.el).map(getText)).toEqual(['0 title 0', '0 occupancy 1'])
+  })
+
   it('replaces the theme\'s resourceExpanderContent with a slot', async () => {
     const calendar = initCalendar({
       ...options,

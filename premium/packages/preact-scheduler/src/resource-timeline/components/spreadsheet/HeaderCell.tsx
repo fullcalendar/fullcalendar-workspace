@@ -33,7 +33,12 @@ export class HeaderCell extends BaseComponent<HeaderCellProps> {
   render() {
     let { props, context } = this
     let { colSpec, forPrint } = props
-    let renderProps: ResourceColumnHeaderInfo = { view: context.viewApi }
+    let renderProps: ResourceColumnHeaderInfo = {
+      level: 0,
+      field: colSpec.field || 'title', // as for the column's cells
+      index: colSpec.index,
+      view: context.viewApi,
+    }
 
     // need empty inner div for abs positioning for resizer
     return (
