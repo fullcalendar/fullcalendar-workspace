@@ -143,8 +143,8 @@ export function EventCalendarViews({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass="text-[color-mix(in_oklab,var(--fc-event-color)_50%,var(--foreground))]"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ----------------------------------------------------------------------------------------- */

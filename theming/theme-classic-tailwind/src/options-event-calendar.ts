@@ -255,9 +255,13 @@ export function createEventCalendarOptions(
       ),
 
       blockEventInnerClass: 'text-(--fc-event-contrast-color) print:text-black',
-      blockEventTimeClass: 'whitespace-nowrap overflow-hidden shrink-1', // shrinks second
-      blockEventTitleClass: joinClassNames(
-        'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+      blockEventTimeClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'order-1 shrink-100' : 'shrink-1', // one line: second, shrinks first. Otherwise shrinks second
+      ),
+      blockEventTitleClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'shrink-1' : 'shrink-100', // one line: first, shrinks second. Otherwise shrinks first
         sizes.blockEventTitleFontWeightClass,
       ),
 

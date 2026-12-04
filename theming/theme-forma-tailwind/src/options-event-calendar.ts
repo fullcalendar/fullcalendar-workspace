@@ -203,8 +203,14 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         params.outlineOffsetClass,
       ),
 
-      blockEventTimeClass: 'whitespace-nowrap overflow-hidden shrink-1', // shrinks second
-      blockEventTitleClass: 'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+      blockEventTimeClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'order-1 shrink-100' : 'shrink-1', // one line: second, shrinks first. Otherwise shrinks second
+      ),
+      blockEventTitleClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'shrink-1' : 'shrink-100', // one line: first, shrinks second. Otherwise shrinks first
+      ),
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
