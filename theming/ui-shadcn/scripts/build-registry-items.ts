@@ -22,7 +22,7 @@ const relativeImportReplacements: Record<string, string> = {
 }
 
 const rootItems: any[] = []
-await mkdir(joinPaths(pkgDir, 'registry-dist'))
+await mkdir(joinPaths(pkgDir, 'registry-dist'), { recursive: true })
 
 for (const theme of themes) {
   // await mkdir(joinPaths(pkgDir, 'registry-dist', theme), { recursive: true })
@@ -73,9 +73,9 @@ async function createEventCalendarConfig(theme: string, themeTitle: string) {
     "title": `EventCalendar (${themeTitle})`,
     "description": `A standard event calendar in the ${themeTitle} theme-flavor`,
     "dependencies": [
-      "@fullcalendar/react@^7.1.3",
+      "@fullcalendar/react@^7.1.5",
       "lucide-react",
-      "temporal-polyfill@^1.0.1"
+      "temporal-polyfill@^1.0.7"
     ],
     "registryDependencies": [
       "button",
@@ -145,10 +145,10 @@ async function createSchedulerConfig(theme: string, themeTitle: string) {
     "title": `Scheduler (${themeTitle})`,
     "description": `A premium event scheduler in the ${themeTitle} theme-flavor`,
     "dependencies": [
-      "@fullcalendar/react@^7.1.3",
-      "@fullcalendar/react-scheduler@^7.1.3",
+      "@fullcalendar/react@^7.1.5",
+      "@fullcalendar/react-scheduler@^7.1.5",
       "lucide-react",
-      "temporal-polyfill@^1.0.1"
+      "temporal-polyfill@^1.0.7"
     ],
     "registryDependencies": [
       `@fullcalendar/${theme}-event-calendar`

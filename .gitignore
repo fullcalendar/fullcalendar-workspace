@@ -1,6 +1,7 @@
 
 # Package manager
 /node_modules
+.pnpm-store/
 
 # Typescript
 *.tsbuildinfo
@@ -10,3 +11,6 @@
 
 # DOM snapshots (scripts/bin/dom-snapshot.js)
 /.dom-snapshots
+
+# Vitest browser-mode failure screenshots
+__screenshots__

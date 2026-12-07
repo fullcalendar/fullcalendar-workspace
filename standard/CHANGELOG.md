@@ -1,25 +1,67 @@
 
-## unreleased
+## v7.1.5
 
-- FIX: `CalendarController` stayed bound to its calendar after the calendar was destroyed or the `controller` option was changed or removed, so it kept reporting the old calendar's view and date. Also, constructing it without a callback threw an error, and so did `setOption('controller', undefined)`
-- FIX: Server-side rendering leaked memory on the server: each render left a timer of up to a day running, which kept that render's calendar in memory until it fired
-- FIX: React 19, a calendar inside a hidden `<Activity>` (such as a route Next.js keeps alive) that re-rendered while hidden kept its timers running after it was removed, keeping it in memory (#8112)
-- FIX: React, a render discarded by `<Suspense>` started timers that were never cleared, and its event fetches later warned "Can't perform a React state update on a component that hasn't mounted yet" (#8092)
-- FIX: React, an event fetch that finished after the calendar unmounted tried to update it, warning "Can't perform a React state update on an unmounted component" in React 17 (#7070)
-- FIX: React, the `loading` callback was called during render, so setting state in it warned "Cannot update a component while rendering a different component"
-- FIX: React 19, a DayGrid or TimeGrid shown again inside a hidden `<Activity>` jumped back to its initial scroll position, losing where the user had scrolled (#8112)
-- FIX: DayGrid, after printing, the scroll position reset to the current date instead of staying where the user had scrolled
-- FIX: TimeGrid, when the slot height changed before the user scrolled (resizing with `expandRows`, for example), the scroll stayed at its old offset instead of following `scrollTime`
-- FIX: React Strict Mode (development only), the now-indicator and the switch to a new day stopped updating after mount
-- FIX: Resource TimeGrid views spanning more than one day, a selection or event resize in the all-day row could span two resources, unlike in the time slots
-- FIX: A button's options in `buttons` replaced a theme's options for that button instead of combining with them, as top-level options do: an `iconContent` returning `true` rendered no icon instead of the theme's, and a `class`, `didMount` or `willUnmount` dropped the theme's. Now classes join, `iconContent` falls back to the theme's, and both callbacks run
-- FIX: A `validRange` function that depends on the current date (`validRange: (nowDate) => ({ start: nowDate })`, for example) wasn't applied again when the day changed: until the next navigation, the calendar kept yesterday's range. Now, at a new day, the function is called once and, if the range changed, the view updates as if navigated, fetching events and calling `datesSet`
-- FIX: A one-day view (DayGrid, TimeGrid or List) with `dateAlignment: 'week'` and the week's first day hidden (`weekends: false`, for example) threw an error. It now shows the week's first visible day
-- FIX: MultiMonth, `singleMonthDidMount` was never called, and `singleMonthWillUnmount` received no `el` and no month info
-- FIX: TimeGrid, a week-number header label taller than it is wide (a custom `weekNumberHeaderContent`, for example) widened the time axis to the label's height
-- PERF: TimeGrid views rebuilt their day columns on every render, so dragging or adding an event re-rendered every event in the grid and called its class hooks again (about 4 times fewer `eventClass` calls while dragging in week view)
-- PERF: `eventContent` is called again only when its argument or the callback itself changes, not on every re-render of the event. For example, dragging an event in month view no longer calls it for every other visible event
-- PERF: The first update after the calendar rendered re-rendered the whole view even when nothing had changed, calling view hooks like `tableClass` again. In React, this happened on the first re-render with unchanged props
+### React
+
+- FIX: `<Activity>` (React 19.2+, which Next.js uses to keep recent pages alive) (#8112):
+  - A hidden calendar restarted its timers when re-rendered. Once removed, those timers kept running and kept the whole calendar in memory
+  - TimeGrid and DayGrid views shown again jumped back to `scrollTime` or today's row, losing the user's scroll position
+- FIX: A function event source (`events: (info) => …`) under a suspended `<Suspense>` boundary warned "Can't perform a React state update on a component that hasn't mounted yet" when its fetch resolved, and left a timer running (#8092)
+- FIX: Strict Mode, in development: the now indicator and today's highlight stopped updating after Strict Mode's simulated remount
+
+### Event Rendering
+
+- FIX: DayGrid with `dayMaxEvents` or `dayMaxEventRows`:
+  - Events hidden behind "+N more" in the last week could hang invisibly past the bottom of the grid, so the month scrolled into empty space (#7581)
+  - When `true`, a day could hide an event behind "+N more" even when the event and the link both fit, such as showing "+2 more" alone where the first event had room
+  - When `true`, an event that didn't fit at first could only come back cut into pieces around other events, or not at all with `eventSlicing: false`. It can now come back whole, so some days show events they used to hide. Rarely, a day shows a later event where it used to show part of an earlier one
+
+### Headers and Titles
+
+- FIX: DayGrid (month, multi-month): day headers that name only the weekday gave `dayHeaderContent` and the other day header hooks a January 1970 date at midnight UTC, which read as the day before west of UTC. `date` is now a day in view, at midnight in the calendar's time zone. Code that read it in UTC (such as `getUTCDay()`) should use `dow` instead (#7468, #5854)
+- FIX: TimeGrid: slot headers in the time axis were only as tall as their labels, so a background, border or hover style from `slotHeaderClass` covered just the top of the slot
+- FIX: List view: `listDayFormat: false` and `listDayAltFormat: false` rendered their day headings in the default format instead of turning them off
+- FEATURE: `view.titleParts`: the title's `Intl` range parts (`type`, `value`, and `source` of `startRange`, `endRange` or `shared`), so a custom toolbar can style parts of the title, such as a lighter year, in every locale and for ranges. Typed as `DateTimeRangeFormatPartWithWeek`
+- FEATURE: `slotHeaderContent` and the other slot header hooks get `textParts` and the `weekdayText`, `dayNumberText` and `monthText` getters that day cells have (empty strings in the time grid's axis). `dayHeaderContent` and `listDayHeaderContent` get `monthText` too
+- TimeGrid: slot headers between labels have `data-time` too, like the labeled ones
+
+### Event Settings
+
+- FIX: Dragging an event previewed it differently from how it's handled once dropped:
+  - To another resource: its source's `constraint`, `overlap` and `allow` were ignored, so it could be dropped where they forbid, and the preview lost its source's colors and classes
+  - An all-day event into TimeGrid's timed area: the preview lost its source's colors and classes
+  - Back into the calendar it came from: its source's settings, such as `allow`, were ignored until dropped
+  - In from outside with a `resourceId`, in views without resources: it didn't take its resource's colors and classes until dropped
+- FIX: Views without resources, such as `timeGridWeek` with resources loaded: an event added with `calendar.addEvent()` and no event source didn't get its resource's `eventColor`, `eventClass` or other event settings
+
+### Resource Views
+
+- FIX: `event.getResources()` returned `null` for each resource that doesn't exist or hasn't been fetched yet. It now leaves them out (#7300)
+- FIX: Resource Timeline: a `resourceColumnsWidth` other than a number, `px` or `%`, such as `'9.5rem'`, threw an error, so the view didn't render. It now warns and uses the default, 30%. A resource column's `width` in another unit warns too, and the column still grows to fill the space
+- FIX: Resource Timeline with `virtualization`: scrolling to a resource added with `calendar.addResource(resource, true)` could stop a few rows short of it. A regression in v7.1.4
+- FIX: `resource.toPlainObject()` left out the resource's `eventColor`
+
+### Accessibility
+
+- FIX: Prev, next, today and custom toolbar buttons had `aria-pressed="false"`, so screen readers announced them as toggle buttons. Only view buttons have it now (#8042)
+- FIX: A view button alone in its toolbar group had `role="tab"` with no tablist around it. It's now a toggle button with `aria-pressed`, like grouped view buttons
+
+### Misc
+
+- FIX: Skeleton CSS: some structural rules, including the z-index ones that set the stacking order, weren't `!important`, so without cascade layers an app's CSS could override them (though not in a Tailwind app). All are now, so the stacking order is the same in every setup, and a `z-*` class on an element from a hook, such as `tableHeaderClass`, has no effect
+- FIX: An event at a wall-clock time skipped by a daylight-saving change (given without an offset) resolves to the time after the change, but `startStr`/`endStr` named the skipped time, an hour before `start`/`end`. Fed back into `addEvent`, the string moved the event
+- FIX: TypeScript: `calendar.off()` required a handler, though calling it without one removes all of that name's handlers added with `calendar.on()`
+- INTERNAL: every calendar option has a description and a link to its docs page in the source code, for AI agents and other tools that read it
+- INTERNAL: a new, faster test suite on Vitest, replacing Karma
+
+
+## v7.1.4
+
+- FIX: Resource Timeline with `virtualization`:
+  - Stacked events overflowed onto the rows below when some of the row's events were scrolled out of view. Row heights now fit the events on screen, changing during horizontal scrolling (#8127)
+  - Scrollbar jumped back after fast vertical scrolling and lagged behind the pointer during a drag (#8135)
+  - Possible repeated rerendering when the widest slot label fell out of view
+- FIX: TimeGrid's `aria-colcount` was one too low, leaving out the time-axis column (#8124), thx @ac1982
 
 
 ## v7.1.3

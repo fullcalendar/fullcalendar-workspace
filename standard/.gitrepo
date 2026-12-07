@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/fullcalendar/fullcalendar.git
 	branch = main
-	commit = 8b78a2449f0b033aa16cefed93eafd3b146e17bc
-	parent = 0c6a0191f9c0f881544849ca974a1f5894e08832
+	commit = 4c1aa07702f76cea681aa4d3849f0c45c20ea124
+	parent = 7eb72fcbcf0f2696b86e6a08e89e0da75e8689c7
 	method = merge
 	cmdver = 0.4.6
