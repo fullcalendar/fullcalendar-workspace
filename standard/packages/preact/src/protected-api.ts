@@ -14,6 +14,7 @@ export { parseFieldSpecs, compareByFieldSpecs, flexibleCompare } from './util/fi
 export { guid } from './util/misc'
 export { computeViewBorderless } from './views/view-borderless'
 export { warn } from './util/warn'
+export { findWeekdayText, findDayNumberText, findMonthText } from './util/date-format'
 export { whenSettled, holdSettle, settleSetTimeout, settleClearTimeout, settleRequestAnimationFrame } from './util/settle'
 
 export {

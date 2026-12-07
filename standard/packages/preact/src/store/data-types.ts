@@ -1,6 +1,6 @@
 import { Action } from './actions'
 import { PluginHooks } from '../plugins/plugin-types'
-import { DateEnv, DateMarker } from '@full-ui/headless-calendar'
+import { DateEnv, DateMarker, DateTimeRangeFormatPartWithWeek } from '@full-ui/headless-calendar'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { EventSourceHash } from '../event-sources/event-source'
 import { ViewSpecHash, ViewSpec } from '../views/view-spec'
@@ -72,6 +72,7 @@ type CalendarDataBase = CalendarOptionsData & CalendarCurrentViewData & Calendar
 export interface CalendarData extends CalendarDataBase {
   nowManager: CalendarNowManager
   viewTitle: string // based on current date
+  viewTitleParts: DateTimeRangeFormatPartWithWeek[]
   calendarApi: CalendarApiImpl // TODO: try to remove this
   dispatch: (action: Action) => void
   // binds the committed controller option. see CalendarStore

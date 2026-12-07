@@ -2,6 +2,9 @@ import { SlotHeaderInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   afterSize,
   buildNavLinkAttrs,
+  findDayNumberText,
+  findMonthText,
+  findWeekdayText,
   CustomContent,
   DateMarker,
   DateProfile,
@@ -57,7 +60,8 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
   let hasNavLink = options.navLinks && !dateMeta.isDisabled && (cell.rowUnit && cell.rowUnit !== 'time')
   let isTime = tDateProfile.isTimeScale && !props.rowLevel // HACK: faulty way of determining this
 
-  let renderProps = {
+  let { textParts } = cell
+  let renderProps: SlotHeaderInfo = {
     ...dateMeta,
     level: props.rowLevel,
     isMajor: cell.isMajor,
@@ -66,6 +70,10 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
     isTime,
     hasNavLink,
     text: cell.text,
+    textParts,
+    get weekdayText() { return findWeekdayText(textParts) },
+    get dayNumberText() { return findDayNumberText(textParts) },
+    get monthText() { return findMonthText(textParts) },
     isFirst: props.isFirst,
     view: context.viewApi,
   }

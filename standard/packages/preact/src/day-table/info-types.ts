@@ -18,6 +18,7 @@ export interface DayHeaderInfo extends DateMeta {
   textParts: DateTimeFormatPartWithWeek[]
   weekdayText: string
   dayNumberText: string
+  monthText: string
   view: ViewApi
   [otherProp: string]: any
 }

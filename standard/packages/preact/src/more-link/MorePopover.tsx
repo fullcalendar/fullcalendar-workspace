@@ -70,6 +70,7 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     textParts,
     get weekdayText() { return findWeekdayText(textParts) },
     get dayNumberText() { return findDayNumberText(textParts) },
+    get monthText() { return findMonthText(textParts) },
     view: viewApi,
   }
   const dayCellRenderProps: DayCellInfo = {
@@ -79,12 +80,13 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     isNarrow: false,
     inPopover: true,
     hasNavLink: false,
-    get weekdayText() { return findWeekdayText(textParts) },
-    get dayNumberText() { return findDayNumberText(textParts) },
-    get monthText() { return findMonthText(textParts) },
     view: viewApi,
+    // the popover's day cell has no label of its own
     text: '',
     textParts: [],
+    weekdayText: '',
+    dayNumberText: '',
+    monthText: '',
     options: { businessHours: Boolean(options.businessHours) },
   }
   const dayHeaderInnerEl = useRenderHookEl({

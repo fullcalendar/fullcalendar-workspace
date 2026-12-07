@@ -1,4 +1,4 @@
-import { DateMarker, Duration } from '@full-ui/headless-calendar'
+import { DateMarker, DateTimeFormatPartWithWeek, Duration } from '@full-ui/headless-calendar'
 import { ViewApi } from '../api/ViewApi'
 import { DateMeta } from '../date-profile/date-meta'
 
@@ -18,6 +18,10 @@ export interface SlotHeaderInfo extends SlotLaneInfo {
   level: number
   isTime: boolean
   text: string
+  textParts: DateTimeFormatPartWithWeek[]
+  weekdayText: string
+  dayNumberText: string
+  monthText: string
   isNarrow: boolean
   hasNavLink: boolean
   isFirst: boolean

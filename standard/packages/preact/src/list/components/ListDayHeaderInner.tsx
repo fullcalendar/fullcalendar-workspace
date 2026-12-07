@@ -6,7 +6,7 @@ import { useViewContext } from '../../context/useViewContext'
 import type { DateFormatter, DateMarker } from '@full-ui/headless-calendar'
 import { joinDateTimeFormatParts } from '@full-ui/headless-calendar'
 import type { DateMeta } from '../../date-profile/date-meta'
-import { findDayNumberText, findWeekdayText } from '../../util/date-format'
+import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 import { ListDayHeaderInnerInfo } from '../info-types'
 
 export interface ListDayHeaderInnerProps {
@@ -31,6 +31,7 @@ export const ListDayHeaderInner = memo(function ListDayHeaderInner(props: ListDa
     textParts,
     get weekdayText() { return findWeekdayText(textParts) },
     get dayNumberText() { return findDayNumberText(textParts) },
+    get monthText() { return findMonthText(textParts) },
     hasNavLink,
     level: props.level,
   }

@@ -1,6 +1,6 @@
 import { memoize, memoizeObjArg } from '../util/memoize'
 import { Action } from './actions'
-import { DateEnv, DateMarker } from '@full-ui/headless-calendar'
+import { DateEnv, DateMarker, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { isPropsEqualShallow } from '../util/object'
 import { getDateProfileAnchor } from '../date-profile/steps'
@@ -23,7 +23,7 @@ import { ViewImpl } from '../api/ViewImpl'
 import { createEmptyEventStore } from '../events/event-store'
 import { CalendarContext } from '../context/CalendarContext'
 import { CalendarDataManagerState, CalendarDerivedData, CalendarOptionsData, CalendarCurrentViewData, CalendarData } from './data-types'
-import { buildTitle } from './title'
+import { buildTitleParts } from './title'
 import { buildToolbarProps } from '../toolbar/toolbar-props'
 import { buildEventUiBases, buildEventUiBySource, buildViewUiProps, computeIsLoading, parseContextBusinessHours } from './derived-data'
 import { isOpenRangeEqual } from '../util/date'
@@ -88,7 +88,8 @@ export class CalendarStore {
   private buildEventUiBases = memoize(buildEventUiBases)
   private parseContextBusinessHours = memoizeObjArg(parseContextBusinessHours)
   private buildToolbarProps = memoize(buildToolbarProps)
-  private buildTitle = memoize(buildTitle)
+  private buildTitleParts = memoize(buildTitleParts)
+  private joinTitleParts = memoize(joinDateTimeFormatParts)
 
   private nowManager = new CalendarNowManager()
   private nowTimer: NowTimerRunner
@@ -693,7 +694,8 @@ export class CalendarStore {
     dateProfile: DateProfile,
     nowDate: DateMarker,
   ): CalendarData {
-    let viewTitle = this.buildTitle(dateProfile, currentViewData.options, optionsData.dateEnv)
+    let viewTitleParts = this.buildTitleParts(dateProfile, currentViewData.options, optionsData.dateEnv)
+    let viewTitle = this.joinTitleParts(viewTitleParts)
 
     let toolbarProps = this.buildToolbarProps(
       currentViewData.viewSpec,
@@ -706,6 +708,7 @@ export class CalendarStore {
 
     return {
       viewTitle,
+      viewTitleParts,
       nowManager: this.nowManager,
       calendarApi: this.config.calendarApi,
       dispatch: this.dispatch,
