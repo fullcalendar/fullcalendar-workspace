@@ -1,9 +1,10 @@
 import type { Calendar, CalendarOptions } from 'fullcalendar'
+import { getElCenter, simulateMouse } from './mouse'
 
 /*
 Fixtures for the DOM snapshot tool (scripts/bin/dom-snapshot.js). Each fixture renders a calendar,
 optionally puts it into some state, and has its DOM serialized. Keep this file free of test-runner
-specifics, so another runner could reuse it.
+specifics, so another runner could reuse it. (Drags use synthetic mouse events, see mouse.ts)
 */
 
 export interface DomFixture {
@@ -244,18 +245,15 @@ const VARIANTS: Variant[] = [
     options: { direction: 'rtl', editable: true },
     setup: (calendar) => {
       const eventEl = findEventEl(calendar, 'Timed 1')
-      const rect = eventEl.getBoundingClientRect()
-      const start = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
+      const start = getElCenter(eventEl)
 
-      $(eventEl).simulate('mousedown', start)
+      simulateMouse(eventEl, 'mousedown', start)
 
       for (let i = 1; i <= 5; i += 1) {
-        $(document).simulate('mousemove', { clientX: start.clientX - i * 20, clientY: start.clientY + i * 20 })
+        simulateMouse(document, 'mousemove', { clientX: start.clientX - i * 20, clientY: start.clientY + i * 20 })
       }
     },
-    teardown: (calendar) => {
-      $(document).simulate('mouseup', {})
-    },
+    teardown: endDrag,
   },
 
   // phase 7b (planning/phase-7b-day-table-plan.md §4.4): the day-table pipeline's cases
@@ -359,13 +357,12 @@ function PHASE_7B_VARIANTS(): Variant[] {
       setup: (calendar) => {
         const eventEl = findEventEl(calendar, 'Timed 1')
         const allDayHeaderEl = calendar.el.querySelector('.fc-timegrid-allday-header') as HTMLElement
-        const rect = eventEl.getBoundingClientRect()
-        const start = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
-        const targetY = allDayHeaderEl.getBoundingClientRect().top + allDayHeaderEl.getBoundingClientRect().height / 2
+        const start = getElCenter(eventEl)
+        const targetY = getElCenter(allDayHeaderEl).clientY
 
-        $(eventEl).simulate('mousedown', start)
+        simulateMouse(eventEl, 'mousedown', start)
         for (let i = 1; i <= 5; i += 1) {
-          $(document).simulate('mousemove', { clientX: start.clientX, clientY: start.clientY + (targetY - start.clientY) * i / 5 })
+          simulateMouse(document, 'mousemove', { clientX: start.clientX, clientY: start.clientY + (targetY - start.clientY) * i / 5 })
         }
       },
       teardown: endDrag,
@@ -508,21 +505,20 @@ function PHASE_7B_VARIANTS(): Variant[] {
 
 function startDrag(calendar: Calendar, title: string, xSign: number, ySign: number) {
   const eventEl = findEventEl(calendar, title)
-  const rect = eventEl.getBoundingClientRect()
-  const start = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
+  const start = getElCenter(eventEl)
 
-  $(eventEl).simulate('mousedown', start)
+  simulateMouse(eventEl, 'mousedown', start)
 
   for (let i = 1; i <= 5; i += 1) {
-    $(document).simulate('mousemove', { clientX: start.clientX + xSign * i * 20, clientY: start.clientY + ySign * i * 20 })
+    simulateMouse(document, 'mousemove', { clientX: start.clientX + xSign * i * 20, clientY: start.clientY + ySign * i * 20 })
   }
 }
 
 function endDrag() {
-  $(document).simulate('mouseup', {})
+  simulateMouse(document, 'mouseup')
 }
 
-// .fc-event comes from the theme-for-tests plugin
+// .fc-event comes from the theme-for-tests plugin (plugins.ts)
 function findEventEl(calendar: Calendar, title: string): HTMLElement {
   for (const el of Array.from(calendar.el.querySelectorAll<HTMLElement>('.fc-event'))) {
     if (el.textContent.includes(title)) {

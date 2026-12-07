@@ -2,6 +2,10 @@
 Serializes DOM into stable, diffable text for the DOM snapshot tool (scripts/bin/dom-snapshot.js).
 Generated ids are rewritten to tokens in order of first appearance, classnames and attributes are
 sorted, and numbers in inline styles are rounded, so that two runs at the same commit match.
+The Vitest suites' `test-part-*` marker classes (src/lib/parts.ts in the standard test package) are
+dropped, though the fixtures render without them anyway. Thin and narrow no-break spaces become plain
+spaces: Chromium's ICU puts them in formatted ranges depending on its version, and the library never
+emits them itself.
 */
 
 // attributes whose values are (space-separated lists of) element ids
@@ -39,7 +43,7 @@ function serializeNode(node: Node, depth: number, idTokens: Map<string, string>,
     const text = node.textContent
 
     if (text.trim()) {
-      lines.push(indent + JSON.stringify(text))
+      lines.push(indent + JSON.stringify(normalizeSpaces(text)))
     }
   } else if (node.nodeType === Node.ELEMENT_NODE) {
     const el = node as Element
@@ -74,7 +78,7 @@ function serializeAttrs(el: Element, idTokens: Map<string, string>): string[] {
     let { value } = attr
 
     if (attr.name === 'class') {
-      value = value.split(/\s+/).filter(Boolean).sort().join(' ')
+      value = value.split(/\s+/).filter((className) => className && !isTestPartClass(className)).sort().join(' ')
 
       if (!value) {
         continue
@@ -89,7 +93,7 @@ function serializeAttrs(el: Element, idTokens: Map<string, string>): string[] {
       value = value.split(/\s+/).filter(Boolean).map((id) => tokenizeId(id, idTokens)).join(' ')
     }
 
-    attrStrs.push(`${attr.name}=${JSON.stringify(value)}`)
+    attrStrs.push(`${attr.name}=${JSON.stringify(normalizeSpaces(value))}`)
   }
 
   return attrStrs
@@ -127,4 +131,12 @@ function tokenizeId(id: string, idTokens: Map<string, string>): string {
   }
 
   return token
+}
+
+function isTestPartClass(className: string): boolean {
+  return className.startsWith('test-part-')
+}
+
+function normalizeSpaces(str: string): string {
+  return str.replace(/[\u2009\u202F]/g, ' ')
 }

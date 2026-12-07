@@ -1,4 +1,5 @@
 import type { Calendar, CalendarOptions } from 'fullcalendar'
+import { simulateDrag } from './mouse'
 
 /*
 Render-hook call counts for the DOM snapshot tool (scripts/bin/dom-snapshot.js).
@@ -148,16 +149,12 @@ const ACTIONS: { name: string, action?: CountScenario['action'] }[] = [
   },
   {
     name: 'drag',
-    action: (calendar) => new Promise<void>((resolve) => {
+    action: (calendar) => {
       const eventEl = calendar.el.querySelector('.fc-event:not(.fc-bg-event)')
       const isVertical = /^(resource)?timeGrid/i.test(calendar.view.type)
 
-      $(eventEl).simulate('drag', {
-        dx: isVertical ? 0 : 140,
-        dy: isVertical ? 60 : 0,
-        onRelease: () => resolve(),
-      })
-    }),
+      return simulateDrag(eventEl, isVertical ? 0 : 140, isVertical ? 60 : 0)
+    },
   },
   {
     name: 'resize-container',

@@ -1,27 +1,49 @@
-import { waitTimeout, waitFrame } from '@fullcalendar-tests/standard/lib/misc'
-import { DOM_FIXTURES, DomFixture } from './fixtures'
-import { COUNT_SCENARIOS, CountScenario, CallCounts, buildCountingOptions } from './counts'
-import { serializeEls } from './serialize'
+import { beforeAll, describe, it } from 'vitest'
+import { Calendar, CalendarOptions } from 'fullcalendar'
+import { whenSettled } from 'fullcalendar/protected-api'
+import { DOM_FIXTURES, DomFixture } from '../lib/dom-snapshot/fixtures'
+import { COUNT_SCENARIOS, CountScenario, CallCounts, buildCountingOptions } from '../lib/dom-snapshot/counts'
+import { serializeEls } from '../lib/dom-snapshot/serialize'
+import { DOM_SNAPSHOT_CSS, DOM_SNAPSHOT_PLUGINS } from '../lib/dom-snapshot/plugins'
 
 /*
-Records DOM snapshots and render-hook call counts for scripts/bin/dom-snapshot.js. Defines no specs
-unless the runner passes --dom-snapshot, so normal test runs skip it. Results go back to the runner
-via __karma__.info.
+Records DOM snapshots and render-hook call counts for scripts/bin/dom-snapshot.js, which sets
+VITE_DOM_SNAPSHOT. Without it, normal test runs only see one skipped placeholder. Results go back to
+the script as task meta, which Vitest sends to its reporters in Node.
+
+Depends only on the built packages, so it also runs copied into another checkout (with src/lib/dom-snapshot/).
 */
 
-const karma = (window as any).__karma__
-const isEnabled = Boolean(karma?.config?.args?.includes('--dom-snapshot'))
+declare module 'vitest' {
+  interface TaskMeta {
+    domSnapshotMeta?: { runtime: 'preact' | 'react' }
+    domSnapshot?: { name: string, html: string, resizeObserverLoops: number }
+    domSnapshotCounts?: { name: string, counts: CallCounts, variedOptions: string[] }
+  }
+}
+
+const isEnabled = Boolean((import.meta as any).env.VITE_DOM_SNAPSHOT)
 
 // each count scenario runs this many times. the max is recorded, and any variation is reported
 const COUNT_RUNS = 3
 
+const TIMEOUT = 30000
+
 if (isEnabled) {
   describe('dom-snapshot', () => {
-    it('reports the runtime', () => {
-      const el = document.createElement('div')
-      document.body.appendChild(el)
+    beforeAll(() => {
+      const styleEl = document.createElement('style')
+      styleEl.textContent = DOM_SNAPSHOT_CSS
+      document.head.appendChild(styleEl)
 
-      const calendar = initCalendar({ initialView: 'dayGridDay' }, el)
+      return () => {
+        styleEl.remove()
+      }
+    })
+
+    it('reports the runtime', ({ task }) => {
+      const el = createContainerEl()
+      const calendar = createCalendar({ initialView: 'dayGridDay' }, el)
       const runtime = Object.keys(calendar.el.querySelector('*')).some((key) => key.startsWith('__react'))
         ? 'react'
         : 'preact'
@@ -29,20 +51,20 @@ if (isEnabled) {
       calendar.destroy()
       el.remove()
 
-      karma.info({ domSnapshotMeta: { runtime } })
+      task.meta.domSnapshotMeta = { runtime }
     })
 
     for (const fixture of DOM_FIXTURES) {
-      it(fixture.name, async () => {
+      it(fixture.name, async ({ task }) => {
         const { result: html, resizeObserverLoops } = await swallowResizeObserverLoops(
           () => recordFixture(fixture),
         )
-        karma.info({ domSnapshot: { name: fixture.name, html, resizeObserverLoops } })
-      })
+        task.meta.domSnapshot = { name: fixture.name, html, resizeObserverLoops }
+      }, TIMEOUT)
     }
 
     for (const scenario of COUNT_SCENARIOS) {
-      it(`counts ${scenario.name}`, async () => {
+      it(`counts ${scenario.name}`, async ({ task }) => {
         const maxCounts: CallCounts = {}
         const minCounts: CallCounts = {}
 
@@ -57,16 +79,28 @@ if (isEnabled) {
 
         const variedOptions = Object.keys(maxCounts).filter((name) => minCounts[name] !== maxCounts[name])
 
-        karma.info({ domSnapshotCounts: { name: scenario.name, counts: maxCounts, variedOptions } })
-      })
+        task.meta.domSnapshotCounts = { name: scenario.name, counts: maxCounts, variedOptions }
+      }, TIMEOUT)
     }
   })
+} else {
+  it.skip('dom-snapshot (records only through scripts/bin/dom-snapshot.js)', () => {})
+}
+
+/*
+Constructed directly rather than through initCalendar, which adds the test-part-* marker classes and
+the Vitest suites' option defaults. See plugins.ts
+*/
+function createCalendar(options: CalendarOptions, el: HTMLElement): Calendar {
+  const calendar = new Calendar(el, { plugins: DOM_SNAPSHOT_PLUGINS, ...options })
+  calendar.render()
+  return calendar
 }
 
 async function recordFixture(fixture: DomFixture): Promise<string> {
   const prevBodyChildren = new Set(Array.from(document.body.children))
   const el = createContainerEl()
-  const calendar = initCalendar(fixture.options, el)
+  const calendar = createCalendar(fixture.options, el)
 
   try {
     await waitForLayout()
@@ -96,7 +130,7 @@ async function recordFixture(fixture: DomFixture): Promise<string> {
 async function countScenario(scenario: CountScenario): Promise<CallCounts> {
   const counts: CallCounts = {}
   const el = createContainerEl()
-  const calendar = initCalendar({ ...scenario.options, ...buildCountingOptions(counts) }, el)
+  const calendar = createCalendar({ ...scenario.options, ...buildCountingOptions(counts) }, el)
 
   try {
     await waitForLayout()
@@ -126,15 +160,16 @@ function createContainerEl(): HTMLElement {
   return el
 }
 
+// as under Karma (a 100ms timeout, then two frames), then whatever rendering is still in flight
 async function waitForLayout() {
-  await waitTimeout()
-  await waitFrame()
-  await waitFrame()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  await new Promise(requestAnimationFrame)
+  await new Promise(requestAnimationFrame)
+  await whenSettled()
 }
 
 /*
-ResizeObserver loop errors are benign but would fail the spec. They're counted instead, because they
-can point to measurement problems
+ResizeObserver loop errors are benign. They're counted, because they can point to measurement problems
 */
 async function swallowResizeObserverLoops<Result>(
   f: () => Promise<Result>,
@@ -145,7 +180,7 @@ async function swallowResizeObserverLoops<Result>(
   window.onerror = (message, ...args) => {
     if (typeof message === 'string' && message.includes('ResizeObserver loop')) {
       resizeObserverLoops += 1
-      return true // prevents Karma from seeing it as uncaught
+      return true
     }
     return origOnError?.(message, ...args)
   }

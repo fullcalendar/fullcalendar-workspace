@@ -11,14 +11,17 @@ Usage:
   node scripts/bin/dom-snapshot.js compare <labelA> <labelB> [--stat]
   node scripts/bin/dom-snapshot.js list
 
-`record` runs the fixtures in premium/packages/vanilla-scheduler-tests/src/dom-snapshot/ against that
-package's already-built dist/index.js, and writes to .dom-snapshots/<label>.<runtime>/. The runtime
-(preact or react) is detected from the bundle: build it with FORCE_REACT=1 for react.
+`record` runs the fixtures in premium/packages/vanilla-scheduler-tests/src/dom-snapshot/ (the spec) and
+src/lib/dom-snapshot/ (fixtures, counts, serializer) through Vitest's browser mode, against the built
+packages, and writes to .dom-snapshots/<label>.<runtime>/. It sets VITE_DOM_SNAPSHOT, without which the
+spec defines no tests, and collects results from each test's task meta. FORCE_REACT=1 runs the React
+builds, as for the test suites. The runtime (preact or react) is detected from the rendered DOM.
+Vitest binds local ports, so run it outside a sandbox that blocks them.
 `compare` takes labels with or without the runtime suffix. Without a suffix, it compares every
 runtime recorded under both labels. Exits 1 if anything differs.
 */
-import { join, resolve } from 'path'
-import { fileURLToPath } from 'url'
+import { join } from 'path'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { createRequire } from 'module'
 import { execFileSync, spawnSync } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
@@ -26,7 +29,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 const rootDir = join(fileURLToPath(import.meta.url), '../../..')
 const snapshotsDir = join(rootDir, '.dom-snapshots')
 const pkgDir = join(rootDir, 'premium/packages/vanilla-scheduler-tests')
-const scriptsDir = join(rootDir, 'standard/scripts')
+const specFilter = 'src/dom-snapshot/dom-snapshot.ts'
 
 const [command, ...args] = process.argv.slice(2)
 
@@ -56,77 +59,64 @@ async function record(args) {
     process.exit(1)
   }
 
-  // FC_TEST_BUNDLE and FC_KARMA_PORT as in karma-test.js, for running alongside other runs
-  const distPath = join(pkgDir, 'dist', process.env.FC_TEST_BUNDLE || 'index.js')
-
-  if (!existsSync(distPath)) {
-    console.error(`record: ${distPath} doesn't exist. Build the test package first.`)
-    process.exit(1)
-  }
-
   const snapshots = new Map() // fixture name -> html
   const resizeObserverLoops = {} // fixture name -> count, for fixtures that had any
   const callCounts = {} // scenario name -> { optionName: count }
   const variedCounts = {} // scenario name -> optionNames whose count varied between runs
   let runtime
+  let failedCount = 0
 
-  const require = createRequire(join(scriptsDir, 'package.json'))
-  const karma = require('karma')
-  const { default: buildKarmaConfig } = await import(join(scriptsDir, 'config/karma.js'))
-  const baseConfig = buildKarmaConfig([distPath], false, [])
+  // receives each test's task meta, which the spec sets in the browser
+  const collector = {
+    onTestCaseResult(testCase) {
+      const meta = testCase.meta()
 
-  function SnapshotReporter(baseReporterDecorator) {
-    baseReporterDecorator(this)
+      if (testCase.result().state === 'failed') {
+        failedCount += 1
+      }
 
-    // receives __karma__.info(...) payloads that aren't logs
-    this.onBrowserInfo = (browser, info) => {
-      if (info.domSnapshotMeta) {
-        runtime = info.domSnapshotMeta.runtime
-      } else if (info.domSnapshot) {
-        const { name, html } = info.domSnapshot
+      if (meta.domSnapshotMeta) {
+        runtime = meta.domSnapshotMeta.runtime
+      } else if (meta.domSnapshot) {
+        const { name, html } = meta.domSnapshot
         snapshots.set(name, html)
 
-        if (info.domSnapshot.resizeObserverLoops) {
-          resizeObserverLoops[name] = info.domSnapshot.resizeObserverLoops
+        if (meta.domSnapshot.resizeObserverLoops) {
+          resizeObserverLoops[name] = meta.domSnapshot.resizeObserverLoops
         }
-      } else if (info.domSnapshotCounts) {
-        const { name, counts, variedOptions } = info.domSnapshotCounts
+      } else if (meta.domSnapshotCounts) {
+        const { name, counts, variedOptions } = meta.domSnapshotCounts
         callCounts[name] = sortKeys(counts)
 
         if (variedOptions.length) {
           variedCounts[name] = variedOptions
         }
       }
-    }
-  }
-  SnapshotReporter.$inject = ['baseReporterDecorator']
-
-  const grep = only
-    ? `/^dom-snapshot (reports the runtime|.*${escapeRegExp(only)})/`
-    : 'dom-snapshot '
-
-
-  const config = await karma.config.parseConfig(null, {
-    ...baseConfig,
-    basePath: resolve(pkgDir), // must be absolute, or karma doubles it up
-    port: process.env.FC_KARMA_PORT ? Number(process.env.FC_KARMA_PORT) : baseConfig.port,
-    client: {
-      ...baseConfig.client,
-      args: ['--dom-snapshot', '--grep', grep],
-      jasmine: { random: false, timeoutInterval: 20000 },
     },
-    plugins: [...baseConfig.plugins, { 'reporter:dom-snapshot': ['type', SnapshotReporter] }],
-    reporters: ['dots', 'dom-snapshot'],
-    logLevel: karma.constants.LOG_WARN,
-    browserNoActivityTimeout: 120000, // a headless Chrome stall once disconnected a run at the 30s default
-  }, { promiseConfig: true, throwErrors: true })
+  }
 
-  const exitCode = await new Promise((resolvePromise) => {
-    new karma.Server(config, resolvePromise).start()
+  const require = createRequire(join(pkgDir, 'package.json'))
+  const { startVitest } = await import(pathToFileURL(require.resolve('vitest/node')).href)
+
+  process.env.VITE_DOM_SNAPSHOT = '1' // the spec defines its tests only with this
+  process.chdir(pkgDir)
+
+  const vitest = await startVitest('test', [specFilter], {
+    root: pkgDir,
+    config: join(pkgDir, 'vitest.config.ts'),
+    project: 'browser',
+    watch: false,
+    testNamePattern: only
+      ? new RegExp(`^dom-snapshot (reports the runtime|.*${escapeRegExp(only)})`)
+      : /^dom-snapshot /,
+    reporters: ['dot', collector],
   })
 
+  // a failed test, or an error outside any test
+  const isFailed = failedCount > 0 || Boolean(process.exitCode) || !vitest
+
   if (!runtime) {
-    console.error('record: no results. Is the test bundle current, and does it include src/dom-snapshot/?')
+    console.error('record: no results. Did the spec (src/dom-snapshot/dom-snapshot.ts) run?')
     process.exit(1)
   }
 
@@ -149,7 +139,7 @@ async function record(args) {
     only: only || null,
     fixtureCount: snapshots.size,
     countScenarioCount: Object.keys(callCounts).length,
-    failed: exitCode !== 0,
+    failed: isFailed,
     // dev builds (pnpm dev) have readable "f-<name>" classnames, others have hashed "fc-<hash>" ones.
     // the hashes are salted with the package version, so a version bump changes them all
     classNames: [...snapshots.values()].some((html) => /class="[^"]*\bf-[a-zA-Z]/.test(html))
@@ -176,11 +166,11 @@ async function record(args) {
     console.log(`Counts that varied between runs (max recorded): ${variedScenarios.map((name) => `${name} (${variedCounts[name].join(', ')})`).join('; ')}`)
   }
 
-  if (exitCode !== 0) {
+  if (isFailed) {
     console.error('Some fixtures failed; their snapshots are missing.')
   }
 
-  process.exit(exitCode)
+  process.exit(isFailed ? 1 : 0)
 }
 
 // Compare
