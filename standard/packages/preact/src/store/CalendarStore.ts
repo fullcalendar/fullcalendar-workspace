@@ -106,6 +106,7 @@ export class CalendarStore {
   private isMounted = false
   private isInCommit = false
   private pendingActions: Action[] = [] // completed while not mounted, for isMountGated
+  private renderedData: CalendarData | undefined // what the latest render-time update() returned
 
   /*
   The controller option as of the last commit, and whether unmount() unbound it. Reconciled against
@@ -193,10 +194,14 @@ export class CalendarStore {
 
       this.flushEffects()
 
+      // changes made while not mounted. A render that picked them up already shows them, like the one
+      // that shows an <Activity> again, so only a change since that render needs another
       const { pendingActions } = this
       if (pendingActions.length) {
         this.pendingActions = []
-        this.notify(pendingActions, true)
+        if (this.data !== this.renderedData) {
+          this.notify(pendingActions, true)
+        }
       }
       this.isInCommit = false
     }
@@ -228,6 +233,9 @@ export class CalendarStore {
     this.actionQueue.push({ type: 'IDLE' }) // ensure reducer gets called
     this.drainActionQueue(isRendering)
 
+    if (isRendering) {
+      this.renderedData = this.data
+    }
     return this.data
   }
 
