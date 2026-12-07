@@ -1,5 +1,6 @@
 import {
   createViewComponent,
+  memoize,
   greatestDurationDenominator,
   isArraysEqual,
   useLatest,
@@ -71,11 +72,11 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     superHeaderRendering,
   } = useMemo(() => processColOptions(options), [options])
 
-  const resourceColumnsWidthConfig = useMemo(
-    () => parseResourceColumnsWidth(options.resourceColumnsWidth),
-    [options.resourceColumnsWidth],
-  )
-  const spreadsheetWidthConfig = spreadsheetResizedWidthConfigRef.current ?? resourceColumnsWidthConfig
+  // parsed only when no dragged width overrides it, so an invalid value warns only when it's used.
+  // memoized, so it warns once per value
+  const [parseResourceColumnsWidth] = useState(() => memoize(_parseResourceColumnsWidth))
+  const spreadsheetWidthConfig = spreadsheetResizedWidthConfigRef.current ??
+    parseResourceColumnsWidth(options.resourceColumnsWidth)
 
   /* spreadsheet col widths */
 
@@ -261,7 +262,7 @@ function computeHasNesting(resourceHierarchy: GenericNode[]): boolean {
 /*
 An invalid value gets the default, instead of failing to render
 */
-function parseResourceColumnsWidth(input: CssDimValue): DimConfig {
+function _parseResourceColumnsWidth(input: CssDimValue): DimConfig {
   return parseDimOption(
     input,
     MIN_RESOURCE_AREA_WIDTH,
