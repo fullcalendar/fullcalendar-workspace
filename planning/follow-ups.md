@@ -58,6 +58,15 @@ see `phase-1-dom-snapshot.md`).
 - **Stale paths in older planning docs:** `phase-2-render-hook-specs.md`, `phase-7b-day-table-plan.md` and
   `refactor-roadmap.md` name Karma commands and spec paths from before the conversion. Left as history.
 
+- **Size reports dropped during an <Activity> reveal:** children re-report kept sizes from their layout
+  effects before a parent's own effect sets its active flag, and some parent handlers gate on that flag
+  synchronously (`ResourceTimelineLayoutNormal`'s and `…Print`'s header-row handler,
+  `useResourceTimelineScroll`'s row-height handler). The dropped reports are only kept sizes, which the
+  layout already shows; a size that changed while hidden is measured after the reveal. Tried deferring
+  them through `afterSize`: no spec could tell the difference (`activity-timeline.ts`, "fits a row to a
+  resource label that grew"), so it was left out. `ResourceLane` did lose a changed height that way, and
+  was fixed (f72cbd4e1).
+
 ## protected-api
 
 `@fullcalendar/*/protected-api` is internal and was allowed to break. The layout pass after phase 11

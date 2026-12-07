@@ -307,3 +307,55 @@ describe.skipIf(!isForceReact)('resource timeline row heights across a hidden <A
     expect(getLaneHeight()).toBeLessThan(tallHeight / 2)
   })
 })
+
+/*
+A resource's row grows with its cell's content, here changed while the calendar was hidden. Shown again,
+the cells re-report their kept heights before the layout's effects run, and the layout's handlers drop
+those, but the new height is measured afterwards, so the row still fits it
+*/
+describe.skipIf(!isForceReact)('resource area row heights across a hidden <Activity>', () => {
+  let root: any
+
+  afterEach(() => {
+    root?.unmount()
+    root = undefined
+  })
+
+  // without hiding too, to show the row follows the label at all
+  it.each([false, true])('fits a row to a resource label that grew (hidden: %s)', async (isHidden) => {
+    const calendarRef = { current: null as any }
+    const props = {
+      ...baseProps,
+      ref: calendarRef,
+      plugins: basePlugins,
+      initialView: 'resourceTimelineDay',
+      resources: [{ id: 'a', title: 'A', labelHeight: 20 }, { id: 'b', title: 'B', labelHeight: 20 }],
+      resourceCellContent: (arg: any) => ({
+        html: `<div style="height:${arg.resource.extendedProps.labelHeight}px">${arg.resource.title}</div>`,
+      }),
+    }
+    const containerEl = createContainer()
+    const renderer = createActivityRenderer(containerEl, props)
+    root = renderer.root
+
+    renderer.render('visible')
+    await waitForSettle()
+    const getLaneHeight = (id: string) => getResourceLane(containerEl, id).getBoundingClientRect().height
+    const shortHeight = getLaneHeight('a')
+
+    const calendarApi = calendarRef.current.getApi() // <Activity> detaches refs while hidden
+    if (isHidden) {
+      renderer.render('hidden')
+      await waitForSettle()
+    }
+    react.flushSync(() => {
+      calendarApi.getResourceById('a').setExtendedProp('labelHeight', 120)
+    })
+    await waitForSettle()
+    renderer.render('visible')
+    await waitForSettle()
+
+    expect(getLaneHeight('a')).toBeGreaterThan(shortHeight + 80) // the time lane follows the label's row
+    expect(Math.abs(getLaneHeight('b') - shortHeight)).toBeLessThanOrEqual(1)
+  })
+})
