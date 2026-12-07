@@ -520,6 +520,12 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
     return () => {
       isActiveRef.current = false
       ctrl.cancelDebounces()
+
+      // a scroll in progress won't get its end once the listeners are removed. when shown again
+      // (<Activity>), rows are laid out from the scroll that's applied then, without slack
+      ctrl.isScrolling = false
+      ctrl.scrollSlack = 0
+
       timeSyncer.removeScrollListener(ctrl.handleTimeScroll)
       timeSyncer.removeScrollEndListener(ctrl.handleTimeScrollEnd)
       bodySyncer.removeScrollStartListener(ctrl.handleEntityScrollStart)
