@@ -17,7 +17,7 @@ import {
   TimelinePrintEventBand,
   TimelinePrintMoreLinkBand,
 } from '../../timeline/components/TimelinePrintFg'
-import { useTimelinePrintBands } from '../../timeline/print-adapter'
+import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { getPublicId } from '../../resource/resource'

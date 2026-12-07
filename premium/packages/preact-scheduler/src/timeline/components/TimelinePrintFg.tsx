@@ -14,7 +14,7 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type TimelineDateProfile } from '../timeline-date-profile'
 import { type TimelineRange } from '../TimelineLaneSlicer'
-import { useTimelinePrintBands } from '../print-adapter'
+import { useTimelinePrintBands } from '../useTimelinePrintBands'
 import { memo } from 'react'
 import { type TimelineSourceSeg } from '../seg-placement-adapter'
 import { TimelineEvent } from './TimelineEvent'

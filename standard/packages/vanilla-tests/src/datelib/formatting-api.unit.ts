@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatRange } from '../../../preact/src/formatting-api'
+import { formatDate, formatRange } from '../../../preact/src/datelib/format-api'
 import { enUsSep } from '../lib/intl'
 
 /*

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDayGridSegKey } from '../../../preact/src/daygrid/TableSeg'
+import { getDayGridSegKey } from '../../../preact/src/daygrid/day-row-range'
 import { getSliceKey } from '../../../preact/src/seg-placement/kernel'
 import {
   type DayGridEventSeg,
