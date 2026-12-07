@@ -47,12 +47,11 @@ see `phase-1-dom-snapshot.md`).
   aligns with the cell's starting edge in 'dayGridMonth' ('ltr')` and premium's `resource-level
   eventConstraint … a drag from resource c into a (no eventAllow) is allowed`. Before the merge, under
   Karma, `day-table identity timeGridWeek an unrelated option change` flaked the same way once.
-- **`view-render/print-scroll.ts` fails under the two-lane verify, in either runtime:** "keeps where the
-  user scrolled a dayGrid whose events measure after print" or "…a multiMonth" finds the scroller at 0
-  after print instead of the user's 80px. It passes alone, five times under one other suite's load, and in
-  the standard suite run alone, but failed in all three two-lane runs of 2026-12-07. Both restore the
-  scroll after print through a remount whose rows measure later; worth checking whether the restore can
-  lose a race on a slow machine, not just in tests.
+- **`view-render/print-scroll.ts` failed under the two-lane verify:** a test-helper race, not the
+  library. `wheelScroll` timed the scroll's end from before the wheel was sent (fixed in e16a8f1b5).
+- **main's `event-drag/touch.ts`, "doesn't drag when the press is shorter than longPressDelay", failed
+  once on React under the two-lane verify:** it presses for real time against a 1000ms delay, which load
+  can stretch. Passes alone.
 - **`pnpm build` can leave the React bundles stale:** turbo hashes the React packages' generated `src`
   from before the build regenerates it, so a Preact-only change can be a cache hit. Run `src:generate`
   in `standard/packages/react` and `premium/packages/react-scheduler` first (as `pnpm dev` does).
