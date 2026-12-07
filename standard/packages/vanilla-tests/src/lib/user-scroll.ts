@@ -16,22 +16,25 @@ export async function wheelScroll(scrollerEl: HTMLElement, deltaY: number, delta
 }
 
 /*
-Resolves once scroll events on the element have stopped for `quietMs`, or `quietMs` after the call if
-the element never scrolls (the caller's assertions on the position then fail, rather than time out).
+Resolves once scroll events on the element have stopped for `quietMs`, timed from the first scroll event,
+not from the call: under load the wheel can land long after it's sent. If the element never scrolls, it
+resolves after a longer wait, and the caller's assertions on the position fail rather than time out.
 */
 function waitForScrollStop(scrollerEl: HTMLElement, quietMs: number): Promise<void> {
   return new Promise((resolve) => {
     let timeoutId: ReturnType<typeof setTimeout>
 
-    function restartTimer() {
-      clearTimeout(timeoutId)
-      timeoutId = setTimeout(() => {
-        scrollerEl.removeEventListener('scroll', restartTimer)
-        resolve()
-      }, quietMs)
+    function finish() {
+      scrollerEl.removeEventListener('scroll', handleScroll)
+      resolve()
     }
 
-    scrollerEl.addEventListener('scroll', restartTimer)
-    restartTimer()
+    function handleScroll() {
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(finish, quietMs)
+    }
+
+    scrollerEl.addEventListener('scroll', handleScroll)
+    timeoutId = setTimeout(finish, quietMs * 4) // no scroll at all
   })
 }
