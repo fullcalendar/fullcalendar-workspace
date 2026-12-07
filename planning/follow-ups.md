@@ -38,31 +38,51 @@ the resource id `'undefined'`.
 
 ## Test infrastructure
 
-- **Under the full verify's parallel load, one spec flaked once:** `day-table identity timeGridWeek an
-  unrelated option change` on Preact counted the view body's hooks twice (`dayCellClass` 14 against a
-  recorded 7). It passed 3 of 3 runs alone, and in every other full run. In the same run, the DOM
-  snapshot recordings timed out on 10 fixtures and wrote neighbouring fixtures' DOM; re-recorded one
-  runtime at a time, they matched the baseline exactly. If either recurs, the verify should run the
-  snapshot recordings after the Karma lanes rather than alongside them.
+The suites are main's Vitest ones since the merge of origin/main (2026-12-07); this branch's Karma specs
+were converted (commit a41da215b). The DOM-snapshot tool runs on Vitest too (`scripts/bin/dom-snapshot.js`,
+see `phase-1-dom-snapshot.md`).
+
+- **Flakes under parallel load:** with the standard and premium suites running at once, a spec
+  occasionally times out at 10s and then passes alone: seen once each for `more-link popover position
+  aligns with the cell's starting edge in 'dayGridMonth' ('ltr')` and premium's `resource-level
+  eventConstraint … a drag from resource c into a (no eventAllow) is allowed`. Before the merge, under
+  Karma, `day-table identity timeGridWeek an unrelated option change` flaked the same way once.
+- **`pnpm build` can leave the React bundles stale:** turbo hashes the React packages' generated `src`
+  from before the build regenerates it, so a Preact-only change can be a cache hit. Run `src:generate`
+  in `standard/packages/react` and `premium/packages/react-scheduler` first (as `pnpm dev` does).
+- **Comparing against main:** the snapshot fixtures run on main too (copy the tool and its two folders
+  over). Hashed CSS-module class names differ between checkouts, so build both with readable names
+  (`minifyClassNames: false` in `standard/scripts/src/pkg/utils/rollup-presets.ts`, temporarily). On
+  2026-12-07, against origin/main at faf8beca1, the 176 fixtures had 0 DOM differences in both runtimes,
+  and render-hook counts 0 increases and 189 decreases.
+- **Stale paths in older planning docs:** `phase-2-render-hook-specs.md`, `phase-7b-day-table-plan.md` and
+  `refactor-roadmap.md` name Karma commands and spec paths from before the conversion. Left as history.
 
 ## protected-api
 
 `@fullcalendar/*/protected-api` is internal and was allowed to break. The layout pass after phase 11
 changed three of its exports: `BaseComponent` and `DateComponent` are gone (no class components are
-left), and `EventSegUiInteractionState` is `SlicedEventInteraction`. Other renames in that pass
+left), and `EventSegUiInteractionState` is `SlicedEventInteraction`. Porting main's event UI layers
+(ba62909e3) removed `splitIndividualUi` and `buildEventUiForKey`, which this branch had added. Other renames in that pass
 (`computeDefaultEventEnd`, the PascalCase plugin-hook types, `PureComponent`, `PositionCache`,
 `TaskRunner` and `renderInner` going away) touched only names protected-api doesn't export. Source
 paths moved throughout (see `src-layout.md`), which matters only to deep imports.
 
 ## For later (Adam's)
 
-- **Merging:** decide how `t3/component-data-architecture-review` lands (per phase or whole). Nothing
-  is pushed.
-- **Closing issues on GitHub:** #8112, #8092 and #7070, verified by specs that reproduce them:
+- **Merging:** decide how `t3/component-data-architecture-review` lands (per phase or whole). The branch
+  was pushed at c4de52c44; the merge of origin/main and what followed (2026-12-07) aren't pushed yet.
+- **Class hooks run again when a component re-renders for other props:** for example, TimeGrid's slot
+  headers render twice on first render since they take the slot height as a prop (main's 12ff09392), so
+  `slotHeaderClass` runs twice per header, as on main. Memoizing a class hook's result on its argument
+  in `useRenderHookEl` would halve that, like `eventContent`'s memo. Not done: it changes every class
+  hook's call counts.
+- **Closing issues on GitHub:** #8112, #8092 and #7070, verified by specs that reproduce them. v7.1.5
+  shipped main's patch for #8112 and #8092, so those may be closed already:
   - #8112: `standard/packages/react/tests/lifecycle.tsx` ("#8112: hiding in <Activity>, re-rendering,
-    then unmounting leaves no long timers"), and the scroll half by
-    `standard/packages/vanilla-tests/src/view-render/activity-scroll.ts` and premium's
-    `misc/activity-scroll-timeline.ts`.
+    then unmounting leaves no long timers"), and the scroll half by main's
+    `standard/packages/vanilla-tests/src/calendar-lifecycle/activity-scroll.ts` and premium's
+    `src/calendar-lifecycle/activity-timeline.ts`.
   - #8092: `lifecycle.tsx`, "#8092: a render discarded by Suspense leaves no long timers" and "…an async
     fetch from a render discarded by Suspense updates nothing".
   - #7070: `standard/packages/react17-tests/tests/smoke.tsx`, "#7070: an event fetch that settles after
@@ -71,6 +91,6 @@ paths moved throughout (see `src-layout.md`), which matters only to deep imports
   tests only `@fullcalendar/react`, so `@fullcalendar-tests/react17` and `react18` run locally only
   (`standard-scripts test --other`). Adding them is two filters in `.github/workflows/ci.yaml`. Left as is
   for now.
-- **Tooling note:** in the `t3-8fb0493f` worktree, `pnpm install` needs
-  `--store-dir /Users/adam/Code/fullcalendar-workspace/.pnpm-store/v10`, or it wants to delete and rebuild
-  `node_modules` (installed against the main checkout's store, with no `store-dir` configured here).
+- **Tooling note:** in the `t3-8fb0493f` worktree, `node_modules` was rebuilt on 2026-12-07 against
+  pnpm's default store (the merge dropped a patched dependency, which forces a rebuild anyway). Before
+  that it needed `--store-dir /Users/adam/Code/fullcalendar-workspace/.pnpm-store/v10`.
