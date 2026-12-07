@@ -1,6 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: plan, not started (2026-12-07), revised after a Gemini Neon review. Branch `t3/component-data-architecture-review` against origin/main at faf8beca1.
+Status: plan, not started (2026-12-07). Revised after a Gemini Neon review, then reordered size-first after a
+Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architecture-review` against origin/main at faf8beca1.
 
 ## The gap
 
@@ -50,23 +51,100 @@ For every experiment, in order:
 
 Gzip effects aren't additive, so each experiment is measured alone against the previous kept state.
 
-## Experiments
+## Phases
 
-Revised after a Gemini Neon review (2026-12-07), whose findings were spot-checked against the code.
-Performance work comes first: it attacks the largest entries in Appendix B (GC +18.9 ms, diffing +9.2 ms,
-context subscription +6.2 ms) and also trims bytes. Then size work.
+Size first: min+gzip of the script-tag bundle is the main measure (Adam, 2026-12-07), performance second.
+Ordered by size saved per unit of risk, from the Gemini Neon deep dive (`size-perf-deep-dive.md`, which
+has the designs and sketches), checked against the code. Estimates are Neon's and overlap under gzip.
 
-Two Preact facts drive several items, both checked in `preact/hooks/src/index.js`:
-- `useRef(v)` is `useMemo(() => ({ current: v }), [])`: a closure and an array allocated **every render**,
-  per `useRef` call.
-- `useState(() => x)`, used to hold stable callbacks, goes through `useReducer`, which also installs a
-  `shouldComponentUpdate` wrapper on the component.
+Two Preact facts matter throughout, both checked in `preact/hooks/src/index.js`: `useRef(v)` is
+`useMemo(() => ({ current: v }), [])`, allocating a closure and an array every render; and
+`useState(() => x)` goes through `useReducer`, which also wraps the component's `shouldComponentUpdate`.
+Per-instance storage is cheapest as one object from `useMemo(createX, NO_DEPS)` with `createX` at module
+level (`useInstance(createX)`).
 
-So per-instance storage is cheapest as one object from `useMemo(createX, NO_DEPS)`, with `createX` at
-module level and `NO_DEPS` a shared empty array: nothing is allocated per render. A small helper
-(`useInstance(createX)`) names that.
+### S1. Narrow `FullCalendar.Preact` (~0.9 KB, measured; no behavior change)
 
-### A1. Slimmer hook plumbing in the per-element hooks (performance)
+The script-tag global exports `{ ...PreactCore, ...PreactCompat }` (9f6aa79a1, fcd955ad9), which keeps all
+of `preact/compat` (Suspense, SuspenseList, the React internals stub, ...) from tree-shaking. Export
+Preact core, `preact/hooks`, and only the compat functions the script-tag plugins use.
+
+### S2. Replace `preact/compat` with a small internal module (~2 KB more, plus speed; behavior change)
+
+Only five runtime symbols come from compat: `memo`, `forwardRef`, `createPortal`, `flushSync`,
+`createRoot`; everything else is Preact core or `preact/hooks`. A ~55-line module (`vdom-preact.ts`, sketch
+in the deep dive) provides them, and the Preact packages' `importRemaps` point `react`/`react-dom` at it.
+This drops compat's `options.vnode` hook, which copies and normalizes the props of every DOM element on
+every render.
+- **Behavior change:** origin/main does load compat's normalization, so `@fullcalendar/preact` users who
+  write React-only props in content-hook JSX (camelCase SVG attributes, `onDoubleClick`, `onChange`) without
+  importing `preact/compat` themselves lose them. Release note: import `preact/compat` to keep them.
+- the built-in themes' camelCase SVG attributes (classic, pulse, breezy: 10 lines) move to `style` or CSS,
+  which works in both runtimes
+- `createPortal` relies on Preact internals (as compat's does): cover it with a spec
+- the React build is unaffected
+
+### S3. Prune protected-api and dead contexts (~1.0–1.5 KB)
+
+The script-tag build attaches all of protected-api to `FullCalendar.ProtectedApi`, so nothing in it
+tree-shakes. 29 exports have no users at all and 30 are used only by tests; three contexts have no or one
+consumer (`PluginHooksContext`, `ViewSpecContext`, `CalendarCoreContext`). Remove the unused ones; tests
+import the test-only internals from source, as the unit specs already do.
+
+### S4. One DayGrid table for every mode, shared table chrome (~1.2–1.7 KB)
+
+`DayGridLayoutNormal` and `DayGridLayoutPannable` are ~85% identical, `DayGridLayoutPrint` differs mostly
+by `tableMode`, and `SingleMonth` re-implements the screen shell. One `DayGridTable` handles normal,
+pannable and print (branching only where the DOM differs) and serves both `DayGridLayout` and
+`SingleMonth`. A small shared chrome module (`useTableChrome`, the filler and header-divider pieces, an
+`enabled`-switchable horizontal scroller) removes the table/header/body/filler/divider class code repeated
+across all nine layouts. Adam opened the door to restructuring the per-mode layouts, as long as they read
+at least as well.
+
+### S5. One TimeGrid layout for normal and pannable (~1.3–1.6 KB)
+
+`TimeGridLayoutNormal` (478 lines) and `TimeGridLayoutPannable` (632) share their derived values and most
+children. Merge them: compute once, build the repeated children once, and branch only at the three
+structural seams (header, all-day row, timed body). `useScrollerSyncer` gets an `enabled` flag.
+
+### S6. Events: one component, data-only variants (~0.6–0.9 KB, plus speed; was A4)
+
+The three variant bodies render the same four-slot tree, so variants become plain data (layers, class,
+axis, hit class, sticky title option, edge content). `ForegroundEvent`, `EventEl`, `EventInner`,
+`EventEdge` and `useEventDisplay` become one component with plain render helpers, reading one context.
+The pass-through `memo` wrappers (`TimeGridEvent`, `TimelineEvent`, `ListEvent`) go. `BgEvent` shares the
+event-element and display-info helpers. Keeping the content at a fixed child position also stops it from
+remounting when an event switches between list-item and block display, as on main. About 7–9 component
+instances and 7 context subscriptions per event become 1–2 and 1.
+
+### S7. One component for every render-hook entity (~0.8–1.5 KB)
+
+Every entity's options are named `<entity>Class`, `<entity>InnerClass`, `<entity>Content`,
+`<entity>DidMount`, `<entity>WillUnmount`. One `<Entity name="dayLane" ...>` component (with
+`<EntityContent>` for inner content inside a wrapper) looks them up by name, typed with template-literal
+types, instead of ~29 components each listing those long option names, which survive minification. Nine
+small wrapper components and six copies of the same text fallback go. The same entity names can drive the
+option refiners in `options.ts` (generated from name lists, −0.27 KB measured) and the test plugin's part
+lists. Per-column and per-button overrides (resource columns, toolbar buttons) pass a `hooks` object.
+
+### S8. Smaller structural cleanups (~0.6–0.9 KB standard, ~0.9–1.3 KB scheduler)
+
+`TimeGridAllDayLane` shares `DayGridRows`' hit target and drops a "+N more" height probe TimeGrid never
+uses; `ViewContainer` and `createViewHookComponent` converge (an existing TODO); a measured-maximum helper
+for the ~16 header/axis sites that keep a `RefMap` and report its maximum, if it reads better;
+`TimelineLayoutNormal` uses `useInitialScroll`/`useScrollerSyncer` instead of its own scroll state machine;
+`SuperHeaderCell` merges with `HeaderCell`; the now-indicator components and the sticky-alignment helper
+are shared (existing TODOs).
+
+### S9. `useMemoized(fn, ...args)` (~0.5–0.8 KB)
+
+`useMemoized(buildX, a, b)` instead of `useMemo(() => buildX(a, b), [a, b])` at the ~67 sites that convert
+directly. Size only: it still allocates a closure and the args array per render. Sites that pass fresh
+object literals, construct with `new`, or branch are left alone or handled case by case.
+
+### Then performance
+
+### P1. Slimmer hook plumbing in the per-element hooks
 
 These hooks run for every event, cell and measured element, hundreds of instances per view:
 
@@ -93,19 +171,7 @@ For `useReportedSize` specifically (the old E2), the design stands, plus three p
 - **Re-attach:** a ref detach (`<Activity>` hide, Strict Mode) only disconnects the watcher and keeps the
   last value, so the target effect re-reports it as today.
 
-### A2. Fewer contexts and subscriptions (performance and size)
-
-Every `useContext` in Preact subscribes on mount and unsubscribes on unmount; navigation remounts cells
-and events. Without passing anything down through props:
-- remove `PluginHooksContext` and `ViewSpecContext` (no consumers) and `CalendarCoreContext` (one consumer,
-  `useNow`), with their providers in `CalendarInner` and their protected-api exports
-- components that subscribe to two contexts that change on the same triggers (`useViewOptions()` together
-  with `useDateEnv()` or `useViewContext()`; for example `ForegroundEvent` with `useEventDisplay`,
-  `TimeGridCols`, `TimelineBg`, `TimelineFg`, `useTimelinePrintBands`, `useNow`) read one. Per
-  `phase-11-contexts-and-store-reads.md`, the view context and the options context change together.
-  Check each against the re-render counts before merging two.
-
-### A3. Hot-path allocations and defeated memos (performance)
+### P2. Hot-path allocations and defeated memos
 
 Found in the benchmarked paths:
 - `DayGridRow` builds new `fillsByCol` and `fg` arrays every render, so `memo(DayGridCell)` never bails
@@ -124,56 +190,16 @@ Found in the benchmarked paths:
   values (two module constants), unmemoized `buildDateStr` in `DayGridCell`, and
   `isPropsEqualWithMap` allocating a closure per memo comparison.
 
-### A4. Fewer component layers per event (performance, was E3, expanded)
+### Later, optional: a declarative layout grid
 
-One foreground event is about 7 component instances and 7 context subscriptions before its content:
-`memo(ForegroundEvent)` (Preact's `memo` is a second wrapper component), `ForegroundEvent`, `EventEl`, a
-variant body, `EventInner` and two `EventEdge`. In TimeGrid and Timeline there's also a pass-through
-`memo(TimeGridEvent)` / `memo(TimelineEvent)` around it: two more instances and a duplicate props
-comparison per event.
-- `EventInner`, `EventEdge` and the variant bodies become render functions (no state, refs or effects of
-  their own). `EventEl`'s hooks move into `ForegroundEvent`, its only parent. Keep `CustomContent` at a
-  stable position (or keyed), so switching an event between list-item and block display doesn't remount
-  its content, as on main.
-- `TimeGridEvent` and `TimelineEvent` stop wrapping in `memo`, or are folded into their callers.
-- `ForegroundEvent` stops reading options twice (it calls `useViewOptions()`, and `useEventDisplay` calls
-  `useViewContext()`).
-- Same check afterwards for `ResourceLaneCell` and `ResourcePrintLaneCell` (60 instances per resource
-  timeline week).
-
-### B1. `useMemoized(fn, ...args)` (size)
-
-As designed (Adam's): `useMemoized(buildX, a, b)` instead of `useMemo(() => buildX(a, b), [a, b])`. A size
-win only: it still allocates a closure and the args array per render, as `useMemo` does. About 67 sites
-convert directly. Not converted:
-- 5 sites that pass a fresh object literal (`DayGridCell`'s 13-field `refineRenderProps({...})`, for
-  example): flattening them would hurt readability
-- 2 constructor sites (`new EventImpl(...)`)
-- 4 conditional ternaries and 3 nested calls, case by case
-- the 4 inline bodies get a named function only where that reads better
-
-### B2. Shared code between each view's layouts (size)
-
-Each view's normal, pannable and print layouts stay separate components, as decided, but share more
-through hooks and plain functions. `TimeGridLayoutNormal` and `TimeGridLayoutPannable` (1,110 lines
-together) repeat their derived layout values (now-indicator date, print modes, slot heights, class names)
-and several identical blocks of rendering. `DayGridLayoutNormal`/`Pannable`, `TimelineLayoutNormal`/`Print`
-and `ResourceTimelineLayoutNormal`/`Print` overlap similarly. Extract the shared computations
-(`useTimeGridDerivedLayout`, for example) and render helpers where blocks are identical. Structural
-differences stay in each layout.
-
-### B3. Smaller protected-api surface in the script-tag build (size)
-
-The script-tag build attaches every protected-api export to `FullCalendar.ProtectedApi`, so none of them
-can be tree-shaken. Remove exports nothing outside the package uses (the dead contexts from A2, and helpers
-exported only for this branch's tests, such as the date-profile oracle's; those tests could import from
-source paths like the unit specs do). Narrow `FullCalendar.Preact` to what the script-tag plugins use
-(at most the ~0.9 KB measured for the compat export).
+Once S4 and S5 settle, the shared one- and two-column pane shell can become a `<ScrollGrid>` that owns the
+scrollers, syncing, fillers and print table mode (the long-term layout abstraction), for another ~0.5–0.9 KB
+in standard and ~0.7–1.0 KB in the scheduler. Higher DOM-parity risk; see the deep dive's Alternative B.
 
 ## Targets
 
-- Standard bundle min+gzip at or below main's (92.6 KB). The review estimates A1–A4 at ~1–2 KB and B1–B3
-  at ~2.5–4.5 KB; not certain to be enough.
+- Standard bundle min+gzip at or below main's (92.6 KB). The deep dive estimates S1–S9 at ~7–9 KB after
+  gzip overlap, or ~90–92 KB; S3–S9 alone at ~4.5–6 KB.
 - Preact time per call within ±5% of main in all benchmark scenarios; GC no higher than main's.
 - No DOM changes and no render-hook count increases against the current baseline.
 
@@ -189,14 +215,6 @@ source paths like the unit specs do). Narrow `FullCalendar.Preact` to what the s
   mount work, and it would save under 100 B in standard.
 - **Terser settings:** no minified script-tag file ships, so they only affect measurement; `sizes.mjs`
   uses the same settings for both checkouts.
-
-## Needs a decision (Adam)
-
-- **Dropping `preact/compat` from the vanilla bundle.** compat installs a hook that normalizes the props
-  of every DOM element Preact creates (camelCase SVG attributes, `onDoubleClick`, and so on), costing time
-  on every render and ~2.5 KB min+gzip. Without it, the built-in themes' SVG attributes need rewriting, and
-  Preact users' JSX in content hooks would lose React-style prop names, which is a behavior change for
-  them. Only worth considering if A and B fall short.
 
 ## Appendix A: benchmark (`bench.spec.ts`), ms, average of two runs of 20-call medians
 
