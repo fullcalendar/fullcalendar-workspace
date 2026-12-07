@@ -1,4 +1,46 @@
 
+## unreleased
+
+### React lifecycle, fixed at the source
+
+v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class components. The components are now function components with hooks, which fix them where they started: timers, fetch results and other side effects come only from renders React commits, and each view keeps its own scroll position when it's shown again. v7.1.5's patches are gone, replaced by this.
+
+- `<Activity>` (React 19.2+, which Next.js uses to keep recent pages alive) (#8112):
+  - A hidden calendar restarted its timers when re-rendered. Once removed, those timers kept running and kept the whole calendar in memory
+  - TimeGrid and DayGrid views shown again jumped back to `scrollTime` or today's row, losing the user's scroll position
+- `<Suspense>` (#8092): a render discarded by a suspended boundary started timers that were never cleared, and its event fetches later warned "Can't perform a React state update on a component that hasn't mounted yet"
+- Strict Mode, in development: the now indicator and today's highlight stopped updating after Strict Mode's simulated remount
+
+### React
+
+- FIX: An event fetch that finished after the calendar unmounted tried to update it, warning "Can't perform a React state update on an unmounted component" in React 17 (#7070)
+- FIX: The `loading` callback was called during render, so setting state in it warned "Cannot update a component while rendering a different component"
+- FIX: Server-side rendering leaked memory on the server: each render left a timer of up to a day running, which kept that render's calendar in memory until it fired
+
+### Views
+
+- FIX: DayGrid: after printing, the scroll position reset to the current date instead of staying where the user had scrolled
+- FIX: TimeGrid: when the slot height changed before the user scrolled (resizing with `expandRows`, for example), the scroll stayed at its old offset instead of following `scrollTime`
+- FIX: TimeGrid: a week-number header label taller than it is wide (a custom `weekNumberHeaderContent`, for example) widened the time axis to the label's height
+- FIX: A one-day view (DayGrid, TimeGrid or List) with `dateAlignment: 'week'` and the week's first day hidden (`weekends: false`, for example) threw an error. It now shows the week's first visible day
+- FIX: MultiMonth: `singleMonthDidMount` was never called, and `singleMonthWillUnmount` received no `el` and no month info
+
+### Resource Views
+
+- FIX: Resource TimeGrid views spanning more than one day: a selection or event resize in the all-day row could span two resources, unlike in the time slots
+
+### Misc
+
+- FIX: `CalendarController` stayed bound to its calendar after the calendar was destroyed or the `controller` option was changed or removed, so it kept reporting the old calendar's view and date. Also, constructing it without a callback threw an error, and so did `setOption('controller', undefined)`
+- FIX: A button's options in `buttons` replaced a theme's options for that button instead of combining with them, as top-level options do: an `iconContent` returning `true` rendered no icon instead of the theme's, and a `class`, `didMount` or `willUnmount` dropped the theme's. Now classes join, `iconContent` falls back to the theme's, and both callbacks run
+- FIX: A `validRange` function that depends on the current date (`validRange: (nowDate) => ({ start: nowDate })`, for example) wasn't applied again when the day changed: until the next navigation, the calendar kept yesterday's range. Now, at a new day, the function is called once and, if the range changed, the view updates as if navigated, fetching events and calling `datesSet`
+
+### Performance
+
+- PERF: TimeGrid views rebuilt their day columns on every render, so dragging or adding an event re-rendered every event in the grid and called its class hooks again (about 4 times fewer `eventClass` calls while dragging in week view)
+- PERF: `eventContent` is called again only when its argument or the callback itself changes, not on every re-render of the event. For example, dragging an event in month view no longer calls it for every other visible event
+- PERF: The first update after the calendar rendered re-rendered the whole view even when nothing had changed, calling view hooks like `tableClass` again. In React, this happened on the first re-render with unchanged props
+
 ## v7.1.5
 
 ### React
