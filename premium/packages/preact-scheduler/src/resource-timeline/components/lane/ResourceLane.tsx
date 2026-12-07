@@ -80,7 +80,7 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
   /* height: the top and bottom content's, plus the events' */
 
   // true until unmount, not just after mount: children report from their layout effects, which run
-  // before this one
+  // before this one. Shown again in <Activity>, they report while it's still false (see the effect)
   const isActiveRef = useRef(true)
   const heightRefRef = useLatest(props.heightRef)
   const [heights] = useState(() => {
@@ -94,8 +94,8 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
         }
       },
       handleEventsHeight(eventsHeight: number) { // already executing "after size"
+        heights.events = eventsHeight // kept while inactive, for the effect to report
         if (isActiveRef.current) {
-          heights.events = eventsHeight
           afterSize(heights.handleHeight)
         }
       },
@@ -119,6 +119,8 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
 
   useLayoutEffect(() => {
     isActiveRef.current = true
+    // heights the children reported before this ran, when shown again in <Activity>
+    afterSize(heights.handleHeight)
 
     return () => {
       isActiveRef.current = false

@@ -10,7 +10,7 @@ import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { wheelScroll } from '@fullcalendar-tests/standard/src/lib/user-scroll'
 import { isForceReact } from '@fullcalendar-tests/standard/src/lib/env'
-import { getTimeScroller } from '../lib/models/timeline-layout'
+import { getResourceLane, getTimeScroller } from '../lib/models/timeline-layout'
 
 /*
 The timelines inside a React <Activity>, which mounts the same component instance again when shown.
@@ -253,5 +253,57 @@ describe.skipIf(!isForceReact)('timeline virtualization across a hidden <Activit
     const lowestBottom = Math.max(...cellRects.map((rect) => rect.bottom))
 
     expect(lowestBottom - rowsTop).toBeGreaterThanOrEqual(3000)
+  })
+})
+
+/*
+Shown again, a lane's events report their height from their layout effect before the lane's own
+effect runs. The lane once dropped that report, so a row kept the height of events removed while hidden
+*/
+describe.skipIf(!isForceReact)('resource timeline row heights across a hidden <Activity>', () => {
+  let root: any
+
+  afterEach(() => {
+    root?.unmount()
+    root = undefined
+  })
+
+  it('fits a row to its events after they changed while hidden', async () => {
+    const calendarRef = { current: null as any }
+    const props = {
+      ...baseProps,
+      ref: calendarRef,
+      plugins: basePlugins,
+      initialView: 'resourceTimelineDay',
+      virtualization: true,
+      resources: [{ id: 'a', title: 'Resource A' }, { id: 'b', title: 'Resource B' }],
+      events: Array.from({ length: 6 }, (_, i) => ({
+        id: String(i), resourceId: 'a', title: `event ${i}`, start: '2024-01-03T08:00:00', end: '2024-01-03T10:00:00',
+      })),
+    }
+    const containerEl = createContainer()
+    const renderer = createActivityRenderer(containerEl, props)
+    root = renderer.root
+
+    renderer.render('visible')
+    await waitForSettle()
+    const getLaneHeight = () => getResourceLane(containerEl, 'a').getBoundingClientRect().height
+    const tallHeight = getLaneHeight()
+    const shortHeight = getResourceLane(containerEl, 'b').getBoundingClientRect().height
+    expect(tallHeight).toBeGreaterThan(shortHeight * 2) // the stack makes the row tall
+
+    const calendarApi = calendarRef.current.getApi() // <Activity> detaches refs while hidden
+    renderer.render('hidden')
+    await waitForSettle()
+    react.flushSync(() => {
+      for (const event of calendarApi.getEvents()) {
+        event.remove()
+      }
+    })
+    await waitForSettle()
+    renderer.render('visible')
+    await waitForSettle()
+
+    expect(getLaneHeight()).toBeLessThan(tallHeight / 2)
   })
 })
