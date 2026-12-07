@@ -295,7 +295,7 @@ describe.each([
 
 it('binds a CalendarController after Strict Mode replays the mount, and unbinds on unmount', () => {
   const controller = new CalendarController()
-  const { unmount } = render(
+  const { unmount } = rtlRender(
     <StrictMode>
       <FullCalendar {...OPTIONS} controller={controller} />
     </StrictMode>,
@@ -341,7 +341,7 @@ it('never binds a controller from a render that did not commit', async () => {
     )
   }
 
-  const { unmount } = render(<App />)
+  const { unmount } = rtlRender(<App />)
   expect(controllerA.view?.type).toBe('timeGridWeek')
 
   // a transition keeps showing the committed UI, and discards the suspended render
@@ -369,7 +369,7 @@ it('calls a replacement controller\'s date-change handler for the commit that bi
   const controllerA = new CalendarController(handleDateChangeA)
   const controllerB = new CalendarController(handleDateChangeB)
 
-  const { rerender } = render(<FullCalendar {...OPTIONS} controller={controllerA} />)
+  const { rerender } = rtlRender(<FullCalendar {...OPTIONS} controller={controllerA} />)
   handleDateChangeA.mockClear()
 
   rerender(<FullCalendar {...OPTIONS} controller={controllerB} weekends={false} />)
@@ -413,7 +413,7 @@ it('runs a held `loading` callback that changes an event, without calling flushS
   vi.setSystemTime(new Date('2024-01-15T12:00:00'))
 
   try {
-    const { rerender, unmount } = render(<App isShown />)
+    const { rerender, unmount } = rtlRender(<App isShown />)
 
     rerender(<App isShown={false} />)
     await act(() => new Promise((resolve) => origSetTimeout(resolve, 50))) // the fetch resolves while hidden
@@ -455,7 +455,7 @@ it('calls `loading` outside of render, so it can set state', async () => {
   }
 
   try {
-    const { unmount } = render(<App />)
+    const { unmount } = rtlRender(<App />)
     await act(() => new Promise((resolve) => origSetTimeout(resolve, 50)))
     unmount()
 
