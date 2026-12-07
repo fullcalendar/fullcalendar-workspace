@@ -41,7 +41,7 @@ import {
   buildDayGridLevelPlacements,
   buildDayGridPixelPlacements,
   computeDayGridDomCandidateMaxLevels,
-  computeDayGridMoreLinkLevelTax,
+  computeDayGridMoreLinkTakesLevel,
   estimateLevelCapacity,
   resolveDayGridPlacementMode,
 } from '../seg-placement-adapter'
@@ -235,7 +235,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
           props.dayMaxEventRows,
           Infinity,
         ),
-        computeDayGridMoreLinkLevelTax(placementMode),
+        computeDayGridMoreLinkTakesLevel(placementMode),
         options.eventOrderStrict,
         options.eventSlicing,
         cells.length,
@@ -543,6 +543,9 @@ function renderLevelFgSegs(
         style={{
           visibility: isInvisible ? 'hidden' : undefined,
           top,
+          // HACK: a slice with no top is hidden but stays mounted so its height can be measured. Pinning its bottom
+          // to the cell's keeps its box from hanging past the last row, which made the grid scroll (#7581)
+          bottom: top == null ? 0 : undefined,
           width: computeSpanWidth(props, slice.start, slice.end),
         }}
         heightRef={sliceHeightRefMap.createRef(key)}
