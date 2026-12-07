@@ -40,10 +40,15 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
   const [refMaps] = useState(() => {
     const handleInnerWidths = () => {
       if (isActiveRef.current) {
+        const innerWidthMap = innerWidthRefMap.current
         let max: number | null = null
 
-        for (const innerWidth of innerWidthRefMap.current.values()) {
-          max = Math.max(max || 0, innerWidth)
+        // Not all of the map's values. See innerWidthRefMap: it also retains labels of prior date ranges
+        for (const cell of propsRef.current.cells) {
+          const innerWidth = innerWidthMap.get(cell.key)
+          if (innerWidth != null) {
+            max = Math.max(max || 0, innerWidth)
+          }
         }
 
         // TODO: ensure not equal?
@@ -65,9 +70,15 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
       }
     }
 
+    // Remembers the widths of labels that virtualization has unmounted, so they still count toward
+    // the slot width. Otherwise, slot width would depend on which labels are mounted, while which
+    // labels are mounted depends on slot width. A widest label that only fits within the virtualized
+    // window at narrower slots would widen the slots, unmount, narrow them, and mount again, forever.
+    // A remembered width goes stale if the label's content changes while it's unmounted, such as with
+    // a locale change, and slots stay too wide until it scrolls back into view.
     const innerWidthRefMap = new RefMap<string, number>(() => {
       afterSize(handleInnerWidths)
-    })
+    }, /* ignoreDeletes = */ true)
     const innerHeightRefMap = new RefMap<string, number>(() => {
       afterSize(handleInnerHeights)
     })

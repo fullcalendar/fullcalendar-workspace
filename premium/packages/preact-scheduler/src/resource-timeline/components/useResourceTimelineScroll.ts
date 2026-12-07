@@ -3,6 +3,7 @@ import {
   afterSize,
   debounce,
   getIsHeightAuto,
+  RefMap,
   ScrollerSyncerInterface,
   setRef,
   type DateProfile,
@@ -75,6 +76,7 @@ export interface ResourceTimelineScrollInput {
 }
 
 const DEFAULT_OWN_CELL_HEIGHT = 40
+const ROW_HEIGHT_SAMPLE_SIZE = 30
 
 /*
 ResourceTimeline's scroll: one target, `{ time, x }` and `{ entityId, fromBottom }`, updated in place
@@ -85,7 +87,8 @@ replay) keeps its own target instead, which a render-time initialScroll might pr
 Time: time wins over x. Every scroll (programmatic too) records x and moves the slot and time-header
 virtualizers, debounced. Entity: the resource at the scroll position, recorded when a body scroll
 ends. While scrolling, row height changes above the viewport become "slack", so the content doesn't
-jump, consumed when scrolling ends or reaches it.
+jump, consumed when scrolling ends or reaches it. Owns the row height maps, which drive the slack, and
+the height assumed for rows not measured yet.
 See planning/phase-7-resource-timeline-plan.md
 */
 export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
@@ -103,12 +106,98 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       isScrolling: false,
       currentEntityScroll: 0, // pixels
       afterRender: null as (() => void) | null, // a scroll waiting for the re-render the slack needs
+      cutShortEntityScrollY: undefined as number | undefined, // see applyEntityScroll
 
-      // Entity scrolling
+      // Row heights
       // ---------------------------------------------------------------------------------------------
 
-      // recomputes row positioning when the row height maps change
-      handleBodyRowHeightChange(val: number | null, key: string, oldVal: number | null) {
+      // keyed by createEntityId
+      // NOTE: ignoring deletes can cause memory issues if resources constantly change and have new keys
+      // refactor in future. FWIW, TanStack Virtual doesn't garbage collect unnused dimensions either
+      dataGridEntityInnerHeightMap: new RefMap<string, number>(
+        (val, key, oldVal) => ctrl.handleSpreadsheetCellHeightChange(val, key, oldVal),
+        /* ignoreDeletes = */ true,
+      ),
+      timeEntityInnerHeightMap: new RefMap<string, number>(
+        (val, key, oldVal) => ctrl.handleTimeCellHeightChange(val, key, oldVal),
+        /* ignoreDeletes = */ true,
+      ),
+
+      estimatedRowHeight: DEFAULT_OWN_CELL_HEIGHT, // the assumed height of rows not measured yet
+      recentlyMeasuredRowKeys: [] as string[], // the last ROW_HEIGHT_SAMPLE_SIZE, oldest first
+
+      // a row's height for layout: its taller cell, or the estimate for an unmeasured spreadsheet cell
+      getRowHeight(entityKey: string): number {
+        const entitySpreadsheetHeight = ctrl.dataGridEntityInnerHeightMap.current.get(entityKey) ?? ctrl.estimatedRowHeight
+
+        // map doesn't contain group-column-cell heights, thus ||0
+        // TODO: better use estimatedRowHeight
+        const entityTimeHeight = ctrl.timeEntityInnerHeightMap.current.get(entityKey) || 0
+
+        return Math.max(entitySpreadsheetHeight, entityTimeHeight)
+      },
+
+      /*
+      Assumes unmeasured rows are as tall as the median of the rows measured most recently, so that the
+      scroll height stays stable when rows are alike, and a scrollbar drag can track the pointer.
+      Doesn't change during a scroll, when it would move rows that scrollSlack doesn't account for.
+      Doesn't change when the window scrolls, because the anchoring below only works on the body scroller.
+      Called by render, before computing row heights
+      */
+      updateEstimatedRowHeight() {
+        const { recentlyMeasuredRowKeys } = ctrl
+        const { options } = inputRef.current.context
+
+        if (
+          options.virtualization &&
+          getIsVerticalScrolling() &&
+          !ctrl.isScrolling &&
+          recentlyMeasuredRowKeys.length
+        ) {
+          const sortedHeights = recentlyMeasuredRowKeys.map((key) => Math.max(
+            ctrl.dataGridEntityInnerHeightMap.current.get(key),
+            ctrl.timeEntityInnerHeightMap.current.get(key) || 0,
+          )).sort((a, b) => a - b)
+          const estimatedRowHeight = sortedHeights[sortedHeights.length >> 1]
+
+          if (estimatedRowHeight !== ctrl.estimatedRowHeight) {
+            ctrl.estimatedRowHeight = estimatedRowHeight
+            ctrl.queuedEntityScroll = true // keep the current row in place
+          }
+        }
+      },
+
+      // A row is as tall as its taller cell, so a cell's change in height is not the row's. An empty
+      // lane, for example, is much shorter than its row, and has no effect on the row's height
+      handleSpreadsheetCellHeightChange(val: number, key: string, oldVal: number | null) {
+        const timeHeight = ctrl.timeEntityInnerHeightMap.current.get(key) || 0
+
+        if (oldVal == null) {
+          ctrl.recentlyMeasuredRowKeys.push(key)
+          if (ctrl.recentlyMeasuredRowKeys.length > ROW_HEIGHT_SAMPLE_SIZE) {
+            ctrl.recentlyMeasuredRowKeys.shift()
+          }
+        }
+
+        ctrl.handleBodyRowHeightChange(
+          key,
+          Math.max(oldVal ?? ctrl.estimatedRowHeight, timeHeight),
+          Math.max(val, timeHeight),
+        )
+      },
+
+      handleTimeCellHeightChange(val: number, key: string, oldVal: number | null) {
+        const spreadsheetHeight = ctrl.dataGridEntityInnerHeightMap.current.get(key) ?? ctrl.estimatedRowHeight
+
+        ctrl.handleBodyRowHeightChange(
+          key,
+          Math.max(spreadsheetHeight, oldVal || 0),
+          Math.max(spreadsheetHeight, val),
+        )
+      },
+
+      // recomputes row positioning when a row's height changes
+      handleBodyRowHeightChange(key: string, oldHeight: number, newHeight: number) {
         if (!isActiveRef.current) {
           return
         }
@@ -116,16 +205,14 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         const { geometryRef, syncers, rerender } = inputRef.current
 
         if (ctrl.isScrolling) {
-          if (val != null) {
-            const scrollSlackDelta = (oldVal ?? DEFAULT_OWN_CELL_HEIGHT) - val
-            if (scrollSlackDelta) {
-              const topCoord = geometryRef.current.bodyTops.get(key)
-              // Live scroll position, because currentEntityScroll lags when the browser clamps the
-              // scroll after content shrinks, and its scroll event hasn't fired yet
-              if (topCoord != null && topCoord < syncers.body.y) {
-                if (getIsVerticalScrolling()) {
-                  ctrl.scrollSlack += scrollSlackDelta
-                }
+          const scrollSlackDelta = oldHeight - newHeight
+          if (scrollSlackDelta) {
+            const topCoord = geometryRef.current.bodyTops.get(key)
+            // Live scroll position, because currentEntityScroll lags when the browser clamps the
+            // scroll after content shrinks, and its scroll event hasn't fired yet
+            if (topCoord != null && topCoord < syncers.body.y) {
+              if (getIsVerticalScrolling()) {
+                ctrl.scrollSlack += scrollSlackDelta
               }
             }
           }
@@ -135,6 +222,9 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
         afterSize(rerender)
       },
+
+      // Entity scrolling
+      // ---------------------------------------------------------------------------------------------
 
       handleAnyEntityScroll(scroll: number) {
         ctrl.currentEntityScroll = scroll
@@ -156,12 +246,24 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       // START vertical scroll (for the body scroller only, NOT window)
       handleEntityScrollStart() {
         ctrl.isScrolling = true
-        ctrl.scroll.entityId = undefined
-        ctrl.scroll.fromBottom = undefined
+      },
+
+      isCutShortEntityScroll(y: number): boolean {
+        return ctrl.cutShortEntityScrollY !== undefined &&
+          Math.abs(y - ctrl.cutShortEntityScrollY) < 1
       },
 
       // DURING vertical scroll (for the body scroller only, NOT window)
-      handleEntityScroll(_isDevice: boolean, scroll: number) {
+      handleEntityScroll(isDevice: boolean, scroll: number) {
+        // The layout's own scroll to a cut-short position keeps its anchor (see applyEntityScroll). Any
+        // other scroll drops it. Decided here, with the moving scroller's position: at scroll start, the
+        // syncer hasn't picked that scroller yet
+        if (isDevice || !ctrl.isCutShortEntityScroll(scroll)) {
+          ctrl.cutShortEntityScrollY = undefined
+          ctrl.scroll.entityId = undefined
+          ctrl.scroll.fromBottom = undefined
+        }
+
         if (getIsVerticalScrolling()) {
           ctrl.handleAnyEntityScroll(scroll)
 
@@ -187,7 +289,10 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
           const { scroll } = ctrl
           const y = syncers.body.y
 
-          if (!y) {
+          if (ctrl.isCutShortEntityScroll(y)) {
+            // keep the anchor, and apply it again now that rows measured during the scroll have heights
+            ctrl.queuedEntityScroll = true
+          } else if (!y) {
             // If already at top, keep at top. Anchoring to the first row would hide any rows that are
             // later inserted above it
             scroll.entityId = undefined
@@ -209,13 +314,16 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
             }
           }
 
-          // At scrolling end, convert scrollSlack into real scroll and zero out
-          const { scrollSlack } = ctrl
-          if (scrollSlack) {
+          // At scrolling end, convert scrollSlack into real scroll and zero out. The anchor above is
+          // relative to the row, so it also holds if this rerender changes estimatedRowHeight
+          if (ctrl.scrollSlack) {
             ctrl.scrollSlack = 0
-            ctrl.afterRender = () => {
-              inputRef.current.syncers.body.scrollTo({ y: y - scrollSlack })
-            }
+            ctrl.queuedEntityScroll = true
+          }
+
+          // Virtualization always rerenders, because rows measured during the scroll can change
+          // estimatedRowHeight. Otherwise, all rows are measured from the start
+          if (ctrl.queuedEntityScroll || inputRef.current.context.options.virtualization) {
             rerender()
           }
         }
@@ -223,12 +331,21 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
       // returns whether applied
       applyEntityScroll(): boolean {
-        const scrollTop = ctrl.computeEntityScroll(inputRef.current.geometryRef.current)
+        const { geometryRef, syncers } = inputRef.current
+        const requestedScrollTop = ctrl.computeRequestedEntityScroll(geometryRef.current)
 
-        if (scrollTop !== undefined) {
-          inputRef.current.syncers.body.scrollTo({ y: scrollTop })
+        if (requestedScrollTop !== undefined) {
+          const scrollTop = Math.min(geometryRef.current.maxVScroll, requestedScrollTop)
+
+          // maxVScroll comes from the row heights known at render, which estimate rows not measured yet,
+          // such as rows just added. If it cuts the scroll short, the scroll events this causes are the
+          // layout's own: keep the anchor through them, and apply it again once more rows are measured.
+          // See handleEntityScroll and handleEntityScrollEnd
+          ctrl.cutShortEntityScrollY = scrollTop < requestedScrollTop ? scrollTop : undefined
+          syncers.body.scrollTo({ y: scrollTop })
           return true
         }
+        ctrl.cutShortEntityScrollY = undefined
         return false
       },
 
@@ -236,7 +353,18 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       computeEntityScroll(
         geometry: Pick<ResourceTimelineGeometry, 'bodyTops' | 'bodyHeights' | 'maxVScroll'>,
       ): number | undefined {
-        const { bodyTops, bodyHeights, maxVScroll } = geometry
+        const requestedScrollTop = ctrl.computeRequestedEntityScroll(geometry)
+
+        if (requestedScrollTop !== undefined) {
+          return Math.min(geometry.maxVScroll, requestedScrollTop)
+        }
+      },
+
+      // where the anchor wants the scroll, before clamping to maxVScroll
+      computeRequestedEntityScroll(
+        geometry: Pick<ResourceTimelineGeometry, 'bodyTops' | 'bodyHeights'>,
+      ): number | undefined {
+        const { bodyTops, bodyHeights } = geometry
         const { entityId, fromBottom } = ctrl.scroll
 
         if (entityId) {
@@ -245,13 +373,10 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
           if (top != null) {
             const bottom = top + height
-            const requestedScrollTop =
-              fromBottom != null ?
-                bottom - fromBottom : // pixels from bottom edge
-                top + // just use top edge
-                  (top ? 1 : 0) // overcome top border
-
-            return Math.min(maxVScroll, requestedScrollTop)
+            return fromBottom != null ?
+              bottom - fromBottom : // pixels from bottom edge
+              top + // just use top edge
+                (top ? 1 : 0) // overcome top border
           }
         }
       },
@@ -263,6 +388,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       prepareHits() {
         ctrl.scroll.entityId = undefined
         ctrl.scroll.fromBottom = undefined
+        ctrl.cutShortEntityScrollY = undefined
       },
 
       // Time scrolling

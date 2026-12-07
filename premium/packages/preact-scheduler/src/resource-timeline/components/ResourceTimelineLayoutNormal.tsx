@@ -119,7 +119,6 @@ interface ResourceTimelineLayoutNormalProps {
 
 export type { EntityScroll, TimeScroll } from './useResourceTimelineScroll'
 
-const DEFAULT_OWN_CELL_HEIGHT = 40 // also in useResourceTimelineScroll
 
 /*
 The ResourceTimeline layout: a spreadsheet and a time area side by side, each with header, body and
@@ -362,21 +361,14 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     const heightRefMaps = {
       timelineHeaderRowInnerHeightMap: new RefMap<number, number>(handleHeaderRowHeightChange),
       dataGridHeaderRowInnerHeightMap: new RefMap<boolean, number>(handleHeaderRowHeightChange),
-
-    // keyed by createEntityId
-    // NOTE: ignoring deletes can cause memory issues if resources constantly change and have new keys
-    // refactor in future. FWIW, TanStack Virtual doesn't garbage collect unnused dimensions either
-    dataGridEntityInnerHeightMap: new RefMap<string, number>(scroll.handleBodyRowHeightChange, /* ignoreDeletes = */ true),
-    timeEntityInnerHeightMap: new RefMap<string, number>(scroll.handleBodyRowHeightChange, /* ignoreDeletes = */ true),
     }
     return heightRefMaps
   })
   const {
     timelineHeaderRowInnerHeightMap,
     dataGridHeaderRowInnerHeightMap,
-    dataGridEntityInnerHeightMap,
-    timeEntityInnerHeightMap,
   } = heightRefMaps
+  const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll // row heights
 
   useLayoutEffect(() => () => {
     handlers.clearSlotInnerWidth()
@@ -525,19 +517,13 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     ? timeTotalWidth - timeClientWidth
     : undefined
 
+  scroll.updateEstimatedRowHeight()
+
   // totalBodyHeight is the height WITHIN the scrollers
   let [bodyHeights, totalBodyHeight] = computeHeights( // TODO: memoize?
     bodyLayouts,
     createEntityId,
-    (entityKey) => { // makes memoization impossible!
-      const entitySpreadsheetHeight = dataGridEntityInnerHeightMap.current.get(entityKey) ?? DEFAULT_OWN_CELL_HEIGHT
-
-      // map doesn't contain group-column-cell heights, thus ||0
-      // TODO: better use defaultOwnCellHeight
-      const entityTimeHeight = timeEntityInnerHeightMap.current.get(entityKey) || 0
-
-      return Math.max(entitySpreadsheetHeight, entityTimeHeight)
-    },
+    scroll.getRowHeight, // makes memoization impossible!
     /* minHeight = */ (allowVerticalScrolling && options.expandRows)
       ? timeClientHeight
       : undefined,
