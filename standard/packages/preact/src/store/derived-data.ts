@@ -1,7 +1,6 @@
 import { mapHash } from '../util/object'
 import { CalendarContext } from '../context/CalendarContext'
-import { EventDefHash } from '../events/event-def'
-import { EventUi, EventUiHash, createEventUi } from '../events/event-ui'
+import { EventUi, EventUiBases, EventUiHash, createEventUi } from '../events/event-ui'
 import { parseBusinessHours } from '../events/business-hours'
 import { EventSourceHash } from '../event-sources/event-source'
 import { CalendarDataManagerState } from './data-types'
@@ -16,26 +15,10 @@ export function buildEventUiBySource(eventSources: EventSourceHash): EventUiHash
 }
 
 /*
-The result of this is processed by compileEventUi
+The result of this is processed by compileEventUi. Changes only with options and sources, not with events
 */
-export function buildEventUiBases(
-  eventDefs: EventDefHash,
-  eventUiSingleBase: EventUi,
-  eventUiBySource: EventUiHash,
-) {
-  let eventUiBases: EventUiHash = {
-    '': eventUiSingleBase, // fallback
-  }
-
-  for (let defId in eventDefs) {
-    let def = eventDefs[defId]
-
-    if (def.sourceId && eventUiBySource[def.sourceId]) {
-      eventUiBases[defId] = eventUiBySource[def.sourceId]
-    }
-  }
-
-  return eventUiBases
+export function buildEventUiBases(eventUiSingleBase: EventUi, eventUiBySource: EventUiHash): EventUiBases {
+  return { base: eventUiSingleBase, bySource: eventUiBySource }
 }
 
 export function buildViewUiProps(calendarContext: CalendarContext) {

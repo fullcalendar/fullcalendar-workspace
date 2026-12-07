@@ -46,7 +46,7 @@ export function useDayTableSegs<R extends DayTableRange>(
   const keys = keying.keys.concat([''])
   const isPassthrough = isPassthroughLane(keying, lane)
   const defKeys = isPassthrough ? null : caches.buildDefKeys(eventStore.defs, keying.keysForEventDef)
-  const basesByKey = getBasesByKey(caches, keys, keying, lane, eventStore.defs, defKeys, eventUiBases)
+  const basesByKey = getBasesByKey(caches, keys, keying, isPassthrough, eventUiBases)
   // a key without defs in the lane holds onto its (empty) segs while the store changes elsewhere,
   // as the Splitter's constant empty store did
   const keysWithDefs = defKeys && caches.buildLaneKeysWithDefs(eventStore.defs, defKeys, lane)

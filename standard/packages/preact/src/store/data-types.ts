@@ -6,7 +6,7 @@ import { EventSourceHash } from '../event-sources/event-source'
 import { ViewSpecHash, ViewSpec } from '../views/view-spec'
 import { DateProfileGenerator, DateProfile } from '../date-profile/DateProfileGenerator'
 import { Emitter } from '../util/Emitter'
-import { EventUiHash, EventUi } from '../events/event-ui'
+import { EventUiBases, EventUi } from '../events/event-ui'
 import { ViewImpl } from '../api/ViewImpl'
 import { EventStore } from '../events/event-store'
 import { DateSpan } from '../events/date-span'
@@ -35,7 +35,7 @@ export interface CalendarDataManagerState {
 // memoized derivations of the options and the slices, in CalendarData (and given to plugin reducers)
 export interface CalendarDerivedData {
   businessHours: EventStore
-  eventUiBases: EventUiHash
+  eventUiBases: EventUiBases
   selectionConfig: EventUi
 }
 

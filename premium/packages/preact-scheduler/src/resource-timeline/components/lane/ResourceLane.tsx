@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, useLatest, useRenderHookEl, useReportedSize, useViewContext, setRef, afterSize, DateProfile, DateMarker, DateRange, EventStore, EventUiHash, DateSpan, EventInteractionState, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, useLatest, useRenderHookEl, useReportedSize, useViewContext, setRef, afterSize, DateProfile, DateMarker, DateRange, EventStore, EventUiBases, DateSpan, EventInteractionState, useViewOptions } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -23,7 +23,7 @@ export interface ResourceLaneProps extends AriaCellInput {
 
   // content
   eventStore: EventStore | null
-  eventUiBases: EventUiHash
+  eventUiBases: EventUiBases
   businessHours: EventStore | null
   dateSelection: DateSpan | null
   eventDrag: EventInteractionState | null

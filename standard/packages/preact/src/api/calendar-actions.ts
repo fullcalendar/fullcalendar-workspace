@@ -4,7 +4,7 @@ import { parseEventSource } from '../event-sources/event-source-parse'
 import { parseEvent } from '../events/event-parse'
 import { eventTupleToStore, getRelevantEvents } from '../events/event-store'
 import { EventMutation, applyMutationToEventStore } from '../events/event-mutation'
-import { EventUiHash } from '../events/event-ui'
+import { EventUiBases } from '../events/event-ui'
 import { ViewSpec } from '../views/view-spec'
 import { PointerDragEvent } from '../interactions/pointer-types'
 import { triggerDateSelect, triggerDateUnselect } from '../interactions/date-callbacks'
@@ -329,8 +329,8 @@ export function createCalendarActions(store: CalendarStore, calendarApi: Calenda
         let context = event._context // the wrapper's, for refining the mutation, as before
         let { eventStore } = getCurrentData()
         let relevantEvents = getRelevantEvents(eventStore, instance.instanceId)
-        let eventConfigBase = {
-          '': { // HACK. always allow API to mutate events
+        let eventConfigBase: EventUiBases = {
+          base: { // HACK. always allow API to mutate events
             display: '',
             startEditable: true,
             durationEditable: true,
@@ -341,7 +341,8 @@ export function createCalendarActions(store: CalendarStore, calendarApi: Calenda
             contrastColor: '',
             className: '',
           },
-        } as EventUiHash
+          bySource: {}, // a source's editable:false mustn't block the API
+        }
 
         relevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
 

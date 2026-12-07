@@ -52,7 +52,7 @@ export type { EventStore } from './events/event-store'
 export {
   mergeEventStores,
 } from './events/event-store'
-export type { EventUiHash, EventUi } from './events/event-ui'
+export type { EventUiHash, EventUiBases, EventUi } from './events/event-ui'
 export { combineEventUis, createEventUi } from './events/event-ui'
 export type { SplittableProps } from './event-segs/Splitter'
 export { Splitter } from './event-segs/Splitter'
@@ -170,7 +170,7 @@ export {
   PLAIN_KEYING, PLAIN_KEYLESS_RULES, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE,
   isDefInLane, isSpanInLane,
 } from './day-table/keying'
-export { buildDefKeys, splitIndividualUi, buildEventUiForKey } from './day-table/event-ui-bases'
+export { buildDefKeys } from './day-table/def-keys'
 export type { KeyedCache } from './day-table/keyed-cache'
 export { createKeyedCache } from './day-table/keyed-cache'
 export type { DayTableRange, DayTableSeg, DayTableEventSegs } from './day-table/slice-ranges'

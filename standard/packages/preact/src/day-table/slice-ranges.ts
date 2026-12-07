@@ -4,7 +4,7 @@ import { EventDef, EventDefHash } from '../events/event-def'
 import { EventInstanceHash } from '../events/event-instance'
 import { DateSpan, fabricateEventRange } from '../events/date-span'
 import { expandRecurring } from '../events/recurring-event'
-import { EventUiHash } from '../events/event-ui'
+import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
 import {
   EventRangeProps,
   EventRenderRange,
@@ -52,7 +52,7 @@ then the inverse complements. Equivalent to sliceEventStore on each key's subset
 export function sliceDayTableEvents(
   eventStore: EventStore,
   keys: string[],
-  eventUiBasesByKey: { [key: string]: EventUiHash },
+  eventUiBasesByKey: { [key: string]: EventUiBases },
   keysForEventDef: (def: EventDef) => string[],
   daySeries: DaySeries,
   dayCols: DayCol[],
@@ -148,7 +148,7 @@ export function sliceDayTableBusinessHours(
   let framingRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
   let rangeRes = sliceEventStore(
     expandRecurring(businessHours, framingRange, context),
-    {},
+    EMPTY_EVENT_UI_BASES,
     framingRange,
     nextDayThreshold,
   )
@@ -162,7 +162,7 @@ only rerun when its inputs change: the instance id keys the selection mirror
 */
 export function sliceDayTableDateSelection(
   dateSelection: DateSpan | null,
-  eventUiBases: EventUiHash,
+  eventUiBases: EventUiBases,
   daySeries: DaySeries,
   dayCols: DayCol[],
   lane: DayTableLane,
@@ -218,7 +218,7 @@ for the key. `isPassthrough`: no split at all (the lane takes the whole interact
 export function sliceDayTableInteraction(
   interaction: EventInteractionState | null,
   key: string,
-  eventUiBases: EventUiHash,
+  eventUiBases: EventUiBases,
   keysForEventDef: (def: EventDef) => string[],
   isPassthrough: boolean,
   daySeries: DaySeries,

@@ -1,6 +1,6 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { EventStore } from '../events/event-store'
-import { EventUiHash } from '../events/event-ui'
+import { EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange } from '../event-segs/event-ranges'
 import { DateSpan } from '../events/date-span'
 import { EventInteractionState } from '../interactions/event-interaction-state'
@@ -12,7 +12,7 @@ export interface ViewProps {
   dateProfile: DateProfile
   businessHours: EventStore
   eventStore: EventStore
-  eventUiBases: EventUiHash
+  eventUiBases: EventUiBases
   dateSelection: DateSpan | null
   eventSelection: string
   eventDrag: EventInteractionState | null

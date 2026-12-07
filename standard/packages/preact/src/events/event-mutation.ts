@@ -6,7 +6,7 @@ import {
   EventInstance, EventInstanceRange, EventRangeEdge, resolveEdgeInstantMs,
 } from './event-instance'
 import { computeAlignedDayRange } from '../util/date'
-import { EventUiHash, EventUi } from './event-ui'
+import { EventUiBases, EventUi } from './event-ui'
 import { compileEventUis } from '../event-segs/event-ranges'
 import { CalendarContext } from '../context/CalendarContext'
 import { computeDefaultEventEndEdge } from './default-event-end'
@@ -32,7 +32,7 @@ export interface EventMutation {
 // applies the mutation to ALL defs/instances within the event store
 export function applyMutationToEventStore(
   eventStore: EventStore,
-  eventConfigBase: EventUiHash,
+  eventConfigBase: EventUiBases,
   mutation: EventMutation,
   context: CalendarContext,
 ): EventStore {

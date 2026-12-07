@@ -629,7 +629,7 @@ export class CalendarStore {
     let { eventUiSingleBase, selectionConfig } = this.buildViewUiProps(calendarContext)
     let eventUiBySource = this.buildEventUiBySource(reduced.eventSources)
     // initially too, so the next reduction gets the same object back from the memo
-    let eventUiBases = this.buildEventUiBases(reduced.renderableEventStore.defs, eventUiSingleBase, eventUiBySource)
+    let eventUiBases = this.buildEventUiBases(eventUiSingleBase, eventUiBySource)
     let derived: CalendarDerivedData = {
       selectionConfig,
       eventUiBases,

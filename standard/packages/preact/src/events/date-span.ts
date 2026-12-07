@@ -5,7 +5,7 @@ import {
 } from './event-instance'
 import { parseEventDef, refineEventDef } from './event-parse'
 import { EventRenderRange, compileEventUi } from '../event-segs/event-ranges'
-import { EventUiHash } from './event-ui'
+import { EventUiBases } from './event-ui'
 import { CalendarContext } from '../context/CalendarContext'
 import { refineProps, identity, Identity } from '../options/refine'
 
@@ -228,7 +228,7 @@ export function getDateSpanInstantEndMs(dateSpan: DateSpan, dateEnv: DateEnv): n
   return resolveEdgeInstantMs(dateSpan.range.end, dateSpan.instantEndMs, dateEnv)
 }
 
-export function fabricateEventRange(dateSpan: DateSpan, eventUiBases: EventUiHash, context: CalendarContext): EventRenderRange {
+export function fabricateEventRange(dateSpan: DateSpan, eventUiBases: EventUiBases, context: CalendarContext): EventRenderRange {
   let res = refineEventDef({ editable: false }, context)
   let def = parseEventDef(
     res.refined,

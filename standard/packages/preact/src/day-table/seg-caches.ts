@@ -1,10 +1,9 @@
-import { EventDefHash } from '../events/event-def'
-import { EventUi, EventUiHash } from '../events/event-ui'
+import { EventUi, EventUiBases, buildSectionEventUiBases } from '../events/event-ui'
 import { SlicedEventInteraction } from '../interactions/event-interaction-state'
 import { memoize } from '../util/memoize'
 import { DayTableModel } from './model'
 import { DayTableKeying, DayTableLane } from './keying'
-import { buildDefKeys, buildEventUiForKey, buildLaneKeysWithDefs, splitIndividualUi } from './event-ui-bases'
+import { buildDefKeys, buildLaneKeysWithDefs } from './def-keys'
 import { KeyedCache, createKeyedCache } from './keyed-cache'
 import {
   DayTableEventSegs,
@@ -39,8 +38,7 @@ export type ProjectInteractionMemo = (
 export interface DayTableSegCaches {
   buildDefKeys: typeof buildDefKeys
   buildLaneKeysWithDefs: typeof buildLaneKeysWithDefs
-  splitIndividualUi: typeof splitIndividualUi
-  basesBuilders: { [key: string]: typeof buildEventUiForKey } // one per key: a key's bases hold while its inputs do
+  basesBuilders: { [key: string]: typeof buildSectionEventUiBases } // one per key: a key's bases hold while its inputs do
   events: KeyedCache<any[], DayTableEventSegs>
   businessHours: KeyedCache<any[], DayTableSeg[]>
   dateSelection: KeyedCache<any[], DayTableSeg[]>
@@ -59,7 +57,6 @@ export function createDayTableSegCaches(): DayTableSegCaches {
   return {
     buildDefKeys: memoize(buildDefKeys),
     buildLaneKeysWithDefs: memoize(buildLaneKeysWithDefs),
-    splitIndividualUi: memoize(splitIndividualUi),
     basesBuilders: {},
     events: createKeyedCache(),
     businessHours: createKeyedCache(),
@@ -76,29 +73,30 @@ export function createDayTableSegCaches(): DayTableSegCaches {
   }
 }
 
+/*
+Each key's event UI bases: the view's, plus the key's UI (a resource's) as sectionUi, as the Splitter
+does. They hold while the view's bases and the key's UI do, whatever the key's events
+*/
 export function getBasesByKey(
   caches: DayTableSegCaches,
   keys: string[],
   keying: DayTableKeying,
-  lane: DayTableLane,
-  defs: EventDefHash,
-  defKeys: { [defId: string]: string[] } | null, // null: a passthrough lane
-  eventUiBases: EventUiHash,
-): { [key: string]: EventUiHash } {
-  if (!defKeys) {
+  isPassthrough: boolean,
+  eventUiBases: EventUiBases,
+): { [key: string]: EventUiBases } {
+  if (isPassthrough) {
     return { '': eventUiBases }
   }
 
-  const individualUi = caches.splitIndividualUi(eventUiBases, defKeys, defs, lane)
   const prevBuilders = caches.basesBuilders
-  const builders: { [key: string]: typeof buildEventUiForKey } = {}
-  const basesByKey: { [key: string]: EventUiHash } = {}
+  const builders: { [key: string]: typeof buildSectionEventUiBases } = {}
+  const basesByKey: { [key: string]: EventUiBases } = {}
 
   for (let key of keys) {
-    let builder = builders[key] = prevBuilders[key] || memoize(buildEventUiForKey)
+    let builder = builders[key] = prevBuilders[key] || memoize(buildSectionEventUiBases)
     let keyUi: EventUi | undefined = keying.uiByKey[key]
 
-    basesByKey[key] = builder(eventUiBases[''], keyUi, individualUi[key])
+    basesByKey[key] = builder(eventUiBases, keyUi)
   }
 
   caches.basesBuilders = builders // keys no longer present are dropped
