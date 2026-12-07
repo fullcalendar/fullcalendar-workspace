@@ -140,18 +140,21 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       /*
       Assumes unmeasured rows are as tall as the median of the rows measured most recently, so that the
       scroll height stays stable when rows are alike, and a scrollbar drag can track the pointer.
-      Doesn't change during a scroll, when it would move rows that scrollSlack doesn't account for.
+      Doesn't change during a scroll, when it would move rows that scrollSlack doesn't account for,
+      except at the top, with no rows above to move. The layout's own first scroll, horizontally to
+      scrollTime, counts as a scroll of the body too, and the rows can be measured during it, as in React.
       Doesn't change when the window scrolls, because the anchoring below only works on the body scroller.
       Called by render, before computing row heights
       */
       updateEstimatedRowHeight() {
         const { recentlyMeasuredRowKeys } = ctrl
-        const { options } = inputRef.current.context
+        const { context, syncers } = inputRef.current
+        const { options } = context
 
         if (
           options.virtualization &&
           getIsVerticalScrolling() &&
-          !ctrl.isScrolling &&
+          (!ctrl.isScrolling || !syncers.body?.y) &&
           recentlyMeasuredRowKeys.length
         ) {
           const sortedHeights = recentlyMeasuredRowKeys.map((key) => Math.max(
