@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { CalendarOptions } from 'fullcalendar'
+import { initCalendar } from '../lib/calendar'
+import { getVisibleEventEls } from '../lib/models/event-content'
+import { hasPart } from '../lib/parts'
+import { waitForSettle } from '../lib/settle'
+
+/*
+Event render hooks across changes to an event that re-render it differently. Found in the phase-4 review
+(planning/phase-4-event-pilot.md)
+*/
+describe('event render hooks when the event changes', () => {
+  const options: CalendarOptions = {
+    initialView: 'dayGridMonth',
+    initialDate: '2014-08-01',
+  }
+
+  it('does not remount when switching between list-item and block display', async () => {
+    let didMountCnt = 0
+    let willUnmountCnt = 0
+    const calendar = initCalendar({
+      ...options,
+      events: [{ id: '1', title: 'event1', start: '2014-08-02T10:00:00' }], // list-item by default
+      eventDidMount() {
+        didMountCnt += 1
+      },
+      eventWillUnmount() {
+        willUnmountCnt += 1
+      },
+    })
+    await waitForSettle()
+    expect(hasPart(getVisibleEventEls(calendar.el)[0], 'listItemEvent')).toBe(true) // sanity check
+
+    calendar.getEventById('1')!.setProp('display', 'block')
+    await waitForSettle()
+    expect(hasPart(getVisibleEventEls(calendar.el)[0], 'rowEvent')).toBe(true) // sanity check
+
+    calendar.getEventById('1')!.setProp('display', 'list-item')
+    await waitForSettle()
+    expect(hasPart(getVisibleEventEls(calendar.el)[0], 'listItemEvent')).toBe(true) // sanity check
+
+    expect(didMountCnt).toBe(1)
+    expect(willUnmountCnt).toBe(0)
+  })
+
+  it('passes the current element to eventWillUnmount after the tag changes', async () => {
+    let unmountedEl: HTMLElement | undefined
+    const calendar = initCalendar({
+      ...options,
+      events: [{ id: '1', title: 'event1', start: '2014-08-02' }],
+      eventWillUnmount(info) {
+        unmountedEl = info.el
+      },
+    })
+    await waitForSettle()
+    const event = calendar.getEventById('1')!
+
+    event.setProp('url', 'http://example.com/') // the root becomes an <a>
+    await waitForSettle()
+    event.remove()
+    await waitForSettle()
+
+    expect(unmountedEl!.tagName).toBe('A')
+  })
+
+  // the Vue/Angular connectors register content on isActive:true, and rely on isActive:false to release it
+  it('deactivates custom rendering enabled after mount, with the options of the time', async () => {
+    const activeIds = new Set<string>()
+    const calendar = initCalendar({
+      ...options,
+      events: [{ id: '1', title: 'event1', start: '2014-08-02' }],
+      handleCustomRendering(info) {
+        if (info.isActive) {
+          activeIds.add(info.id)
+        } else {
+          activeIds.delete(info.id)
+        }
+      },
+    })
+    await waitForSettle()
+
+    calendar.setOption('customRenderingMetaMap', { eventContent: {} })
+    await waitForSettle()
+    expect(activeIds.size).toBe(1) // sanity check
+
+    calendar.getEventById('1')!.remove()
+    await waitForSettle()
+    expect(activeIds.size).toBe(0)
+  })
+})

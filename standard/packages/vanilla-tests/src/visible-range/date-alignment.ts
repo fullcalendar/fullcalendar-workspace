@@ -23,6 +23,31 @@ describe('dateAlignment', () => {
     expect(getActiveRange(calendar)).toEqual(expectedRange)
   })
 
+  // a one-day view aligned to the week starts on Sunday, a hidden day: it used to throw. it starts
+  // on the week's first visible day instead (the 5-day count's behavior just above)
+  it.each(['dayGridDay', 'timeGridDay', 'listDay'])(
+    'of a week starts a one-day view on the first visible day of the week, with weekends hidden, and navigates by weeks (%s)',
+    async (initialView) => {
+      const calendar = initCalendar({
+        initialView,
+        dateAlignment: 'week',
+        weekends: false,
+        initialDate: '2017-06-15', // a Thursday
+      })
+      await waitForSettle()
+      expect(getActiveRange(calendar)).toEqual(['2017-06-12', '2017-06-13'])
+
+      calendar.next()
+      await waitForSettle()
+      expect(getActiveRange(calendar)).toEqual(['2017-06-19', '2017-06-20'])
+
+      calendar.prev()
+      calendar.prev()
+      await waitForSettle()
+      expect(getActiveRange(calendar)).toEqual(['2017-06-05', '2017-06-06'])
+    },
+  )
+
   // https://github.com/fullcalendar/fullcalendar/issues/4363
   it('of a year aligns with the start of the year', async () => {
     const calendar = initCalendar({

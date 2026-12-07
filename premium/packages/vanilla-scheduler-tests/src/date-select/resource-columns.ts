@@ -56,6 +56,29 @@ describe('selecting in resource columns', () => {
     })
 
     it.each([
+      ['within resource B', 'b', 'b', true],
+      ['from resource A into B', 'a', 'b', false],
+    ])('in resource timeGrid, selects all-day cells %s: %s -> %s', async (_desc, startResourceId, endResourceId, isAllowed) => {
+      const select = vi.fn()
+      const calendar = initCalendar({ ...options, initialView: 'resourceTimeGridThreeDay', datesAboveResources, select })
+      await waitForSettle()
+
+      await new TimeGridModel(calendar.el).allDay.selectDates(
+        { date: '2015-11-29', resourceId: startResourceId },
+        { date: '2015-11-30', resourceId: endResourceId },
+      )
+
+      expect(select).toHaveBeenCalledTimes(isAllowed ? 1 : 0)
+      if (isAllowed) {
+        const info = select.mock.calls[0][0]
+        expect(info.allDay).toBe(true)
+        expect(info.startStr).toBe('2015-11-29')
+        expect(info.endStr).toBe('2015-12-01')
+        expect(info.resource.id).toBe(startResourceId)
+      }
+    })
+
+    it.each([
       ['forwards', 'b', 'b', '2015-11-29', '2015-11-30', true],
       ['backwards', 'b', 'b', '2015-11-30', '2015-11-29', true],
       ['within resource A', 'a', 'a', '2015-11-29', '2015-11-30', true],

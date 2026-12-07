@@ -81,5 +81,35 @@ describe('event resizing in resource timeGrid', () => {
       expect(eventResizeStart).toHaveBeenCalledOnce()
       expect(eventResize).not.toHaveBeenCalled()
     })
+
+    it.each([
+      ['within its resource', 'b', true],
+      ['into another resource\'s column', 'a', false],
+    ])('resizes an all-day event %s: %s', async (_desc, toResourceId, isAllowed) => {
+      const eventResizeStart = vi.fn()
+      const eventResize = vi.fn()
+      const calendar = initCalendar({
+        ...layoutOptions,
+        events: [{ id: '1', start: '2015-11-29', resourceId: 'b' }],
+        eventResizeStart,
+        eventResize,
+      })
+      await waitForSettle()
+
+      await new TimeGridModel(calendar.el).allDay.resizeEvent(
+        '1',
+        'end',
+        { date: '2015-11-29', resourceId: 'b' },
+        { date: '2015-11-30', resourceId: toResourceId },
+      )
+
+      expect(eventResizeStart).toHaveBeenCalledOnce()
+      expect(eventResize).toHaveBeenCalledTimes(isAllowed ? 1 : 0)
+      if (isAllowed) {
+        const info = eventResize.mock.calls[0][0]
+        expect(info.event.endStr).toBe('2015-12-01')
+        expect(info.event.getResources().map((resource) => resource.id)).toEqual(['b'])
+      }
+    })
   })
 })
