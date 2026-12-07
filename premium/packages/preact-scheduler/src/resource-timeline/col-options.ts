@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { ClassNameGenerator } from '@fullcalendar/preact/public-api'
 import {
   ContentGenerator, DidMountHandler, WillUnmountHandler,
-  joinFuncishClassNames, mergeContentInjectors, mergeLifecycleCallbacks, ViewOptionsRefined,
+  joinFuncishClassNames, mergeContentInjectors, mergeLifecycleCallbacks, ViewOptionsRefined, warn,
 } from '@fullcalendar/preact/protected-api'
-import { ensureDimConfigsGrow, parseSiblingDimConfig } from '@full-ui/headless-grid'
+import type { CssDimValue } from '@fullcalendar/preact/public-api'
+import { DimConfig, ensureDimConfigsGrow, parseDimConfig, toSiblingDimConfig } from '@full-ui/headless-grid'
 import { DEFAULT_RESOURCE_ORDER } from '../resource/resource-hierarchy'
 import { ResourceColumnHeaderInfo, ResourceCellInfo } from './info-types'
 
@@ -149,8 +150,13 @@ export function processColOptions(options: ViewOptionsRefined) {
   const colSpecs = groupColSpecs.concat(resourceColSpecs)
 
   const colWidthConfigs = colSpecs.map((colSpec) => (
-    parseSiblingDimConfig(
-      colSpec.width,
+    toSiblingDimConfig(
+      parseDimOption(
+        colSpec.width,
+        SPREADSHEET_COL_MIN_WIDTH,
+        'resource column `width`',
+        'The column grows to fill the space instead.',
+      ),
       /* grow = */ undefined,
       SPREADSHEET_COL_MIN_WIDTH,
     )
@@ -167,4 +173,21 @@ export function processColOptions(options: ViewOptionsRefined) {
     colWidthConfigs,
     superHeaderRendering,
   }
+}
+
+/*
+Only a number, px or % parses. Anything else warns, naming the option and what happens instead
+*/
+export function parseDimOption(
+  input: CssDimValue | undefined,
+  minDim: number,
+  name: string,
+  fallback: string,
+): DimConfig | undefined {
+  const dimConfig = parseDimConfig(input, minDim)
+
+  if (input != null && !dimConfig) {
+    warn(`Invalid ${name}: ${JSON.stringify(input)}. Expected a number, or a string in px or %. ${fallback}`)
+  }
+  return dimConfig
 }

@@ -20,10 +20,12 @@ import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '@full-ui/headless-grid'
 import { EntityScroll, ResourceTimelineLayoutNormal, TimeScroll } from './ResourceTimelineLayoutNormal'
 import { ResourceTimelineLayoutPrint } from './ResourceTimelineLayoutPrint'
-import { processColOptions } from '../col-options'
+import { parseDimOption, processColOptions } from '../col-options'
+import type { CssDimValue } from '@fullcalendar/preact/public-api'
 import { ResourceExpander } from './spreadsheet/ResourceExpander'
 
 const MIN_RESOURCE_AREA_WIDTH = 30 // definitely bigger than scrollbars
+export const DEFAULT_RESOURCE_COLUMNS_WIDTH = '30%'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const ResourceTimelineView = createViewComponent(ResourceTimelineViewBody)
@@ -69,8 +71,11 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     superHeaderRendering,
   } = useMemo(() => processColOptions(options), [options])
 
-  const spreadsheetWidthConfig = spreadsheetResizedWidthConfigRef.current ??
-    parseDimConfig(options.resourceColumnsWidth, MIN_RESOURCE_AREA_WIDTH)!
+  const resourceColumnsWidthConfig = useMemo(
+    () => parseResourceColumnsWidth(options.resourceColumnsWidth),
+    [options.resourceColumnsWidth],
+  )
+  const spreadsheetWidthConfig = spreadsheetResizedWidthConfigRef.current ?? resourceColumnsWidthConfig
 
   /* spreadsheet col widths */
 
@@ -251,4 +256,16 @@ function computeHasNesting(resourceHierarchy: GenericNode[]): boolean {
   }
 
   return false
+}
+
+/*
+An invalid value gets the default, instead of failing to render
+*/
+function parseResourceColumnsWidth(input: CssDimValue): DimConfig {
+  return parseDimOption(
+    input,
+    MIN_RESOURCE_AREA_WIDTH,
+    'option `resourceColumnsWidth`',
+    `Using ${DEFAULT_RESOURCE_COLUMNS_WIDTH}.`,
+  ) ?? parseDimConfig(DEFAULT_RESOURCE_COLUMNS_WIDTH, MIN_RESOURCE_AREA_WIDTH)!
 }
