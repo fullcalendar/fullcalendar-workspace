@@ -1,4 +1,5 @@
-import React, {
+import * as React from 'react' // a namespace, so React 17's missing useId can be checked
+import {
   PropsWithoutRef,
   Ref,
   FunctionComponent,

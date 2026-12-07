@@ -63,6 +63,8 @@ The `-simple` compiled files are copy-paste fork templates for end-users. All th
   - standard/packages/preact/src/themes/*/index.tsx?
   - standard/packages/preact/src/themes/*/theme.css (CSS definitions for tailwind classnames)
 
+**SVG attributes:** in `index.tsx`, write SVG presentation attributes (`strokeWidth`, `strokeLinecap`, `fillRule`, ...) as `style` properties, not attributes as in the upstream React sources. The Preact builds don't load `preact/compat`, and Preact core doesn't translate camelCase SVG attribute names; `style` works in both Preact and React.
+
 **Critical:** `theme.css` is a manually compiled CSS file — there is no build step. When propagating changes to `index.tsx`, you must also manually update `theme.css` to add definitions for any newly introduced Tailwind classnames and remove definitions for any classnames that are no longer used anywhere in the file. Each classname maps directly to its CSS equivalent (e.g. `rounded-t-xl` → `border-top-left-radius: 12px; border-top-right-radius: 12px`). Check the existing entries in `theme.css` for the naming/formatting pattern.
 
 ### Default-UI Color Palettes

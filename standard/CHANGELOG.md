@@ -35,6 +35,11 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: A button's options in `buttons` replaced a theme's options for that button instead of combining with them, as top-level options do: an `iconContent` returning `true` rendered no icon instead of the theme's, and a `class`, `didMount` or `willUnmount` dropped the theme's. Now classes join, `iconContent` falls back to the theme's, and both callbacks run
 - FIX: A `validRange` function that depends on the current date (`validRange: (nowDate) => ({ start: nowDate })`, for example) wasn't applied again when the day changed: until the next navigation, the calendar kept yesterday's range. Now, at a new day, the function is called once and, if the range changed, the view updates as if navigated, fetching events and calling `datesSet`
 
+### Size
+
+- CHANGE: The Preact-based packages (`@fullcalendar/preact`, `fullcalendar`, `fullcalendar-scheduler`, `@fullcalendar/web-component`) no longer load `preact/compat`. They bundle the few React-style helpers they need instead, so they're smaller (about 1.7 KB min+gzip in the script-tag build) and render faster. `preact/compat` also translated React-style props (camelCase SVG attributes such as `strokeWidth`, `onDoubleClick`, `onChange`) in all of an app's Preact JSX, including what `eventContent` and other content hooks return. An app that relies on that should import `preact/compat` itself
+- CHANGE: The built-in themes' icons set their SVG stroke and fill rules (`stroke-width`, `stroke-linecap`, `fill-rule`, ...) as inline styles instead of attributes, so a stylesheet that restyles them needs to override an inline style
+
 ### Performance
 
 - PERF: TimeGrid views rebuilt their day columns on every render, so dragging an event re-rendered every event in the grid and called its class hooks again (about 4 times fewer `eventClass` calls while dragging in week view)

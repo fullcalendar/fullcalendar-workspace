@@ -18,6 +18,7 @@ export interface PkgBundleStruct {
   moduleConfig?: PkgModuleConfig
   globalConfig?: PkgGlobalConfig
   importRemaps?: Record<string, string>
+  dtsImportRemaps?: Record<string, string> // for the type declarations, if not importRemaps
   themeName?: string
 }
 
@@ -64,6 +65,7 @@ export interface PkgJsonBuildConfig {
   moduleConfig?: PkgModuleConfig
   globalConfig?: PkgGlobalConfig
   importRemaps?: Record<string, string>
+  dtsImportRemaps?: Record<string, string> // for the type declarations, if not importRemaps
   themeName?: string
   disableWatch?: boolean
 }
@@ -166,6 +168,7 @@ export async function buildPkgBundleStruct(
     moduleConfig: buildConfig.moduleConfig,
     globalConfig: buildConfig.globalConfig,
     importRemaps: buildConfig.importRemaps,
+    dtsImportRemaps: buildConfig.dtsImportRemaps,
     themeName: buildConfig.themeName,
   }
 }

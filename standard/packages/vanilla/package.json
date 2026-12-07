@@ -29,10 +29,10 @@
   "type": "module",
   "buildConfig": {
     "importRemaps": {
-      "react": "preact/compat",
+      "react": "fullcalendar/preact",
       "react/jsx-runtime": "preact/jsx-runtime",
-      "react-dom": "preact/compat",
-      "react-dom/client": "preact/compat/client"
+      "react-dom": "fullcalendar/preact",
+      "react-dom/client": "fullcalendar/preact"
     },
     "globalConfig": {
       "primaryGlobal": "FullCalendar",
@@ -237,6 +237,12 @@
         "format": "css",
         "import": "@fullcalendar/preact/themes/pulse/palettes/red.css"
       }
+    },
+    "dtsImportRemaps": {
+      "react": "preact/compat",
+      "react/jsx-runtime": "preact/jsx-runtime",
+      "react-dom": "preact/compat",
+      "react-dom/client": "preact/compat/client"
     }
   },
   "publishConfig": {

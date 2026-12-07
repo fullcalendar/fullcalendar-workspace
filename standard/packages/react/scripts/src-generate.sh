@@ -9,6 +9,9 @@ pkg_dir="$(dirname "$script_dir")"
 rm -rf "$pkg_dir/src"
 cp -r "$pkg_dir/../preact/src" "$pkg_dir/src"
 
+# Preact-only: the React API for Preact builds, in place of preact/compat. React builds use React itself
+rm "$pkg_dir/src/vdom.ts"
+
 # Replace @fullcalendar/preact with @fullcalendar/react in all source files
 find "$pkg_dir/src" \
   -type f \( -name '*.ts' -o -name '*.tsx' \) \

@@ -1,5 +1,4 @@
-import { flushSync } from 'preact/compat'
-import { createRoot } from 'preact/compat/client'
+import { flushSync, createRoot } from '@fullcalendar/preact/vdom'
 import {
   CssDimValue,
   CalendarOptions,

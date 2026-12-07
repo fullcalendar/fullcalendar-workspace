@@ -317,7 +317,7 @@ async function buildGlobalPlugins(
 function buildDtsPlugins(pkgBundleStruct: PkgBundleStruct): Plugin[] {
   return [
     remapImportsPlugin({
-      mappings: pkgBundleStruct.importRemaps || {},
+      mappings: pkgBundleStruct.dtsImportRemaps || pkgBundleStruct.importRemaps || {},
       forceExternal: true,
     }),
     cssModuleTypesPlugin(), // Handle CSS module imports before dtsPlugin
@@ -331,7 +331,7 @@ function buildDtsPlugins(pkgBundleStruct: PkgBundleStruct): Plugin[] {
     }),
     dtsPlugin(),
     massageDtsPlugin({
-      mappings: pkgBundleStruct.importRemaps || {},
+      mappings: pkgBundleStruct.dtsImportRemaps || pkgBundleStruct.importRemaps || {},
     }),
     nodeResolvePlugin({
       // in current package's package.json, ignore sideEffects entry

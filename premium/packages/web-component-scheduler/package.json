@@ -35,7 +35,8 @@
       "fullcalendar/daygrid": "@fullcalendar/web-component/daygrid",
       "fullcalendar/timegrid": "@fullcalendar/web-component/timegrid",
       "fullcalendar/list": "@fullcalendar/web-component/list",
-      "fullcalendar/multimonth": "@fullcalendar/web-component/multimonth"
+      "fullcalendar/multimonth": "@fullcalendar/web-component/multimonth",
+      "fullcalendar/preact": "@fullcalendar/web-component/preact"
     },
     "globalConfig": {
       "externalPkgs": [
@@ -54,7 +55,8 @@
         "preact": "FullCalendar.Preact",
         "preact/compat": "FullCalendar.Preact",
         "preact/compat/client": "null",
-        "preact/jsx-runtime": "FullCalendar.PreactJSXRuntime"
+        "preact/jsx-runtime": "FullCalendar.PreactJSXRuntime",
+        "@fullcalendar/web-component/preact": "FullCalendar.Preact"
       }
     },
     "exports": {

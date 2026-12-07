@@ -26,10 +26,10 @@
   "type": "module",
   "buildConfig": {
     "importRemaps": {
-      "react": "preact/compat",
+      "react": "@fullcalendar/preact/vdom",
       "react/jsx-runtime": "preact/jsx-runtime",
-      "react-dom": "preact/compat",
-      "react-dom/client": "preact/compat/client"
+      "react-dom": "@fullcalendar/preact/vdom",
+      "react-dom/client": "@fullcalendar/preact/vdom"
     },
     "moduleConfig": {
       "cssExtract": "skeleton.css"
@@ -51,6 +51,9 @@
         "format": "module"
       },
       "./protected-styles": {
+        "format": "module"
+      },
+      "./vdom": {
         "format": "module"
       },
       "./locales-all": {
@@ -169,6 +172,12 @@
       "./themes/pulse/palettes/red.css": {
         "format": "css"
       }
+    },
+    "dtsImportRemaps": {
+      "react": "preact/compat",
+      "react/jsx-runtime": "preact/jsx-runtime",
+      "react-dom": "preact/compat",
+      "react-dom/client": "preact/compat/client"
     }
   },
   "publishConfig": {

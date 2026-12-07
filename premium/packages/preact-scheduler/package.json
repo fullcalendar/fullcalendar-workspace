@@ -27,10 +27,10 @@
   "type": "module",
   "buildConfig": {
     "importRemaps": {
-      "react": "preact/compat",
+      "react": "@fullcalendar/preact/vdom",
       "react/jsx-runtime": "preact/jsx-runtime",
-      "react-dom": "preact/compat",
-      "react-dom/client": "preact/compat/client"
+      "react-dom": "@fullcalendar/preact/vdom",
+      "react-dom/client": "@fullcalendar/preact/vdom"
     },
     "exports": {
       ".": {
@@ -71,6 +71,12 @@
         "src": "timeline/index",
         "sideEffects": true
       }
+    },
+    "dtsImportRemaps": {
+      "react": "preact/compat",
+      "react/jsx-runtime": "preact/jsx-runtime",
+      "react-dom": "preact/compat",
+      "react-dom/client": "preact/compat/client"
     }
   },
   "publishConfig": {
