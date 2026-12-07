@@ -51,7 +51,13 @@ export function identity<T>(raw: T): T {
   return raw
 }
 
-// a date format option that may be false (no text)
+/*
+A date format option that may be false (no text). `false` refines to `null`, turning the formatted
+text off. A nullish input stays `undefined`, for the default.
+*/
 export function createFalsableFormatter(input: FormatterInput | false): DateFormatter {
-  return input === false ? null : createFormatter(input)
+  if (input === false) {
+    return null
+  }
+  return createFormatter(input) ?? undefined
 }

@@ -14,6 +14,7 @@ export { parseFieldSpecs, compareByFieldSpecs, flexibleCompare } from './util/fi
 export { guid } from './util/misc'
 export { computeViewBorderless } from './views/view-borderless'
 export { warn } from './util/warn'
+export { whenSettled, holdSettle, settleSetTimeout, settleClearTimeout, settleRequestAnimationFrame } from './util/settle'
 
 export {
   computeVisibleDayRange,
@@ -149,6 +150,7 @@ export { CalendarInner } from './calendar/CalendarInner'
 export type { EventInteractionState } from './interactions/event-interaction-state'
 export { sortEventSegs, buildEventRangeKey, sliceEventStore, EventRangeProps } from './event-segs/event-ranges' // sliceEventStore: for the day-table specs' oracle
 export { getEventRangeMeta, MinimalEventProps } from './events/components/event-display-info'
+export { getElEventRange } from './events/components/el-event-range'
 
 export type { DayTableCell, DayGridRange } from './day-table/day-grid-range'
 export { buildDayGridRanges } from './day-table/day-grid-range'

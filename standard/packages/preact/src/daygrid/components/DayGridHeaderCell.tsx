@@ -263,7 +263,7 @@ function buildDayHeaderRenderProps(
   dateEnv,
 ): DayHeaderRenderProps {
   const baseText = buildText(
-    datesRepDistinctDays ? dateMarker : renderProps.date,
+    dateMarker,
     dayHeaderFormat,
     datesRepDistinctDays,
     dateEnv,

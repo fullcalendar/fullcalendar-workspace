@@ -18,6 +18,7 @@ import { buildDayTableRenderRange } from '../../day-table/render-range'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Ruler } from '../../scrollgrid/Ruler'
 import { SingleMonth } from './SingleMonth'
+import { settleClearTimeout, settleSetTimeout } from '../../util/settle'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const MultiMonthView = createViewComponent(MultiMonthViewBody)
@@ -78,10 +79,10 @@ function MultiMonthViewBody(props: ViewProps) {
 
   // workaround for off-by-a-few-pixels on first time when multiMonthMaxColumns=1, not sure why
   useLayoutEffect(() => {
-    const timeoutId = setTimeout(scroll.handleGeometry, 0)
+    const timeoutId = settleSetTimeout(scroll.handleGeometry, 0)
 
     return () => {
-      clearTimeout(timeoutId)
+      settleClearTimeout(timeoutId)
     }
   }, [])
 

@@ -184,7 +184,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     <ViewContainer
       attrs={{
         role: 'table',
-        'aria-colcount': props.cells.length,
+        'aria-colcount': props.cells.length + 1,
         'aria-labelledby': props.labelId,
         'aria-label': props.labelStr,
       }}

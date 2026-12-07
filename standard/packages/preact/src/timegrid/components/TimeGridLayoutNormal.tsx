@@ -32,6 +32,7 @@ import { computeSlatHeight, computeNowIndicatorDayDate } from './time-geometry'
 import { computeTimeGridPrintMode } from '../print-mode'
 import { computeViewBorderless } from '../../views/view-borderless'
 import { useSlatHeightReport, useTimeGridAxis } from './useTimeGridAxis'
+import { settleRequestAnimationFrame } from '../../util/settle'
 
 export interface TimeGridLayoutNormalProps {
   dateProfile: DateProfile
@@ -97,7 +98,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
 
     // Must delay the rerender because might change the width of the all-day DayGridRow events,
     // which shows a ResizeObserver loop warning
-    requestAnimationFrame(() => {
+    settleRequestAnimationFrame(() => {
       if (isActiveRef.current) {
         setTotalWidth(totalWidth)
       }
@@ -425,6 +426,8 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                           innerHeightRef={slatLabelInnerHeightRefMap.createRef(slatMeta.key)}
                           borderTop={Boolean(slatI)}
                           isNarrow={cellIsNarrow}
+                          height={slatLiquidHeight ? undefined : slatHeight}
+                          liquidHeight={slatLiquidHeight}
                         />
                       </div>
                       <div
