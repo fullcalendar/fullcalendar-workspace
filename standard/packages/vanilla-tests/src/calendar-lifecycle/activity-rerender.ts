@@ -76,4 +76,48 @@ describe.skipIf(!isForceReact)('render hooks across a hidden <Activity>', () => 
     await waitForSettle()
     expect(callCnt - settledCallCnt).toBe(0)
   })
+
+  /*
+  Shown again, a measured element reports its kept size to the ref it reported to before it was hidden,
+  whose RefMap key the hide had deleted. That once gave the key a new ref every render, and each move to
+  the new ref deleted it again, re-rendering every frame without end, so the calendar never settled
+  */
+  it.each(['dayGridMonth', 'timeGridWeek', 'multiMonthYear'])('in %s with events, settles once shown again', async (initialView) => {
+    const containerEl = appendTestElement(document.createElement('div'))
+    containerEl.style.width = '600px'
+    root = react.createRoot(containerEl)
+    let eventClassCnt = 0
+    const fullCalendarProps = {
+      plugins: [dayGridPlugin, timeGridPlugin, multiMonthPlugin, classicThemePlugin, testPlugin],
+      timeZone: 'UTC',
+      initialView,
+      initialDate: '2024-01-03',
+      height: 400,
+      events: [{ start: '2024-01-03', title: 'all-day' }, { start: '2024-01-03T10:00:00', title: 'timed' }],
+      eventClass: () => {
+        eventClassCnt++
+        return ''
+      },
+    }
+
+    function renderInActivity(mode: 'visible' | 'hidden') {
+      react.flushSync(() => {
+        root.render(
+          react.createElement(react.Activity, { mode },
+            react.createElement(react.FullCalendar, fullCalendarProps),
+          ),
+        )
+      })
+    }
+
+    renderInActivity('visible')
+    await waitForSettle()
+    expect(eventClassCnt).toBeGreaterThan(0)
+
+    renderInActivity('hidden')
+    await waitForSettle()
+    renderInActivity('visible')
+    await waitForSettle() // timed out before the fix
+    expect(containerEl.textContent).toContain('all-day')
+  })
 })

@@ -3,7 +3,12 @@ import { guid } from './misc'
 /*
 Values reported through ref callbacks, by key (a measured height per seg, say): `createRef(key)` gives
 the same callback for the key until the key is deleted. A value of null deletes the key, and its
-callback, unless ignoreDeletes. `rev` changes with every change, so a component can re-render on it
+callback, unless ignoreDeletes. `rev` changes with every change, so a component can re-render on it.
+
+A callback whose key was deleted can report again, as when a React <Activity> shows a component again,
+or Strict Mode replays its effects: its value is kept, and it becomes the key's callback again. A null
+from a callback that's no longer the key's is ignored, because a newer callback owns the key. Otherwise
+the reporter would delete the newer callback while moving to it, and get a new one every render
 */
 export class RefMap<K, V> {
   public rev: string = ''
@@ -20,9 +25,16 @@ export class RefMap<K, V> {
     let refCallback = this.callbacks.get(key)
 
     if (!refCallback) {
-      refCallback = (val: V) => {
+      const newRefCallback = (val: V) => {
+        if (this.callbacks.get(key) !== newRefCallback) {
+          if (val === null) {
+            return
+          }
+          this.callbacks.set(key, newRefCallback)
+        }
         this.handleValue(val, key)
       }
+      refCallback = newRefCallback
       this.callbacks.set(key, refCallback)
     }
 
