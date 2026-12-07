@@ -465,3 +465,61 @@ it('calls `loading` outside of render, so it can set state', async () => {
     consoleErrorSpy.mockRestore()
   }
 })
+
+// a change made while hidden, then picked up only by a render React discards (a transition that
+// suspends), must still show once the calendar is shown again, even if it doesn't re-render then
+it('shows a change made while hidden after a discarded render picked it up', async () => {
+  const calendarRef = createRef<any>()
+  let setState: (state: { isShown: boolean, rev: number, isSuspended: boolean }) => void
+  const calendarEls = new Map<number, React.ReactElement>()
+
+  function Suspender({ isSuspended }: { isSuspended: boolean }): React.ReactNode {
+    if (isSuspended) {
+      throw neverResolves
+    }
+    return null
+  }
+
+  function App() {
+    const [state, _setState] = useState({ isShown: true, rev: 0, isSuspended: false })
+    setState = _setState
+    // the same element for a rev, so showing the calendar again doesn't re-render it
+    if (!calendarEls.has(state.rev)) {
+      calendarEls.set(state.rev, (
+        <FullCalendar
+          {...OPTIONS}
+          ref={calendarRef}
+          initialDate="2024-01-15"
+          events={EVENTS}
+          dayCellClass={`rev-${state.rev}`}
+        />
+      ))
+    }
+    return (
+      <Activity mode={state.isShown ? 'visible' : 'hidden'}>
+        <Suspense fallback={<div>loading</div>}>
+          {calendarEls.get(state.rev)}
+          <Suspender isSuspended={state.isSuspended} />
+        </Suspense>
+      </Activity>
+    )
+  }
+
+  const { container, unmount } = rtlRender(<App />)
+  const calendarApi = calendarRef.current.getApi()
+
+  act(() => setState({ isShown: false, rev: 0, isSuspended: false }))
+  act(() => {
+    calendarApi.getEventById('1').setProp('title', 'changed')
+  })
+  // renders the calendar with the change, then suspends, so React discards it
+  await act(async () => {
+    startTransition(() => {
+      setState({ isShown: false, rev: 1, isSuspended: true })
+    })
+  })
+  act(() => setState({ isShown: true, rev: 0, isSuspended: false }))
+
+  expect(container.textContent).toContain('changed')
+  unmount()
+})

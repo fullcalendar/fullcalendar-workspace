@@ -48,6 +48,11 @@ export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef
     return { calendarApi, store }
   })
 
+  // every commit, and before the mount effect below, which needs what the committing render showed
+  useIsomorphicLayoutEffect(() => {
+    store.setCommittedData(data)
+  })
+
   // timers, and data changes from async work (fetches), only while mounted.
   // runs again for remounts from Strict Mode and <Activity>
   useIsomorphicLayoutEffect(() => {

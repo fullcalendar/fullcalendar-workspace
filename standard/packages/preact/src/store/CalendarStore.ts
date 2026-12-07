@@ -106,7 +106,7 @@ export class CalendarStore {
   private isMounted = false
   private isInCommit = false
   private pendingActions: Action[] = [] // completed while not mounted, for isMountGated
-  private renderedData: CalendarData | undefined // what the latest render-time update() returned
+  private committedData: CalendarData | undefined // what the latest committed render showed (React)
 
   /*
   The controller option as of the last commit, and whether unmount() unbound it. Reconciled against
@@ -194,17 +194,26 @@ export class CalendarStore {
 
       this.flushEffects()
 
-      // changes made while not mounted. A render that picked them up already shows them, like the one
-      // that shows an <Activity> again, so only a change since that render needs another
+      // changes made while not mounted. A committed render that picked them up already shows them,
+      // like the one that shows an <Activity> again, so only a change since that commit needs another.
+      // Not since the latest render: React may have discarded that one
       const { pendingActions } = this
       if (pendingActions.length) {
         this.pendingActions = []
-        if (this.data !== this.renderedData) {
+        if (this.data !== this.committedData) {
           this.notify(pendingActions, true)
         }
       }
       this.isInCommit = false
     }
+  }
+
+  /*
+  For a mount-gated calendar: the data the committed render showed. Call from each commit, before
+  mount(), which compares against it
+  */
+  setCommittedData(data: CalendarData) {
+    this.committedData = data
   }
 
   unmount() {
@@ -233,9 +242,6 @@ export class CalendarStore {
     this.actionQueue.push({ type: 'IDLE' }) // ensure reducer gets called
     this.drainActionQueue(isRendering)
 
-    if (isRendering) {
-      this.renderedData = this.data
-    }
     return this.data
   }
 
