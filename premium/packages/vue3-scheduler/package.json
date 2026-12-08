@@ -37,7 +37,8 @@
       "fullcalendar/daygrid": "@fullcalendar/vue3/daygrid",
       "fullcalendar/timegrid": "@fullcalendar/vue3/timegrid",
       "fullcalendar/list": "@fullcalendar/vue3/list",
-      "fullcalendar/multimonth": "@fullcalendar/vue3/multimonth"
+      "fullcalendar/multimonth": "@fullcalendar/vue3/multimonth",
+      "fullcalendar/preact": "@fullcalendar/vue3/preact"
     },
     "exports": {
       ".": {

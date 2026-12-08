@@ -53,8 +53,6 @@
         "@fullcalendar/web-component/list": "FullCalendar.List",
         "@fullcalendar/web-component/multimonth": "FullCalendar.MultiMonth",
         "preact": "FullCalendar.Preact",
-        "preact/compat": "FullCalendar.Preact",
-        "preact/compat/client": "null",
         "preact/jsx-runtime": "FullCalendar.PreactJSXRuntime",
         "@fullcalendar/web-component/preact": "FullCalendar.Preact"
       }

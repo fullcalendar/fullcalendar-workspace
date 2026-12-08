@@ -37,7 +37,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Size
 
-- CHANGE: The Preact-based packages (`@fullcalendar/preact`, `fullcalendar`, `fullcalendar-scheduler`, `@fullcalendar/web-component`) no longer load `preact/compat`. They bundle the few React-style helpers they need instead, so they're smaller (about 1.7 KB min+gzip in the script-tag build) and render faster. `preact/compat` also translated React-style props (camelCase SVG attributes such as `strokeWidth`, `onDoubleClick`, `onChange`) in all of an app's Preact JSX, including what `eventContent` and other content hooks return. An app that relies on that should import `preact/compat` itself
+- CHANGE: The packages that render with Preact (all but the React ones) no longer load `preact/compat`. They bundle the few React-style helpers they need instead, which takes about 1.7 KB min+gzip off the script-tag build and speeds up rendering. `preact/compat` also translated React-style props (camelCase SVG attributes such as `strokeWidth`, `onDoubleClick`, `onChange`) in all of an app's Preact JSX, including what `eventContent` and other content hooks return. An app that relies on that should import `preact/compat` itself
 - CHANGE: The built-in themes' icons set their SVG stroke and fill rules (`stroke-width`, `stroke-linecap`, `fill-rule`, ...) as inline styles instead of attributes, so a stylesheet that restyles them needs to override an inline style
 
 ### Performance

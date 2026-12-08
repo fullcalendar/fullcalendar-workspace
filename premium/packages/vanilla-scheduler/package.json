@@ -57,7 +57,6 @@
         "fullcalendar/list": "FullCalendar.List",
         "fullcalendar/multimonth": "FullCalendar.MultiMonth",
         "preact": "FullCalendar.Preact",
-        "preact/compat": "FullCalendar.Preact",
         "preact/jsx-runtime": "FullCalendar.PreactJSXRuntime",
         "fullcalendar/preact": "FullCalendar.Preact"
       }

@@ -66,6 +66,9 @@
       "./public-api": {
         "format": "module"
       },
+      "./preact": {
+        "format": "module"
+      },
       "./protected-api": {
         "format": "module"
       },

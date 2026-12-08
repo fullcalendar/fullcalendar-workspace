@@ -234,6 +234,30 @@ function buildDtsOutputOptions(pkgBundleStruct: PkgBundleStruct, isDev: boolean)
 // Plugins Lists
 // -------------------------------------------------------------------------------------------------
 
+/*
+A remap to one of the package's own entries (like @fullcalendar/preact's "react" ->
+"@fullcalendar/preact/vdom") points at that entry's source instead, so it's bundled as a shared chunk and
+imported relatively, not by the package's own name, which some resolvers can't self-resolve
+*/
+function resolveOwnEntryRemaps(pkgBundleStruct: PkgBundleStruct): Record<string, string> {
+  const { pkgJson, entryStructMap } = pkgBundleStruct
+  const ownEntrySrcPaths: Record<string, string> = {}
+
+  for (const entryStruct of Object.values(entryStructMap)) {
+    if (!entryStruct.entryGlob.includes('*')) {
+      ownEntrySrcPaths[pkgJson.name + entryStruct.entryGlob.slice(1)] = entryStruct.entrySrcPath
+    }
+  }
+
+  const mappings: Record<string, string> = {}
+
+  for (const [importId, target] of Object.entries(pkgBundleStruct.importRemaps || {})) {
+    mappings[importId] = ownEntrySrcPaths[target] ?? target
+  }
+
+  return mappings
+}
+
 function buildModulePlugins(
   pkgBundleStruct: PkgBundleStruct,
   isDev: boolean,
@@ -244,7 +268,7 @@ function buildModulePlugins(
 
   return [
     remapImportsPlugin({
-      mappings: pkgBundleStruct.importRemaps || {},
+      mappings: resolveOwnEntryRemaps(pkgBundleStruct),
       forceExternal: true,
     }),
     rerootAssetsPlugin(pkgDir),

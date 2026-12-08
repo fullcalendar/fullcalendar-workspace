@@ -91,7 +91,8 @@ export function remapImportsPlugin(
         if (debug) {
           console.log(`Remapped import: "${importId}" -> "${newId}"`)
         }
-        if (forceExternal) {
+        // a file path (the package's own entry, see buildModulePlugins) is always bundled
+        if (forceExternal && !isImportAbsolute(newId)) {
           return { id: newId, external: true }
         }
         // Continue resolution with the new ID
