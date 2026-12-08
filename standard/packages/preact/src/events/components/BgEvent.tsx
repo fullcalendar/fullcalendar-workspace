@@ -1,12 +1,11 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useMemo } from 'react'
 import { EventDisplayInfo, EventTextInfo } from './event-display-info'
 import { EventRenderRange } from '../../event-segs/event-ranges'
-import { setElEventRange } from './el-event-range'
+import { useEventElRef } from './useEventElRef'
 import { EventImpl } from '../../api/EventImpl'
 import { joinClassNames } from '../../util/html'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { Dictionary } from '../../util/object'
 import { ViewOptionsRefined } from '../../options/options'
@@ -30,7 +29,6 @@ export const BgEvent = memo(function BgEvent(props: BgEventProps) {
   const { eventRange } = props
   const { options } = context
   const eventUi = eventRange.ui
-  const elRef = useRef<HTMLElement | null>(null)
 
   const eventApi = useMemo(
     () => new EventImpl(context, eventRange.def, eventRange.instance),
@@ -74,20 +72,12 @@ export const BgEvent = memo(function BgEvent(props: BgEventProps) {
     titleClass: generateClassName(options.backgroundEventTitleClass, subcontentRenderProps),
     options: renderPropsOptions,
   }
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.backgroundEventClass,
-    didMount: options.backgroundEventDidMount,
-    willUnmount: options.backgroundEventWillUnmount,
-    renderProps,
-    elRef,
-  })
+  const handleElRef = useEventElRef(
+    eventRange, options.backgroundEventDidMount, options.backgroundEventWillUnmount, renderProps,
+  )
 
-  useLayoutEffect(() => {
-    setElEventRange(elRef.current, eventRange)
-  }, [eventRange])
-
-  // does not include backgroundEventClass.. added below
   const outerClassName = joinClassNames(
+    generateClassName(options.backgroundEventClass, renderProps),
     eventUi.className,
     classNames.fill,
     classNames.internalEvent,
@@ -101,8 +91,8 @@ export const BgEvent = memo(function BgEvent(props: BgEventProps) {
 
   return (
     <div
-      ref={renderHookEl.ref}
-      className={joinClassNames(renderHookEl.className, outerClassName)}
+      ref={handleElRef}
+      className={outerClassName}
       style={{
         '--fc-event-color': renderProps.color,
         '--fc-event-contrast-color': renderProps.contrastColor,

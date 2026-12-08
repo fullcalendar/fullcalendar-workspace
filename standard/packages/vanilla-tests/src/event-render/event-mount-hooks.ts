@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
+import { getElEventRange } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 import { getVisibleEventEls } from '../lib/models/event-content'
 import { hasPart } from '../lib/parts'
@@ -58,6 +59,24 @@ describe('event render hooks when the event changes', () => {
     await waitForSettle()
     expect(hasPart(getVisibleEventEls(calendar.el)[0], 'rowEvent')).toBe(true) // sanity check
     expect(queryPart(getVisibleEventEls(calendar.el)[0], 'eventInner')).toBe(innerEl)
+  })
+
+  // interactions read an event's range back from its element. Background events set it after the hook
+  it.each([
+    ['eventDidMount', 'auto'],
+    ['backgroundEventDidMount', 'background'],
+  ])('gives the element its event range before %s', async (hookName, display) => {
+    const titles: (string | undefined)[] = []
+    initCalendar({
+      ...options,
+      events: [{ id: '1', title: 'event1', start: '2014-08-02', display }],
+      [hookName]: (info: { el: HTMLElement }) => {
+        titles.push(getElEventRange(info.el)?.def.title)
+      },
+    })
+    await waitForSettle()
+
+    expect(titles).toEqual(['event1'])
   })
 
   it('passes the current element to eventWillUnmount after the tag changes', async () => {

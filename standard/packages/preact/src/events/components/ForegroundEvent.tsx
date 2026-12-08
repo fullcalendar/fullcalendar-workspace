@@ -1,5 +1,5 @@
 import { EventDisplay, EventLayer, buildLayerClassName, useEventDisplay } from './useEventDisplay'
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo } from 'react'
 import { DateFormatter, DateMarker } from '@full-ui/headless-calendar'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { ElRef } from '../../render-hook/el-props'
@@ -7,12 +7,10 @@ import { useViewContext } from '../../context/useViewContext'
 import { Dictionary } from '../../util/object'
 import { ViewOptionsRefined } from '../../options/options'
 import { EventDisplayInfo } from './event-display-info'
-import { setElEventRange } from './el-event-range'
+import { useEventElRef } from './useEventElRef'
 import { CustomContent } from '../../render-hook/CustomContent'
-import { useMountHooks } from '../../render-hook/useMountHooks'
 import { ContentGenerator, generateClassName } from '../../render-hook/render-hook-types'
 import { joinClassNames } from '../../util/html'
-import { setRef } from '../../util/vdom'
 import classNames from '../../styles.module.css'
 
 /*
@@ -78,30 +76,10 @@ export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEv
   const { variant, eventRange } = props
   const display = useEventDisplay(props, variant.layers, variant.getTitleClassName?.(options), context)
   const { renderProps, isDraggable } = display
-  const elRef = useRef<HTMLElement | null>(null)
-
-  // the ref callback must be stable, or React would detach and re-attach it on every commit.
-  // assigned during render, because the ref callback runs during the commit
-  const latestRef = useRef({ elRef: props.elRef, eventRange })
-  latestRef.current = { elRef: props.elRef, eventRange }
-  const handleElRef = useRef<(el: HTMLElement | null) => void>(null)
-  handleElRef.current ??= (el: HTMLElement | null) => {
-    elRef.current = el
-    setRef(latestRef.current.elRef, el)
-
-    if (el) {
-      setElEventRange(el, latestRef.current.eventRange)
-    }
-  }
-
-  useLayoutEffect(() => {
-    if (elRef.current) {
-      setElEventRange(elRef.current, eventRange)
-    }
-  }, [eventRange])
-
-  // after <CustomContent>'s layout effects, so the content is inside the element
-  useMountHooks(elRef, options.eventDidMount, options.eventWillUnmount, renderProps)
+  // its mount hooks run after <CustomContent>'s layout effects, so the content is inside the element
+  const handleElRef = useEventElRef(
+    eventRange, options.eventDidMount, options.eventWillUnmount, renderProps, props.elRef,
+  )
 
   const Tag = display.tag as any
 
@@ -111,7 +89,7 @@ export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEv
       {...display.attrs}
       // HACK because this event-element gets attached to root during some dragging
       dir={(props.isDragging && options.direction === 'rtl') ? 'rtl' : undefined}
-      ref={handleElRef.current}
+      ref={handleElRef}
       className={joinClassNames(
         generateClassName(options.eventClass, renderProps),
         buildLayerClassName(options, display.layers, '', renderProps),

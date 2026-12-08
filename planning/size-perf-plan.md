@@ -543,3 +543,12 @@ content from remounting when it switches between list-item and block display, as
 `event-render/event-mount-hooks.ts`). DOM and render-hook counts unchanged; standard 92,571 → 92,469 B
 min+gzip (−102). CPU per navigation vs main, median of 8 interleaved `profile.mjs` runs: dayGrid +4.2%
 (was +4.7%), timeGrid +2.9% (was +9.1%), timeline +8.7% (was +13.7%).
+
+Step 2: `events/components/useEventElRef.ts`, an event element's stable ref callback: it sets the element's
+event range (in the callback and when the range changes), forwards the element, and runs the mount hooks.
+`ForegroundEvent` and `BgEvent` share it. `BgEvent` drops `useRenderHookEl`, whose forwarded-ref machinery
+(state and an every-commit effect) it didn't use, and its split class-name code. It also fixes an order:
+`backgroundEventDidMount` ran before the element had its event range; now it runs after, as
+`eventDidMount` did (spec in `event-mount-hooks.ts`, which fails on the old `BgEvent`). DOM and counts
+unchanged; standard −54 B min, +63 B min+gzip (module-order noise; 92,532, 82 B under 7.1.5). Background
+events aren't in the benchmark scenarios.
