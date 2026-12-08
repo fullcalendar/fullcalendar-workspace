@@ -58,7 +58,7 @@ the review draft the restructure started from.
 | `premium-common/` | The plugin every premium plugin depends on: premium options and the license warning |
 | `resource/` | The resource data model (`resource.ts`, hierarchy, filtering, `ResourceSplitter`, CRUD info), `view-props.ts` (what resource data views receive), `date-span.ts`, validation, the plugin |
 | `resource/resource-sources/` | Resource source types, parsing, the array/func/json-feed sources |
-| `resource/store/` | Actions, the resource state and reducer, the fetch runner; `reducers/` holds one file per slice |
+| `resource/store/` | Actions, the resource state and reducer; `reducers/` holds one file per slice |
 | `resource/interactions/` | The drag/select/external-drop transforms the resource plugin registers |
 | `resource/api/` | `ResourceApi`, the `CalendarApi`/`EventApi` augmentations |
 | `resource-day-table/` | What `resource-daygrid` and `resource-timegrid` share: the resource day-table model, the header tier, the header info type |
