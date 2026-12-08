@@ -1,8 +1,8 @@
 # Closing the size and performance gap with main
 
 Status: in progress (2026-12-08): S1–S3, the day-table steps D1–D3, the store steps St3b, St1 and St4,
-and the effects layer's removal done; S4a and St2 tried and dropped. Both bundles are now under 7.1.5
-(standard −43 B, scheduler −140 B). Next: the S9 `useMemoized` experiment, kept only if it pays.
+and the effects layer's removal done; S4a, St2 and S9 tried and dropped. Both bundles are under 7.1.5:
+standard 92,571 B (−43), scheduler 35,636 B (−140).
 
 ## Progress
 
@@ -24,6 +24,7 @@ and the effects layer's removal done; S4a and St2 tried and dropped. Both bundle
 | St4 the now timer and the now manager as closures | 151fe69a1 | 312,376 | 92,868 | −142 |
 | ~~St2 shared refiners builder and unchanged-option check~~ (dropped) | | 312,329 | 92,921 | +53 |
 | the effects layer goes: reducers fetch, and option change handlers run, directly again | 6fad9452b | 311,689 | 92,571 | −297 |
+| ~~S9 `useMemoized(func, ...args)` at the 59 sites whose args are their deps~~ (dropped) | | 310,848 | 92,543 | −28 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
@@ -60,6 +61,13 @@ unchanged; it was main's shape. Built for phase 11 deciding when effects run; ph
 (one fetch per dirty source, one source at a time, clean sources skipped, the time-zone refetch skipping
 static sources) and `refetch-on-navigate.ts` (no refetch for the same range). Standard is now 43 B
 under 7.1.5; the scheduler drops 56 B more.
+
+**S9 dropped (Adam, 2026-12-08):** `useMemoized(func, ...args)` at the 59 sites written `useMemo(() =>
+func(a, b), [a, b])` saved 28 B in standard (within module-order noise; the protected-api export ate most
+of it) and 99 B in the scheduler, with both bundles already under 7.1.5. Against it: some calls became
+150–184-character lines, the codebase would mix it with `useMemo` (15 sites don't convert), and the
+hooks lint can't check what a passed function reads. Neon found the conversion equivalent. Taken out of
+the history.
 
 **St2 dropped:** even narrowed to a shared refiners builder and a named unchanged-option check (the two
 loops kept separate, per Neon), it saved 47 B minified and cost 53 B gzipped: the copies were already
