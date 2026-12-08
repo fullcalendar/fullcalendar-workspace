@@ -552,3 +552,9 @@ event range (in the callback and when the range changes), forwards the element, 
 `eventDidMount` did (spec in `event-mount-hooks.ts`, which fails on the old `BgEvent`). DOM and counts
 unchanged; standard −54 B min, +63 B min+gzip (module-order noise; 92,532, 82 B under 7.1.5). Background
 events aren't in the benchmark scenarios.
+
+Step 3 dropped: the per-view wrappers (`TimeGridEvent`, `TimelineEvent`, `ListEvent`) stay `memo`
+components. As plain functions called from their callers (one fewer instance per event), timeGrid went
+from +2.9% to +1.3% against main and the timeline from +8.7% to +10.5% (noise; its runs spanned 19.5–21.2 ms),
+for −57 B, while the callers would trade `<TimeGridEvent ... />` for function calls. Not worth the
+readability.
