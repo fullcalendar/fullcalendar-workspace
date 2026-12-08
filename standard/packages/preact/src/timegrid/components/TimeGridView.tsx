@@ -6,7 +6,7 @@ import { useNow } from '../../now/useNow'
 import { buildDateRowConfigs } from '../../day-table/header-tier'
 import { useDayHeaderFormatter } from '../../daygrid/components/useDayGridViewData'
 import { DayGridRange } from '../../day-table/day-grid-range'
-import { PLAIN_KEYING, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE } from '../../day-table/keying'
+import { TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE } from '../../day-table/lanes'
 import { useTimeGridModel } from '../../day-table/useDayTableModel'
 import { useDayTableSegs, useNowIndicatorSegsByCol } from '../../day-table/useDayTableSegs'
 import { TimeGridRange } from '../../day-table/time-grid-range'
@@ -27,7 +27,6 @@ function TimeGridViewBody(props: ViewProps) {
 
   const allDayProps = useDayTableSegs<DayGridRange>(
     props,
-    PLAIN_KEYING,
     model,
     TIME_GRID_ALL_DAY_LANE,
     dateProfile,
@@ -36,7 +35,6 @@ function TimeGridViewBody(props: ViewProps) {
   )
   const timedProps = useDayTableSegs<TimeGridRange>(
     props,
-    PLAIN_KEYING,
     model,
     TIME_GRID_TIMED_LANE,
     dateProfile,
@@ -47,10 +45,8 @@ function TimeGridViewBody(props: ViewProps) {
   const nowIndicatorSegsByCol = useNowIndicatorSegsByCol(
     nowDate,
     model,
-    PLAIN_KEYING,
     dateProfile,
     options.nextDayThreshold,
-    false, // datesAboveResources
     !props.forPrint && Boolean(options.nowIndicator),
   )
 
@@ -76,7 +72,7 @@ function TimeGridViewBody(props: ViewProps) {
       nowDate={nowDate}
       nowMs={nowMs}
       todayRange={todayRange}
-      cells={model.cols}
+      cells={model.dayCols}
       forPrint={props.forPrint}
       className={props.className}
 

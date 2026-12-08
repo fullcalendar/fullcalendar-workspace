@@ -54,7 +54,7 @@ export {
   mergeEventStores,
 } from './events/event-store'
 export type { EventUiHash, EventUiBases, EventUi } from './events/event-ui'
-export { combineEventUis, createEventUi } from './events/event-ui'
+export { combineEventUis, createEventUi, buildSectionEventUiBases } from './events/event-ui'
 export type { SplittableProps } from './event-segs/Splitter'
 export { Splitter } from './event-segs/Splitter'
 export { getDateMeta, DateMeta } from './date-profile/date-meta'
@@ -151,35 +151,29 @@ export { getElEventRange } from './events/components/el-event-range'
 
 export type { DayTableCell, DayGridRange } from './day-table/day-grid-range'
 export { buildDayGridRanges } from './day-table/day-grid-range'
-export type { DayCol, DayColSlotRange } from './day-table/model'
+export type { DayCol } from './day-table/model'
 
 // the day-table pipeline (DayGrid, TimeGrid, MultiMonth, the resource views)
 export type { DaySeries } from './day-table/day-series'
 export { buildDaySeries } from './day-table/day-series'
-export type {
-  DayTableModel, DayTableColumn, DayTableColumnGroup, DayTableModelConfig,
-} from './day-table/model'
+export type { DayTableModel } from './day-table/model'
+export type { DayTableLane } from './day-table/lanes'
 export {
-  buildModelFromCols, computeDayTableColRanges, NO_PARTICIPANTS,
-} from './day-table/model'
-export type { DayTableKeying, KeylessRules, DayTableLane } from './day-table/keying'
+  DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE, isDefInLane, isSpanInLane,
+} from './day-table/lanes'
+export type { DayTableRange, DayTableSeg } from './day-table/slice-ranges'
 export {
-  PLAIN_KEYING, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE,
-} from './day-table/keying'
-export type { DayTableRange, DayTableSeg, DayTableEventSegs } from './day-table/slice-ranges'
-export {
-  sliceDayTableEvents, resolveDayTableLaneEventSelection, sliceRangeToCoords,
+  sliceDayTableEvents, sliceDayTableBusinessHours, sliceDayTableDateSelection, sliceDayTableInteraction,
+  sliceRangeToCoords,
 } from './day-table/slice-ranges'
-export type { DayTableSegCategory } from './day-table/project-segs'
-export { projectDayTableSegs, projectDayTableInteraction, getDayTableSegTransform } from './day-table/project-segs'
 export { sliceDayTableNowIndicator } from './day-table/now-indicator'
-export { useDayTableSegs, useNowIndicatorSegsByCol } from './day-table/useDayTableSegs'
+export { isSegsEqual } from './day-table/useDayTableSegs'
 export { createEventRangeReuse } from './day-table/range-reuse'
 export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
 
 export { Scroller } from './scrollgrid/Scroller'
 
-export type { SlicedProps } from './event-segs/Slicer'
+export type { SliceableProps, SlicedProps } from './event-segs/Slicer'
 export { Slicer } from './event-segs/Slicer'
 
 export type { EventMutation } from './events/event-mutation'
@@ -234,7 +228,7 @@ export { generateClassName } from './render-hook/render-hook-types'
 export type { CustomRendering } from './render-hook/CustomRenderingStore'
 export { CustomRenderingStore } from './render-hook/CustomRenderingStore'
 
-export { CoordRange } from './event-segs/coord-range'
+export { CoordRange, SlicedCoordRange } from './event-segs/coord-range'
 
 export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
 
@@ -250,7 +244,7 @@ export {
   padStart, isInt,
 } from '@full-ui/headless-calendar'
 
-export { TimeGridRange } from './day-table/time-grid-range'
+export { TimeGridRange, organizeSegsByCol } from './day-table/time-grid-range'
 export { TimeGridLayout } from './timegrid/components/TimeGridLayout'
 export type { TimedSegs, TimedSegsByCol } from './timegrid/components/useTimedSegsByCol'
 export { useTimedSegsByCol } from './timegrid/components/useTimedSegsByCol'

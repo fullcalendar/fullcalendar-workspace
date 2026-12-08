@@ -2,7 +2,7 @@ import { createViewComponent } from '../../views/view-config'
 import { useMemo } from 'react'
 import { ViewProps } from '../../views/view-props'
 import { useViewContext } from '../../context/useViewContext'
-import { PLAIN_KEYING, DAY_GRID_LANE } from '../../day-table/keying'
+import { DAY_GRID_LANE } from '../../day-table/lanes'
 import { useDayTableSegs } from '../../day-table/useDayTableSegs'
 import { DayGridRange } from '../../day-table/day-grid-range'
 import { buildDateRowConfigs } from '../../day-table/header-tier'
@@ -20,7 +20,6 @@ function DayGridViewBody(props: ViewProps) {
   const dayHeaderFormat = useDayHeaderFormatter(datesRepDistinctDays, dayTableModel.colCount)
   const slicedProps = useDayTableSegs<DayGridRange>(
     props,
-    PLAIN_KEYING,
     dayTableModel,
     DAY_GRID_LANE,
     dateProfile,

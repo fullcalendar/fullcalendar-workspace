@@ -4,16 +4,7 @@ import { EventDef, EventDefHash } from '../events/event-def'
 import { EventInstanceHash } from '../events/event-instance'
 import { DateSpan } from '../events/date-span'
 import { EventUiBases } from '../events/event-ui'
-import {
-  EventRangeProps,
-  EventRenderRange,
-  EventSliceState,
-  compileEventUi,
-  createEventSliceState,
-  emitInverseComplements,
-  initEventSliceDef,
-  sliceEventInstance,
-} from '../event-segs/event-ranges'
+import { EventRangeProps, EventRenderRange, sliceEventStore } from '../event-segs/event-ranges'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { SlicedEventInteraction } from '../interactions/event-interaction-state'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -30,12 +21,13 @@ import {
 } from '../event-segs/Slicer'
 import { DayCol } from './model'
 import { DaySeries } from './day-series'
-import { DayTableLane, isDefInLane } from './keying'
+import { DayTableLane, isDefInLane } from './lanes'
 
 /*
-Stage 1 of the day-table pipeline: slicing per key, in the PLAIN date coordinates (the model's
-daySeries and dayCols, never its view columns). Stage 2 (project-segs.ts) puts the results onto the
-view columns. Built on the slicing functions the timeline's Slicer uses (event-segs/Slicer.ts).
+Slicing a day table's props into its date coordinates (the model's daySeries and dayCols), for one lane.
+The resource views slice each resource's part with these, then put the segs onto their columns
+(premium resource-day-table). Built on the slicing functions the timeline's Slicer uses
+(event-segs/Slicer.ts)
 */
 
 export type DayTableRange = DayGridRange | TimeGridRange
@@ -48,83 +40,30 @@ export interface DayTableEventSegs {
 
 const EMPTY_EVENT_STORE = createEmptyEventStore()
 
-/*
-Foreground and background events for the given keys, in one pass over the store, in
-sliceEventStore's three stages: defs (UIs, inverse-background groups), instances in store order,
-then the inverse complements. Equivalent to sliceEventStore on each key's subset of the store
-*/
+// the lane's events: foreground and background, in store order, inverse complements last
 export function sliceDayTableEvents(
   eventStore: EventStore,
-  keys: string[],
-  eventUiBasesByKey: { [key: string]: EventUiBases },
-  keysForEventDef: (def: EventDef) => string[],
+  eventUiBases: EventUiBases,
   daySeries: DaySeries,
   dayCols: DayCol[],
   lane: DayTableLane,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,
-): { [key: string]: DayTableEventSegs } {
-  let res: { [key: string]: DayTableEventSegs } = {}
-  let { defs, instances } = eventStore
-  let framingRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
-  let states: { [key: string]: EventSliceState } = {}
-  let keysByDefId: { [defId: string]: string[] } = {}
+): DayTableEventSegs {
+  let laneStore = lane.allDayFilter
+    ? filterEventStore(eventStore, (def) => isDefInLane(def, lane)) || EMPTY_EVENT_STORE
+    : eventStore
+  let rangeRes = sliceEventStore(
+    laneStore,
+    eventUiBases,
+    computeActiveRange(dateProfile, Boolean(nextDayThreshold)),
+    nextDayThreshold,
+  )
 
-  for (let key of keys) {
-    states[key] = createEventSliceState()
+  return {
+    fg: sliceEventRanges(rangeRes.fg, daySeries, dayCols, lane),
+    bg: sliceEventRanges(rangeRes.bg, daySeries, dayCols, lane),
   }
-
-  for (let defId in defs) {
-    let def = defs[defId]
-
-    if (isDefInLane(def, lane)) {
-      let defKeys = filterRequestedKeys(keysForEventDef(def), states)
-
-      keysByDefId[defId] = defKeys
-
-      for (let key of defKeys) {
-        initEventSliceDef(def, compileEventUi(def, eventUiBasesByKey[key]), states[key])
-      }
-    }
-  }
-
-  for (let instanceId in instances) {
-    let instance = instances[instanceId]
-    let defKeys = keysByDefId[instance.defId]
-
-    if (defKeys) {
-      let def = defs[instance.defId]
-
-      for (let key of defKeys) {
-        sliceEventInstance(def, instance, framingRange, nextDayThreshold, states[key])
-      }
-    }
-  }
-
-  for (let key of keys) {
-    let state = states[key]
-
-    emitInverseComplements(state, framingRange, defs)
-    res[key] = {
-      fg: sliceEventRanges(state.fg, daySeries, dayCols, lane),
-      bg: sliceEventRanges(state.bg, daySeries, dayCols, lane),
-    }
-  }
-
-  return res
-}
-
-// a def's keys among the ones asked for, each once
-function filterRequestedKeys(defKeys: string[], states: { [key: string]: EventSliceState }): string[] {
-  let filtered: string[] = []
-
-  for (let key of defKeys) {
-    if (states[key] && filtered.indexOf(key) === -1) {
-      filtered.push(key)
-    }
-  }
-
-  return filtered
 }
 
 export function sliceDayTableBusinessHours(
@@ -160,16 +99,14 @@ export function sliceDayTableDateSelection(
 }
 
 /*
-A key's part of a drag or resize: segs from the mutated events whose MUTATED def has the key, and
-the affected instances whose AFFECTED def has it (both within the lane). null when neither has a def
-for the key. `isPassthrough`: no split at all (the lane takes the whole interaction)
+The part of a drag or resize whose defs pass `testDef` (null: all): segs from the mutated events whose
+MUTATED def passes, and the affected instances whose AFFECTED def does. null when neither has one.
+TimeGrid's lanes test that the def is in the lane; the resource views, also that it's in the resource
 */
 export function sliceDayTableInteraction(
   interaction: EventInteractionState | null,
-  key: string,
+  testDef: ((def: EventDef) => boolean) | null,
   eventUiBases: EventUiBases,
-  keysForEventDef: (def: EventDef) => string[],
-  isPassthrough: boolean,
   daySeries: DaySeries,
   dayCols: DayCol[],
   lane: DayTableLane,
@@ -183,10 +120,9 @@ export function sliceDayTableInteraction(
   let affectedEvents = interaction.affectedEvents
   let mutatedEvents = interaction.mutatedEvents
 
-  if (!isPassthrough) {
-    let isDefInKey = (def: EventDef) => isDefInLane(def, lane) && keysForEventDef(def).indexOf(key) !== -1
-    let affectedSubset = filterEventStore(affectedEvents, isDefInKey)
-    let mutatedSubset = filterEventStore(mutatedEvents, isDefInKey)
+  if (testDef) {
+    let affectedSubset = filterEventStore(affectedEvents, testDef)
+    let mutatedSubset = filterEventStore(mutatedEvents, testDef)
 
     if (!affectedSubset && !mutatedSubset) {
       return null
@@ -231,47 +167,6 @@ function filterEventStore(eventStore: EventStore, testDef: (def: EventDef) => bo
   }
 
   return { defs, instances }
-}
-
-/*
-The selected instance, if it belongs to the lane (whatever its keys)
-*/
-export function resolveDayTableLaneEventSelection(
-  eventSelection: string,
-  eventStore: EventStore,
-  lane: DayTableLane,
-): string {
-  let instance = eventSelection && eventStore.instances[eventSelection]
-  let def = instance && eventStore.defs[instance.defId]
-
-  return def && isDefInLane(def, lane) ? eventSelection : ''
-}
-
-/*
-The selected instance, if it belongs to the lane and to a participating key or none
-*/
-export function resolveDayTableEventSelection(
-  eventSelection: string,
-  eventStore: EventStore,
-  keys: string[], // the participating keys, '' excluded
-  keysForEventDef: (def: EventDef) => string[],
-  lane: DayTableLane,
-): string {
-  let instance = eventSelection && eventStore.instances[eventSelection]
-
-  if (instance) {
-    let def = eventStore.defs[instance.defId]
-
-    if (def && isDefInLane(def, lane)) {
-      for (let key of keysForEventDef(def)) {
-        if (!key || keys.indexOf(key) !== -1) {
-          return eventSelection
-        }
-      }
-    }
-  }
-
-  return ''
 }
 
 // date coordinates

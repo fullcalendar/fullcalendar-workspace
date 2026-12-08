@@ -17,15 +17,25 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | ~~S4a one DayGrid screen layout~~ (dropped) | | 323,043 | 95,750 | −76 |
 | Neon's S1–S2 review fixes (own-entry remaps bundled, vue3 `./preact`) | 48f3919d2 | 324,423 | 95,826 | 0 |
 | D1 day-table: event range reuse instead of per-key caches | 48233d1ff | 324,278 | 95,708 | −118 |
-| D2 one slicing implementation (`Slicer` and the day table share its functions) | | 323,663 | 95,547 | −161 |
+| D2 one slicing implementation (`Slicer` and the day table share its functions) | e6a38fa68 | 323,663 | 95,547 | −161 |
+| D3 the resource day table's keying, projection and column index move to premium | | 319,017 | 93,957 | −1,590 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
 previous `eventRange` objects (same def, instance, UI bases and dates), the date selection is sliced apart
 from the model and keying (its fabricated ids survive a rename), and an equal reslice keeps the previous
 array. DOM unchanged; render-hook counts 0 up, 264 down (other events no longer re-run their class hooks
-after an add or a drag). Next in the day-table: one slicing implementation (`slice-ranges` duplicates
-`Slicer`), then the resource rules (`KeylessRules`, projection) back into premium.
+after an add or a drag).
+
+**D2:** `slice-ranges` stopped mirroring `Slicer`'s methods; both use the same slicing functions.
+
+**D3:** standard's day table is plain again: a model of date columns, and per-lane slicing in date
+coordinates. The resource views' generic keying (`DayTableKeying`, the five-flag `KeylessRules`), the
+projection onto view columns and the entity-aware column index move to premium
+(`resource-day-table/projection.ts`, `slicing.ts`), where the resource rules are plain code. Premium
+splits the store per resource and slices each part with standard's functions. The scheduler bundle grows
+by 1,089 B (34,790 → 35,879, main: 35,778), so scheduler users still net −501 B. DOM and counts
+unchanged.
 
 **S4a dropped:** merging `DayGridLayoutNormal` and `DayGridLayoutPannable` saved 1,380 B min but only 76 B
 min+gzip, within the ~200 B that module order alone swings, and it cost readability: one component

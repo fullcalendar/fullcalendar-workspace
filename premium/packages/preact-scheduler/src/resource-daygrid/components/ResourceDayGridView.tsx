@@ -5,7 +5,6 @@ import {
   DayGridRange,
   useDayGridViewData,
   useDayHeaderFormatter,
-  useDayTableSegs,
   useStableCallback,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
@@ -15,12 +14,11 @@ import { ResourceViewProps } from '../../resource/view-props'
 import { computeHasEventsByDate, filterResourceStore } from '../../resource/resource-filtering'
 import {
   buildResourceDayTable,
-  buildResourceKeying,
   isResourceHitComboAllowed,
   toResourceHeaderInput,
 } from '../../resource-day-table/model'
+import { useResourceDayTableSegs } from '../../resource-day-table/slicing'
 import { flattenResources } from '../../resource/resource-hierarchy'
-import { Resource } from '../../resource/resource'
 import { buildResourceRowConfigs } from '../../resource-day-table/header-tier'
 
 // memoized on its props, and marked as a view (see createViewComponent)
@@ -64,11 +62,8 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
     () => buildResourceDayTable(plainModel, resources, datesAboveResources, hasEventsByDate, context),
     [plainModel, resources, datesAboveResources, hasEventsByDate, context],
   )
-  const keying = useMemo(() => buildResourceKeying(model.participants as Resource[]), [model.participants])
-
-  const slicedProps = useDayTableSegs<DayGridRange>(
+  const slicedProps = useResourceDayTableSegs<DayGridRange>(
     props,
-    keying,
     model,
     DAY_GRID_LANE,
     dateProfile,

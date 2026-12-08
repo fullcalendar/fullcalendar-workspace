@@ -1,26 +1,20 @@
 import {
-  CalendarContext, DateMarker, DateSpan, DayCol, DayTableCell, DayTableColumn, DayTableColumnGroup, DayTableKeying,
-  DayTableModel, EventDef, Hit, KeylessRules, NO_PARTICIPANTS, buildModelFromCols,
+  CalendarContext, DateMarker, DayCol, DayTableCell, DayTableModel, Hit,
 } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
 import { Resource } from '../resource/resource'
 import { HasEventsByDate } from '../resource/resource-filtering'
+import {
+  ResourceDayTableColumn, ResourceDayTableColumnGroup, ResourceDayTableModel, indexResourceDayTable,
+} from './projection'
 
 /*
 The resource views' column model (dates above resources, resources above dates, or no resources),
-built from the plain model's date columns. A resource column's entityKey is the resource id;
-placeholder columns (a date no resource kept, or every column without resources) are keyless
-and inert
+built from the plain model's date columns. Placeholder columns (a date no resource kept, or every
+column without resources) belong to no resource and are inert
 */
 
-export interface ResourceDayTableColumn extends DayTableColumn {
-  resource: Resource | null // the same as `entity`. for the header
-}
-
-export interface ResourceDayTableColumnGroup extends DayTableColumnGroup {
-  resource?: Resource // resources above dates
-  cols: ResourceDayTableColumn[]
-}
+const NO_RESOURCES: Resource[] = []
 
 export function buildResourceDayTable(
   dayTableModel: DayTableModel, // the plain one
@@ -28,7 +22,7 @@ export function buildResourceDayTable(
   datesAboveResources: boolean,
   hasEventsByDate: HasEventsByDate | null,
   context: CalendarContext,
-): DayTableModel {
+): ResourceDayTableModel {
   if (!resources.length) {
     return buildResourcelessDayTable(dayTableModel, context)
   }
@@ -46,7 +40,7 @@ export function buildResourceDayTable(
     return buildResourcelessDayTable(dayTableModel, context)
   }
 
-  return finishModel(dayTableModel, groups, resources, false, context)
+  return finishModel(dayTableModel, groups, resources, context)
 }
 
 // dates over resources
@@ -105,7 +99,7 @@ function buildResourcesAboveDatesGroups(
     // still participates (its events, interactions and selection are sliced, and go nowhere).
     // intentional: a filtered view never shows a resource heading spanning zero columns
     if (cols.length) {
-      groups.push({ key: resource.id, entity: resource, resource, cols })
+      groups.push({ key: resource.id, resource, cols })
     }
   }
 
@@ -113,33 +107,24 @@ function buildResourcesAboveDatesGroups(
 }
 
 // no resources: every column a placeholder, nothing participates
-function buildResourcelessDayTable(dayTableModel: DayTableModel, context: CalendarContext): DayTableModel {
+function buildResourcelessDayTable(dayTableModel: DayTableModel, context: CalendarContext): ResourceDayTableModel {
   let cols = dayTableModel.dayCols.map((dayCol, dateI) => buildPlaceholderCol(dayCol, dateI, dayCol.isMajor, 0))
 
-  return finishModel(dayTableModel, [{ key: '', cols }], NO_PARTICIPANTS as Resource[], true, context)
+  return finishModel(dayTableModel, [{ key: '', cols }], NO_RESOURCES, context)
 }
 
 function finishModel(
   dayTableModel: DayTableModel,
   groups: ResourceDayTableColumnGroup[],
-  participants: Resource[],
-  isInert: boolean,
+  resources: Resource[],
   context: CalendarContext,
-): DayTableModel {
+): ResourceDayTableModel {
   // multi-row daygrid rebuilds the resource fields per row
   let cellRows = dayTableModel.rowCount === 1
     ? null
     : buildResourceCellRows(dayTableModel, [].concat(...groups.map((group) => group.cols)), context)
 
-  return buildModelFromCols(
-    dayTableModel.daySeries,
-    dayTableModel.dayCols,
-    dayTableModel.rowCount,
-    groups,
-    cellRows,
-    participants,
-    isInert,
-  )
+  return indexResourceDayTable(dayTableModel, groups, cellRows, resources)
 }
 
 function buildResourceCol(
@@ -154,8 +139,6 @@ function buildResourceCol(
     ...dayCol,
     ...buildResourceCellFields(resource, dayCol.date, context),
     dateI,
-    entityKey: resource.id,
-    entity: resource,
     resource,
     groupI,
     isMajor,
@@ -168,8 +151,6 @@ function buildPlaceholderCol(dayCol: DayCol, dateI: number, isMajor: boolean, gr
     dateI,
     isInert: true,
     attrs: { 'aria-disabled': true },
-    entityKey: '',
-    entity: null,
     resource: null,
     groupI,
     isMajor,
@@ -226,53 +207,6 @@ function buildResourceCellFields(resource: Resource, date: DateMarker, context: 
   }
 }
 
-// keying
-// -------------------------------------------------------------------------------------------------
-
-/*
-Keyless things in resource views: fg events render nowhere (also without resources); bg events and
-selections in every column; business hours in placeholders only (every resource has its own,
-falling back to the calendar's); interaction segs in resource columns only, without their
-metadata, and only alongside a resource's interaction
-*/
-export const RESOURCE_KEYLESS_RULES: KeylessRules = {
-  fg: 'none',
-  interactionSegs: 'keyedOnly',
-  interactionMetadata: 'excluded',
-  interactionActivation: 'keyedOnly',
-  eventSelection: 'membership',
-}
-
-// from the model's participants, not the view's resources: the all-filtered fallback has none
-export function buildResourceKeying(participants: Resource[]): DayTableKeying {
-  let uiByKey = {}
-  let businessHoursByKey = {}
-
-  for (let resource of participants) {
-    uiByKey[resource.id] = resource.ui
-    businessHoursByKey[resource.id] = resource.businessHours
-  }
-
-  return {
-    keys: participants.map((resource) => resource.id),
-    keysForEventDef: getResourceKeysForEventDef,
-    keyForDateSpan: getResourceKeyForDateSpan,
-    uiByKey,
-    businessHoursByKey,
-    keylessRules: RESOURCE_KEYLESS_RULES,
-  }
-}
-
-const NO_RESOURCE_KEYS = ['']
-
-function getResourceKeysForEventDef(eventDef: EventDef): string[] {
-  return eventDef.resourceIds.length ? eventDef.resourceIds : NO_RESOURCE_KEYS
-}
-
-function getResourceKeyForDateSpan(dateSpan: DateSpan): string {
-  return dateSpan.resourceId || ''
-}
-
 /*
 One-day views may select across resource columns (the first hit's resource is reported); otherwise
 both hits must be in one resource. Dates missing a resource's column (filtered out) don't break the
@@ -291,11 +225,11 @@ export interface ResourceHeaderInput {
   datesAboveResources: boolean
 }
 
-export function toResourceHeaderInput(model: DayTableModel, datesAboveResources: boolean): ResourceHeaderInput {
+export function toResourceHeaderInput(model: ResourceDayTableModel, datesAboveResources: boolean): ResourceHeaderInput {
   return {
-    cols: model.cols as ResourceDayTableColumn[],
-    groups: model.groups as ResourceDayTableColumnGroup[],
-    resourceCount: model.participants.length,
+    cols: model.cols,
+    groups: model.groups,
+    resourceCount: model.resources.length,
     dateCount: model.dayCols.length,
     datesAboveResources,
   }

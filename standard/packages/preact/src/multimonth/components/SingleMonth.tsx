@@ -17,7 +17,7 @@ import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { createDayHeaderFormatter } from '../../day-table/day-header-format'
 import { DayGridRows } from '../../daygrid/components/DayGridRows'
 import { DayGridRange } from '../../day-table/day-grid-range'
-import { PLAIN_KEYING, DAY_GRID_LANE } from '../../day-table/keying'
+import { DAY_GRID_LANE } from '../../day-table/lanes'
 import { useDayGridModel } from '../../day-table/useDayTableModel'
 import { useDayTableSegs } from '../../day-table/useDayTableSegs'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
@@ -49,7 +49,6 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
   const dayTableModel = useDayGridModel(dateProfile)
   const slicedProps = useDayTableSegs<DayGridRange>(
     props,
-    PLAIN_KEYING,
     dayTableModel,
     DAY_GRID_LANE,
     dateProfile,

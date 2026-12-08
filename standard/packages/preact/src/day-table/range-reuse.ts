@@ -4,11 +4,12 @@ import { EventUi, EventUiBases } from '../events/event-ui'
 import { DayTableEventSegs } from './slice-ranges'
 
 /*
-Gives resliced events back their previous eventRange objects. Reslicing (a new store, keying or model)
-makes new ranges, but the event components are memoized on their eventRange, so its identity decides
-how often the *Class hooks run (planning/phase-7b-day-table-plan.md §1.4). A key's range is reused when
-it comes from the same def and instance (or is the same inverse-background piece), under the same UI
-bases, with the same dates. Ranges missing from the latest slicing are forgotten
+Gives resliced events back their previous eventRange objects. Reslicing (a new store or model) makes
+new ranges, but the event components are memoized on their eventRange, so its identity decides how
+often the *Class hooks run (planning/phase-7b-day-table-plan.md §1.4). Segs come by key: '' in the plain
+views, each resource's id and '' in the resource views. A key's range is reused when it comes from the
+same def and instance (or is the same inverse-background piece), under the same UI bases and key UI,
+with the same dates. Ranges missing from the latest slicing are forgotten
 */
 export type EventRangeReuse = (
   segsByKey: { [key: string]: DayTableEventSegs },

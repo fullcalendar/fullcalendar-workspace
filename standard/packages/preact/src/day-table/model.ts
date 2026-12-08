@@ -1,15 +1,14 @@
 import { DateEnv, DateMarker, DateRange, Duration, addDays, rangeContainsMarker } from '@full-ui/headless-calendar'
 import { DateProfile, isMajorUnit } from '../date-profile/DateProfileGenerator'
-import { SlicedCoordRange } from '../event-segs/coord-range'
 import { HiddenDays } from '../date-profile/hidden-days'
 import { DayTableCell } from './day-grid-range'
 import { DaySeries, buildDaySeries } from './day-series'
 import { Dictionary } from '../util/object'
 
 /*
-The column model shared by every day-table view (DayGrid, TimeGrid, MultiMonth's months and the
-resource views). Plain objects, built by pure functions. Standard knows nothing about resources:
-a column carries an opaque `entityKey` ('' for none) and whatever render props its builder gave it.
+The day-table views' model (DayGrid, TimeGrid, MultiMonth's months): their date columns, in rows of
+weeks or one row. Plain objects, built by pure functions. The resource views build theirs from it
+(premium resource-day-table)
 */
 
 // a date column: one date of the table's first row, with its range (slot-widened in TimeGrid)
@@ -31,45 +30,17 @@ export interface DayColSlotRange {
   slotMaxTime: Duration
 }
 
-export interface DayTableColumn extends DayCol {
-  dateI: number // index into `dayCols` (column-in-row for multi-row tables)
-  entityKey: string // '' for plain views and placeholder columns. premium: the resource id
-  entity: unknown // null, or premium's Resource. opaque to standard
-  groupI: number // index into `groups`
-}
-
-export interface DayTableColumnGroup {
-  key: string // premium: date iso or resource id. plain: ''
-  date?: DateMarker // dates-above-resources, or the one-date case
-  entity?: unknown // resources-above-dates
-  cols: DayTableColumn[]
-}
-
 export interface DayTableModel {
   // the date dimension (the coordinates events are sliced in)
   daySeries: DaySeries
-  dayCols: DayCol[] // one per date column: dates per row. same objects as `cols` in plain models
+  dayCols: DayCol[] // one per date column: dates per row
   rowCount: number
 
-  // the view columns (the coordinates segs are projected onto)
+  // the view columns (the resource views have more than dayCols)
   colCount: number // view columns per row
-  cols: DayTableColumn[] // colCount long, in render order
-  groups: DayTableColumnGroup[]
-  cellRows: DayTableCell[][] // rowCount × colCount. DayGridLayout, hits and scrolling read these
+  cellRows: DayTableCell[][] // rowCount × colCount. the layouts, hits and scrolling read these
   headerDates: DateMarker[] // cellRows[0] dates
-  colsByEntityKey: { [entityKey: string]: number[] } // view-column indices per key, ascending. a participating key may have none
-  keylessCols: number[] // columns with entityKey '': every column in plain and resourceless models
-  dateFirstCols: number[] // the first view column per dateI
-  isInert: boolean // every column inert (premium's resourceless model). plain: false
-
-  // the entities the model was built for, in order (premium: its resources, or none after the
-  // all-filtered fallback). plain: none. the keying and the header derive from this
-  participants: unknown[]
-
-  colLookup: { [dateIAndEntityKey: string]: number } // see lookUpDayTableCol
 }
-
-export const NO_PARTICIPANTS: unknown[] = []
 
 export interface DayTableModelConfig {
   breakOnWeeks: boolean // DayGrid: rows of weeks for year/month/week ranges
@@ -129,7 +100,7 @@ export function buildDayTableModel(
     cellRows.push(cells)
   }
 
-  const cols: DayTableColumn[] = cellRows[0].map((cell, dateI) => ({
+  const dayCols: DayCol[] = cellRows[0].map((cell) => ({
     ...cell,
     range: slotRange
       ? {
@@ -140,132 +111,14 @@ export function buildDayTableModel(
           start: cell.date,
           end: addDays(cell.date, 1),
         },
-    dateI,
-    entityKey: '',
-    entity: null,
-    groupI: 0,
   }))
-
-  return buildModelFromCols(
-    daySeries,
-    cols, // the plain model's columns ARE its date columns
-    rowCount,
-    [{ key: '', cols }],
-    cellRows,
-    NO_PARTICIPANTS,
-    false,
-  )
-}
-
-/*
-Indexes a model's columns. For builders of non-plain models (premium) too
-*/
-export function buildModelFromCols(
-  daySeries: DaySeries,
-  dayCols: DayCol[],
-  rowCount: number,
-  groups: DayTableColumnGroup[],
-  cellRows: DayTableCell[][] | null, // null: one row, the columns themselves
-  participants: unknown[],
-  isInert: boolean,
-): DayTableModel {
-  let cols: DayTableColumn[] = []
-  let colsByEntityKey: { [entityKey: string]: number[] } = {}
-  let keylessCols: number[] = []
-  let dateFirstCols: number[] = []
-  let colLookup: { [dateIAndEntityKey: string]: number } = {}
-
-  for (let group of groups) {
-    for (let col of group.cols) {
-      let colI = cols.length
-
-      cols.push(col)
-      colLookup[buildColLookupKey(col.dateI, col.entityKey)] = colI
-
-      if (col.entityKey) {
-        (colsByEntityKey[col.entityKey] || (colsByEntityKey[col.entityKey] = [])).push(colI)
-      } else {
-        keylessCols.push(colI)
-      }
-
-      if (dateFirstCols[col.dateI] == null) {
-        dateFirstCols[col.dateI] = colI
-      }
-    }
-  }
 
   return {
     daySeries,
     dayCols,
     rowCount,
-    colCount: cols.length,
-    cols,
-    groups,
-    cellRows: cellRows || [cols],
-    headerDates: (cellRows ? cellRows[0] : cols).map((cell) => cell.date),
-    colsByEntityKey,
-    keylessCols,
-    dateFirstCols,
-    isInert,
-    participants,
-    colLookup,
+    colCount: dayCols.length,
+    cellRows,
+    headerDates: dates.slice(0, daysPerRow),
   }
-}
-
-/*
-The view column of a date column and an entity, -1 if there's none (per-date filtering dropped
-it). '' finds the keyless (placeholder) column of that date
-*/
-export function lookUpDayTableCol(model: DayTableModel, dateI: number, entityKey: string): number {
-  let colI = model.colLookup[buildColLookupKey(dateI, entityKey)]
-
-  return colI == null ? -1 : colI
-}
-
-/*
-The view-column ranges a date-column range [dateStartI, dateEndI) covers for an entity. Adjacent
-columns merge only within a group: with dates above resources, one resource's columns for
-consecutive dates ARE adjacent but belong to different date groups, and a seg spanning them must
-break so each date renders its own segment. A missing column breaks the range too
-*/
-export function computeDayTableColRanges(
-  model: DayTableModel,
-  dateStartI: number,
-  dateEndI: number,
-  entityKey: string,
-): SlicedCoordRange[] {
-  let ranges: SlicedCoordRange[] = []
-  let currentRange: SlicedCoordRange | null = null
-  let currentGroupI = -1
-
-  for (let dateI = dateStartI; dateI < dateEndI; dateI += 1) {
-    let colI = lookUpDayTableCol(model, dateI, entityKey)
-
-    if (colI !== -1) {
-      let { groupI } = model.cols[colI]
-
-      if (currentRange && currentRange.end === colI && currentGroupI === groupI) {
-        currentRange.end = colI + 1
-        currentRange.isEnd = dateI === dateEndI - 1
-      } else {
-        currentRange = {
-          start: colI,
-          end: colI + 1,
-          isStart: dateI === dateStartI,
-          isEnd: dateI === dateEndI - 1,
-        }
-        currentGroupI = groupI
-        ranges.push(currentRange)
-      }
-    } else {
-      currentRange = null
-      currentGroupI = -1
-    }
-  }
-
-  return ranges
-}
-
-function buildColLookupKey(dateI: number, entityKey: string): string {
-  return dateI + ':' + entityKey
 }

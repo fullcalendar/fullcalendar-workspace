@@ -6,11 +6,8 @@ import {
   TimeGridLayout,
   TimeGridRange,
   computeTimeGridPrintMode,
-  resolveDayTableLaneEventSelection,
   useDayHeaderFormatter,
-  useDayTableSegs,
   useNow,
-  useNowIndicatorSegsByCol,
   useStableCallback,
   useTimedSegsByCol,
   useTimeGridModel,
@@ -23,12 +20,13 @@ import { ResourceViewProps } from '../../resource/view-props'
 import { computeHasEventsByDate, filterResourceStore } from '../../resource/resource-filtering'
 import {
   buildResourceDayTable,
-  buildResourceKeying,
   isResourceHitComboAllowed,
   toResourceHeaderInput,
 } from '../../resource-day-table/model'
+import {
+  resolveLaneEventSelection, useResourceDayTableSegs, useResourceNowIndicatorSegsByCol,
+} from '../../resource-day-table/slicing'
 import { flattenResources } from '../../resource/resource-hierarchy'
-import { Resource } from '../../resource/resource'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const ResourceTimeGridView = createViewComponent(ResourceTimeGridViewBody)
@@ -70,21 +68,18 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
     () => buildResourceDayTable(plainModel, resources, datesAboveResources, hasEventsByDate, context),
     [plainModel, resources, datesAboveResources, hasEventsByDate, context],
   )
-  const keying = useMemo(() => buildResourceKeying(model.participants as Resource[]), [model.participants])
   const { colCount } = model
 
-  const allDayProps = useDayTableSegs<DayGridRange>(
+  const allDayProps = useResourceDayTableSegs<DayGridRange>(
     props,
-    keying,
     model,
     TIME_GRID_ALL_DAY_LANE,
     dateProfile,
     options.nextDayThreshold,
     context,
   )
-  const timedProps = useDayTableSegs<TimeGridRange>(
+  const timedProps = useResourceDayTableSegs<TimeGridRange>(
     props,
-    keying,
     model,
     TIME_GRID_TIMED_LANE,
     dateProfile,
@@ -92,10 +87,9 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
     context,
   )
   const timedSegsByCol = useTimedSegsByCol(timedProps, colCount)
-  const nowIndicatorSegsByCol = useNowIndicatorSegsByCol(
+  const nowIndicatorSegsByCol = useResourceNowIndicatorSegsByCol(
     nowDate,
     model,
-    keying,
     dateProfile,
     options.nextDayThreshold,
     datesAboveResources,
@@ -129,7 +123,7 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
 
   // the all-day lane's needs a participating resource (or none). the timed lane's only the lane
   const eventSelection = allDayProps.eventSelection ||
-    resolveDayTableLaneEventSelection(props.eventSelection, props.eventStore, TIME_GRID_TIMED_LANE)
+    resolveLaneEventSelection(props.eventSelection, props.eventStore, TIME_GRID_TIMED_LANE)
 
   return (
     <TimeGridLayout

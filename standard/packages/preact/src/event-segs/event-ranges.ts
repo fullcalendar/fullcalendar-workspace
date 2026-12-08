@@ -1,5 +1,5 @@
 import { EventDef, EventDefHash } from '../events/event-def'
-import { buildEventInstanceRange, EventInstance, EventInstanceRange } from '../events/event-instance'
+import { buildEventInstanceRange, EventInstanceRange } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
 import { EventStore } from '../events/event-store'
 import {
@@ -35,140 +35,83 @@ export interface EventRangeProps {
 }
 
 /*
-Specifying nextDayThreshold signals that all-day ranges should be sliced.
+An event store's ranges in a framing range, in three stages: every def first (its UI, and the
+inverse-background groups), then the instances in store order, then the inverse complements, by group
+then by def. Specifying nextDayThreshold signals that all-day ranges should be sliced.
 */
 export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBases, framingRange: DateRange, nextDayThreshold?: Duration) {
   let { defs, instances } = eventStore
-  let state = createEventSliceState()
+  let uiByDefId: { [defId: string]: EventUi } = {}
+  let inverseBgByGroupId: { [groupId: string]: DateRange[] } = {}
+  let inverseBgByDefId: { [defId: string]: DateRange[] } = {}
+  let defByGroupId: { [groupId: string]: EventDef } = {}
+  let bg: EventRenderRange[] = []
+  let fg: EventRenderRange[] = []
 
   for (let defId in defs) {
-    initEventSliceDef(defs[defId], compileEventUi(defs[defId], eventUiBases), state)
+    let def = defs[defId]
+    let ui = uiByDefId[defId] = compileEventUi(def, eventUiBases)
+
+    if (ui.display === 'inverse-background') {
+      if (def.groupId) {
+        inverseBgByGroupId[def.groupId] = []
+
+        if (!defByGroupId[def.groupId]) {
+          defByGroupId[def.groupId] = def
+        }
+      } else {
+        inverseBgByDefId[defId] = []
+      }
+    }
   }
 
   for (let instanceId in instances) {
     let instance = instances[instanceId]
+    let def = defs[instance.defId]
+    let ui = uiByDefId[def.defId]
+    let origRange = instance.range
 
-    sliceEventInstance(defs[instance.defId], instance, framingRange, nextDayThreshold, state)
-  }
+    let normalRange = (!def.allDay && nextDayThreshold) ?
+      computeVisibleDayRange(origRange, nextDayThreshold) :
+      origRange
 
-  emitInverseComplements(state, framingRange, defs)
+    let slicedRange = intersectRanges(normalRange, framingRange)
 
-  return { bg: state.bg, fg: state.fg }
-}
-
-/*
-sliceEventStore's three stages, over an explicit state, so one pass over a store can fill several
-states (the day-table pipeline keeps one per key): every def first (its UI, and the
-inverse-background groups), then the instances in store order, then the inverse complements, by
-group then by def. Ranges come out in instance order, complements last
-*/
-export interface EventSliceState {
-  uiByDefId: { [defId: string]: EventUi }
-  inverseBgByGroupId: { [groupId: string]: DateRange[] }
-  inverseBgByDefId: { [defId: string]: DateRange[] }
-  defByGroupId: { [groupId: string]: EventDef }
-  bg: EventRenderRange[]
-  fg: EventRenderRange[]
-}
-
-export function createEventSliceState(): EventSliceState {
-  return {
-    uiByDefId: {},
-    inverseBgByGroupId: {},
-    inverseBgByDefId: {},
-    defByGroupId: {},
-    bg: [],
-    fg: [],
-  }
-}
-
-export function initEventSliceDef(def: EventDef, ui: EventUi, state: EventSliceState): void {
-  state.uiByDefId[def.defId] = ui
-
-  if (ui.display === 'inverse-background') {
-    if (def.groupId) {
-      state.inverseBgByGroupId[def.groupId] = []
-
-      if (!state.defByGroupId[def.groupId]) {
-        state.defByGroupId[def.groupId] = def
+    if (slicedRange) {
+      if (ui.display === 'inverse-background') {
+        if (def.groupId) {
+          inverseBgByGroupId[def.groupId].push(slicedRange)
+        } else {
+          inverseBgByDefId[instance.defId].push(slicedRange)
+        }
+      } else if (ui.display !== 'none') {
+        (ui.display === 'background' ? bg : fg).push({
+          def,
+          ui,
+          instance,
+          range: buildSlicedEventRange(origRange, normalRange, slicedRange),
+          isStart: normalRange.start && normalRange.start.valueOf() === slicedRange.start.valueOf(),
+          isEnd: normalRange.end && normalRange.end.valueOf() === slicedRange.end.valueOf(),
+        })
       }
-    } else {
-      state.inverseBgByDefId[def.defId] = []
-    }
-  }
-}
-
-export function sliceEventInstance(
-  def: EventDef,
-  instance: EventInstance,
-  framingRange: DateRange,
-  nextDayThreshold: Duration | null | undefined,
-  state: EventSliceState,
-): void {
-  let ui = state.uiByDefId[def.defId]
-  let origRange = instance.range
-
-  let normalRange = (!def.allDay && nextDayThreshold) ?
-    computeVisibleDayRange(origRange, nextDayThreshold) :
-    origRange
-
-  let slicedRange = intersectRanges(normalRange, framingRange)
-
-  if (slicedRange) {
-    if (ui.display === 'inverse-background') {
-      if (def.groupId) {
-        state.inverseBgByGroupId[def.groupId].push(slicedRange)
-      } else {
-        state.inverseBgByDefId[instance.defId].push(slicedRange)
-      }
-    } else if (ui.display !== 'none') {
-      (ui.display === 'background' ? state.bg : state.fg).push({
-        def,
-        ui,
-        instance,
-        range: buildSlicedEventRange(origRange, normalRange, slicedRange),
-        isStart: normalRange.start && normalRange.start.valueOf() === slicedRange.start.valueOf(),
-        isEnd: normalRange.end && normalRange.end.valueOf() === slicedRange.end.valueOf(),
-      })
-    }
-  }
-}
-
-export function emitInverseComplements(state: EventSliceState, framingRange: DateRange, defs: EventDefHash): void {
-  for (let groupId in state.inverseBgByGroupId) { // BY GROUP
-    let ranges = state.inverseBgByGroupId[groupId]
-    let invertedRanges = invertRanges(ranges, framingRange)
-
-    for (let invertedRange of invertedRanges) {
-      let def = state.defByGroupId[groupId]
-      let ui = state.uiByDefId[def.defId]
-
-      state.bg.push({
-        def,
-        ui,
-        instance: null,
-        range: invertedRange,
-        isStart: false,
-        isEnd: false,
-      })
     }
   }
 
-  for (let defId in state.inverseBgByDefId) {
-    let ranges = state.inverseBgByDefId[defId]
-    let invertedRanges = invertRanges(ranges, framingRange)
+  for (let groupId in inverseBgByGroupId) { // BY GROUP
+    let def = defByGroupId[groupId]
 
-    for (let invertedRange of invertedRanges) {
-      state.bg.push({
-        def: defs[defId],
-        ui: state.uiByDefId[defId],
-        instance: null,
-        range: invertedRange,
-        isStart: false,
-        isEnd: false,
-      })
+    for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], framingRange)) {
+      bg.push({ def, ui: uiByDefId[def.defId], instance: null, range: invertedRange, isStart: false, isEnd: false })
     }
   }
+
+  for (let defId in inverseBgByDefId) {
+    for (let invertedRange of invertRanges(inverseBgByDefId[defId], framingRange)) {
+      bg.push({ def: defs[defId], ui: uiByDefId[defId], instance: null, range: invertedRange, isStart: false, isEnd: false })
+    }
+  }
+
+  return { bg, fg }
 }
 
 /*
