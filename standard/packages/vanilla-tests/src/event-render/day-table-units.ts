@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  createKeyedCache, buildDaySeries, buildDayGridRanges, buildDayGridModel, buildModelFromCols,
-  sliceDayTableEvents, sliceEventStore, sliceRangeToCoords, buildDefKeys, projectDayTableSegs,
+  createEventRangeReuse, buildDaySeries, buildDayGridRanges, buildDayGridModel, buildModelFromCols,
+  sliceDayTableEvents, sliceEventStore, sliceRangeToCoords, projectDayTableSegs,
   projectDayTableInteraction, getDayTableSegTransform, computeDayTableColRanges, sliceDayTableNowIndicator,
   PLAIN_KEYING, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE, createDuration,
 } from 'fullcalendar/protected-api'
@@ -15,81 +15,77 @@ A browser spec, not a *.unit.ts one: it goes through the built protected-api, wh
 React, and the sliceDayTableEvents specs read a rendered calendar's data
 */
 describe('day-table units', () => {
-  describe('KeyedCache', () => {
-    function makeCompute(log: string[][]) {
-      return (staleKeys: string[]) => {
-        log.push(staleKeys)
-        let res = {}
-        for (let key of staleKeys) {
-          res[key] = { key } // a fresh object per computation
-        }
-        return res
+  describe('event range reuse', () => {
+    const DEF = { defId: 'd0' }
+    const INSTANCE = { instanceId: 'i0', defId: 'd0' }
+    const BASES = {}
+
+    function makeSeg(start = '2024-01-01', fields = {}) {
+      return {
+        eventRange: {
+          def: DEF,
+          instance: INSTANCE,
+          ui: {},
+          range: { start: utc(start), end: utc('2024-01-02') },
+          isStart: true,
+          isEnd: true,
+          ...fields,
+        },
       }
     }
 
-    it('recomputes only the keys whose args changed, keeping the others\' results', () => {
-      let cache = createKeyedCache<any[], any>()
-      let log: string[][] = []
-      let argA = {}
-      let argB = {}
-      let argC = {}
-      let first = cache.get(['a', 'b', 'c'], (key) => [{ a: argA, b: argB, c: argC }[key]], makeCompute(log))
-      let argB2 = {}
-      let second = cache.get(['a', 'b', 'c'], (key) => [{ a: argA, b: argB2, c: argC }[key]], makeCompute(log))
+    function reuseOne(reuse, seg, key = '', bases = BASES, uiByKey = {}) {
+      reuse({ [key]: { fg: [seg], bg: [] } }, bases, uiByKey)
+      return seg.eventRange
+    }
 
-      expect(log).toEqual([['a', 'b', 'c'], ['b']])
-      expect(second.a).toBe(first.a)
-      expect(second.c).toBe(first.c)
-      expect(second.b).not.toBe(first.b)
+    it('gives a reslice the previous range when its def, instance, bases and dates match', () => {
+      let reuse = createEventRangeReuse()
+      let first = reuseOne(reuse, makeSeg())
+      let second = reuseOne(reuse, makeSeg())
+
+      expect(second).toBe(first)
     })
 
-    it('doesn\'t compute when no key\'s args changed', () => {
-      let cache = createKeyedCache<any[], any>()
-      let log: string[][] = []
-      let arg = {}
-      let first = cache.get(['a', 'b'], () => [arg, 1], makeCompute(log))
-      let second = cache.get(['a', 'b'], () => [arg, 1], makeCompute(log))
+    it('keeps a new range when the dates, the bases or the key\'s UI differ', () => {
+      let reuse = createEventRangeReuse()
+      let first = reuseOne(reuse, makeSeg())
 
-      expect(log.length).toBe(1)
-      expect(second.a).toBe(first.a)
-      expect(second.b).toBe(first.b)
+      expect(reuseOne(reuse, makeSeg('2023-12-31'))).not.toBe(first)
+
+      let byDates = reuseOne(reuse, makeSeg())
+      expect(reuseOne(reuse, makeSeg(), '', {})).not.toBe(byDates)
+
+      let byBases = reuseOne(reuse, makeSeg(), 'a')
+      expect(reuseOne(reuse, makeSeg(), 'a', BASES, { a: {} })).not.toBe(byBases)
     })
 
-    it('evicts a key that leaves, and recomputes it on return even with equal args', () => {
-      let cache = createKeyedCache<any[], any>()
-      let log: string[][] = []
-      let arg = {}
-      let first = cache.get(['a', 'b'], () => [arg], makeCompute(log))
-      cache.get(['a'], () => [arg], makeCompute(log))
-      let third = cache.get(['a', 'b'], () => [arg], makeCompute(log))
+    it('forgets a range missing from the latest slicing', () => {
+      let reuse = createEventRangeReuse()
+      let first = reuseOne(reuse, makeSeg())
 
-      expect(log).toEqual([['a', 'b'], ['b']])
-      expect(third.a).toBe(first.a)
-      expect(third.b).not.toBe(first.b)
+      reuse({ '': { fg: [], bg: [] } }, BASES, {})
+
+      expect(reuseOne(reuse, makeSeg())).not.toBe(first)
     })
 
-    it('keeps instances independent', () => {
-      let cache0 = createKeyedCache<any[], any>()
-      let cache1 = createKeyedCache<any[], any>()
-      let log: string[][] = []
-      let arg = {}
-      let first0 = cache0.get(['a'], () => [arg], makeCompute(log))
-      let first1 = cache1.get(['a'], () => [arg], makeCompute(log))
-      let second0 = cache0.get(['a'], () => [{}], makeCompute(log))
-      let second1 = cache1.get(['a'], () => [arg], makeCompute(log))
+    it('keeps one range per key, shared by its segs', () => {
+      let reuse = createEventRangeReuse()
+      let segA = makeSeg()
+      let segB = makeSeg()
 
-      expect(second0.a).not.toBe(first0.a)
-      expect(second1.a).toBe(first1.a)
-    })
+      reuse({ a: { fg: [segA], bg: [] }, b: { fg: [segB], bg: [] } }, BASES, {})
 
-    it('compares args by identity, element-wise', () => {
-      let cache = createKeyedCache<any[], any>()
-      let log: string[][] = []
-      let first = cache.get(['a'], () => [[1, 2]], makeCompute(log))
-      let second = cache.get(['a'], () => [[1, 2]], makeCompute(log)) // equal by value, a new array
+      let segA2 = makeSeg()
+      let segA2Piece = { eventRange: segA2.eventRange }
+      let segB2 = makeSeg()
 
-      expect(log.length).toBe(2)
-      expect(second.a).not.toBe(first.a)
+      reuse({ a: { fg: [segA2, segA2Piece], bg: [] }, b: { fg: [segB2], bg: [] } }, BASES, {})
+
+      expect(segA2.eventRange).toBe(segA.eventRange)
+      expect(segA2Piece.eventRange).toBe(segA.eventRange)
+      expect(segB2.eventRange).toBe(segB.eventRange)
+      expect(segA.eventRange).not.toBe(segB.eventRange)
     })
   })
 
@@ -317,16 +313,6 @@ describe('day-table units', () => {
         ['sourced', 'red', ['key', 'src']],
         ['plain', 'blue', ['key']],
       ])
-    })
-
-    it('maps each def to its keys', () => {
-      let defs = {
-        d0: { defId: 'd0', keys: ['a'] },
-        d1: { defId: 'd1', keys: ['a', 'b'] },
-        d2: { defId: 'd2', keys: [''] },
-      }
-
-      expect(buildDefKeys(defs as any, (d: any) => d.keys)).toEqual({ d0: ['a'], d1: ['a', 'b'], d2: [''] })
     })
   })
 

@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: in progress (2026-12-07): S1, S2, S3 and S4a done; the rest is on hold for a decision, see
-"Where the gap is, measured" below. Revised after a Gemini Neon review, then reordered size-first after a
+Status: in progress (2026-12-07): S1, S2 and S3 done; S4a tried and dropped; next, the day-table
+pipeline (Adam's pick), see "Where the gap is, measured" below. Revised after a Gemini Neon review, then reordered size-first after a
 Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architecture-review` against origin/main at faf8beca1.
 
 ## Progress
@@ -13,43 +13,59 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | start | | 334,447 | 99,083 | |
 | S1 narrow `FullCalendar.Preact` | aba17f63a | | 98,092 | −991 |
 | S2 drop `preact/compat` | 036dab540 | | 96,355 | −1,737 |
-| S3 prune protected-api, dead contexts | 40cf4ad70 | 324,423 | 95,826 | −529 |
-| S4a one DayGrid screen layout | b1065de82 | 323,043 | 95,750 | −76 |
-| Neon's S1–S2 review fixes (own-entry remaps bundled, vue3 `./preact`) | | 323,043 | 95,933 | +183 (module order only) |
+| S3 prune protected-api, dead contexts | b6c74c6ef | 324,423 | 95,826 | −529 |
+| ~~S4a one DayGrid screen layout~~ (dropped) | | 323,043 | 95,750 | −76 |
+| Neon's S1–S2 review fixes (own-entry remaps bundled, vue3 `./preact`) | 48f3919d2 | 324,423 | 95,826 | 0 |
+| D1 day-table: event range reuse instead of per-key caches | | 324,278 | 95,708 | −118 |
 
-The branch is now 4.9 KB *smaller* than main minified, yet 3.3 KB larger gzipped. Also, gzip depends on
-module order: the review fix moved no bytes, only the order modules land in the bundle, and cost 183 B.
+**D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
+category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
+previous `eventRange` objects (same def, instance, UI bases and dates), the date selection is sliced apart
+from the model and keying (its fabricated ids survive a rename), and an equal reslice keeps the previous
+array. DOM unchanged; render-hook counts 0 up, 264 down (other events no longer re-run their class hooks
+after an add or a drag). Next in the day-table: one slicing implementation (`slice-ranges` duplicates
+`Slicer`), then the resource rules (`KeylessRules`, projection) back into premium.
 
-## Where the gap is, measured (after S4a)
+**S4a dropped:** merging `DayGridLayoutNormal` and `DayGridLayoutPannable` saved 1,380 B min but only 76 B
+min+gzip, within the ~200 B that module order alone swings, and it cost readability: one component
+branching on `isPannable` in five places, and a `useScrollerSyncer` flag that must never change over the
+component's life (kept true only by a `key`). It was taken out of the history.
+
+The branch is now 3.5 KB *smaller* than main minified, yet 3.2 KB larger gzipped. Also, gzip depends on
+module order: on top of S4a, the review fixes moved no bytes, only the order modules land in the bundle,
+and cost 183 B.
+
+## Where the gap is, measured (after S3)
 
 `scripts/bin/perf/marginal.mjs` gives each module's marginal gzip cost (the bundle's gzip with and without
 it). Summed by concept, branch minus main (standard's own code; the sums overcount, so read them as a
-ranking):
+ranking). Corrected 2026-12-07: the first version of this table matched only part of main's slicing and
+store code to the branch's, which overstated the day-table row (+3.6 KB) by about 2 KB.
 
 | Concept | main | branch | Δ |
 |---|---|---|---|
-| store, actions, API, option refining (`store/`, `calendar-actions`, `CalendarApiImpl`, `options/refiner`, `merge`; main: `CalendarDataManager`, `reducers/`, `CalendarApiImpl`, `options-manip`) | 8,628 | 12,077 | **+3,449** |
-| day-table slicing (`day-table/`, `event-segs/`; main: `slicing-utils`, `DayTableModel`, `DaySeriesModel`, slicers, splitters) | 3,413 | 7,022 | **+3,609** |
+| store core: main's `CalendarDataManager`; the branch's `CalendarStore` and `options/refiner` (the options refiner cache, extracted from the data manager) | 3,247 | 5,822 | **+2,575** |
+| API: main's `CalendarApiImpl`; the branch's `CalendarApiImpl` and `calendar-actions` (each method's body moved to an action the method forwards to, so plugins can replace actions) | 2,088 | 2,658 | +570 |
+| store helpers: main's `calendar-utils`; the branch's `derived-data`, `effects`, `run-fetch-event-source`, `run-option-change` | 244 | 588 | +344 |
+| options merging (`options-manip` / `options/merge`, which gained per-button merging) | 421 | 593 | +172 |
+| day-table slicing: main's `slicing-utils`, `event-splitting`, `DayTableModel`, `DaySeriesModel`, `day-cols`, the seg types and slicers, and the slicing half of `event-rendering` (~750); the branch's `day-table/` slicing modules, `event-segs/` | ~3,550 | 5,038 | **~+1,500** |
 | DayGrid components | 8,634 | 8,935 | +301 |
 | date profile | 3,067 | 3,063 | −4 |
 | `options.ts` | 15,535 | 15,249 | −286 |
 | TimeGrid components | 8,771 | 8,200 | −571 |
 | events and render hooks | 4,690 | 3,946 | −744 |
 
-So the gap is two subsystems the refactor added on purpose: the phase 9 store (actions behind the API,
-the options refiner cache, derived data, effects) and the phase 7b day-table pipeline (keyed caches that
-keep cell and segment identity). The layouts and events, which S4–S7 target, are already at or below
-main's. And merging duplicates barely moves gzip, which already compresses them (S4a: −1,380 B min, −76 B
-min+gzip). Neon's estimates for S3–S7 assumed gzip scales with min; S3 came in at half the low end, S4a at
-a tenth.
+Part of the day-table's growth moved over from premium: the resource splitting and joining now live in
+standard's generic keying and projection, and the scheduler bundle is 1 KB *smaller* than main's.
 
-Next, pending Adam's call:
-- **Store layer:** e.g. fold `calendar-actions` back into `CalendarApiImpl` (each action is declared twice,
-  as an action and as the API method that delegates to it; the separation exists for plugin-overridable
-  actions), and trim `CalendarStore`. Changes phase 9's design.
-- **Day-table pipeline:** simplify where identity-keeping doesn't pay for itself. Changes phase 7b's design;
-  the render-hook counts must not rise.
-- S4b–S7 as planned, expecting ~0.1–0.3 KB each rather than ~1 KB.
+So the gap is mostly the phase 9 store (its core: mount gating, change notification, the effect queue,
+and the options refiner cache), then the phase 7b day-table pipeline. The layouts and events, which S4–S7
+target, are already at or below main's. And merging duplicates barely moves gzip, which already
+compresses them (S4a: −1,380 B min, −76 B min+gzip). Neon's estimates for S3–S7 assumed gzip scales with
+min; S3 came in at half the low end, S4a at a tenth.
+
+Adam (2026-12-07): start with the day-table pipeline, which he never liked, even in main's form; it's
+also the safer place to start than the store.
 
 ## The gap
 

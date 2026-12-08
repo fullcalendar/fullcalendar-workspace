@@ -8,8 +8,8 @@ import { hasBgRendering } from '../event-segs/event-ranges'
 Which entity keys (premium: resource ids) a def or span belongs to, each key's own UI and business
 hours, and where keyless ('') things render. Plain views have no keys: everything is keyless.
 
-The functions must be module-level (stable identity): the slicing caches don't compare the keying,
-only the per-key values it carries, so a new keying (a resource renamed) re-slices nothing.
+Reslicing on a new keying (a resource renamed) keeps the events' ranges, compared by the per-key
+values the keying carries (see range-reuse.ts).
 */
 export interface DayTableKeying {
   keys: string[] // the participating keys in order, '' excluded
@@ -34,7 +34,7 @@ export interface KeylessRules {
   eventSelection: 'passthrough' | 'membership' // as given, or only if the instance is in a participating key
 }
 
-export const PLAIN_KEYLESS_RULES: KeylessRules = {
+const PLAIN_KEYLESS_RULES: KeylessRules = {
   fg: 'all',
   interactionSegs: 'all',
   interactionMetadata: 'included',

@@ -166,9 +166,6 @@ export type { DayTableKeying, KeylessRules, DayTableLane } from './day-table/key
 export {
   PLAIN_KEYING, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE,
 } from './day-table/keying'
-export { buildDefKeys } from './day-table/def-keys'
-export type { KeyedCache } from './day-table/keyed-cache'
-export { createKeyedCache } from './day-table/keyed-cache'
 export type { DayTableRange, DayTableSeg, DayTableEventSegs } from './day-table/slice-ranges'
 export {
   sliceDayTableEvents, resolveDayTableLaneEventSelection, sliceRangeToCoords,
@@ -177,6 +174,7 @@ export type { DayTableSegCategory } from './day-table/project-segs'
 export { projectDayTableSegs, projectDayTableInteraction, getDayTableSegTransform } from './day-table/project-segs'
 export { sliceDayTableNowIndicator } from './day-table/now-indicator'
 export { useDayTableSegs, useNowIndicatorSegsByCol } from './day-table/useDayTableSegs'
+export { createEventRangeReuse } from './day-table/range-reuse'
 export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
 
 export { Scroller } from './scrollgrid/Scroller'

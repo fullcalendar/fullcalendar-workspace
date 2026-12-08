@@ -31,7 +31,7 @@ import { DayTableLane, isDefInLane } from './keying'
 Stage 1 of the day-table pipeline: slicing per key, in the PLAIN date coordinates (the model's
 daySeries and dayCols, never its view columns). Stage 2 (project-segs.ts) puts the results onto the
 view columns. Each function mirrors a Slicer method (event-segs/Slicer.ts) and produces the
-same segs; the hook caches them per key.
+same segs.
 */
 
 export type DayTableRange = DayGridRange | TimeGridRange
@@ -61,15 +61,6 @@ export function sliceDayTableEvents(
   nextDayThreshold: Duration | null,
 ): { [key: string]: DayTableEventSegs } {
   let res: { [key: string]: DayTableEventSegs } = {}
-
-  if (!eventStore) {
-    for (let key of keys) {
-      res[key] = { fg: [], bg: [] }
-    }
-
-    return res
-  }
-
   let { defs, instances } = eventStore
   let framingRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
   let states: { [key: string]: EventSliceState } = {}
@@ -191,7 +182,7 @@ export function sliceDayTableDateSelection(
   return []
 }
 
-export function intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange): DateSpan | null {
+function intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange): DateSpan | null {
   const activeDateSpanRange = intersectRanges(dateSpan.range, activeRange)
 
   if (activeDateSpanRange) {
