@@ -17,8 +17,7 @@ import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { renderText } from '../../render-hook/render-hook-types'
-import { ForegroundEvent } from '../../events/components/ForegroundEvent'
-import { listItemEventVariant, rowEventVariant } from '../../events/components/event-variants'
+import { DayGridEvent } from './DayGridEvent'
 import { ViewContext } from '../../context/ViewContext'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type Ref } from 'react'
 import { useLatest } from '../../hooks/useLatest'
@@ -26,7 +25,6 @@ import { useForwardedElRef } from '../../hooks/useForwardedElRef'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { DayRowEventRangePart, getDayGridSegKey } from '../day-row-range'
 import { DayGridCell } from './DayGridCell'
-import { DEFAULT_TABLE_EVENT_TIME_FORMAT, hasListItemDisplay } from '../event-display'
 import { COL_BORDER_WIDTH } from '../../layout/border-widths'
 import { MeasuredHeightHarness } from '../../layout/MeasuredHeightHarness'
 import {
@@ -578,14 +576,13 @@ function renderEventContent(
     isSelected?: boolean
   },
 ): ReactElement {
-  const isListItem = hasListItemDisplay(range, eventRange)
   // the range's starting cell supplies extra render props
   const cellRenderProps = props.cells[range.start]?.renderProps
 
   return (
-    <ForegroundEvent
-      variant={isListItem ? listItemEventVariant : rowEventVariant}
+    <DayGridEvent
       eventRange={eventRange}
+      daySpan={range.end - range.start}
       isStart={range.isStart}
       isEnd={range.isEnd}
       isDragging={Boolean(interaction.isDragging)}
@@ -593,9 +590,7 @@ function renderEventContent(
       isMirror={Boolean(interaction.isMirror)}
       isSelected={Boolean(interaction.isSelected)}
       isNarrow={props.cellIsNarrow}
-      defaultTimeFormat={DEFAULT_TABLE_EVENT_TIME_FORMAT}
       defaultDisplayEventEnd={props.cells.length === 1}
-      disableResizing={isListItem}
       forcedTimeText={props.cellIsMicro ? '' : undefined}
       renderProps={cellRenderProps}
       {...getEventRangeMeta(eventRange, props.todayRange)}

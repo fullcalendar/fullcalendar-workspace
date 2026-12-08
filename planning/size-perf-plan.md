@@ -574,3 +574,9 @@ readability.
 
 Against Appendix C (before S6), Preact navigation went from +5/+14/+7% to 0/−2/+3%, and the timeline settles
 in the same frames as main. Both bundles stay under 7.1.5 (standard 92,532 B, scheduler 35,648 B).
+
+DayGrid gets its own wrapper too, like the other views (Adam, 2026-12-08): `daygrid/components/DayGridEvent.tsx`
+holds DayGrid's time format and the list-item-or-row choice, which `DayGridRow` and `DayGridMoreLink` each
+repeated; `daygrid/event-display.ts` goes. Callers pass `daySpan`, so the wrapper's memo compares primitives.
+The "+N more" popover keeps list-item events resizable (`isListItemResizable`), as on main. DOM and counts
+unchanged; standard −20 B (92,512); dayGrid CPU unchanged within noise.

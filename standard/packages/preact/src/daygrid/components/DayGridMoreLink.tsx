@@ -5,10 +5,8 @@ import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
-import { ForegroundEvent } from '../../events/components/ForegroundEvent'
-import { listItemEventVariant, rowEventVariant } from '../../events/components/event-variants'
+import { DayGridEvent } from './DayGridEvent'
 import { memo, type RefObject } from 'react'
-import { DEFAULT_TABLE_EVENT_TIME_FORMAT, hasListItemDisplay } from '../event-display'
 import { DayRowEventRange, DayRowEventRangePart } from '../day-row-range'
 import { DAY_GRID_CELL_CONTENT_Z_CLASS } from './z-index'
 import { joinClassNames } from '../../util/html'
@@ -64,17 +62,17 @@ export const DayGridMoreLink = memo(function DayGridMoreLink(props: DayGridMoreL
                   visibility: isInvisible ? 'hidden' : undefined,
                 }}
               >
-                <ForegroundEvent
-                  variant={hasListItemDisplay(seg, eventRange) ? listItemEventVariant : rowEventVariant}
+                <DayGridEvent
                   eventRange={eventRange}
+                  daySpan={seg.end - seg.start}
                   isStart={seg.isStart}
                   isEnd={seg.isEnd}
                   isDragging={isDragging}
                   isResizing={isResizing}
                   isMirror={false}
                   isSelected={instanceId === props.eventSelection}
-                  defaultTimeFormat={DEFAULT_TABLE_EVENT_TIME_FORMAT}
                   defaultDisplayEventEnd={false}
+                  isListItemResizable
                   renderProps={props.renderProps}
                   {...getEventRangeMeta(eventRange, props.todayRange)}
                 />
