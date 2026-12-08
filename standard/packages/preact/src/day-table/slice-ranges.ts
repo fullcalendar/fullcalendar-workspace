@@ -1,10 +1,9 @@
-import { DateRange, Duration, addDays, intersectRanges } from '@full-ui/headless-calendar'
+import { DateRange, Duration, intersectRanges } from '@full-ui/headless-calendar'
 import { EventStore, createEmptyEventStore } from '../events/event-store'
 import { EventDef, EventDefHash } from '../events/event-def'
 import { EventInstanceHash } from '../events/event-instance'
-import { DateSpan, fabricateEventRange } from '../events/date-span'
-import { expandRecurring } from '../events/recurring-event'
-import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
+import { DateSpan } from '../events/date-span'
+import { EventUiBases } from '../events/event-ui'
 import {
   EventRangeProps,
   EventRenderRange,
@@ -14,7 +13,6 @@ import {
   emitInverseComplements,
   initEventSliceDef,
   sliceEventInstance,
-  sliceEventStore,
 } from '../event-segs/event-ranges'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { SlicedEventInteraction } from '../interactions/event-interaction-state'
@@ -22,7 +20,14 @@ import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { CalendarContext } from '../context/CalendarContext'
 import { DayGridRange, buildDayGridRanges } from './day-grid-range'
 import { TimeGridRange } from './time-grid-range'
-import { computeActiveRange } from '../event-segs/Slicer'
+import {
+  buildBusinessHourRanges,
+  computeActiveRange,
+  intersectDateSpan,
+  sliceDateSpanToSegs,
+  sliceEventRangesToSegs,
+  sliceMutatedRanges,
+} from '../event-segs/Slicer'
 import { DayCol } from './model'
 import { DaySeries } from './day-series'
 import { DayTableLane, isDefInLane } from './keying'
@@ -30,8 +35,7 @@ import { DayTableLane, isDefInLane } from './keying'
 /*
 Stage 1 of the day-table pipeline: slicing per key, in the PLAIN date coordinates (the model's
 daySeries and dayCols, never its view columns). Stage 2 (project-segs.ts) puts the results onto the
-view columns. Each function mirrors a Slicer method (event-segs/Slicer.ts) and produces the
-same segs.
+view columns. Built on the slicing functions the timeline's Slicer uses (event-segs/Slicer.ts).
 */
 
 export type DayTableRange = DayGridRange | TimeGridRange
@@ -132,25 +136,13 @@ export function sliceDayTableBusinessHours(
   nextDayThreshold: Duration | null,
   context: CalendarContext,
 ): DayTableSeg[] {
-  if (!businessHours) {
-    return []
-  }
-
-  let framingRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
-  let rangeRes = sliceEventStore(
-    expandRecurring(businessHours, framingRange, context),
-    EMPTY_EVENT_UI_BASES,
-    framingRange,
-    nextDayThreshold,
+  return sliceEventRanges(
+    buildBusinessHourRanges(businessHours, dateProfile, nextDayThreshold, context),
+    daySeries, dayCols, lane,
   )
-
-  return sliceEventRanges(rangeRes.bg, daySeries, dayCols, lane)
 }
 
-/*
-Fabricates an event range for the selection (a new def and instance, with new ids), so this must
-only rerun when its inputs change: the instance id keys the selection mirror
-*/
+// fabricates the selection's event range (new ids): see sliceDateSpanToSegs
 export function sliceDayTableDateSelection(
   dateSelection: DateSpan | null,
   eventUiBases: EventUiBases,
@@ -161,44 +153,10 @@ export function sliceDayTableDateSelection(
   nextDayThreshold: Duration | null,
   context: CalendarContext,
 ): DayTableSeg[] {
-  if (!dateSelection) {
-    return []
-  }
-
-  let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
-  let slicedDateSpan = intersectDateSpan(dateSelection, activeRange)
-
-  if (slicedDateSpan) {
-    let eventRange = fabricateEventRange(slicedDateSpan, eventUiBases, context)
-    let segs = sliceRangeToCoords(slicedDateSpan.range, daySeries, dayCols, lane) as DayTableSeg[]
-
-    for (let seg of segs) {
-      seg.eventRange = eventRange
-    }
-
-    return segs
-  }
-
-  return []
-}
-
-function intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange): DateSpan | null {
-  const activeDateSpanRange = intersectRanges(dateSpan.range, activeRange)
-
-  if (activeDateSpanRange) {
-    const slicedDateSpan = { ...dateSpan, range: activeDateSpanRange }
-
-    if (activeDateSpanRange.start.valueOf() !== dateSpan.range.start.valueOf()) {
-      delete slicedDateSpan.instantStartMs
-    }
-    if (activeDateSpanRange.end.valueOf() !== dateSpan.range.end.valueOf()) {
-      delete slicedDateSpan.instantEndMs
-    }
-
-    return slicedDateSpan
-  }
-
-  return null
+  return sliceDateSpanToSegs(
+    dateSelection, dateProfile, nextDayThreshold, eventUiBases, context, intersectDateSpan,
+    (span) => sliceRangeToCoords(span.range, daySeries, dayCols, lane),
+  )
 }
 
 /*
@@ -238,15 +196,8 @@ export function sliceDayTableInteraction(
     mutatedEvents = mutatedSubset || EMPTY_EVENT_STORE
   }
 
-  let rangeRes = sliceEventStore(
-    mutatedEvents,
-    eventUiBases,
-    computeActiveRange(dateProfile, Boolean(nextDayThreshold)),
-    nextDayThreshold,
-  )
-
   return {
-    segs: sliceEventRanges(rangeRes.fg, daySeries, dayCols, lane),
+    segs: sliceEventRanges(sliceMutatedRanges(mutatedEvents, eventUiBases, dateProfile, nextDayThreshold), daySeries, dayCols, lane),
     affectedInstances: affectedEvents.instances,
     isEvent: interaction.isEvent,
   }
@@ -332,28 +283,11 @@ function sliceEventRanges(
   dayCols: DayCol[],
   lane: DayTableLane,
 ): DayTableSeg[] {
-  let segs: DayTableSeg[] = []
-
-  for (let eventRange of eventRanges) {
-    let dateRange = eventRange.range
-
-    // multi-day events force-displayed as list-items take up only one day
-    if (lane.kind === 'dayGrid' && eventRange.ui.display === 'list-item') {
-      dateRange = {
-        start: dateRange.start,
-        end: addDays(dateRange.start, 1),
-      }
-    }
-
-    for (let seg of sliceRangeToCoords(dateRange, daySeries, dayCols, lane) as DayTableSeg[]) {
-      seg.eventRange = eventRange
-      seg.isStart = eventRange.isStart && seg.isStart
-      seg.isEnd = eventRange.isEnd && seg.isEnd
-      segs.push(seg)
-    }
-  }
-
-  return segs
+  return sliceEventRangesToSegs(
+    eventRanges,
+    (range) => sliceRangeToCoords(range, daySeries, dayCols, lane),
+    lane.kind === 'dayGrid',
+  ) as DayTableSeg[]
 }
 
 export function sliceRangeToCoords(

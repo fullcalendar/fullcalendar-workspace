@@ -16,7 +16,8 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | S3 prune protected-api, dead contexts | b6c74c6ef | 324,423 | 95,826 | −529 |
 | ~~S4a one DayGrid screen layout~~ (dropped) | | 323,043 | 95,750 | −76 |
 | Neon's S1–S2 review fixes (own-entry remaps bundled, vue3 `./preact`) | 48f3919d2 | 324,423 | 95,826 | 0 |
-| D1 day-table: event range reuse instead of per-key caches | | 324,278 | 95,708 | −118 |
+| D1 day-table: event range reuse instead of per-key caches | 48233d1ff | 324,278 | 95,708 | −118 |
+| D2 one slicing implementation (`Slicer` and the day table share its functions) | | 323,663 | 95,547 | −161 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
