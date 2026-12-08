@@ -500,3 +500,31 @@ samples and noisier):
 
 React settles in the same frames as main in every steady-state scenario. Preact's timeline navigation
 still often takes one more frame to settle than main's (also in Appendix A).
+
+### Follow-up, 2026-12-08: P2 tried, the timeline's extra frame explained
+
+Adam's direction: performance work only where it also improves readability and composability; no
+inlining, nothing less DRY. P1 skipped for that reason (the per-element hooks are already clear, and the
+instance-object rewrite would trade named refs for a property bag).
+
+P2, item by item:
+- `TimelineFg` queued a new closure per reported height, so `afterSize` (which dedups by identity) ran one
+  per height: now one named handler per ref map, as every other caller has (5a71a4f26). Kept for
+  consistency; no measurable change in the profile; scheduler +12 B.
+- `MoreLinkContainer`'s fresh `attrs` object (and unstable click handler) re-rendering `MoreLinkTrigger`:
+  tried memoizing it. No render-hook count changed, no DOM change, +25 B, and a five-dependency `useMemo`:
+  reverted.
+- `DayGridRow`'s per-column `fills` and `fg`: they're arrays of freshly rendered elements, so a stable
+  array wouldn't let `memo(DayGridCell)` skip; only a data-driven cell would. Not a memo fix: skipped.
+- `DayGridMoreLink`'s inline `popoverContent`: `MoreLinkContainer` re-renders with it only when its other
+  props change too, and a stable callback would read stale props during render: skipped.
+- `joinClassNames`, static `attrs` literals, the `eventOverlap` constants: not in any profile's top 30
+  functions: skipped as micro-optimizations that read worse.
+
+The timeline's extra frame (Appendix C, Preact settle 58 vs 66 ms): `scripts/bin/perf/frames.mjs` records
+which DOM mutations land in which animation frame after each navigation. Main and the branch are
+identical: both re-render for measurements in the second frame (the same 289 style updates over 10
+navigations) and settle after 4 frames (both 3 on the first). So there's no extra render pass; the
+benchmark's difference is the branch's ~2 ms more CPU per navigation sometimes crossing a frame boundary.
+The remaining lever is that CPU: Preact's per-instance cost (diffing, hooks, garbage), largest for
+events (`EventEl` is the branch's heaviest own function in every scenario), which S6 targets.
