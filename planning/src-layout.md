@@ -60,7 +60,7 @@ the review draft the restructure started from.
 | `resource/resource-sources/` | Resource source types, parsing, the array/func/json-feed sources |
 | `resource/store/` | Actions, the resource state and reducer, the fetch runner; `reducers/` holds one file per slice |
 | `resource/interactions/` | The drag/select/external-drop transforms the resource plugin registers |
-| `resource/api/` | `ResourceApi`, the `CalendarApi`/`EventApi` augmentations, calendar actions |
+| `resource/api/` | `ResourceApi`, the `CalendarApi`/`EventApi` augmentations |
 | `resource-day-table/` | What `resource-daygrid` and `resource-timegrid` share: the resource day-table model, the header tier, the header info type |
 | `timeline/` | The timeline plugin: date profile, time axis, slot coverage and pixel positioning, slicing, placement and print adapters |
 | `resource-timeline/` | The resource timeline plugin: column options, row layouts (screen and print), info types; `components/` holds the spreadsheet, lanes, ARIA proxy rows, scroll hooks; `virtual/` holds virtualization |

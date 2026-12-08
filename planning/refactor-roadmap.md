@@ -213,7 +213,9 @@ As built, a behavior-identical restructuring, re-scoped after its spec review:
 - **Store:** `createCalendarStore` replaces `CalendarDataManager`, and the drivers subscribe with
   `{ completedActions, isUrgent, isInCommit }`.
 - **Actions:** `store.actions`, which `CalendarApiImpl`, the event and source wrappers and premium's
-  resource API delegate to. Plugins add theirs (`calendarActions`).
+  resource API delegate to. Plugins add theirs (`calendarActions`). Removed later for size (St3b in
+  `size-perf-plan.md`, 4e9e212d8): the bodies are back on the API, the wrappers and premium's API, as on
+  main.
 - **Derived data:** UI bases, selection config and business hours are derived data, not state.
 - **Extra re-render found:** the first update after the initial render re-rendered the view (PERF
   changelog entry).
