@@ -1,8 +1,8 @@
 # Closing the size and performance gap with main
 
-Status: in progress (2026-12-08): S1–S3, the day-table steps D1–D3, the store steps St3b, St1 and St4,
-and the effects layer's removal done; S4a, St2 and S9 tried and dropped. Both bundles are under 7.1.5:
-standard 92,571 B (−43), scheduler 35,636 B (−140).
+Status: done for now (2026-12-08). Size: both bundles under 7.1.5 (standard 92,532 B, scheduler
+35,648 B). Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
+Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
 ## Progress
 
@@ -558,3 +558,19 @@ components. As plain functions called from their callers (one fewer instance per
 from +2.9% to +1.3% against main and the timeline from +8.7% to +10.5% (noise; its runs spanned 19.5–21.2 ms),
 for −57 B, while the callers would trade `<TimeGridEvent ... />` for function calls. Not worth the
 readability.
+
+## Appendix D: benchmark after S6 (at 7a32789f4)
+
+`bench.spec.ts`, steady state, ms, average of two runs of 20-call medians, against main at faf8beca1:
+
+| Scenario | Preact sync main | branch | Δ | Preact settle main | branch | React sync main | branch | Δ |
+|---|---|---|---|---|---|---|---|---|
+| dayGridMonth 300ev next/prev | 15.4 | 15.4 | 0% | 33.3 | 33.3 | 23.2 | 22.6 | −3% |
+| dayGridMonth 300ev setProp | 8.6 | 6.5 | −25% | 33.3 | 33.3 | 20.9 | 10.0 | −52% |
+| timeGridWeek 150ev next/prev | 10.7 | 10.5 | −2% | 33.3 | 33.3 | 16.9 | 16.9 | +1% |
+| timeGridWeek 150ev setProp | 7.8 | 8.1 | +4% | 33.3 | 33.3 | 14.8 | 12.6 | −15% |
+| resourceTimelineWeek next/prev | 24.8 | 25.4 | +3% | 65.3 | 66.7 | 93.0 | 93.9 | +1% |
+| resourceTimelineWeek setProp | 10.9 | 11.1 | +1% | 33.3 | 33.3 | 24.9 | 21.4 | −14% |
+
+Against Appendix C (before S6), Preact navigation went from +5/+14/+7% to 0/−2/+3%, and the timeline settles
+in the same frames as main. Both bundles stay under 7.1.5 (standard 92,532 B, scheduler 35,648 B).
