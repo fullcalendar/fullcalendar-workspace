@@ -65,20 +65,19 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
   const [, setMoreLinkHeightRev] = useState<string | undefined>(undefined)
   const isActiveRef = useRef(false)
   const [refMaps] = useState(() => {
-    const sliceHeightRefMap = new RefMap<string, number>(() => { // keyed by slice part key
-      afterSize(() => {
-        if (isActiveRef.current) {
-          setSegHeightRev(sliceHeightRefMap.rev)
-        }
-      })
-    })
-    const moreLinkHeightRefMap = new RefMap<string, number>(() => { // keyed by stable more-link key
-      afterSize(() => {
-        if (isActiveRef.current) {
-          setMoreLinkHeightRev(moreLinkHeightRefMap.rev) // will trigger rerender
-        }
-      })
-    })
+    // one handler each, so afterSize runs it once however many heights changed
+    const handleSliceHeights = () => {
+      if (isActiveRef.current) {
+        setSegHeightRev(sliceHeightRefMap.rev)
+      }
+    }
+    const handleMoreLinkHeights = () => {
+      if (isActiveRef.current) {
+        setMoreLinkHeightRev(moreLinkHeightRefMap.rev) // will trigger rerender
+      }
+    }
+    const sliceHeightRefMap = new RefMap<string, number>(() => afterSize(handleSliceHeights)) // keyed by slice part key
+    const moreLinkHeightRefMap = new RefMap<string, number>(() => afterSize(handleMoreLinkHeights)) // keyed by stable more-link key
     return { sliceHeightRefMap, moreLinkHeightRefMap }
   })
   const { sliceHeightRefMap, moreLinkHeightRefMap } = refMaps
