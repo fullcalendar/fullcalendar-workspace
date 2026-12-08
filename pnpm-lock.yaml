@@ -2395,6 +2395,9 @@ importers:
         specifier: ^10.29.8
         version: 10.29.8
     devDependencies:
+      '@full-ui/headless-calendar':
+        specifier: workspace:*
+        version: link:../headless-calendar/dist
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts

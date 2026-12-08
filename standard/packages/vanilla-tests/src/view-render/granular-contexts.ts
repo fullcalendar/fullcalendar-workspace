@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Calendar, CalendarOptions } from 'fullcalendar'
 import * as vdom from 'fullcalendar/preact'
-import {
-  useCalendarCore, useDateEnv, useNow, usePluginHooks, useViewContext, useViewOptions, useViewSpec,
-} from 'fullcalendar/protected-api'
+import { useDateEnv, useNow, useViewContext, useViewOptions } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 import { getEventEls } from '../lib/models/events'
 import { waitForSettle } from '../lib/settle'
@@ -25,10 +23,7 @@ describe('granular contexts', () => {
 
     snapshots.push({
       facade: useViewContext(),
-      core: useCalendarCore(),
-      pluginHooks: usePluginHooks(),
       dateEnv: useDateEnv(),
-      viewSpec: useViewSpec(),
       options: useViewOptions(),
     })
 
@@ -101,7 +96,7 @@ describe('granular contexts', () => {
 
     expect(res.reachedBody, 'the view re-rendered').toBe(true)
     expect(res.same).toEqual({
-      facade: true, core: true, pluginHooks: true, dateEnv: true, viewSpec: true, options: true,
+      facade: true, dateEnv: true, options: true,
     })
     expect(res.blockedRenders).toBe(0)
   })
@@ -129,20 +124,20 @@ describe('granular contexts', () => {
     expect(blockedRenderCnt - blockedBefore).toBe(0)
   })
 
-  it('replaces only the options and view spec on an unrelated option change', async () => {
+  it('replaces only the options on an unrelated option change', async () => {
     const res = await probe((calendar) => calendar.setOption('dragScroll', false))
 
     expect(res.same).toEqual({
-      facade: false, core: true, pluginHooks: true, dateEnv: true, viewSpec: false, options: false,
+      facade: false, dateEnv: true, options: false,
     })
     expect(res.blockedRenders).toBe(1)
   })
 
-  it('replaces only the options and view spec on a view switch', async () => {
+  it('replaces only the options on a view switch', async () => {
     const res = await probe((calendar) => calendar.changeView('otherProbeView'))
 
     expect(res.same).toEqual({
-      facade: false, core: true, pluginHooks: true, dateEnv: true, viewSpec: false, options: false,
+      facade: false, dateEnv: true, options: false,
     })
   })
 
@@ -150,7 +145,7 @@ describe('granular contexts', () => {
     const res = await probe((calendar) => calendar.setOption('firstDay', 3))
 
     expect(res.same).toEqual({
-      facade: false, core: true, pluginHooks: true, dateEnv: false, viewSpec: false, options: false,
+      facade: false, dateEnv: false, options: false,
     })
     expect(res.blockedRenders).toBe(1)
   })

@@ -7,8 +7,9 @@ import {
   DateMarker, DateRange, DateEnv,
   startOfDay, addDays, createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
   constrainMarkerToRange, intersectRanges, rangeContainsMarker, rangesIntersect, parseRange,
-  computeVisibleDayRange, addWeeks, diffWeeks,
-} from 'fullcalendar/protected-api'
+  addWeeks, diffWeeks,
+} from '@full-ui/headless-calendar'
+import { computeVisibleDayRange } from 'fullcalendar/protected-api'
 
 type Duration = any
 type OpenDateRange = any

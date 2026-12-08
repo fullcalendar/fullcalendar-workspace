@@ -9,6 +9,7 @@
     "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@full-ui/headless-calendar": "workspace:*",
     "@fullcalendar-scripts/standard": "workspace:*",
     "@fullcalendar/format-luxon3": "workspace:*",
     "@fullcalendar/format-moment": "workspace:*",

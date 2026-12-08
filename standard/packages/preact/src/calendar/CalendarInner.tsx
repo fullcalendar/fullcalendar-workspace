@@ -13,13 +13,8 @@ import { memoize } from '../util/memoize'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { buildViewContext, ViewContextType } from '../context/ViewContext'
 import {
-  CalendarCoreContext,
   DateEnvContext,
-  PluginHooksContext,
   ViewOptionsContext,
-  ViewSpecContext,
-  buildCalendarCore,
-  buildViewSpecContextValue,
 } from '../context/granular-contexts'
 import { memoWithEquality } from '../util/vdom'
 
@@ -70,8 +65,6 @@ class CalendarInnerState {
   props: CalendarInnerProps
 
   private buildViewContext = memoize(buildViewContext)
-  private buildCalendarCore = memoize(buildCalendarCore)
-  private buildViewSpecContextValue = memoize(buildViewSpecContextValue)
   private buildViewPropTransformers = memoize(buildViewPropTransformers)
   private hitTargets = new HitTargetRegistry(() => this.props.pluginHooks.componentInteractions)
   private calendarInteractions: CalendarInteraction[] = []
@@ -115,29 +108,11 @@ class CalendarInnerState {
       this.hitTargets.register,
       this.hitTargets.unregister,
     )
-    let calendarCore = this.buildCalendarCore(
-      props.calendarApi,
-      props.dispatch,
-      props.emitter,
-      props.getCurrentData,
-      props.nowManager,
-      props.baseId,
-      this.hitTargets.register,
-      this.hitTargets.unregister,
-    )
-    let viewSpecContextValue = this.buildViewSpecContextValue(
-      props.viewSpec,
-      props.viewApi,
-      props.dateProfileGenerator,
-    )
 
     // the facade, then its parts (granular-contexts.ts)
     return (
       <ViewContextType.Provider value={viewContext}>
-        <CalendarCoreContext.Provider value={calendarCore}>
-        <PluginHooksContext.Provider value={props.pluginHooks}>
         <DateEnvContext.Provider value={props.dateEnv}>
-        <ViewSpecContext.Provider value={viewSpecContextValue}>
         <ViewOptionsContext.Provider value={props.options}>
         {toolbarConfig.header && (
           <Toolbar
@@ -186,10 +161,7 @@ class CalendarInnerState {
           />
         )}
         </ViewOptionsContext.Provider>
-        </ViewSpecContext.Provider>
         </DateEnvContext.Provider>
-        </PluginHooksContext.Provider>
-        </CalendarCoreContext.Provider>
       </ViewContextType.Provider>
     )
   }

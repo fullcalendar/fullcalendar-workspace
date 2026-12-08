@@ -15,7 +15,7 @@ export { guid } from './util/misc'
 export { computeViewBorderless } from './views/view-borderless'
 export { warn } from './util/warn'
 export { findWeekdayText, findDayNumberText, findMonthText } from './util/date-format'
-export { whenSettled, holdSettle, settleSetTimeout, settleClearTimeout, settleRequestAnimationFrame } from './util/settle'
+export { whenSettled } from './util/settle'
 
 export {
   computeVisibleDayRange,
@@ -26,7 +26,7 @@ export {
   isArraysEqual,
 } from './util/array'
 
-export { memoize, memoizeObjArg } from './util/memoize'
+export { memoize } from './util/memoize'
 
 export {
   getRectCenter,
@@ -59,7 +59,6 @@ export type { SplittableProps } from './event-segs/Splitter'
 export { Splitter } from './event-segs/Splitter'
 export { getDateMeta, DateMeta } from './date-profile/date-meta'
 export {
-  watchSize,
   watchWidth,
   watchHeight,
   afterSize,
@@ -96,7 +95,6 @@ export type {
   SourceSeg,
 } from './seg-placement/kernel'
 export {
-  DEFAULT_UNMEASURED_EVENT_THICKNESS,
   buildLevelLimitedLayout,
   computeLateralSpanBottom,
   getSliceKey,
@@ -119,8 +117,7 @@ export type { HitTarget } from './interactions/hit-target'
 export type { HitSource } from './interactions/useHitTarget'
 export { useHitTarget } from './interactions/useHitTarget'
 export { useViewContext } from './context/useViewContext'
-export { useCalendarCore, usePluginHooks, useDateEnv, useViewSpec, useViewOptions } from './context/useGranularContexts'
-export type { CalendarCore, ViewSpecContextValue } from './context/granular-contexts'
+export { useDateEnv, useViewOptions } from './context/useGranularContexts'
 export { useLatest } from './hooks/useLatest'
 export { useStableCallback } from './hooks/useStableCallback'
 export type { Effect, EffectRunner, EffectRunnerMap, ReduceEffects } from './store/effects'
@@ -131,7 +128,6 @@ export { useMeasuredState } from './layout/useMeasuredState'
 export { useForwardedElRef } from './hooks/useForwardedElRef'
 export type { NowTimerRunnerOutput as Now } from './now/NowTimerRunner'
 export { useNow } from './now/useNow'
-export { useMountHooks } from './render-hook/useMountHooks'
 export type { ReportedSizeInput } from './layout/useReportedSize'
 export { useReportedSize } from './layout/useReportedSize'
 export type { RenderHookElInput, RenderHookEl } from './render-hook/useRenderHookEl'
@@ -164,26 +160,24 @@ export type {
   DayTableModel, DayTableColumn, DayTableColumnGroup, DayTableModelConfig,
 } from './day-table/model'
 export {
-  buildDayTableModel, buildModelFromCols, lookUpDayTableCol, computeDayTableColRanges, NO_PARTICIPANTS,
+  buildModelFromCols, computeDayTableColRanges, NO_PARTICIPANTS,
 } from './day-table/model'
 export type { DayTableKeying, KeylessRules, DayTableLane } from './day-table/keying'
 export {
-  PLAIN_KEYING, PLAIN_KEYLESS_RULES, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE,
-  isDefInLane, isSpanInLane,
+  PLAIN_KEYING, DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE,
 } from './day-table/keying'
 export { buildDefKeys } from './day-table/def-keys'
 export type { KeyedCache } from './day-table/keyed-cache'
 export { createKeyedCache } from './day-table/keyed-cache'
 export type { DayTableRange, DayTableSeg, DayTableEventSegs } from './day-table/slice-ranges'
 export {
-  sliceDayTableEvents, sliceDayTableBusinessHours, sliceDayTableDateSelection, sliceDayTableInteraction,
-  resolveDayTableEventSelection, resolveDayTableLaneEventSelection, sliceRangeToCoords,
+  sliceDayTableEvents, resolveDayTableLaneEventSelection, sliceRangeToCoords,
 } from './day-table/slice-ranges'
 export type { DayTableSegCategory } from './day-table/project-segs'
 export { projectDayTableSegs, projectDayTableInteraction, getDayTableSegTransform } from './day-table/project-segs'
 export { sliceDayTableNowIndicator } from './day-table/now-indicator'
 export { useDayTableSegs, useNowIndicatorSegsByCol } from './day-table/useDayTableSegs'
-export { useDayGridModel, useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
+export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
 
 export { Scroller } from './scrollgrid/Scroller'
 
@@ -212,7 +206,6 @@ export { Ruler } from './scrollgrid/Ruler'
 
 export { RefMap } from './util/RefMap'
 
-export { NowTimer } from './now/NowTimer'
 export type {
   ContentGenerator, DidMountHandler, WillUnmountHandler, MountInfo,
 } from './render-hook/render-hook-types'
@@ -221,7 +214,7 @@ export {
   refineClassNameGenerator,
 } from './render-hook/render-hook-types'
 export { ForegroundEvent } from './events/components/ForegroundEvent'
-export { rowEventVariant, columnEventVariant, listItemEventVariant } from './events/components/event-variants'
+export { rowEventVariant } from './events/components/event-variants'
 export type { EventProps, ForegroundEventProps, EventVariant } from './events/components/ForegroundEvent'
 export { NowIndicatorHeaderContainer } from './now-indicator/NowIndicatorHeaderContainer'
 export { NowIndicatorLineContainer } from './now-indicator/NowIndicatorLineContainer'
@@ -243,11 +236,7 @@ export { generateClassName } from './render-hook/render-hook-types'
 export type { CustomRendering } from './render-hook/CustomRenderingStore'
 export { CustomRenderingStore } from './render-hook/CustomRenderingStore'
 
-export {
-  CoordRange,
-  CoordSpan,
-  SlicedCoordRange,
-} from './event-segs/coord-range'
+export { CoordRange } from './event-segs/coord-range'
 
 export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
 
@@ -256,16 +245,14 @@ export { createFormatter } from './datelib/formatting'
 export type { DateRange, DateMarker, DateFormatter } from '@full-ui/headless-calendar'
 export {
   rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect,
-  addDays, startOfDay, addMs, diffWholeWeeks, diffWholeDays, diffDayAndTime, isValidDate,
+  addDays, startOfDay, addMs, diffWholeDays, isValidDate,
   createDuration, asCleanDays, multiplyDuration, asRoughMinutes, asRoughSeconds, asRoughMs, wholeDivideDurations, greatestDurationDenominator,
   DateEnv,
   formatDayString,
-  parseMarker,
   padStart, isInt,
-  asRoughDays, constrainMarkerToRange, parseRange, addWeeks, diffWeeks, // for the date-profile oracle's frozen copy
 } from '@full-ui/headless-calendar'
 
-export { TimeGridRange, organizeSegsByCol, splitInteractionByCol } from './day-table/time-grid-range'
+export { TimeGridRange } from './day-table/time-grid-range'
 export { TimeGridLayout } from './timegrid/components/TimeGridLayout'
 export type { TimedSegs, TimedSegsByCol } from './timegrid/components/useTimedSegsByCol'
 export { useTimedSegsByCol } from './timegrid/components/useTimedSegsByCol'
@@ -278,7 +265,6 @@ export {
   buildDateRenderConfig,
   buildDateDataConfigs,
 } from './day-table/header-tier'
-export { createDayHeaderFormatter } from './day-table/day-header-format'
 export { DayGridLayout } from './daygrid/components/DayGridLayout'
 export type { DayGridViewData } from './daygrid/components/useDayGridViewData'
 export { useDayGridViewData, useDayHeaderFormatter } from './daygrid/components/useDayGridViewData'
