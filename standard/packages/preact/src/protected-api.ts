@@ -80,7 +80,6 @@ export type { SlicedEventInteraction } from './interactions/event-interaction-st
 export type { CalendarData } from './store/data-types'
 export { createCalendarStore, CalendarStore } from './store/CalendarStore'
 export type { CalendarStoreConfig, CalendarStoreChange, CalendarStoreListener } from './store/CalendarStore'
-export type { CalendarActions, CalendarActionsCreator } from './api/calendar-actions'
 export type { ViewProps } from './views/view-props'
 
 export type { DateProfile } from './date-profile/DateProfileGenerator'

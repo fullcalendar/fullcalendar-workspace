@@ -144,7 +144,7 @@ export class Calendar extends CalendarApiImpl {
   }
 
   resetOptions(optionOverrides, changedOptionNames?: string[]) {
-    this.store.actions.resetOptions(optionOverrides, changedOptionNames)
+    this.store.resetOptions(optionOverrides, changedOptionNames)
   }
 
   private setClassName(className: string) {

@@ -45,6 +45,25 @@ describe('EventApi.setProp', () => {
     expect(eventChange.mock.calls[0][0].event.title).toBe('new')
   })
 
+  it('updates the event object in place, which eventChange reports and can revert', () => {
+    const eventChange = vi.fn()
+    const calendar = initCalendar({
+      events: [{ id: '1', title: 'a', start: '2021-01-01' }],
+      eventChange,
+    })
+    const event = calendar.getEventById('1')!
+
+    event.setProp('title', 'b')
+    expect(event.title).toBe('b')
+    expect(calendar.getEventById('1')!.title).toBe('b')
+    expect(eventChange).toHaveBeenCalledTimes(1)
+    expect(eventChange.mock.calls[0][0].oldEvent.title).toBe('a')
+    expect(eventChange.mock.calls[0][0].event).toBe(event)
+
+    eventChange.mock.calls[0][0].revert()
+    expect(calendar.getEventById('1')!.title).toBe('a')
+  })
+
   it('setExtendedProp sets an extended prop', () => {
     const calendar = initCalendar({
       events: [{ id: '1', start: '2021-01-01', extendedProps: { a: 1 } }],

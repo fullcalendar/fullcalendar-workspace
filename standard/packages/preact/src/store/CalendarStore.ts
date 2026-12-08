@@ -17,7 +17,6 @@ import { reduceEventDrag } from './reducers/event-drag'
 import { reduceEventResize } from './reducers/event-resize'
 import { Emitter } from '../util/Emitter'
 import { CalendarOptions, CalendarListeners } from '../options/options'
-import { Dictionary } from '../util/object'
 import { rangeContainsMarker } from '@full-ui/headless-calendar'
 import { ViewImpl } from '../api/ViewImpl'
 import { createEmptyEventStore } from '../events/event-store'
@@ -34,7 +33,6 @@ import { OptionsRefinerCache } from '../options/refiner'
 import { createReduceEffects, EffectRunnerMap, ReduceEffects } from './effects'
 import { runEventSourceFetch } from './run-fetch-event-source'
 import { OptionChangeEffect, runOptionChange } from './run-option-change'
-import { CalendarActions, CalendarActionsCreator, createCalendarActions } from '../api/calendar-actions'
 
 const CORE_EFFECT_RUNNERS: EffectRunnerMap = {
   fetchEventSource: runEventSourceFetch,
@@ -119,38 +117,6 @@ export class CalendarStore {
   private config: CalendarStoreConfig
   private listeners: CalendarStoreListener[] = []
 
-  private coreActions: CalendarActions
-  private actionsInProgress: (CalendarActions & Dictionary) | undefined
-  private buildActions = memoize((creators: CalendarActionsCreator[]) => {
-    let actions: CalendarActions & Dictionary = { ...this.coreActions }
-    this.actionsInProgress = actions
-
-    try {
-      for (let creator of creators) {
-        // each gets what's composed so far, a copy, so it can wrap what it replaces
-        Object.assign(actions, creator(this, this.config.calendarApi, { ...actions }))
-      }
-    } finally {
-      this.actionsInProgress = undefined
-    }
-
-    return actions
-  })
-
-  /*
-  What changes the calendar. The API's methods, the wrappers and plugins call these. The core's, and
-  the plugins' (calendarActions), as of the latest options, so mid-dispatch too. The same object
-  while the plugins don't change
-  */
-  get actions(): CalendarActions & Dictionary {
-    if (this.actionsInProgress) { // a creator reading store.actions
-      return this.actionsInProgress
-    }
-
-    const pluginHooks = this.optionsRefiner.currentPluginHooks
-
-    return pluginHooks ? this.buildActions(pluginHooks.calendarActions) : this.coreActions
-  }
   private state: CalendarDataManagerState // internal state
   private data: CalendarData // internal state + computed
 
@@ -169,7 +135,6 @@ export class CalendarStore {
   constructor(config: CalendarStoreConfig) {
     this.config = config
     config.calendarApi.store = this
-    this.coreActions = createCalendarActions(this, config.calendarApi)
     this.nowManager = new CalendarNowManager()
     this.nowTimer = new NowTimerRunner(this.handleNowChange)
   }

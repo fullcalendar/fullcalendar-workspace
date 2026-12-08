@@ -3,7 +3,6 @@ import premiumCommonPlugin from '../premium-common/plugin'
 import { ResourceDataAdder, ResourceEventConfigAdder } from './view-props'
 import { reduceResources, ResourceState } from './store/resource-state'
 import { runResourceSourceFetch } from './store/run-fetch-resource-source'
-import { createResourceActions } from './api/resource-actions'
 import { generateEventDefResourceMembers, EVENT_REFINERS } from './event-resource-parse'
 import { massageEventDragMutation, applyEventDefMutation, transformEventDrop, transformIsDraggable } from './interactions/event-dragging'
 import { transformDateSelectionJoin } from './interactions/date-selecting'
@@ -18,7 +17,6 @@ export default {
   premiumReleaseDate: '<%= releaseDate %>',
   deps: [premiumCommonPlugin],
   reducers: [reduceResources],
-  calendarActions: createResourceActions,
   effectRunners: {
     fetchResourceSource: runResourceSourceFetch,
   },

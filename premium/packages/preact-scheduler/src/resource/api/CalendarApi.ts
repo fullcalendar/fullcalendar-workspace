@@ -1,7 +1,6 @@
 import { CalendarApiImpl } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from './ResourceApi'
-import { ResourceInput } from '../resource'
-import { getResourceActions } from './resource-actions'
+import { ResourceInput, parseResource, ResourceHash, Resource } from '../resource'
 import { ResourceAction } from '../store/actions'
 
 declare module '@fullcalendar/preact/public-api' {
@@ -31,7 +30,41 @@ CalendarApiImpl.prototype.addResource = function ( // eslint-disable-line func-n
   input: ResourceInput | ResourceApi,
   scrollTo = true,
 ) {
-  return getResourceActions(this).addResource(input, scrollTo)
+  let currentState = this.getCurrentData()
+  let resourceHash: ResourceHash
+  let resource: Resource
+
+  if (input instanceof ResourceApi) {
+    resource = input._resource
+    resourceHash = { [resource.id]: resource }
+  } else {
+    resourceHash = {}
+    resource = parseResource(input, '', resourceHash, currentState)
+  }
+
+  this.dispatch({
+    type: 'ADD_RESOURCE',
+    resourceHash,
+  })
+
+  if (scrollTo) {
+    // TODO: wait til dispatch completes somehow
+    this.trigger('_resourceScrollRequest', resource.id)
+  }
+
+  let resourceApi = new ResourceApi(currentState, resource)
+
+  currentState.emitter.trigger('resourceAdd', {
+    resource: resourceApi,
+    revert: () => {
+      this.dispatch({
+        type: 'REMOVE_RESOURCE',
+        resourceId: resource.id,
+      })
+    },
+  })
+
+  return resourceApi
 }
 
 CalendarApiImpl.prototype.getResourceById = function (this: CalendarApiImpl, id: string) { // eslint-disable-line func-names
@@ -84,5 +117,7 @@ CalendarApiImpl.prototype.getTopLevelResources = function (this: CalendarApiImpl
 }
 
 CalendarApiImpl.prototype.refetchResources = function (this: CalendarApiImpl) { // eslint-disable-line func-names
-  getResourceActions(this).refetchResources()
+  this.dispatch({
+    type: 'REFETCH_RESOURCES',
+  })
 }

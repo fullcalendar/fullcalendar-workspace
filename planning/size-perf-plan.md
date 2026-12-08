@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: in progress (2026-12-07): S1, S2 and S3 done; S4a tried and dropped; next, the day-table
-pipeline (Adam's pick), see "Where the gap is, measured" below. Revised after a Gemini Neon review, then reordered size-first after a
+Status: in progress (2026-12-08): S1–S3 and the day-table steps D1–D3 done; S4a tried and dropped;
+next, the store (planned below, "Next round: the store"). Revised after a Gemini Neon review, then reordered size-first after a
 Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architecture-review` against origin/main at faf8beca1.
 
 ## Progress
@@ -18,7 +18,8 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | Neon's S1–S2 review fixes (own-entry remaps bundled, vue3 `./preact`) | 48f3919d2 | 324,423 | 95,826 | 0 |
 | D1 day-table: event range reuse instead of per-key caches | 48233d1ff | 324,278 | 95,708 | −118 |
 | D2 one slicing implementation (`Slicer` and the day table share its functions) | e6a38fa68 | 323,663 | 95,547 | −161 |
-| D3 the resource day table's keying, projection and column index move to premium | | 319,017 | 93,957 | −1,590 |
+| D3 the resource day table's keying, projection and column index move to premium | d044c3f29 | 319,017 | 93,957 | −1,590 |
+| St3b the actions layer goes: the API's and wrappers' bodies back where main had them | | 317,850 | 93,489 | −468 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
@@ -37,6 +38,11 @@ splits the store per resource and slices each part with standard's functions. Th
 by 1,089 B (34,790 → 35,879, main: 35,778), so scheduler users still net −501 B. DOM and counts
 unchanged.
 
+**St3b:** `store.actions`, the `calendarActions` plugin hook and premium's resource-actions fallback go;
+`CalendarApiImpl`, `EventImpl`, `EventSourceImpl`, premium's API patches and `ResourceApi` hold their
+bodies again, as on main. Less than estimated (−550 to −700): the forwarders were repetitive, so gzip
+had already compressed most of them. The scheduler drops 187 B to 35,692, 84 B under 7.1.5.
+
 **S4a dropped:** merging `DayGridLayoutNormal` and `DayGridLayoutPannable` saved 1,380 B min but only 76 B
 min+gzip, within the ~200 B that module order alone swings, and it cost readability: one component
 branching on `isPannable` in five places, and a `useScrollerSyncer` flag that must never change over the
@@ -45,6 +51,109 @@ component's life (kept true only by a `key`). It was taken out of the history.
 The branch is now 3.5 KB *smaller* than main minified, yet 3.2 KB larger gzipped. Also, gzip depends on
 module order: on top of S4a, the review fixes moved no bytes, only the order modules land in the bundle,
 and cost 183 B.
+
+## Next round: the store (planned 2026-12-08)
+
+Against the latest release, 7.1.5 (within 2 B of main), measured the same way: `fullcalendar` 92,614 →
+93,957 B (+1,343), `fullcalendar-scheduler` 35,776 → 35,879 B (+103), both together +1,446 B.
+
+Per-module gzip cost (`marginal.mjs`, after D3), the store's modules against their main counterparts:
+
+| | main | branch | Δ |
+|---|---|---|---|
+| store core: `CalendarDataManager`; `CalendarStore` + `options/refiner` | 3,247 | 5,851 | **+2,604** |
+| API: `CalendarApiImpl`; `CalendarApiImpl` + `calendar-actions` | 2,088 | 2,662 | +574 |
+| helpers: `calendar-utils`, `title-formatting`, `options-manip`; `derived-data`, `effects`, `run-*`, `title`, `merge` | 921 | 1,493 | +572 |
+
+Everything outside the store, taken together, is at or below main. Part of the store's growth is behavior
+main lacks (mount gating, the effect queue, `subscribe`, committed controller binding, the new-day
+validRange probe), which stays. The rest is structure, which the steps below target. Each is measured
+alone, kept only if it shrinks min+gzip without costing readability, and verified as before (full
+suites in both runtimes, DOM snapshots, render-hook counts).
+
+Order, after Neon's review of this plan (2026-12-08): **St3b, then St1, then St4, then St2**. St3b first
+because St1 would otherwise convert the actions composition only for St3b to delete it.
+
+### St3b. The actions layer goes: back to main's shape (Adam's pick, 2026-12-08; est. −550 to −700 B)
+
+Phase 9 moved `CalendarApiImpl`'s method bodies into `store.actions`, which a plugin's `calendarActions`
+creator can extend or replace (wrapping the one it replaces); the API methods, the event and source
+wrappers' mutations and vanilla's `resetOptions` forward to it (`CalendarController` never did: it calls
+the API). Today the only plugin that uses it, resources, only adds actions; none replaces one (only
+`store-actions.ts` specs do), and the hook was never released (not in 7.1.5). Wrappers already hook in
+through the API's overridable methods (`unselect`, `batchRendering`, `getEventSourceById`), as on main.
+The layer costs +574 B over main's API, plus the composition in the store. The rejected smaller version,
+St3a (keep `store.actions`, drop only the composition), would save ~80–150 B and keep the forwarders.
+
+Moves:
+- `CalendarApiImpl` gets its 18 bodies back, with `getUnitViewSpec` and `triggerEventAdd`; `unselect`,
+  `batchRendering` and `getEventSourceById` stay virtual calls on `this`. `scrollToTime` keeps triggering
+  `_timeScrollRequest` through the emitter.
+- `EventImpl.mutate`/`remove` and `EventSourceImpl.remove`/`refetch` get theirs back, through `_context`.
+- vanilla's and vanilla-w-react's `Calendar.resetOptions` call `store.resetOptions`.
+- premium: `addResource` and `refetchResources` back into the `CalendarApiImpl` patches; `setResourceProp`,
+  `setResourceExtendedProp`, `removeResource` (and `syncResource`) back into `ResourceApi`.
+  `resource-actions.ts`, `getResourceActions` and its fallback go: the patches run the bodies directly, so
+  a calendar without the resource plugin keeps working.
+- goes: `calendar-actions.ts`, the store's `coreActions`/`actionsInProgress`/`buildActions`/`actions`, the
+  refiner's `currentPluginHooks` (its only reader), `calendarActions` in plugin-types, plugin-system and
+  the resource plugin, and the `CalendarActions`/`CalendarActionsCreator` exports.
+- specs: `store-actions.ts` and premium's `resource-actions.ts` go, but their behavior locks that nothing
+  else covers move to the relevant spec files: `changeView` calls the driver's `batchRendering`; an
+  overridden `calendar.unselect` applies to `next()`, `today()` and `changeView()`; `event.setProp`
+  updates the wrapper and `eventChange`'s `revert()` works (unless `event-data/` covers it);
+  `resource.setProp` updates the `ResourceApi` for `resourceChange`; `addResource`/`refetchResources` work
+  without the resource plugin.
+
+### St1. The store and the options refiner as closures (est. −300 to −500 B)
+
+`CalendarStore` and `OptionsRefinerCache` are classes, so their ~60 private members (`isDrainingActionQueue`,
+`stableDynamicOptionOverrides`, `reduceUiAndSelection`, ...) survive minification as property names.
+Mangling just those names in the built bundle saves 265 B (store) and 346 B (both); as closures,
+minifiers can also inline the single-use stages, so the real saving may be higher. The private state and
+the stages become locals; an explicit `CalendarStore` interface above `createCalendarStore` keeps the
+public surface scannable. Same stages in the same order, the same comments. No behavior change.
+
+Traps (Neon):
+- `CalendarStore` becomes a type: `protected-api` exports it with `export type`, and
+  `FullCalendar.ProtectedApi.CalendarStore` leaves the script-tag global (nothing reads it).
+- memoized locals need their own names (`const buildToolbarProps = memoize(buildToolbarProps)` would hit
+  the temporal dead zone).
+- the refiner's reassigned public fields (`currentCalendarOptionsRefiners`, `currentCalendarOptionsInput`)
+  must stay getters, or `getOption()` and `on()` read a stale snapshot.
+- `dispatch`, `syncController` and `getCurrentData` stay one function per store (they're in
+  `CalendarData`, which `CalendarInner` compares shallowly).
+- while at it: `CalendarNowManager` is constructed twice (field and constructor); `reduce()` returns an
+  unread `calendarContext`; `processRaw*Options` return an unread `rawOptions`.
+
+### St4. `NowTimerRunner` and `CalendarNowManager` as closures (est. −100 to −180 B)
+
+Neither is exported; `NowTimerRunner` has 21 private members and two callers (the store, `useNow`),
+`CalendarNowManager` five more and one. Same technique and the same traps as St1.
+
+### St2. One refinement helper for calendar and view options (est. −20 to −80 B)
+
+`processRawCalendarOptions` and `processRawViewOptions` repeat the refiners object and the
+compare-and-refine loop. Neon expects little (the copies sit within gzip's window, as S4a's did), so this
+one is measured and dropped if it's noise. If done: a `buildRefiners(pluginHooks, extraRefiners)` that
+spreads the extras *before* the plugins' refiners (plugin refiners win, as now), the layers merged in
+today's order, and `anyChanges` set only when an option was actually refined or reused from the calendar
+level, as the calendar loop does (the view loop sets it unconditionally). Not one function with an
+`isView` flag.
+
+### Then, if a gap remains
+
+- **The effects layer (needs Adam's call; est. −250 to −350 B standard, ~−100 B scheduler).** Reducers
+  describe fetches and option-change handlers as effect objects that runners perform, and plugins can
+  register runners (`effectRunners`; resources registers its fetch). Like `calendarActions`, it was built
+  so the store could later decide when effects run (phase 11, since dropped), was never released, and is
+  replaced only by specs (`fetch-effects.ts`, `resource-fetch-effects.ts`). Going back to main's direct
+  calls would drop `effects.ts`, `run-option-change.ts`, the runner maps and an allocation per reduction.
+- The earlier phases, re-estimated with what S4a taught: S9 `useMemoized` and S7 entity components are
+  the likeliest to still pay, each probably 100–300 B; S5 likely pays as little as S4a did. Measure first.
+
+Expected: St3b + St1 + St4 + St2 about −950 to −1,450 B against today's +1,343 B, so at or near the
+release; the scheduler about −200 to −300 B from St3b, below 7.1.5.
 
 ## Where the gap is, measured (after S3)
 

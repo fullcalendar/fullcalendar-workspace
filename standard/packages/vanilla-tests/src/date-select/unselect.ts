@@ -75,4 +75,15 @@ describe('unselecting', () => {
     change(calendar)
     expect(unselect).toHaveBeenCalledOnce()
   })
+
+  // a driver or subclass may override the calendar's unselect
+  it('unselects through the calendar\'s unselect when navigating', () => {
+    const calendar = initCalendar(options)
+    const unselectSpy = vi.spyOn(calendar, 'unselect')
+
+    calendar.next()
+    calendar.today()
+    calendar.changeView('dayGridWeek')
+    expect(unselectSpy).toHaveBeenCalledTimes(3)
+  })
 })

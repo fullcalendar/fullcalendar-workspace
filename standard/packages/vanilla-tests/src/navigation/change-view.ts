@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Calendar } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { getEventEls, queryParts } from '../lib/models/events'
@@ -86,5 +86,15 @@ describe('changeView', () => {
     await waitForSettle()
     expect(calendar.view.type).toBe('timeGridDay')
     expect(getEventEls(calendar.el, 'a')).toHaveLength(1)
+  })
+
+  // a driver may batch the view change's renders
+  it('changes the view inside the calendar\'s batchRendering', () => {
+    const calendar = initCalendar(options)
+    const batchRenderingSpy = vi.spyOn(calendar, 'batchRendering')
+
+    calendar.changeView('dayGridWeek')
+    expect(batchRenderingSpy).toHaveBeenCalledTimes(1)
+    expect(calendar.view.type).toBe('dayGridWeek')
   })
 })

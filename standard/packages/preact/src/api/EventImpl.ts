@@ -4,15 +4,15 @@ import {
   buildRangeEdgeOutput, canonicalRangeEndMarker, EventInstance,
   getRangeInstantStartMs, getRangeInstantEndMs,
 } from '../events/event-instance'
-import { EVENT_UI_REFINERS } from '../events/event-ui'
-import { EventMutation } from '../events/event-mutation'
+import { EVENT_UI_REFINERS, EventUiBases } from '../events/event-ui'
+import { EventMutation, applyMutationToEventStore } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
 import {
   createDuration, durationsEqual, DateMarkerMeta, joinDateTimeFormatParts,
 } from '@full-ui/headless-calendar'
 import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
-import { EventStore } from '../events/event-store'
+import { EventStore, getRelevantEvents } from '../events/event-store'
 import { Dictionary } from '../util/object'
 import { warn } from '../util/warn'
 import { EventApi } from './EventApi'
@@ -248,11 +248,72 @@ export class EventImpl implements EventApi {
   }
 
   mutate(mutation: EventMutation): void { // meant to be private. but plugins need access
-    this._context.calendarApi.store!.actions.mutateEvent(this, mutation)
+    let instance = this._instance
+
+    if (instance) {
+      let def = this._def
+      let context = this._context
+      let { eventStore } = context.getCurrentData()
+      let relevantEvents = getRelevantEvents(eventStore, instance.instanceId)
+      let eventConfigBase: EventUiBases = {
+        base: { // HACK. always allow API to mutate events
+          display: '',
+          startEditable: true,
+          durationEditable: true,
+          constraints: [],
+          overlap: null,
+          allows: [],
+          color: '',
+          contrastColor: '',
+          className: '',
+        },
+        bySource: {}, // a source's editable:false mustn't block the API
+      }
+
+      relevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
+
+      let oldEvent = new EventImpl(context, def, instance) // snapshot
+      this._def = relevantEvents.defs[def.defId]
+      this._instance = relevantEvents.instances[instance.instanceId]
+
+      context.dispatch({
+        type: 'MERGE_EVENTS',
+        eventStore: relevantEvents,
+      })
+
+      context.emitter.trigger('eventChange', {
+        oldEvent,
+        event: this,
+        relatedEvents: buildEventApis(relevantEvents, context, instance),
+        revert() {
+          context.dispatch({
+            type: 'RESET_EVENTS',
+            eventStore, // the ORIGINAL store
+          })
+        },
+      })
+    }
   }
 
   remove(): void {
-    this._context.calendarApi.store!.actions.removeEvent(this)
+    let context = this._context
+    let asStore = eventApiToStore(this)
+
+    context.dispatch({
+      type: 'REMOVE_EVENTS',
+      eventStore: asStore,
+    })
+
+    context.emitter.trigger('eventRemove', {
+      event: this,
+      relatedEvents: [],
+      revert() {
+        context.dispatch({
+          type: 'MERGE_EVENTS',
+          eventStore: asStore,
+        })
+      },
+    })
   }
 
   get source(): EventSourceImpl | null {

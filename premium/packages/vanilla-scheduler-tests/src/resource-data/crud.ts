@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Calendar } from 'fullcalendar'
-import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import dayGridPlugin from 'fullcalendar/daygrid'
+import { createCalendarElement, initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { createHeldFetch } from '../lib/fetching'
 import { getTimelineResourceIds, getTimelineResourceTitles, ResourceColumnsModel } from '../lib/models/resource-columns'
@@ -257,6 +258,18 @@ describe('resource CRUD', () => {
       expect(getTimelineResourceIds(calendar.el)).toEqual(['a'])
     })
 
+    it('resourceChange reports the ResourceApi that changed, updated in place', () => {
+      const resourceChange = vi.fn()
+      const calendar = initCalendar({ ...options, resources: [{ id: 'a', title: 'room a' }], resourceChange })
+      const resource = calendar.getResourceById('a')!
+
+      resource.setProp('title', 'room z')
+
+      expect(resourceChange).toHaveBeenCalledTimes(1)
+      expect(resourceChange.mock.calls[0][0].resource).toBe(resource)
+      expect(resource.title).toBe('room z')
+    })
+
     it('resourceChange reports the old and new resource and can revert', async () => {
       const resourceChange = vi.fn()
       const calendar = initCalendar({ ...options, resources: [{ id: 'a', title: 'room a' }], resourceChange })
@@ -346,5 +359,18 @@ describe('resource CRUD', () => {
 
       expect(calendar.getResourceById('a')!.toPlainObject()).toEqual({ id: 'a', eventColor: 'red' })
     })
+  })
+
+  // the Calendar methods exist whenever the scheduler bundle is imported, and have always run without the
+  // resource plugin. initCalendar always adds it, so this calendar is built directly. teardown destroys it
+  it('addResource and refetchResources run for a calendar without the resource plugin', () => {
+    const calendar = new Calendar(createCalendarElement(), {
+      plugins: [dayGridPlugin],
+      initialView: 'dayGridMonth',
+    })
+    calendar.render()
+
+    expect(calendar.addResource({ id: 'b', title: 'B' }).id).toBe('b')
+    expect(() => calendar.refetchResources()).not.toThrow()
   })
 })

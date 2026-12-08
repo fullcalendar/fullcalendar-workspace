@@ -10,11 +10,18 @@ export class EventSourceImpl implements EventSourceApi {
   }
 
   remove(): void {
-    this.context.calendarApi.store!.actions.removeEventSource(this.internalEventSource.sourceId)
+    this.context.dispatch({
+      type: 'REMOVE_EVENT_SOURCE',
+      sourceId: this.internalEventSource.sourceId,
+    })
   }
 
   refetch(): void {
-    this.context.calendarApi.store!.actions.refetchEventSource(this.internalEventSource.sourceId)
+    this.context.dispatch({
+      type: 'FETCH_EVENT_SOURCES',
+      sourceIds: [this.internalEventSource.sourceId],
+      isRefetch: true,
+    })
   }
 
   get id(): string {
