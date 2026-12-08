@@ -7,14 +7,12 @@ import { Action } from '../actions'
 import { guid } from '../../util/misc'
 import { CalendarContext } from '../../context/CalendarContext'
 import { CalendarOptions } from '../../options/options'
-import { ReduceEffects } from '../effects'
-import { FetchEventSourceEffect } from '../run-fetch-event-source'
+import { warn } from '../../util/warn'
 
 export function initEventSources(
   calendarOptions,
   dateProfile: DateProfile,
   context: CalendarContext,
-  effects: ReduceEffects,
 ) {
   let activeRange = dateProfile ? dateProfile.activeRange : null
 
@@ -23,7 +21,6 @@ export function initEventSources(
     parseInitialSources(calendarOptions, context),
     activeRange,
     context,
-    effects,
   )
 }
 
@@ -32,13 +29,12 @@ export function reduceEventSources(
   action: Action,
   dateProfile: DateProfile,
   context: CalendarContext,
-  effects: ReduceEffects,
 ): EventSourceHash {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
 
   switch (action.type) {
     case 'ADD_EVENT_SOURCES': // already parsed
-      return addSources(eventSources, action.sources, activeRange, context, effects)
+      return addSources(eventSources, action.sources, activeRange, context)
 
     case 'REMOVE_EVENT_SOURCE':
       return removeSource(eventSources, action.sourceId)
@@ -49,7 +45,7 @@ export function reduceEventSources(
     case 'CHANGE_VIEW_TYPE':
     case 'REFRESH_DATE_PROFILE':
       if (dateProfile) {
-        return fetchDirtySources(eventSources, activeRange, context, effects)
+        return fetchDirtySources(eventSources, activeRange, context)
       }
       return eventSources
 
@@ -62,7 +58,6 @@ export function reduceEventSources(
         activeRange,
         action.isRefetch || false,
         context,
-        effects,
       )
 
     case 'RECEIVE_EVENTS':
@@ -81,7 +76,6 @@ export function reduceEventSourcesNewTimeZone(
   eventSources: EventSourceHash,
   dateProfile: DateProfile,
   context: CalendarContext,
-  effects: ReduceEffects,
 ) {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
 
@@ -91,7 +85,6 @@ export function reduceEventSourcesNewTimeZone(
     activeRange,
     true,
     context,
-    effects,
   )
 }
 
@@ -110,7 +103,6 @@ function addSources(
   sources: EventSource<any>[],
   fetchRange: DateRange | null,
   context: CalendarContext,
-  effects: ReduceEffects,
 ): EventSourceHash {
   let hash: EventSourceHash = {}
 
@@ -119,7 +111,7 @@ function addSources(
   }
 
   if (fetchRange) {
-    hash = fetchDirtySources(hash, fetchRange, context, effects)
+    hash = fetchDirtySources(hash, fetchRange, context)
   }
 
   return { ...eventSourceHash, ...hash }
@@ -133,7 +125,6 @@ function fetchDirtySources(
   sourceHash: EventSourceHash,
   fetchRange: DateRange,
   context: CalendarContext,
-  effects: ReduceEffects,
 ): EventSourceHash {
   return fetchSourcesByIds(
     sourceHash,
@@ -141,7 +132,6 @@ function fetchDirtySources(
     fetchRange,
     false,
     context,
-    effects,
   )
 }
 
@@ -162,7 +152,6 @@ function fetchSourcesByIds(
   fetchRange: DateRange,
   isRefetch: boolean,
   context: CalendarContext,
-  effects: ReduceEffects,
 ): EventSourceHash {
   let nextSources: EventSourceHash = {}
 
@@ -170,7 +159,7 @@ function fetchSourcesByIds(
     let source = prevSources[sourceId]
 
     if (sourceIdHash[sourceId]) {
-      nextSources[sourceId] = fetchSource(source, fetchRange, isRefetch, context, effects)
+      nextSources[sourceId] = fetchSource(source, fetchRange, isRefetch, context)
     } else {
       nextSources[sourceId] = source
     }
@@ -185,18 +174,64 @@ function fetchSource(
   fetchRange: DateRange,
   isRefetch: boolean,
   context: CalendarContext,
-  effects: ReduceEffects,
 ) {
+  let { options, calendarApi } = context
+  let sourceDef = context.pluginHooks.eventSourceDefs[eventSource.sourceDefId]
   let fetchId = guid()
 
-  effects.run({
-    type: 'fetchEventSource',
-    eventSource,
-    fetchId,
-    range: fetchRange,
-    isRefetch,
-    context,
-  } as FetchEventSourceEffect)
+  // results come back as actions
+  sourceDef.fetch(
+    {
+      eventSource,
+      range: fetchRange,
+      isRefetch,
+      context,
+    },
+    (res) => {
+      let { rawEvents } = res
+
+      if (options.eventSourceSuccess) {
+        rawEvents = options.eventSourceSuccess.call(calendarApi, rawEvents, res.response) || rawEvents
+      }
+
+      if (eventSource.success) {
+        rawEvents = eventSource.success.call(calendarApi, rawEvents, res.response) || rawEvents
+      }
+
+      context.dispatch({
+        type: 'RECEIVE_EVENTS',
+        sourceId: eventSource.sourceId,
+        fetchId,
+        fetchRange,
+        rawEvents,
+      })
+    },
+    (error) => {
+      let errorHandled = false
+
+      if (options.eventSourceFailure) {
+        options.eventSourceFailure.call(calendarApi, error)
+        errorHandled = true
+      }
+
+      if (eventSource.failure) {
+        eventSource.failure(error)
+        errorHandled = true
+      }
+
+      if (!errorHandled) {
+        warn(`Unhandled event source error: ${error.message}`, error)
+      }
+
+      context.dispatch({
+        type: 'RECEIVE_EVENT_ERROR',
+        sourceId: eventSource.sourceId,
+        fetchId,
+        fetchRange,
+        error,
+      })
+    },
+  )
 
   return {
     ...eventSource,

@@ -22,8 +22,8 @@ the review draft the restructure started from.
    - `.tsx` only when the file has JSX.
    - A types-only file says what it describes (`info-types.ts`, `plugin-types.ts`,
      `toolbar-types.ts`).
-6. **Slice reducers live in `store/reducers/`.** The store's own machinery (actions, effects,
-   effect runners) sits beside them in `store/`.
+6. **Slice reducers live in `store/reducers/`.** The store's own machinery (actions, data
+   types, derived data) sits beside them in `store/`.
 
 ## Standard (`standard/packages/preact/src`)
 
@@ -31,7 +31,7 @@ the review draft the restructure started from.
 |---|---|
 | `calendar/` | The root components (`Calendar`, `CalendarInner`, `CalendarMediaRoot`) and the controller API (`CalendarController`, `useCalendarController`) |
 | `context/` | `CalendarContext`, `ViewContext`, the granular contexts, and the hooks that read them |
-| `store/` | `CalendarStore`, actions, data types, derived data, effects and their runners, title; `reducers/` holds one file per state slice |
+| `store/` | `CalendarStore`, actions, data types, derived data, title; `reducers/` holds one file per state slice |
 | `options/` | Option definitions (refiners, defaults, types), refining, merging |
 | `plugins/` | The plugin system, plugin types, the global plugins and config, the core plugin |
 | `date-profile/` | `DateProfileGenerator`, step logic, hidden days, date meta, datesSet |

@@ -207,7 +207,9 @@ Inside today's `CalendarDataManager`, before any store split:
 As built, a behavior-identical restructuring, re-scoped after its spec review:
 
 - **Effects:** reducers describe fetches and option change handlers as effects, which runners
-  (`effectRunners`, core defaults) perform at today's points.
+  (`effectRunners`, core defaults) perform at today's points. Removed later for size, with phase 11
+  dropped (`size-perf-plan.md`, "the effects layer"): the reducers fetch and the late stage runs the
+  handlers directly again, as on main.
 - **Pipeline:** `reduce()` is a staged pipeline in today's order, with the options refiner as an
   explicit cache (`OptionsRefinerCache`).
 - **Store:** `createCalendarStore` replaces `CalendarDataManager`, and the drivers subscribe with

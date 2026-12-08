@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { Calendar, CalendarOptions } from 'fullcalendar'
+import { describe, expect, it, vi } from 'vitest'
+import { Calendar, CalendarOptions, EventApi } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { createDeferred, whenLoaded } from '../lib/event-sources'
 
@@ -113,6 +113,82 @@ describe('data layer ordering', () => {
       await loaded
       // only the end: the refetch is marked after the loading transition was captured
       expect(loadings).toEqual([false])
+    })
+  })
+
+  describe('fetching', () => {
+    function getSources(calendar: Calendar) {
+      return calendar.getCurrentData().eventSources
+    }
+
+    it('fetches each dirty source once when navigating', () => {
+      const events0 = vi.fn((_info, successCallback) => successCallback([]))
+      const events1 = vi.fn((_info, successCallback) => successCallback([]))
+      const calendar = initCalendar({ ...options, eventSources: [events0, events1] })
+
+      calendar.next()
+      expect(events0).toHaveBeenCalledTimes(2)
+      expect(events1).toHaveBeenCalledTimes(2)
+    })
+
+    // ids come from one counter: an event the first source adds while it's fetched gets an id between
+    // the two fetches' ids only if the second fetch id is allocated after the first fetch ran
+    it('fetches the sources one at a time', () => {
+      let isNavigating = false
+      let addedEvent: EventApi | null = null
+      let calendar: Calendar | undefined
+      calendar = initCalendar({
+        ...options,
+        eventSources: [
+          (_info, successCallback) => {
+            if (isNavigating && !addedEvent) {
+              addedEvent = calendar!.addEvent({ title: 'added', start: '2024-02-10' })
+            }
+            successCallback([])
+          },
+          (_info, successCallback) => successCallback([]),
+        ],
+      })
+
+      isNavigating = true
+      calendar.next()
+      expect(addedEvent).toBeTruthy()
+
+      const [fetchId0, fetchId1] = Object.values(getSources(calendar)).map((source) => Number(source.latestFetchId))
+      const addedId = Number((addedEvent as any)._def.defId)
+      expect(fetchId0).toBeLessThan(addedId)
+      expect(addedId).toBeLessThan(fetchId1)
+    })
+
+    it('skips clean sources: an array source never refetches, a function source only outside its range', () => {
+      const events = vi.fn((_info, successCallback) => successCallback([]))
+      const calendar = initCalendar({
+        ...options,
+        eventSources: [[{ title: 'static', start: '2024-01-10' }], events],
+      })
+      const arraySource = Object.values(getSources(calendar)).find((source) => Array.isArray(source.meta))!
+
+      calendar.changeView('dayGridWeek') // within the fetched range
+      expect(events).toHaveBeenCalledTimes(1)
+
+      calendar.gotoDate('2024-03-10')
+      expect(events).toHaveBeenCalledTimes(2)
+      expect(getSources(calendar)[arraySource.sourceId]).toBe(arraySource)
+    })
+
+    it('refetches only the non-static sources after a time zone change', () => {
+      const events = vi.fn((_info, successCallback) => successCallback([]))
+      const calendar = initCalendar({
+        ...options,
+        timeZone: 'UTC',
+        eventSources: [[{ title: 'static', start: '2024-01-10' }], events],
+      })
+      const arraySource = Object.values(getSources(calendar)).find((source) => Array.isArray(source.meta))!
+
+      calendar.setOption('timeZone', 'America/New_York')
+      expect(events).toHaveBeenCalledTimes(2)
+      expect(events.mock.calls[1][0].timeZone).toBe('America/New_York')
+      expect(getSources(calendar)[arraySource.sourceId].latestFetchId).toBe(arraySource.latestFetchId)
     })
   })
 

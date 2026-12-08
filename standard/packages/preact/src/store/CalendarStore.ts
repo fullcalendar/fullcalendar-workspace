@@ -30,14 +30,6 @@ import { createNowManager } from '../now/CalendarNowManager'
 import { createNowTimerRunner } from '../now/NowTimerRunner'
 import { CalendarController } from '../calendar/CalendarController'
 import { createOptionsRefinerCache } from '../options/refiner'
-import { createReduceEffects, EffectRunnerMap, ReduceEffects } from './effects'
-import { runEventSourceFetch } from './run-fetch-event-source'
-import { OptionChangeEffect, runOptionChange } from './run-option-change'
-
-const CORE_EFFECT_RUNNERS: EffectRunnerMap = {
-  fetchEventSource: runEventSourceFetch,
-  optionChange: runOptionChange,
-}
 
 export interface CalendarStoreConfig {
   calendarApi: CalendarApiImpl // the store attaches itself (calendarApi.store)
@@ -415,7 +407,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     emitter.setOptions(currentViewData.options)
 
     let calendarContext = buildCalendarContext(optionsData)
-    let effects = buildReduceEffects(optionsData)
 
     // 3. now (the timer re-arms itself if its inputs changed)
     let nowDate = reduceNowDate(optionsData)
@@ -425,10 +416,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       prevState, prevData, action, optionsData, currentViewData, nowDate,
     )
 
-    // 5. event sources (checkpoints: each dirty source's fetch, through the effects)
+    // 5. event sources (checkpoints: each dirty source's fetch)
     // 6. event stores
     let { eventSources, eventStore, renderableEventStore } = reduceEvents(
-      prevState, action, optionsData, currentViewData, dateProfile, calendarContext, effects,
+      prevState, action, optionsData, currentViewData, dateProfile, calendarContext,
     )
 
     // 7. derived: UI bases, business hours. selection, drag, resize
@@ -446,7 +437,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     )
 
     // 8. plugin slices
-    reducePluginSlices(prevState, action, optionsData, calendarContext, effects, newState, derived)
+    reducePluginSlices(prevState, action, optionsData, calendarContext, newState, derived)
 
     // 9. loading transition (checkpoint: queues the deferred `loading` callback)
     captureLoading(prevState, newState, calendarContext)
@@ -455,7 +446,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let newData = buildData(optionsData, currentViewData, derived, newState, currentDate, dateProfile, nowDate)
 
     // 11. late stage: time zone change, option change handlers (checkpoint: runs the handlers)
-    reduceLate(prevData, optionsData, dateProfile, newState, newData, effects)
+    reduceLate(prevData, optionsData, dateProfile, newState, newData)
 
     return { state: newState, data: newData }
   }
@@ -485,15 +476,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       emitter,
       getCurrentData,
     }
-  }
-
-  // the reducers describe their side effects (fetches); runners perform them, at the point the reducer
-  // asks, so the order is today's. the core's are defaults, which plugins may replace
-  function buildReduceEffects(optionsData: CalendarOptionsData): ReduceEffects {
-    return createReduceEffects({
-      ...CORE_EFFECT_RUNNERS,
-      ...optionsData.pluginHooks.effectRunners,
-    })
   }
 
   function reduceNowDate(optionsData: CalendarOptionsData): DateMarker {
@@ -593,11 +575,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     currentViewData: CalendarCurrentViewData,
     dateProfile: DateProfile,
     calendarContext: CalendarContext,
-    effects: ReduceEffects,
   ) {
     let eventSources = prevState
-      ? reduceEventSources(prevState.eventSources, action, dateProfile, calendarContext, effects)
-      : initEventSources(optionsData.calendarOptions, dateProfile, calendarContext, effects)
+      ? reduceEventSources(prevState.eventSources, action, dateProfile, calendarContext)
+      : initEventSources(optionsData.calendarOptions, dateProfile, calendarContext)
 
     let eventStore = prevState
       ? reduceEventStore(prevState.eventStore, action, eventSources, dateProfile, calendarContext)
@@ -657,13 +638,12 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     action: Action,
     optionsData: CalendarOptionsData,
     calendarContext: CalendarContext,
-    effects: ReduceEffects,
     newState: CalendarDataManagerState,
     derived: CalendarDerivedData,
   ) {
     let contextAndState = { ...calendarContext, ...derived, ...newState }
     for (let reducer of optionsData.pluginHooks.reducers) {
-      Object.assign(newState, reducer(prevState, action, contextAndState, effects))
+      Object.assign(newState, reducer(prevState, action, contextAndState))
     }
   }
 
@@ -730,7 +710,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     dateProfile: DateProfile,
     newState: CalendarDataManagerState,
     newData: CalendarData,
-    effects: ReduceEffects,
   ) {
     let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
     let optionsForHandling = optionsRefiner.takeOptionsForHandling()
@@ -740,7 +719,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     if (prevCalendarOptions && prevCalendarOptions !== newCalendarOptions) {
       if (prevCalendarOptions.timeZone !== newCalendarOptions.timeZone) {
         // HACK
-        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData, effects)
+        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
         newState.eventStore = newData.eventStore = rezoneEventStoreDates(newData.eventStore, prevData!.dateEnv, newData.dateEnv)
         newState.renderableEventStore = newData.renderableEventStore = rezoneEventStoreDates(newData.renderableEventStore, prevData!.dateEnv, newData.dateEnv)
       }
@@ -750,12 +729,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           optionsForHandling.indexOf(optionName) !== -1 ||
           prevCalendarOptions[optionName] !== newCalendarOptions[optionName]
         ) {
-          effects.run({
-            type: 'optionChange',
-            optionName,
-            optionValue: newCalendarOptions[optionName],
-            data: newData,
-          } as OptionChangeEffect)
+          changeHandlers[optionName](newCalendarOptions[optionName], newData)
         }
       }
     }

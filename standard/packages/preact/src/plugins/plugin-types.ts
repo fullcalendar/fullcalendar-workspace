@@ -1,7 +1,5 @@
 import { Action } from '../store/actions'
-import { ReduceEffects } from '../store/effects'
 import { CalendarDataManagerState, CalendarDerivedData } from '../store/data-types'
-import { EffectRunnerMap } from '../store/effects'
 import { EventDefMemberAdder } from '../events/event-parse'
 import { EventDefMutationApplier, EventMutation } from '../events/event-mutation'
 import { EventDef } from '../events/event-def'
@@ -37,7 +35,6 @@ export interface PluginInput {
   premiumReleaseDate?: string
   deps?: PluginInput[]
   reducers?: ReducerFunc[]
-  effectRunners?: EffectRunnerMap // performs the effects reducers describe, by effect type
   isLoadingFuncs?: ((state: Dictionary) => boolean)[]
   contextInit?: (context: CalendarContext) => void
   eventRefiners?: GenericRefiners // why not an array like others?
@@ -76,7 +73,6 @@ export interface PluginInput {
 export interface PluginHooks {
   premiumReleaseDate: Date | undefined
   reducers: ReducerFunc[]
-  effectRunners: EffectRunnerMap
   isLoadingFuncs: ((state: Dictionary) => boolean)[]
   contextInit: ((context: CalendarContext) => void)[]
   eventRefiners: GenericRefiners
@@ -144,5 +140,4 @@ export type ReducerFunc = (
   currentState: Dictionary | undefined,
   action: Action | undefined,
   context: CalendarContext & CalendarDataManagerState & CalendarDerivedData, // more than just context
-  effects: ReduceEffects, // for the side effects it describes (a fetch), instead of performing them
 ) => Dictionary

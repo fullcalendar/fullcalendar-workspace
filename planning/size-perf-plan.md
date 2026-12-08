@@ -24,6 +24,7 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | St1 the store and the options refiner as closures | 1ae99955d | 313,672 | 93,010 | −479 |
 | St4 the now timer and the now manager as closures | 151fe69a1 | 312,376 | 92,868 | −142 |
 | ~~St2 shared refiners builder and unchanged-option check~~ (dropped) | | 312,329 | 92,921 | +53 |
+| the effects layer goes: reducers fetch, and option change handlers run, directly again | | 311,689 | 92,571 | −297 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
@@ -50,6 +51,16 @@ had already compressed most of them. The scheduler drops 187 B to 35,692, 84 B u
 **St1:** `createCalendarStore` and `createOptionsRefinerCache` are closures: their private state, memoizers
 and pipeline stages are locals, which minify; the public surface is an interface above each. Same stages
 in the same order. Also: one `CalendarNowManager` (the class made two), and no unread return values.
+
+**The effects layer goes (Adam's go-ahead, 2026-12-08):** `effects.ts`, the `effectRunners` plugin hook, the
+core and resource runners, the `effects` parameter through the event-source and resource-source reducers
+and every plugin reducer, and the four protected-api effect types go. The reducers call the source's
+fetch where `effects.run` was, and the late stage calls the option change handlers, so the order is
+unchanged; it was main's shape. Built for phase 11 deciding when effects run; phase 11 was dropped.
+`fetch-effects.ts` and `resource-fetch-effects.ts` go; their locks move to `data-layer-order.ts`
+(one fetch per dirty source, one source at a time, clean sources skipped, the time-zone refetch skipping
+static sources) and `refetch-on-navigate.ts` (no refetch for the same range). Standard is now 43 B
+under 7.1.5; the scheduler drops 56 B more.
 
 **St2 dropped:** even narrowed to a shared refiners builder and a named unchanged-option check (the two
 loops kept separate, per Neon), it saved 47 B minified and cost 53 B gzipped: the copies were already

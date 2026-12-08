@@ -215,6 +215,15 @@ describe('refetchResourcesOnNavigate', () => {
       expect(summarizeArgs(resources)).toEqual([FIRST_WEEK, FIRST_WEEK])
     })
 
+    it('doesn\'t refetch for the same range', () => {
+      const resources = vi.fn((_info, callback) => callback([]))
+      const calendar = initCalendar({ ...chicagoOptions, resources })
+
+      calendar.changeView('resourceTimelineWeek')
+
+      expect(resources).toHaveBeenCalledTimes(1)
+    })
+
     it('passes no range when off, and doesn\'t refetch when navigating', () => {
       const resources = vi.fn((_info, callback) => callback([]))
       const calendar = initCalendar({ ...chicagoOptions, refetchResourcesOnNavigate: false, resources })

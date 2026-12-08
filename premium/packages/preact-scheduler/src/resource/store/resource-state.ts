@@ -1,4 +1,4 @@
-import { CalendarContext, DateProfile, ReduceEffects } from '@fullcalendar/preact/protected-api'
+import { CalendarContext, DateProfile } from '@fullcalendar/preact/protected-api'
 import { ResourceSource } from '../resource-sources/resource-source'
 import { ResourceHash } from '../resource'
 import { reduceResourceSource } from './reducers/resource-source'
@@ -20,9 +20,8 @@ export function reduceResources(
   state: ResourceState | undefined,
   action: ResourceAction | undefined,
   context: CalendarContext & { dateProfile: DateProfile },
-  effects: ReduceEffects,
 ) {
-  let resourceSource = reduceResourceSource(state && state.resourceSource, action, context, effects)
+  let resourceSource = reduceResourceSource(state && state.resourceSource, action, context)
   let resourceStore = reduceResourceStore(state && state.resourceStore, action, resourceSource, context)
   let resourceEntityExpansions = reduceResourceEntityExpansions(state && state.resourceEntityExpansions, action)
 
