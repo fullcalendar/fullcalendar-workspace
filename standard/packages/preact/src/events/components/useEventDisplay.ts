@@ -7,7 +7,7 @@ import {
   EventTextInfo,
   getEventTagAndAttrs,
 } from './event-display-info'
-import { useViewContext } from '../../context/useViewContext'
+import { ViewContext } from '../../context/ViewContext'
 import { EventImpl } from '../../api/EventImpl'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { joinClassNames } from '../../util/html'
@@ -32,9 +32,9 @@ export interface EventDisplay {
 export function useEventDisplay(
   props: EventProps,
   layers: EventLayer[],
-  extra: { titleClassName?: string },
+  titleClassName: string | undefined,
+  context: ViewContext,
 ): EventDisplay {
-  const context = useViewContext()
   const { options } = context
   const { eventRange } = props
   const eventUi = eventRange.ui
@@ -99,7 +99,7 @@ export function useEventDisplay(
     timeClass: buildLayerClassName(options, ['event', ...layers], 'Time', subcontentRenderProps),
     titleClass: joinClassNames(
       buildLayerClassName(options, ['event', ...layers], 'Title', subcontentRenderProps),
-      extra.titleClassName,
+      titleClassName,
     ),
     options: eventOptions,
   }

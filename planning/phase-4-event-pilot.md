@@ -57,7 +57,8 @@ Done.
   bumps it, and the Vue/Angular wrappers rely on that. The bump still re-runs every content
   generator, through `<CustomContent>`. Class generators are recomputed on any real prop change, as
   before.
-- **Switching display variant re-runs `eventContent`.** When an event switches between list-item and
+- **Switching display variant re-runs `eventContent`** (fixed by S6, `size-perf-plan.md`: the variants
+  became data and the children keep fixed positions). When an event switches between list-item and
   row display, its body remounts, so `eventContent` runs once, and the Vue/Angular connectors see the
   content deactivated and activated again under a new id. Its class options change in that case
   anyway. `eventDidMount`/`eventWillUnmount` don't fire, as before.

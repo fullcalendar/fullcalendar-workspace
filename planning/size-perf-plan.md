@@ -528,3 +528,18 @@ navigations) and settle after 4 frames (both 3 on the first). So there's no extr
 benchmark's difference is the branch's ~2 ms more CPU per navigation sometimes crossing a frame boundary.
 The remaining lever is that CPU: Preact's per-instance cost (diffing, hooks, garbage), largest for
 events (`EventEl` is the branch's heaviest own function in every scenario), which S6 targets.
+
+### S6, 2026-12-08: one foreground event component (Adam's go-ahead after Neon's design review)
+
+Neon judged the event layers false decomposition: `EventEl`, `EventInner`, `EventEdge` (twice) and the
+three variant bodies were one component's render tree split into six functions passing `{ props, display }`
+along, each reading the options context again. Adam's rule: no inlining, nothing less DRY.
+
+Step 1: the variants are data (`event-variants.ts`: layers, class, axis, hit-area class, sticky title,
+edge content); `ForegroundEvent` reads the view context once and renders the element and its four children
+in fixed positions, with plain `renderEventEdge` and `renderInnerContent` helpers; `useEventDisplay` and
+`CustomContent` stay separate; `event-parts.tsx` goes. The children's fixed positions also stop an event's
+content from remounting when it switches between list-item and block display, as on main (spec added in
+`event-render/event-mount-hooks.ts`). DOM and render-hook counts unchanged; standard 92,571 → 92,469 B
+min+gzip (−102). CPU per navigation vs main, median of 8 interleaved `profile.mjs` runs: dayGrid +4.2%
+(was +4.7%), timeGrid +2.9% (was +9.1%), timeline +8.7% (was +13.7%).

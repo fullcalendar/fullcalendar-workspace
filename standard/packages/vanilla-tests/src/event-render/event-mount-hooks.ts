@@ -3,6 +3,7 @@ import { CalendarOptions } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { getVisibleEventEls } from '../lib/models/event-content'
 import { hasPart } from '../lib/parts'
+import { queryPart } from '../lib/models/events'
 import { waitForSettle } from '../lib/settle'
 
 /*
@@ -41,6 +42,22 @@ describe('event render hooks when the event changes', () => {
 
     expect(didMountCnt).toBe(1)
     expect(willUnmountCnt).toBe(0)
+  })
+
+  // as on main. The phase-4 variant bodies remounted it, re-running eventContent under a new id
+  it('keeps the content element when switching between list-item and block display', async () => {
+    const calendar = initCalendar({
+      ...options,
+      events: [{ id: '1', title: 'event1', start: '2014-08-02T10:00:00' }], // list-item by default
+    })
+    await waitForSettle()
+    const innerEl = queryPart(getVisibleEventEls(calendar.el)[0], 'eventInner')
+    expect(innerEl).toBeTruthy()
+
+    calendar.getEventById('1')!.setProp('display', 'block')
+    await waitForSettle()
+    expect(hasPart(getVisibleEventEls(calendar.el)[0], 'rowEvent')).toBe(true) // sanity check
+    expect(queryPart(getVisibleEventEls(calendar.el)[0], 'eventInner')).toBe(innerEl)
   })
 
   it('passes the current element to eventWillUnmount after the tag changes', async () => {
