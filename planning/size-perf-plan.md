@@ -1,7 +1,8 @@
 # Closing the size and performance gap with main
 
-Status: in progress (2026-12-08): S1–S3 and the day-table steps D1–D3 done; S4a tried and dropped;
-next, the store (planned below, "Next round: the store"). Revised after a Gemini Neon review, then reordered size-first after a
+Status: in progress (2026-12-08): S1–S3, the day-table steps D1–D3 and the store steps St3b, St1 and St4
+done; S4a and St2 tried and dropped. Standard is 254 B over 7.1.5, the scheduler 84 B under; next is
+Adam's call (the effects layer, or S7/S9), see "Then, if a gap remains". Revised after a Gemini Neon review, then reordered size-first after a
 Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architecture-review` against origin/main at faf8beca1.
 
 ## Progress
@@ -21,7 +22,8 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | D3 the resource day table's keying, projection and column index move to premium | d044c3f29 | 319,017 | 93,957 | −1,590 |
 | St3b the actions layer goes: the API's and wrappers' bodies back where main had them | 4e9e212d8 | 317,850 | 93,489 | −468 |
 | St1 the store and the options refiner as closures | 1ae99955d | 313,672 | 93,010 | −479 |
-| St4 the now timer and the now manager as closures | | 312,376 | 92,868 | −142 |
+| St4 the now timer and the now manager as closures | 151fe69a1 | 312,376 | 92,868 | −142 |
+| ~~St2 shared refiners builder and unchanged-option check~~ (dropped) | | 312,329 | 92,921 | +53 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
@@ -48,6 +50,10 @@ had already compressed most of them. The scheduler drops 187 B to 35,692, 84 B u
 **St1:** `createCalendarStore` and `createOptionsRefinerCache` are closures: their private state, memoizers
 and pipeline stages are locals, which minify; the public surface is an interface above each. Same stages
 in the same order. Also: one `CalendarNowManager` (the class made two), and no unread return values.
+
+**St2 dropped:** even narrowed to a shared refiners builder and a named unchanged-option check (the two
+loops kept separate, per Neon), it saved 47 B minified and cost 53 B gzipped: the copies were already
+compressed against each other.
 
 **S4a dropped:** merging `DayGridLayoutNormal` and `DayGridLayoutPannable` saved 1,380 B min but only 76 B
 min+gzip, within the ~200 B that module order alone swings, and it cost readability: one component
