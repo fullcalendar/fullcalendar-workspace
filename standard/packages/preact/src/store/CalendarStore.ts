@@ -29,7 +29,7 @@ import { isOpenRangeEqual } from '../util/date'
 import { CalendarNowManager } from '../now/CalendarNowManager'
 import { NowTimerRunner } from '../now/NowTimerRunner'
 import { CalendarController } from '../calendar/CalendarController'
-import { OptionsRefinerCache } from '../options/refiner'
+import { createOptionsRefinerCache } from '../options/refiner'
 import { createReduceEffects, EffectRunnerMap, ReduceEffects } from './effects'
 import { runEventSourceFetch } from './run-fetch-event-source'
 import { OptionChangeEffect, runOptionChange } from './run-option-change'
@@ -55,6 +55,58 @@ export interface CalendarStoreChange {
 
 export type CalendarStoreListener = (change: CalendarStoreChange) => void
 
+export interface CalendarStore {
+  /*
+  Starts timers, runs effects queued by render-time updates, and delivers data changes held while
+  not mounted. Idempotent. Called again after unmount() for remounts (Strict Mode, <Activity>,
+  rendering after destroy())
+  */
+  mount(): void
+
+  /*
+  For a mount-gated calendar: the data the committed render showed. Call from each commit, before
+  mount(), which compares against it
+  */
+  setCommittedData(data: CalendarData): void
+
+  unmount(): void
+  destroy(): void
+
+  /*
+  Will NOT notify subscribers unless there were other actions in the queue.
+  With isRendering, called during a render: effects wait for flushEffects(), and subscribers aren't
+  called, because the render uses the returned data
+  */
+  update(optionOverrides: CalendarOptions, isRendering?: boolean): CalendarData
+
+  // runs effects queued by render-time updates. call after each commit
+  flushEffects(): void
+
+  /*
+  Binds the given controller, unbinding the previous one. Called with committed data: by CalendarInner
+  after each commit, before it emits datesSet, and after each reduction when not mount-gated (vanilla)
+  */
+  syncController(controller: CalendarController | undefined): void
+
+  // WILL notify subscribers
+  resetOptions(optionOverrides: CalendarOptions, changedOptionNames?: string[]): void
+
+  // subscribers are called once per drain that completed actions, after it settles. not on
+  // initialization, idle-only drains or render-time drains, and, mount-gated, only while mounted
+  subscribe(listener: CalendarStoreListener): () => void
+
+  getState(): CalendarDataManagerState // internal state
+  getData(): CalendarData // internal state + computed
+  getCurrentData(): CalendarData // the same, for passing around
+  dispatch(action: Action): void
+
+  // used by CalendarApiImpl
+  emitter: Emitter<Required<CalendarListeners>>
+  // the last refinement's raw input and refiners. the API reads them (getOption, on), mid-dispatch too
+  readonly currentCalendarOptionsRefiners: any
+  readonly currentCalendarOptionsInput: CalendarOptions
+}
+
 /*
 The calendar's state, and the pipeline that reduces actions into it. One per calendar, created together
 with its API object (in React, in one useState initializer, so a discarded Strict Mode replay discards
@@ -71,260 +123,225 @@ today's behavior (planning/phase-11b-feasibility.md, option A). What that guaran
   the emitter's option binding and the now timer's re-arming
 - a render that never commits still advanced the store: later API reads see its state, its fetches are
   adopted, its held callbacks run at the next eligible drain
+
+A closure rather than a class, so its private state and stages minify (planning/size-perf-plan.md, St1)
 */
 export function createCalendarStore(config: CalendarStoreConfig): CalendarStore {
-  return new CalendarStore(config)
-}
+  const { calendarApi, isMountGated } = config
 
+  const computeCurrentViewDataMemo = memoize(computeCurrentViewData)
+  const buildDateProfileGeneratorMemo = memoizeObjArg(buildDateProfileGenerator)
+  const buildViewApiMemo = memoize(buildViewApi)
+  const buildViewUiPropsMemo = memoizeObjArg(buildViewUiProps)
+  const buildEventUiBySourceMemo = memoize(buildEventUiBySource, isPropsEqualShallow)
+  const buildEventUiBasesMemo = memoize(buildEventUiBases)
+  const parseContextBusinessHoursMemo = memoizeObjArg(parseContextBusinessHours)
+  const buildToolbarPropsMemo = memoize(buildToolbarProps)
+  const buildTitlePartsMemo = memoize(buildTitleParts)
+  const joinTitlePartsMemo = memoize(joinDateTimeFormatParts)
 
-export class CalendarStore {
-  private computeCurrentViewData = memoize(this._computeCurrentViewData)
-  private buildDateProfileGenerator = memoizeObjArg(buildDateProfileGenerator)
-  private buildViewApi = memoize(buildViewApi)
-  private buildViewUiProps = memoizeObjArg(buildViewUiProps)
-  private buildEventUiBySource = memoize(buildEventUiBySource, isPropsEqualShallow)
-  private buildEventUiBases = memoize(buildEventUiBases)
-  private parseContextBusinessHours = memoizeObjArg(parseContextBusinessHours)
-  private buildToolbarProps = memoize(buildToolbarProps)
-  private buildTitleParts = memoize(buildTitleParts)
-  private joinTitleParts = memoize(joinDateTimeFormatParts)
+  const nowManager = new CalendarNowManager()
+  const nowTimer = new NowTimerRunner(handleNowChange)
+  const emitter = new Emitter<Required<CalendarListeners>>()
+  const optionsRefiner = createOptionsRefinerCache()
 
-  private nowManager = new CalendarNowManager()
-  private nowTimer: NowTimerRunner
-
-  private isDrainingActionQueue = false
-  private actionQueue: Action[] = []
+  let isDrainingActionQueue = false
+  let actionQueue: Action[] = []
 
   /*
   Side effects that users or other objects can observe (callbacks, bindings). They run after the
   reduction that queued them, except during a render-time update(), where they wait for
   flushEffects() after the commit. A render might never commit (Suspense), so it mustn't have them.
   */
-  private effectQueue: (() => void)[] = []
-  private isMounted = false
-  private isInCommit = false
-  private pendingActions: Action[] = [] // completed while not mounted, for isMountGated
-  private committedData: CalendarData | undefined // what the latest committed render showed (React)
+  let effectQueue: (() => void)[] = []
+  let isMounted = false
+  let isInCommit = false
+  let pendingActions: Action[] = [] // completed while not mounted, for isMountGated
+  let committedData: CalendarData | undefined // what the latest committed render showed (React)
 
   /*
   The controller option as of the last commit, and whether unmount() unbound it. Reconciled against
   committed data only, so a render that never commits can't bind its controller
   */
-  private committedController: CalendarController | undefined
-  private isControllerDetached = false
+  let committedController: CalendarController | undefined
+  let isControllerDetached = false
 
-  private optionOverrides: CalendarOptions = {}
-  private config: CalendarStoreConfig
-  private listeners: CalendarStoreListener[] = []
+  let optionOverrides: CalendarOptions = {}
+  let listeners: CalendarStoreListener[] = []
 
-  private state: CalendarDataManagerState // internal state
-  private data: CalendarData // internal state + computed
+  let state: CalendarDataManagerState // internal state
+  let data: CalendarData // internal state + computed
 
-  // used by CalendarApiImpl
-  public emitter = new Emitter<Required<CalendarListeners>>()
-  private optionsRefiner = new OptionsRefinerCache()
-
-  get currentCalendarOptionsRefiners() {
-    return this.optionsRefiner.currentCalendarOptionsRefiners
+  const store: CalendarStore = {
+    mount,
+    setCommittedData(newCommittedData) {
+      committedData = newCommittedData
+    },
+    unmount,
+    destroy: unmount,
+    update,
+    flushEffects,
+    syncController,
+    resetOptions,
+    subscribe,
+    getState: () => state,
+    getData: getCurrentData,
+    getCurrentData,
+    dispatch,
+    emitter,
+    get currentCalendarOptionsRefiners() {
+      return optionsRefiner.currentCalendarOptionsRefiners
+    },
+    get currentCalendarOptionsInput() {
+      return optionsRefiner.currentCalendarOptionsInput
+    },
   }
 
-  get currentCalendarOptionsInput(): CalendarOptions {
-    return this.optionsRefiner.currentCalendarOptionsInput
-  }
+  calendarApi.store = store
 
-  constructor(config: CalendarStoreConfig) {
-    this.config = config
-    config.calendarApi.store = this
-    this.nowManager = new CalendarNowManager()
-    this.nowTimer = new NowTimerRunner(this.handleNowChange)
-  }
+  return store
 
   // Mounting, rendering, options
   // -------------------------------------------------------------------------------------------------
 
-  /*
-  Starts timers, runs effects queued by render-time updates, and delivers data changes held while
-  not mounted. Idempotent. Called again after unmount() for remounts (Strict Mode, <Activity>,
-  rendering after destroy())
-  */
-  mount() {
-    if (!this.isMounted) {
-      this.isMounted = true
-      this.isInCommit = true // before anything that might drain, like the timer catching up
-      this.nowTimer.start()
+  function mount() {
+    if (!isMounted) {
+      isMounted = true
+      isInCommit = true // before anything that might drain, like the timer catching up
+      nowTimer.start()
       // binds initially (vanilla), or rebinds after unmount() unless another calendar took it
-      this.syncController(
-        this.config.isMountGated ? this.committedController : this.data.calendarOptions.controller,
+      syncController(
+        isMountGated ? committedController : data.calendarOptions.controller,
       )
 
-      this.flushEffects()
+      flushEffects()
 
       // changes made while not mounted. A committed render that picked them up already shows them,
       // like the one that shows an <Activity> again, so only a change since that commit needs another.
       // Not since the latest render: React may have discarded that one
-      const { pendingActions } = this
-      if (pendingActions.length) {
-        this.pendingActions = []
-        if (this.data !== this.committedData) {
-          this.notify(pendingActions, true)
+      const heldActions = pendingActions
+      if (heldActions.length) {
+        pendingActions = []
+        if (data !== committedData) {
+          notify(heldActions, true)
         }
       }
-      this.isInCommit = false
+      isInCommit = false
     }
   }
 
-  /*
-  For a mount-gated calendar: the data the committed render showed. Call from each commit, before
-  mount(), which compares against it
-  */
-  setCommittedData(data: CalendarData) {
-    this.committedData = data
-  }
-
-  unmount() {
-    if (this.isMounted) {
-      this.isMounted = false
-      this.nowTimer.stop()
+  function unmount() {
+    if (isMounted) {
+      isMounted = false
+      nowTimer.stop()
     }
 
-    if (this.committedController) {
-      this.committedController._unsetApi(this.config.calendarApi)
-      this.isControllerDetached = true
+    if (committedController) {
+      committedController._unsetApi(calendarApi)
+      isControllerDetached = true
     }
   }
 
-  destroy() {
-    this.unmount()
+  function update(newOptionOverrides: CalendarOptions, isRendering = false): CalendarData {
+    optionOverrides = newOptionOverrides
+    actionQueue.push({ type: 'IDLE' }) // ensure reducer gets called
+    drainActionQueue(isRendering)
+
+    return data
   }
 
-  /*
-  Will NOT notify subscribers unless there were other actions in the queue.
-  With isRendering, called during a render: effects wait for flushEffects(), and subscribers aren't
-  called, because the render uses the returned data
-  */
-  update(optionOverrides: CalendarOptions, isRendering = false): CalendarData {
-    this.optionOverrides = optionOverrides
-    this.actionQueue.push({ type: 'IDLE' }) // ensure reducer gets called
-    this.drainActionQueue(isRendering)
-
-    return this.data
-  }
-
-  // runs effects queued by render-time updates. call after each commit
-  flushEffects() {
-    if (this.effectQueue.length && !this.isDrainingActionQueue) {
-      const wasInCommit = this.isInCommit
-      this.isInCommit = true
-      this.drainActionQueue()
-      this.isInCommit = wasInCommit
+  function flushEffects() {
+    if (effectQueue.length && !isDrainingActionQueue) {
+      const wasInCommit = isInCommit
+      isInCommit = true
+      drainActionQueue()
+      isInCommit = wasInCommit
     }
   }
 
-  /*
-  Binds the given controller, unbinding the previous one. Called with committed data: by CalendarInner
-  after each commit, before it emits datesSet, and after each reduction when not mount-gated (vanilla)
-  */
-  syncController = (controller: CalendarController | undefined) => {
-    const { calendarApi } = this.config
-
-    if (controller !== this.committedController) {
-      this.committedController?._unsetApi(calendarApi) // only if still bound to this calendar
-      this.committedController = controller
-      this.isControllerDetached = false
+  function syncController(controller: CalendarController | undefined) {
+    if (controller !== committedController) {
+      committedController?._unsetApi(calendarApi) // only if still bound to this calendar
+      committedController = controller
+      isControllerDetached = false
       controller?._setApi(calendarApi)
-    } else if (this.isControllerDetached) {
+    } else if (isControllerDetached) {
       // after unmount(), only take it back if no other calendar has
-      this.isControllerDetached = false
+      isControllerDetached = false
       controller?._restoreApi(calendarApi)
     }
   }
 
-  private queueEffect(effect: () => void) {
-    this.effectQueue.push(effect)
+  function queueEffect(effect: () => void) {
+    effectQueue.push(effect)
   }
 
-  /*
-  WILL notify subscribers
-  */
-  resetOptions(optionOverrides: CalendarOptions, changedOptionNames?: string[]) {
+  function resetOptions(newOptionOverrides: CalendarOptions, changedOptionNames?: string[]) {
     if (changedOptionNames === undefined) {
-      this.optionOverrides = optionOverrides
+      optionOverrides = newOptionOverrides
     } else {
-      this.optionOverrides = { ...this.optionOverrides, ...optionOverrides }
-      this.optionsRefiner.invalidate(changedOptionNames)
+      optionOverrides = { ...optionOverrides, ...newOptionOverrides }
+      optionsRefiner.invalidate(changedOptionNames)
     }
 
-    this.dispatch({ type: 'RESET_OPTIONS' })
+    dispatch({ type: 'RESET_OPTIONS' })
   }
 
-  // subscribers are called once per drain that completed actions, after it settles. not on
-  // initialization, idle-only drains or render-time drains, and, mount-gated, only while mounted
-  subscribe(listener: CalendarStoreListener): () => void {
-    this.listeners.push(listener)
+  function subscribe(listener: CalendarStoreListener): () => void {
+    listeners.push(listener)
 
     return () => {
-      this.listeners = this.listeners.filter((otherListener) => otherListener !== listener)
+      listeners = listeners.filter((otherListener) => otherListener !== listener)
     }
   }
 
-  getState(): CalendarDataManagerState {
-    return this.state
+  function getCurrentData(): CalendarData {
+    return data
   }
-
-  getData(): CalendarData {
-    return this.data
-  }
-
-  getCurrentData = () => this.data
 
   // Dispatching, draining the queue, notifying
   // -------------------------------------------------------------------------------------------------
 
-  private handleNowChange = () => {
-    this.dispatch({ type: 'UPDATE_NOW' })
+  function handleNowChange() {
+    dispatch({ type: 'UPDATE_NOW' })
   }
 
-  dispatch = (action: Action) => {
-    this.actionQueue.push(action)
+  function dispatch(action: Action) {
+    actionQueue.push(action)
 
-    if (!this.isDrainingActionQueue) {
-      this.drainActionQueue()
+    if (!isDrainingActionQueue) {
+      drainActionQueue()
     }
   }
 
-  private drainActionQueue(isRendering = false) {
-    let { state, data } = this
+  function drainActionQueue(isRendering = false) {
     const isInit = !state
-
-    const { actionQueue } = this
     const actionsComplete: Action[] = [] // non-idle
 
-    this.isDrainingActionQueue = true
+    isDrainingActionQueue = true
 
     // a mount-gated calendar holds effects while not mounted, e.g. ones a render that never committed
     // queued, until a later fetch drains here
-    const canRunEffects = !isRendering && (this.isMounted || !this.config.isMountGated)
+    const canRunEffects = !isRendering && (isMounted || !isMountGated)
 
     // effects run after the reduction that queued them, and may dispatch more actions
-    while (actionQueue.length || (canRunEffects && this.effectQueue.length)) {
+    while (actionQueue.length || (canRunEffects && effectQueue.length)) {
       if (actionQueue.length) {
         const action = actionQueue.shift()
 
-        ;({ state, data } = this.reduce(state, data, action))
-        this.state = state
-        this.data = data
+        ;({ state, data } = reduce(state, data, action))
 
         // outside React, the reduced data is what renders. React's CalendarInner syncs on commit
-        if (!this.config.isMountGated && this.isMounted) {
-          this.syncController(data.calendarOptions.controller)
+        if (!isMountGated && isMounted) {
+          syncController(data.calendarOptions.controller)
         }
 
         if (action.type !== 'IDLE') {
           actionsComplete.push(action)
         }
       } else {
-        const effects = this.effectQueue
-        this.effectQueue = []
+        const effects = effectQueue
+        effectQueue = []
 
         for (const effect of effects) {
           effect()
@@ -332,29 +349,29 @@ export class CalendarStore {
       }
     }
 
-    this.isDrainingActionQueue = false
+    isDrainingActionQueue = false
 
     if (!isInit && !isRendering && actionsComplete.length) {
-      this.deliverDataChange(actionsComplete)
+      deliverDataChange(actionsComplete)
     }
   }
 
-  private deliverDataChange(actionsComplete: Action[]) {
-    if (this.config.isMountGated && !this.isMounted) {
-      this.pendingActions.push(...actionsComplete)
+  function deliverDataChange(actionsComplete: Action[]) {
+    if (isMountGated && !isMounted) {
+      pendingActions.push(...actionsComplete)
     } else {
-      this.notify(actionsComplete, this.isInCommit)
+      notify(actionsComplete, isInCommit)
     }
   }
 
-  private notify(completedActions: Action[], isInCommit: boolean) {
+  function notify(completedActions: Action[], isChangeInCommit: boolean) {
     const change: CalendarStoreChange = {
       completedActions,
       isUrgent: computeIsUrgent(completedActions),
-      isInCommit,
+      isInCommit: isChangeInCommit,
     }
 
-    for (const listener of this.listeners) {
+    for (const listener of listeners) {
       listener(change)
     }
   }
@@ -368,11 +385,11 @@ export class CalendarStore {
   before the split. API reads see the previous data until this returns and the drain installs the new.
   See planning/phase-9-store.md (the staged pipeline)
   */
-  private reduce(
+  function reduce(
     prevState: CalendarDataManagerState | undefined,
     prevData: CalendarData | undefined,
     action: Action,
-  ): { state: CalendarDataManagerState; data: CalendarData; calendarContext: CalendarContext } {
+  ): { state: CalendarDataManagerState; data: CalendarData } {
     // a refresh probed a profile that another action (one the validRange function dispatched, say)
     // has replaced since: its probe is stale, and the new profile was built with the current inputs
     if (action.type === 'REFRESH_DATE_PROFILE' && (!prevState || prevState.dateProfile !== action.probedDateProfile)) {
@@ -380,42 +397,42 @@ export class CalendarStore {
     }
 
     // 1. options
-    let { dynamicOptionOverrides, optionsData } = this.reduceOptions(prevState, action)
+    let { dynamicOptionOverrides, optionsData } = reduceOptions(prevState, action)
 
     // 2. view type and view data (refines the view's options, then gives `now` to the now manager)
     let currentViewType = prevState
       ? reduceViewType(prevState.currentViewType, action)
       : (optionsData.calendarOptions.initialView || optionsData.pluginHooks.initialView)
-    let currentViewData = this.computeCurrentViewData(
+    let currentViewData = computeCurrentViewDataMemo(
       currentViewType,
       optionsData,
-      this.optionOverrides,
+      optionOverrides,
       dynamicOptionOverrides,
     )
 
     // checkpoint: the emitter calls the view's handlers from here on
-    this.emitter.setThisContext(this.config.calendarApi)
-    this.emitter.setOptions(currentViewData.options)
+    emitter.setThisContext(calendarApi)
+    emitter.setOptions(currentViewData.options)
 
-    let calendarContext = this.buildCalendarContext(optionsData)
-    let effects = this.buildReduceEffects(optionsData)
+    let calendarContext = buildCalendarContext(optionsData)
+    let effects = buildReduceEffects(optionsData)
 
     // 3. now (the timer re-arms itself if its inputs changed)
-    let nowDate = this.reduceNowDate(optionsData)
+    let nowDate = reduceNowDate(optionsData)
 
     // 4. current date, date profile
-    let { currentDate, dateProfile } = this.reduceDates(
+    let { currentDate, dateProfile } = reduceDates(
       prevState, prevData, action, optionsData, currentViewData, nowDate,
     )
 
     // 5. event sources (checkpoints: each dirty source's fetch, through the effects)
     // 6. event stores
-    let { eventSources, eventStore, renderableEventStore } = this.reduceEvents(
+    let { eventSources, eventStore, renderableEventStore } = reduceEvents(
       prevState, action, optionsData, currentViewData, dateProfile, calendarContext, effects,
     )
 
     // 7. derived: UI bases, business hours. selection, drag, resize
-    let { newState, derived } = this.reduceUiAndSelection(
+    let { newState, derived } = reduceUiAndSelection(
       prevState, action, calendarContext, {
         dynamicOptionOverrides,
         currentViewType,
@@ -429,67 +446,67 @@ export class CalendarStore {
     )
 
     // 8. plugin slices
-    this.reducePluginSlices(prevState, action, optionsData, calendarContext, effects, newState, derived)
+    reducePluginSlices(prevState, action, optionsData, calendarContext, effects, newState, derived)
 
     // 9. loading transition (checkpoint: queues the deferred `loading` callback)
-    this.captureLoading(prevState, newState, calendarContext)
+    captureLoading(prevState, newState, calendarContext)
 
     // 10. CalendarData
-    let newData = this.buildData(optionsData, currentViewData, derived, newState, currentDate, dateProfile, nowDate)
+    let newData = buildData(optionsData, currentViewData, derived, newState, currentDate, dateProfile, nowDate)
 
     // 11. late stage: time zone change, option change handlers (checkpoint: runs the handlers)
-    this.reduceLate(prevData, optionsData, dateProfile, newState, newData, effects)
+    reduceLate(prevData, optionsData, dateProfile, newState, newData, effects)
 
-    return { state: newState, data: newData, calendarContext }
+    return { state: newState, data: newData }
   }
 
-  private reduceOptions(prevState: CalendarDataManagerState | undefined, action: Action) {
+  function reduceOptions(prevState: CalendarDataManagerState | undefined, action: Action) {
     let dynamicOptionOverrides = prevState
       ? reduceDynamicOptionOverrides(prevState.dynamicOptionOverrides, action)
       : {}
 
-    let optionsData = this.optionsRefiner.computeOptionsData(
-      this.optionOverrides,
+    let optionsData = optionsRefiner.computeOptionsData(
+      optionOverrides,
       dynamicOptionOverrides,
-      this.config.calendarApi,
+      calendarApi,
     )
 
     return { dynamicOptionOverrides, optionsData }
   }
 
-  private buildCalendarContext(optionsData: CalendarOptionsData): CalendarContext {
+  function buildCalendarContext(optionsData: CalendarOptionsData): CalendarContext {
     return {
-      nowManager: this.nowManager,
+      nowManager,
       dateEnv: optionsData.dateEnv,
       options: optionsData.calendarOptions,
       pluginHooks: optionsData.pluginHooks,
-      calendarApi: this.config.calendarApi,
-      dispatch: this.dispatch,
-      emitter: this.emitter,
-      getCurrentData: this.getCurrentData,
+      calendarApi,
+      dispatch,
+      emitter,
+      getCurrentData,
     }
   }
 
   // the reducers describe their side effects (fetches); runners perform them, at the point the reducer
   // asks, so the order is today's. the core's are defaults, which plugins may replace
-  private buildReduceEffects(optionsData: CalendarOptionsData): ReduceEffects {
+  function buildReduceEffects(optionsData: CalendarOptionsData): ReduceEffects {
     return createReduceEffects({
       ...CORE_EFFECT_RUNNERS,
       ...optionsData.pluginHooks.effectRunners,
     })
   }
 
-  private reduceNowDate(optionsData: CalendarOptionsData): DateMarker {
-    return this.nowTimer.update({
+  function reduceNowDate(optionsData: CalendarOptionsData): DateMarker {
+    return nowTimer.update({
       unit: 'day',
       unitValue: 1,
       nowIndicatorSnap: 'auto',
-      nowManager: this.nowManager,
+      nowManager,
       dateEnv: optionsData.dateEnv,
     }).nowDate
   }
 
-  private reduceDates(
+  function reduceDates(
     prevState: CalendarDataManagerState | undefined,
     prevData: CalendarData | undefined,
     action: Action,
@@ -499,7 +516,7 @@ export class CalendarStore {
   ) {
     let currentDate = prevState
       ? reduceCurrentDate(prevState.currentDate, action)
-      : getInitialDate(optionsData.calendarOptions, optionsData.dateEnv, this.nowManager)
+      : getInitialDate(optionsData.calendarOptions, optionsData.dateEnv, nowManager)
 
     let dateProfile: DateProfile
     if (!prevState) {
@@ -514,7 +531,7 @@ export class CalendarStore {
 
       // a new day, and nothing rebuilt the profile: a now-dependent validRange may have moved
       if (dateProfile === prevState.dateProfile && nowDate.valueOf() !== prevState.nowDate.valueOf()) {
-        this.probeNewDayValidRange(dateProfile, currentViewData.dateProfileGenerator, nowDate)
+        probeNewDayValidRange(dateProfile, currentViewData.dateProfileGenerator, nowDate)
       }
     }
 
@@ -537,7 +554,7 @@ export class CalendarStore {
   the calendar that day), so the old profile stays, as before this. Built-in generators only: a custom class
   has no rebuild protocol yet. See planning/phase-10-date-profile.md §4
   */
-  private probeNewDayValidRange(dateProfile: DateProfile, generator: DateProfileGenerator, nowDate: DateMarker) {
+  function probeNewDayValidRange(dateProfile: DateProfile, generator: DateProfileGenerator, nowDate: DateMarker) {
     let { props } = generator
 
     if (
@@ -558,7 +575,7 @@ export class CalendarStore {
         )
 
         if (refreshed.activeRange) {
-          this.dispatch({
+          dispatch({
             type: 'REFRESH_DATE_PROFILE',
             dateProfile: refreshed,
             probedDateProfile: dateProfile,
@@ -569,7 +586,7 @@ export class CalendarStore {
     }
   }
 
-  private reduceEvents(
+  function reduceEvents(
     prevState: CalendarDataManagerState | undefined,
     action: Action,
     optionsData: CalendarOptionsData,
@@ -597,7 +614,7 @@ export class CalendarStore {
     return { eventSources, eventStore, renderableEventStore }
   }
 
-  private reduceUiAndSelection(
+  function reduceUiAndSelection(
     prevState: CalendarDataManagerState | undefined,
     action: Action,
     calendarContext: CalendarContext,
@@ -606,14 +623,14 @@ export class CalendarStore {
       'eventSources' | 'eventStore' | 'renderableEventStore' | 'nowDate'>,
   ): { newState: CalendarDataManagerState, derived: CalendarDerivedData } {
     // derived (memoized), in the order they were computed when they were state
-    let { eventUiSingleBase, selectionConfig } = this.buildViewUiProps(calendarContext)
-    let eventUiBySource = this.buildEventUiBySource(reduced.eventSources)
+    let { eventUiSingleBase, selectionConfig } = buildViewUiPropsMemo(calendarContext)
+    let eventUiBySource = buildEventUiBySourceMemo(reduced.eventSources)
     // initially too, so the next reduction gets the same object back from the memo
-    let eventUiBases = this.buildEventUiBases(eventUiSingleBase, eventUiBySource)
+    let eventUiBases = buildEventUiBasesMemo(eventUiSingleBase, eventUiBySource)
     let derived: CalendarDerivedData = {
       selectionConfig,
       eventUiBases,
-      businessHours: this.parseContextBusinessHours(calendarContext),
+      businessHours: parseContextBusinessHoursMemo(calendarContext),
     }
 
     let newState: CalendarDataManagerState = {
@@ -635,7 +652,7 @@ export class CalendarStore {
   }
 
   // each plugin reducer gets the same snapshot, taken before the first, and its result is merged in
-  private reducePluginSlices(
+  function reducePluginSlices(
     prevState: CalendarDataManagerState | undefined,
     action: Action,
     optionsData: CalendarOptionsData,
@@ -651,7 +668,7 @@ export class CalendarStore {
   }
 
   // per action, comparing this action's input and output (not settled snapshots)
-  private captureLoading(
+  function captureLoading(
     prevState: CalendarDataManagerState | undefined,
     newState: CalendarDataManagerState,
     calendarContext: CalendarContext,
@@ -660,11 +677,11 @@ export class CalendarStore {
     let isLoading = computeIsLoading(newState, calendarContext)
 
     if (wasLoading !== isLoading) {
-      this.queueEffect(() => this.emitter.trigger('loading', isLoading))
+      queueEffect(() => emitter.trigger('loading', isLoading))
     }
   }
 
-  private buildData(
+  function buildData(
     optionsData: CalendarOptionsData,
     currentViewData: CalendarCurrentViewData,
     derived: CalendarDerivedData,
@@ -673,10 +690,10 @@ export class CalendarStore {
     dateProfile: DateProfile,
     nowDate: DateMarker,
   ): CalendarData {
-    let viewTitleParts = this.buildTitleParts(dateProfile, currentViewData.options, optionsData.dateEnv)
-    let viewTitle = this.joinTitleParts(viewTitleParts)
+    let viewTitleParts = buildTitlePartsMemo(dateProfile, currentViewData.options, optionsData.dateEnv)
+    let viewTitle = joinTitlePartsMemo(viewTitleParts)
 
-    let toolbarProps = this.buildToolbarProps(
+    let toolbarProps = buildToolbarPropsMemo(
       currentViewData.viewSpec,
       dateProfile,
       currentViewData.dateProfileGenerator,
@@ -688,12 +705,12 @@ export class CalendarStore {
     return {
       viewTitle,
       viewTitleParts,
-      nowManager: this.nowManager,
-      calendarApi: this.config.calendarApi,
-      dispatch: this.dispatch,
-      syncController: this.syncController,
-      emitter: this.emitter,
-      getCurrentData: this.getCurrentData,
+      nowManager,
+      calendarApi,
+      dispatch,
+      syncController,
+      emitter,
+      getCurrentData,
       toolbarProps,
       ...optionsData,
       ...currentViewData,
@@ -707,7 +724,7 @@ export class CalendarStore {
   stores, writing into the new state and data, then the option change handlers run with the new data
   (getCurrentData() still returns the previous)
   */
-  private reduceLate(
+  function reduceLate(
     prevData: CalendarData | undefined,
     optionsData: CalendarOptionsData,
     dateProfile: DateProfile,
@@ -716,7 +733,7 @@ export class CalendarStore {
     effects: ReduceEffects,
   ) {
     let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
-    let optionsForHandling = this.optionsRefiner.takeOptionsForHandling()
+    let optionsForHandling = optionsRefiner.takeOptionsForHandling()
     let prevCalendarOptions = prevData && prevData.calendarOptions
     let newCalendarOptions = optionsData.calendarOptions
 
@@ -744,10 +761,10 @@ export class CalendarStore {
     }
   }
 
-  private _computeCurrentViewData(
+  function computeCurrentViewData(
     viewType: string,
     optionsData: CalendarOptionsData,
-    optionOverrides: CalendarOptions,
+    viewOptionOverrides: CalendarOptions,
     dynamicOptionOverrides: CalendarOptions,
   ): CalendarCurrentViewData {
     let viewSpec = optionsData.viewSpecs[viewType]
@@ -756,15 +773,15 @@ export class CalendarStore {
       throw new Error(`viewType "${viewType}" is not available. Please make sure you've loaded all neccessary plugins`)
     }
 
-    let { refinedOptions } = this.optionsRefiner.processRawViewOptions(
+    let refinedOptions = optionsRefiner.processRawViewOptions(
       viewSpec,
       optionsData.pluginHooks,
       optionsData.localeDefaults,
-      optionOverrides,
+      viewOptionOverrides,
       dynamicOptionOverrides,
     )
 
-    this.nowManager.handleInput(optionsData.dateEnv, refinedOptions.now)
+    nowManager.handleInput(optionsData.dateEnv, refinedOptions.now)
 
     let generatorProps: DateProfileGeneratorProps = {
       dateProfileGeneratorClass: viewSpec.optionDefaults.dateProfileGeneratorClass as any,
@@ -772,7 +789,7 @@ export class CalendarStore {
       durationUnit: viewSpec.durationUnit,
       usesMinMaxTime: viewSpec.optionDefaults.usesMinMaxTime as any,
       dateEnv: optionsData.dateEnv,
-      calendarApi: this.config.calendarApi,
+      calendarApi,
       slotMinTime: refinedOptions.slotMinTime,
       slotMaxTime: refinedOptions.slotMaxTime,
       showNonCurrentDates: refinedOptions.showNonCurrentDates,
@@ -793,9 +810,9 @@ export class CalendarStore {
       generatorProps.renderRange = renderRange
     }
 
-    let dateProfileGenerator = this.buildDateProfileGenerator(generatorProps)
+    let dateProfileGenerator = buildDateProfileGeneratorMemo(generatorProps)
 
-    let viewApi = this.buildViewApi(viewType, this.getCurrentData, optionsData.dateEnv)
+    let viewApi = buildViewApiMemo(viewType, getCurrentData, optionsData.dateEnv)
 
     return { viewSpec, options: refinedOptions, dateProfileGenerator, viewApi }
   }

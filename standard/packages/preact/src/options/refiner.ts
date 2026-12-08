@@ -27,46 +27,73 @@ import { CalendarOptionsData } from '../store/data-types'
 
 /*
 The options stage's memo: refines only the options whose raw value changed, so refined objects keep
-their identity (render-hook counts depend on it). Owned by one calendar's data manager.
+their identity (render-hook counts depend on it). Owned by one calendar's store.
 `invalidate(names)` makes the named options refine again, and their change handlers run, even when
 their raw values are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
-See planning/phase-9-store.md
+A closure, like the store, so its private state minifies. See planning/phase-9-store.md
 */
-export class OptionsRefinerCache {
-  private organizeRawLocales = memoize(organizeRawLocales)
-  private buildLocale = memoize(buildLocale)
-  private buildPluginHooks = buildBuildPluginHooks()
-  private buildDateEnv = memoize(buildDateEnv)
-  private parseToolbars = memoize(parseToolbars)
-  private buildViewSpecs = memoize(buildViewSpecs)
-
-  // the last refinement's raw input and refiners. the API reads them (getOption, on), mid-dispatch too
-  public currentCalendarOptionsRefiners: any = {}
-  public currentCalendarOptionsInput: CalendarOptions = {}
-
-  private currentCalendarOptionsRefined: CalendarOptionsRefined = ({} as any)
-  private currentViewOptionsInput: ViewOptions = {}
-  private currentViewOptionsRefined: ViewOptionsRefined = ({} as any)
-
-  private stableOptionOverrides: CalendarOptions
-  private stableDynamicOptionOverrides: CalendarOptions
-  private stableCalendarOptionsData: CalendarOptionsData
-  private optionsForRefining: string[] = []
-  private optionsForHandling: string[] = []
-
+export interface OptionsRefinerCache {
   // at call time, as resetOptions always has
-  invalidate(optionNames: string[]) {
-    this.optionsForRefining.push(...optionNames)
-  }
-
+  invalidate(optionNames: string[]): void
   // the options whose change handlers must run even if unchanged. clears them
-  takeOptionsForHandling(): string[] {
-    const optionNames = this.optionsForHandling
-    this.optionsForHandling = []
-    return optionNames
+  takeOptionsForHandling(): string[]
+  computeOptionsData(
+    optionOverrides: CalendarOptions,
+    dynamicOptionOverrides: CalendarOptions,
+    calendarApi: CalendarApiImpl,
+  ): CalendarOptionsData
+  processRawViewOptions(
+    viewSpec: ViewSpec,
+    pluginHooks: PluginHooks,
+    localeDefaults: CalendarOptions,
+    optionOverrides: CalendarOptions,
+    dynamicOptionOverrides: CalendarOptions,
+  ): ViewOptionsRefined
+  // the last refinement's raw input and refiners. the API reads them (getOption, on), mid-dispatch too
+  readonly currentCalendarOptionsRefiners: any
+  readonly currentCalendarOptionsInput: CalendarOptions
+}
+
+export function createOptionsRefinerCache(): OptionsRefinerCache {
+  const organizeRawLocalesMemo = memoize(organizeRawLocales)
+  const buildLocaleMemo = memoize(buildLocale)
+  const buildPluginHooks = buildBuildPluginHooks()
+  const buildDateEnvMemo = memoize(buildDateEnv)
+  const parseToolbarsMemo = memoize(parseToolbars)
+  const buildViewSpecsMemo = memoize(buildViewSpecs)
+
+  let currentCalendarOptionsRefiners: any = {}
+  let currentCalendarOptionsInput: CalendarOptions = {}
+  let currentCalendarOptionsRefined: CalendarOptionsRefined = ({} as any)
+  let currentViewOptionsInput: ViewOptions = {}
+  let currentViewOptionsRefined: ViewOptionsRefined = ({} as any)
+
+  let stableOptionOverrides: CalendarOptions
+  let stableDynamicOptionOverrides: CalendarOptions
+  let stableCalendarOptionsData: CalendarOptionsData
+  let optionsForRefining: string[] = []
+  let optionsForHandling: string[] = []
+
+  return {
+    invalidate(optionNames) {
+      optionsForRefining.push(...optionNames)
+    },
+    takeOptionsForHandling() {
+      const optionNames = optionsForHandling
+      optionsForHandling = []
+      return optionNames
+    },
+    computeOptionsData,
+    processRawViewOptions,
+    get currentCalendarOptionsRefiners() {
+      return currentCalendarOptionsRefiners
+    },
+    get currentCalendarOptionsInput() {
+      return currentCalendarOptionsInput
+    },
   }
 
-  computeOptionsData(
+  function computeOptionsData(
     optionOverrides: CalendarOptions,
     dynamicOptionOverrides: CalendarOptions,
     calendarApi: CalendarApiImpl,
@@ -74,18 +101,18 @@ export class OptionsRefinerCache {
     // TODO: blacklist options that are handled by optionChangeHandlers
 
     if (
-      !this.optionsForRefining.length &&
-      optionOverrides === this.stableOptionOverrides &&
-      dynamicOptionOverrides === this.stableDynamicOptionOverrides
+      !optionsForRefining.length &&
+      optionOverrides === stableOptionOverrides &&
+      dynamicOptionOverrides === stableDynamicOptionOverrides
     ) {
-      return this.stableCalendarOptionsData
+      return stableCalendarOptionsData
     }
 
     let {
       refinedOptions, pluginHooks, localeDefaults, availableLocaleData,
-    } = this.processRawCalendarOptions(optionOverrides, dynamicOptionOverrides)
+    } = processRawCalendarOptions(optionOverrides, dynamicOptionOverrides)
 
-    let dateEnv = this.buildDateEnv(
+    let dateEnv = buildDateEnvMemo(
       refinedOptions.timeZone,
       refinedOptions.locale,
       refinedOptions.weekNumberCalculation,
@@ -96,10 +123,10 @@ export class OptionsRefinerCache {
       availableLocaleData,
     )
 
-    let viewSpecs = this.buildViewSpecs(pluginHooks.views, this.stableOptionOverrides, this.stableDynamicOptionOverrides)
-    let toolbarConfig = this.parseToolbars(refinedOptions, viewSpecs, calendarApi)
+    let viewSpecs = buildViewSpecsMemo(pluginHooks.views, stableOptionOverrides, stableDynamicOptionOverrides)
+    let toolbarConfig = parseToolbarsMemo(refinedOptions, viewSpecs, calendarApi)
 
-    return this.stableCalendarOptionsData = {
+    return stableCalendarOptionsData = {
       calendarOptions: refinedOptions,
       pluginHooks,
       dateEnv,
@@ -111,18 +138,18 @@ export class OptionsRefinerCache {
   }
 
   // always called from behind a memoizer
-  private processRawCalendarOptions(optionOverrides: CalendarOptions, dynamicOptionOverrides: CalendarOptions) {
+  function processRawCalendarOptions(optionOverrides: CalendarOptions, dynamicOptionOverrides: CalendarOptions) {
     let { locales, locale } = mergeCalendarOptions(
       BASE_OPTION_DEFAULTS as any,
       optionOverrides,
       dynamicOptionOverrides,
     )
-    let availableLocaleData = this.organizeRawLocales(locales)
+    let availableLocaleData = organizeRawLocalesMemo(locales)
     let availableRawLocales = availableLocaleData.map
-    let localeDefaults = this.buildLocale(locale || availableLocaleData.defaultCode, availableRawLocales).options
-    let pluginHooks = this.buildPluginHooks(optionOverrides.plugins || [], globalPlugins)
+    let localeDefaults = buildLocaleMemo(locale || availableLocaleData.defaultCode, availableRawLocales).options
+    let pluginHooks = buildPluginHooks(optionOverrides.plugins || [], globalPlugins)
 
-    let refiners = this.currentCalendarOptionsRefiners = {
+    let refiners = currentCalendarOptionsRefiners = {
       ...BASE_OPTION_REFINERS,
       ...CALENDAR_LISTENER_REFINERS,
       ...CALENDAR_ONLY_OPTION_REFINERS,
@@ -143,13 +170,13 @@ export class OptionsRefinerCache {
     )
 
     let refined: Partial<CalendarOptionsRefined> = {}
-    let currentRaw = this.currentCalendarOptionsInput
-    let currentRefined = this.currentCalendarOptionsRefined
+    let currentRaw = currentCalendarOptionsInput
+    let currentRefined = currentCalendarOptionsRefined
     let anyChanges = false
 
     for (let optionName in raw) {
       if (
-        this.optionsForRefining.indexOf(optionName) === -1 && (
+        optionsForRefining.indexOf(optionName) === -1 && (
           raw[optionName] === currentRaw[optionName] || (
             COMPLEX_OPTION_COMPARATORS[optionName] &&
             (optionName in currentRaw) &&
@@ -165,32 +192,31 @@ export class OptionsRefinerCache {
     }
 
     if (anyChanges) {
-      this.currentCalendarOptionsInput = raw
-      this.currentCalendarOptionsRefined = refined as CalendarOptionsRefined
+      currentCalendarOptionsInput = raw
+      currentCalendarOptionsRefined = refined as CalendarOptionsRefined
 
-      this.stableOptionOverrides = optionOverrides
-      this.stableDynamicOptionOverrides = dynamicOptionOverrides
+      stableOptionOverrides = optionOverrides
+      stableDynamicOptionOverrides = dynamicOptionOverrides
     }
 
-    this.optionsForHandling.push(...this.optionsForRefining)
-    this.optionsForRefining = []
+    optionsForHandling.push(...optionsForRefining)
+    optionsForRefining = []
 
     return {
-      rawOptions: this.currentCalendarOptionsInput,
-      refinedOptions: this.currentCalendarOptionsRefined,
+      refinedOptions: currentCalendarOptionsRefined,
       pluginHooks,
       availableLocaleData,
       localeDefaults,
     }
   }
 
-  processRawViewOptions(
+  function processRawViewOptions(
     viewSpec: ViewSpec,
     pluginHooks: PluginHooks,
     localeDefaults: CalendarOptions,
     optionOverrides: CalendarOptions,
     dynamicOptionOverrides: CalendarOptions,
-  ) {
+  ): ViewOptionsRefined {
     let refiners = {
       ...BASE_OPTION_REFINERS,
       ...CALENDAR_LISTENER_REFINERS,
@@ -214,8 +240,8 @@ export class OptionsRefinerCache {
       ),
     )
     let refined: Partial<ViewOptionsRefined> = {}
-    let currentRaw = this.currentViewOptionsInput
-    let currentRefined = this.currentViewOptionsRefined
+    let currentRaw = currentViewOptionsInput
+    let currentRefined = currentViewOptionsRefined
     let anyChanges = false
 
     for (let optionName in raw) {
@@ -228,12 +254,12 @@ export class OptionsRefinerCache {
         refined[optionName] = currentRefined[optionName]
       } else {
         if (
-          raw[optionName] === this.currentCalendarOptionsInput[optionName] ||
+          raw[optionName] === currentCalendarOptionsInput[optionName] ||
           (COMPLEX_OPTION_COMPARATORS[optionName] &&
-            COMPLEX_OPTION_COMPARATORS[optionName](raw[optionName], this.currentCalendarOptionsInput[optionName]))
+            COMPLEX_OPTION_COMPARATORS[optionName](raw[optionName], currentCalendarOptionsInput[optionName]))
         ) {
-          if (optionName in this.currentCalendarOptionsRefined) { // might be an "extra" prop
-            refined[optionName] = this.currentCalendarOptionsRefined[optionName]
+          if (optionName in currentCalendarOptionsRefined) { // might be an "extra" prop
+            refined[optionName] = currentCalendarOptionsRefined[optionName]
           }
         } else if (refiners[optionName]) {
           refined[optionName] = refiners[optionName](raw[optionName], optionName)
@@ -244,14 +270,11 @@ export class OptionsRefinerCache {
     }
 
     if (anyChanges) {
-      this.currentViewOptionsInput = raw
-      this.currentViewOptionsRefined = refined as ViewOptionsRefined
+      currentViewOptionsInput = raw
+      currentViewOptionsRefined = refined as ViewOptionsRefined
     }
 
-    return {
-      rawOptions: this.currentViewOptionsInput,
-      refinedOptions: this.currentViewOptionsRefined,
-    }
+    return currentViewOptionsRefined
   }
 }
 
