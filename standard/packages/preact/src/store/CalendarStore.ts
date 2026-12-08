@@ -26,8 +26,8 @@ import { buildTitleParts } from './title'
 import { buildToolbarProps } from '../toolbar/toolbar-props'
 import { buildEventUiBases, buildEventUiBySource, buildViewUiProps, computeIsLoading, parseContextBusinessHours } from './derived-data'
 import { isOpenRangeEqual } from '../util/date'
-import { CalendarNowManager } from '../now/CalendarNowManager'
-import { NowTimerRunner } from '../now/NowTimerRunner'
+import { createNowManager } from '../now/CalendarNowManager'
+import { createNowTimerRunner } from '../now/NowTimerRunner'
 import { CalendarController } from '../calendar/CalendarController'
 import { createOptionsRefinerCache } from '../options/refiner'
 import { createReduceEffects, EffectRunnerMap, ReduceEffects } from './effects'
@@ -140,8 +140,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   const buildTitlePartsMemo = memoize(buildTitleParts)
   const joinTitlePartsMemo = memoize(joinDateTimeFormatParts)
 
-  const nowManager = new CalendarNowManager()
-  const nowTimer = new NowTimerRunner(handleNowChange)
+  const nowManager = createNowManager()
+  const nowTimer = createNowTimerRunner(handleNowChange)
   const emitter = new Emitter<Required<CalendarListeners>>()
   const optionsRefiner = createOptionsRefinerCache()
 

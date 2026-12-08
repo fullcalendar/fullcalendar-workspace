@@ -15,76 +15,13 @@ export interface NowTimerRunnerOutput {
   todayRange: DateRange
 }
 
-export class NowTimerRunner {
-  // input
-  private unit: string
-  private unitValue: number
-  private nowIndicatorSnap: boolean | 'auto'
-  private nowManager: CalendarNowManager
-  private dateEnv: DateEnv
-
-  // output
-  private nowDate: DateMarker
-  private nowMs: number
-  private todayRange: DateRange
-
-  // internal
-  private timeoutId: any
-  private nextChangeMs: number // epoch ms when the output is next expected to change
-  private hasInputs = false
-  private isStarted = false
-
-  constructor(
-    private handleChange: () => void,
-  ) {}
-
+export interface NowTimerRunner {
   /*
   Computes now. Pure unless started: called during render, where arming a timer would leak from
   renders that never commit (Suspense) or that happen while hidden (<Activity>), because nothing
   would call stop(). Timers are only armed between start() and stop(), which run on mount/unmount.
   */
-  update(input: NowTimerRunnerInput): NowTimerRunnerOutput {
-    if (
-      !this.hasInputs ||
-      input.unit !== this.unit ||
-      input.unitValue !== this.unitValue ||
-      input.nowIndicatorSnap !== this.nowIndicatorSnap ||
-      input.nowManager !== this.nowManager ||
-      input.dateEnv !== this.dateEnv
-    ) {
-      const hadInputs = this.hasInputs
-      const prevNowManager = this.nowManager
-
-      this.hasInputs = true
-      this.unit = input.unit
-      this.unitValue = input.unitValue
-      this.nowIndicatorSnap = input.nowIndicatorSnap
-      this.nowManager = input.nowManager
-      this.dateEnv = input.dateEnv
-
-      // recompute outputs — a dateEnv (timezone) change re-projects the same exact "now"
-      // to a different civil time. (the nowManager reset listener can't do this: it fires
-      // before this runner receives the new dateEnv, so it recomputes with the old one)
-      const timing = this.computeTiming()
-      this.nowDate = timing.nowDate
-      this.nowMs = timing.nowMs
-      this.todayRange = timing.todayRange
-      this.nextChangeMs = timing.epochMs + timing.waitMs
-
-      if (this.isStarted) {
-        if (hadInputs) {
-          this.disarm(prevNowManager)
-        }
-        this.arm(timing.waitMs)
-      }
-    }
-
-    return {
-      nowDate: this.nowDate,
-      nowMs: this.nowMs,
-      todayRange: this.todayRange,
-    }
-  }
+  update(input: NowTimerRunnerInput): NowTimerRunnerOutput
 
   /*
   Called on mount, including remounts from Strict Mode and <Activity>. If the output was due to
@@ -92,81 +29,143 @@ export class NowTimerRunner {
   and the change reported. Otherwise the timer waits out the remainder, so mounting alone never
   causes a re-render.
   */
-  start() {
-    if (!this.isStarted) {
-      this.isStarted = true
+  start(): void
 
-      if (this.hasInputs) {
-        const remainingMs = this.nextChangeMs - this.nowManager.getEpochMs()
+  stop(): void
+}
 
-        if (remainingMs <= 0) {
-          this.arm(this.refresh())
-        } else {
-          this.arm(remainingMs)
+// a closure so its private state minifies
+export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
+  // input
+  let unit: string
+  let unitValue: number
+  let nowIndicatorSnap: boolean | 'auto'
+  let nowManager: CalendarNowManager
+  let dateEnv: DateEnv
+
+  // output
+  let nowDate: DateMarker
+  let nowMs: number
+  let todayRange: DateRange
+
+  // internal
+  let timeoutId: any
+  let nextChangeMs: number // epoch ms when the output is next expected to change
+  let hasInputs = false
+  let isStarted = false
+
+  return {
+    update(input) {
+      if (
+        !hasInputs ||
+        input.unit !== unit ||
+        input.unitValue !== unitValue ||
+        input.nowIndicatorSnap !== nowIndicatorSnap ||
+        input.nowManager !== nowManager ||
+        input.dateEnv !== dateEnv
+      ) {
+        const hadInputs = hasInputs
+        const prevNowManager = nowManager
+
+        hasInputs = true
+        unit = input.unit
+        unitValue = input.unitValue
+        nowIndicatorSnap = input.nowIndicatorSnap
+        nowManager = input.nowManager
+        dateEnv = input.dateEnv
+
+        // recompute outputs — a dateEnv (timezone) change re-projects the same exact "now"
+        // to a different civil time. (the nowManager reset listener can't do this: it fires
+        // before this runner receives the new dateEnv, so it recomputes with the old one)
+        const timing = computeTiming()
+        nowDate = timing.nowDate
+        nowMs = timing.nowMs
+        todayRange = timing.todayRange
+        nextChangeMs = timing.epochMs + timing.waitMs
+
+        if (isStarted) {
+          if (hadInputs) {
+            disarm(prevNowManager)
+          }
+          arm(timing.waitMs)
         }
       }
-    }
-  }
 
-  stop() {
-    if (this.isStarted) {
-      this.isStarted = false
+      return { nowDate, nowMs, todayRange }
+    },
 
-      if (this.hasInputs) {
-        this.disarm(this.nowManager)
+    start() {
+      if (!isStarted) {
+        isStarted = true
+
+        if (hasInputs) {
+          const remainingMs = nextChangeMs - nowManager.getEpochMs()
+
+          if (remainingMs <= 0) {
+            arm(refresh())
+          } else {
+            arm(remainingMs)
+          }
+        }
       }
-    }
+    },
+
+    stop() {
+      if (isStarted) {
+        isStarted = false
+
+        if (hasInputs) {
+          disarm(nowManager)
+        }
+      }
+    },
   }
 
-  destroy() {
-    this.stop()
-  }
-
-  private arm(waitMs?: number) {
+  function arm(waitMs?: number) {
     // SSR check. start() only runs on mount, which doesn't happen on the server, but vanilla
     // calendars start in their constructor
     if (isLiveEnvironment()) {
-      this.setTimeout(waitMs)
-      this.nowManager.addResetListener(this.handleRefresh)
+      armTimeout(waitMs)
+      nowManager.addResetListener(handleRefresh)
 
       // fired tab becomes visible after being hidden
-      document.addEventListener('visibilitychange', this.handleVisibilityChange)
+      document.addEventListener('visibilitychange', handleVisibilityChange)
     }
   }
 
-  private disarm(nowManager: CalendarNowManager) {
+  function disarm(prevNowManager: CalendarNowManager) {
     if (isLiveEnvironment()) {
-      this.clearTimeout()
-      nowManager.removeResetListener(this.handleRefresh)
-      document.removeEventListener('visibilitychange', this.handleVisibilityChange)
+      clearTimer()
+      prevNowManager.removeResetListener(handleRefresh)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }
 
-  private computeTiming() {
-    let { unit, unitValue, nowIndicatorSnap, dateEnv } = this
-    let unroundedNowMs = this.nowManager.getEpochMs()
+  function computeTiming() {
+    let snap = nowIndicatorSnap
+    let unroundedNowMs = nowManager.getEpochMs()
     let unroundedNow = dateEnv.timestampToMarker(unroundedNowMs)
 
-    if (nowIndicatorSnap === 'auto') {
-      nowIndicatorSnap =
+    if (snap === 'auto') {
+      snap =
         // large unit?
         /year|month|week|day/.test(unit) ||
         // if slotDuration 30 mins for example, would NOT appear to snap (legacy behavior)
         (unitValue || 1) === 1
     }
 
-    let nowDate: DateMarker
-    let nowMs: number
+    let newNowDate: DateMarker
+    let newNowMs: number
     let waitMs: number
 
-    if (nowIndicatorSnap) {
-      nowDate = dateEnv.startOf(unroundedNow, unit) // aka currentUnitStart
-      nowMs = resolveSnappedInstant(nowDate, unroundedNowMs, dateEnv)
-      let nextUnitStart = dateEnv.add(nowDate, createDuration(1, unit))
+    if (snap) {
+      newNowDate = dateEnv.startOf(unroundedNow, unit) // aka currentUnitStart
+      newNowMs = resolveSnappedInstant(newNowDate, unroundedNowMs, dateEnv)
+      let nextUnitStart = dateEnv.add(newNowDate, createDuration(1, unit))
       waitMs = resolveNextSnappedInstant(nextUnitStart, unroundedNowMs, dateEnv) - unroundedNowMs
     } else {
-      nowDate = unroundedNow
-      nowMs = unroundedNowMs
+      newNowDate = unroundedNow
+      newNowMs = unroundedNowMs
       waitMs = 1000 * 60 // 1 minute
     }
 
@@ -175,65 +174,65 @@ export class NowTimerRunner {
     waitMs = Math.min(1000 * 60 * 60 * 24, waitMs)
 
     return {
-      nowDate,
-      nowMs,
-      todayRange: buildDayRange(nowDate),
+      nowDate: newNowDate,
+      nowMs: newNowMs,
+      todayRange: buildDayRange(newNowDate),
       epochMs: unroundedNowMs,
       waitMs,
     }
   }
 
-  private setTimeout(waitMs: number = this.computeTiming().waitMs) {
+  function armTimeout(waitMs: number = computeTiming().waitMs) {
     // NOTE: timeout could take longer than expected if tab sleeps,
     // which is why we listen to 'visibilitychange'
-    this.timeoutId = setTimeout(() => {
+    timeoutId = setTimeout(() => {
       // NOTE: timeout could also return *earlier* than expected, and we need to wait like 2 ms more
       // This is why use use same waitMs from computeTiming
-      const timing = this.computeTiming()
-      this.nowDate = timing.nowDate
-      this.nowMs = timing.nowMs
-      this.todayRange = timing.todayRange
-      this.nextChangeMs = timing.epochMs + timing.waitMs
-      this.handleChange()
-      this.setTimeout(timing.waitMs)
+      const timing = computeTiming()
+      nowDate = timing.nowDate
+      nowMs = timing.nowMs
+      todayRange = timing.todayRange
+      nextChangeMs = timing.epochMs + timing.waitMs
+      handleChange()
+      armTimeout(timing.waitMs)
     }, waitMs)
   }
 
-  private clearTimeout() {
-    if (this.timeoutId) {
-      clearTimeout(this.timeoutId)
-      this.timeoutId = undefined
+  function clearTimer() {
+    if (timeoutId) {
+      clearTimeout(timeoutId)
+      timeoutId = undefined
     }
   }
 
   // recomputes now, and reports a change
-  private refresh(): number {
-    let timing = this.computeTiming()
-    this.nextChangeMs = timing.epochMs + timing.waitMs
+  function refresh(): number {
+    let timing = computeTiming()
+    nextChangeMs = timing.epochMs + timing.waitMs
 
     if (
-      timing.nowDate.valueOf() !== this.nowDate.valueOf() ||
-      timing.nowMs !== this.nowMs // marker alone can't detect fold-hour changes
+      timing.nowDate.valueOf() !== nowDate.valueOf() ||
+      timing.nowMs !== nowMs // marker alone can't detect fold-hour changes
     ) {
-      this.nowDate = timing.nowDate
-      this.nowMs = timing.nowMs
-      this.todayRange = timing.todayRange
-      this.handleChange()
+      nowDate = timing.nowDate
+      nowMs = timing.nowMs
+      todayRange = timing.todayRange
+      handleChange()
     }
 
     return timing.waitMs
   }
 
-  private handleRefresh = () => {
-    let waitMs = this.refresh()
+  function handleRefresh() {
+    let waitMs = refresh()
 
-    this.clearTimeout()
-    this.setTimeout(waitMs)
+    clearTimer()
+    armTimeout(waitMs)
   }
 
-  private handleVisibilityChange = () => {
+  function handleVisibilityChange() {
     if (!document.hidden) {
-      this.handleRefresh()
+      handleRefresh()
     }
   }
 }

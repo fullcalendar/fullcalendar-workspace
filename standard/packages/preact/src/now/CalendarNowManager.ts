@@ -1,67 +1,77 @@
 import { DateEnv, DateMarker, DateInput } from '@full-ui/headless-calendar'
 
 /*
+The calendar's source of "now": the `now` option (a fixed date that then advances with the clock, or a
+function), or the clock. A closure so its private state minifies.
 TODO: test switching timezones when NO timezone plugin
 */
-export class CalendarNowManager {
-  private dateEnv?: DateEnv
-  private resetListeners = new Set<() => void>()
-  // technique 1
-  private nowAnchorDate?: Date
-  private nowAnchorQueried?: number // epoch-milliseconds when nowAnchor created
-  // technique 2
-  private nowFn?: () => DateInput
-
+export interface CalendarNowManager {
   handleInput(
     dateEnv: DateEnv, // will change if timezone setup changed
     nowInput: DateInput | (() => DateInput),
-  ): void {
-    const oldDateEnv = this.dateEnv
-
-    if (dateEnv !== oldDateEnv) {
-      if (typeof nowInput === 'function') {
-        this.nowFn = nowInput
-      } else if (!oldDateEnv) { // first time?
-        // inputs that express an exact instant (ISO with offset, Date, epoch ms) keep their
-        // exact epoch (marker round-trips are ambiguous during DST folds). civil inputs
-        // resolve deterministically to the first occurrence.
-        this.nowAnchorDate = nowInput
-          ? resolveInputToDate(nowInput, dateEnv)
-          : new Date()
-        this.nowAnchorQueried = Date.now()
-      }
-
-      this.dateEnv = dateEnv
-
-      // not first time? fire reset handlers
-      if (oldDateEnv) {
-        for (const resetListener of this.resetListeners.values()) {
-          resetListener()
-        }
-      }
-    }
-  }
-
-  getDateMarker(): DateMarker {
-    return this.dateEnv.timestampToMarker(this.getEpochMs())
-  }
-
+  ): void
+  getDateMarker(): DateMarker
   /*
   The exact instant of "now". Unlike a DateMarker, unambiguous during DST transitions.
   When `now` was supplied as a function returning a civil time, resolves deterministically.
   */
-  getEpochMs(): number {
-    return this.nowAnchorDate
-      ? this.nowAnchorDate.valueOf() + (Date.now() - this.nowAnchorQueried)
-      : resolveInputToDate(this.nowFn!(), this.dateEnv).valueOf()
+  getEpochMs(): number
+  addResetListener(handler: () => void): void
+  removeResetListener(handler: () => void): void
+}
+
+export function createNowManager(): CalendarNowManager {
+  let currentDateEnv: DateEnv | undefined
+  let resetListeners = new Set<() => void>()
+  // technique 1
+  let nowAnchorDate: Date | undefined
+  let nowAnchorQueried: number | undefined // epoch-milliseconds when nowAnchor created
+  // technique 2
+  let nowFn: (() => DateInput) | undefined
+
+  return {
+    handleInput(dateEnv, nowInput) {
+      const oldDateEnv = currentDateEnv
+
+      if (dateEnv !== oldDateEnv) {
+        if (typeof nowInput === 'function') {
+          nowFn = nowInput
+        } else if (!oldDateEnv) { // first time?
+          // inputs that express an exact instant (ISO with offset, Date, epoch ms) keep their
+          // exact epoch (marker round-trips are ambiguous during DST folds). civil inputs
+          // resolve deterministically to the first occurrence.
+          nowAnchorDate = nowInput
+            ? resolveInputToDate(nowInput, dateEnv)
+            : new Date()
+          nowAnchorQueried = Date.now()
+        }
+
+        currentDateEnv = dateEnv
+
+        // not first time? fire reset handlers
+        if (oldDateEnv) {
+          for (const resetListener of resetListeners.values()) {
+            resetListener()
+          }
+        }
+      }
+    },
+    getDateMarker() {
+      return currentDateEnv!.timestampToMarker(getEpochMs())
+    },
+    getEpochMs,
+    addResetListener(handler) {
+      resetListeners.add(handler)
+    },
+    removeResetListener(handler) {
+      resetListeners.delete(handler)
+    },
   }
 
-  addResetListener(handler: () => void): void {
-    this.resetListeners.add(handler)
-  }
-
-  removeResetListener(handler: () => void): void {
-    this.resetListeners.delete(handler)
+  function getEpochMs(): number {
+    return nowAnchorDate
+      ? nowAnchorDate.valueOf() + (Date.now() - nowAnchorQueried!)
+      : resolveInputToDate(nowFn!(), currentDateEnv!).valueOf()
   }
 }
 

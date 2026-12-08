@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react'
-import { NowTimerRunner, NowTimerRunnerOutput } from './NowTimerRunner'
+import { createNowTimerRunner, NowTimerRunnerOutput } from './NowTimerRunner'
 import { useViewContext } from '../context/useViewContext'
 
 /*
@@ -11,7 +11,7 @@ unmounted is reported right away. See planning/hook-toolkit-spec.md §5.2
 export function useNow(unit: string, unitValue?: number): NowTimerRunnerOutput {
   const { nowManager, dateEnv, options } = useViewContext()
   const [, setRenderCount] = useState(0)
-  const [runner] = useState(() => new NowTimerRunner(() => {
+  const [runner] = useState(() => createNowTimerRunner(() => {
     setRenderCount(incrementCounter)
   }))
 

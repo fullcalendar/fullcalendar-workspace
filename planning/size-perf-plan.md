@@ -20,7 +20,8 @@ Neon deep dive (`size-perf-deep-dive.md`). Branch `t3/component-data-architectur
 | D2 one slicing implementation (`Slicer` and the day table share its functions) | e6a38fa68 | 323,663 | 95,547 | −161 |
 | D3 the resource day table's keying, projection and column index move to premium | d044c3f29 | 319,017 | 93,957 | −1,590 |
 | St3b the actions layer goes: the API's and wrappers' bodies back where main had them | 4e9e212d8 | 317,850 | 93,489 | −468 |
-| St1 the store and the options refiner as closures | | 313,672 | 93,010 | −479 |
+| St1 the store and the options refiner as closures | 1ae99955d | 313,672 | 93,010 | −479 |
+| St4 the now timer and the now manager as closures | | 312,376 | 92,868 | −142 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
