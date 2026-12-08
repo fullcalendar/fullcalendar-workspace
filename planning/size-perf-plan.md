@@ -460,3 +460,43 @@ First renders are about even in both runtimes.
 | `formatToParts` | 15.4 | 17.0 |
 | `getChildContext.sub` (context subscription) | — | 6.2 |
 | `isPropsEqualWithFunc` + `shouldComponentUpdate` (class memo checks) | 18.7 | — |
+
+## Appendix C: re-measured 2026-12-08 (at 9b865a4b6: after S1–S3, D1–D3, St3b, St1, St4, the effects layer)
+
+Same harness and scenarios as Appendices A and B, against main at faf8beca1.
+
+`profile.mjs`, Preact, CPU per navigation, average of two runs:
+
+| Scenario | main | branch | Δ |
+|---|---|---|---|
+| dayGridMonth 300 events | 8.47 | 8.87 | +4.7% (was +17%) |
+| timeGridWeek 150 events | 6.68 | 7.29 | +9.1% |
+| resourceTimelineWeek 60 resources, 400 events | 17.55 | 19.95 | +13.7% |
+
+Self time of the 30 heaviest functions over 40 navigations, by category (ms, main → branch):
+
+| | dayGrid | timeGrid | timeline |
+|---|---|---|---|
+| FullCalendar's own code | 181 → 140 | 156 → 148 | 304 → 275 |
+| Preact core (diffing) | 78 → 104 | 45 → 53 | 230 → 260 |
+| Preact hooks | 0 → 11 | 0 → 6 | 0 → 23 |
+| garbage collector | 34 → 46 | 17 → 19 | 66 → 77 |
+| browser (layout, DOM) | 35 → 32 | 19 → 17 | 57 → 47 |
+
+So the branch's own code is cheaper than main's everywhere; the gap is Preact's runtime: more component
+instances to diff, hook bookkeeping, and the garbage they make.
+
+`bench.spec.ts`, ms, average of two runs of 20-call medians (steady state; the INIT rows are single
+samples and noisier):
+
+| Scenario | Preact sync main | branch | Δ | Preact settle main | branch | React sync main | branch | Δ |
+|---|---|---|---|---|---|---|---|---|
+| dayGridMonth 300ev next/prev | 15.9 | 16.7 | +5% | 33.3 | 33.3 | 23.1 | 24.8 | +8% |
+| dayGridMonth 300ev setProp | 9.4 | 6.8 | −28% | 33.3 | 33.3 | 21.0 | 10.4 | −51% |
+| timeGridWeek 150ev next/prev | 10.6 | 12.1 | +14% | 33.3 | 33.3 | 17.0 | 18.1 | +7% |
+| timeGridWeek 150ev setProp | 7.8 | 8.4 | +7% | 33.3 | 33.3 | 14.9 | 13.4 | −10% |
+| resourceTimelineWeek next/prev | 24.6 | 26.2 | +7% | **58.4** | **66.1** | 93.3 | 93.8 | +1% |
+| resourceTimelineWeek setProp | 11.0 | 12.2 | +11% | 33.3 | 33.3 | 25.1 | 24.6 | −2% |
+
+React settles in the same frames as main in every steady-state scenario. Preact's timeline navigation
+still often takes one more frame to settle than main's (also in Appendix A).
