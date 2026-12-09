@@ -8,7 +8,7 @@ import type { Hit } from '../../interactions/hit'
 import type { HitTargetStore } from '../../interactions/hit-target'
 import { mapHash } from '../../util/object'
 import type { ElementDragging } from '../../interactions/ElementDragging'
-import { OffsetTracker } from '../OffsetTracker'
+import { createOffsetTracker, type OffsetTracker } from '../OffsetTracker'
 
 /*
 Tracks movement over multiple droppable areas (aka "hits")
@@ -139,7 +139,7 @@ export class HitDragging {
   prepareHits() {
     this.offsetTrackers = mapHash(this.droppableStore, (target) => {
       target.prepareHits()
-      return new OffsetTracker(target.el)
+      return createOffsetTracker(target.el)
     })
   }
 

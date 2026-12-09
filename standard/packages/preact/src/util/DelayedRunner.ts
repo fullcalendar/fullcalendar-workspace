@@ -5,99 +5,95 @@ Runs `drained` once per burst of requests: right away, or after a delay (the lat
 again while requests keep coming in during the run. Pausing (per scope, nestable) holds the run until
 every scope resumes
 */
-export class DelayedRunner {
-  private isRunning = false
-  private isDirty = false
-  private pauseDepths: { [scope: string]: number } = {}
-  private timeoutId: number = 0
+export interface DelayedRunner {
+  request(delay?: number): void
+  pause(scope?: string): void
+  resume(scope?: string, force?: boolean): void
+  clear(): void
+}
 
-  constructor(
-    private drainedOption?: () => void,
-    private isSettleUntracked = false, // for long delays that tests shouldn't wait on. see util/settle
-  ) {
-  }
+// a closure so its private state minifies
+export function createDelayedRunner(
+  drained: () => void,
+  isSettleUntracked = false, // for long delays that tests shouldn't wait on. see util/settle
+): DelayedRunner {
+  let isRunning = false
+  let isDirty = false
+  let pauseDepths: { [scope: string]: number } = {}
+  let timeoutId: number = 0
 
-  request(delay?: number) {
-    this.isDirty = true
+  return {
+    request(delay) {
+      isDirty = true
 
-    if (!this.isPaused()) {
-      this.clearTimeout()
+      if (!isPaused()) {
+        clearTimer()
 
-      if (delay == null) {
-        this.tryDrain()
-      } else {
-        const drain = this.tryDrain.bind(this)
-        this.timeoutId = this.isSettleUntracked
-          ? setTimeout(drain, delay) as unknown as number // NOT OPTIMAL! TODO: look at debounce
-          : settleSetTimeout(drain, delay)
-      }
-    }
-  }
-
-  pause(scope = '') {
-    let { pauseDepths } = this
-
-    pauseDepths[scope] = (pauseDepths[scope] || 0) + 1
-
-    this.clearTimeout()
-  }
-
-  resume(scope = '', force?: boolean) {
-    let { pauseDepths } = this
-
-    if (scope in pauseDepths) {
-      if (force) {
-        delete pauseDepths[scope]
-      } else {
-        pauseDepths[scope] -= 1
-        let depth = pauseDepths[scope]
-
-        if (depth <= 0) {
-          delete pauseDepths[scope]
+        if (delay == null) {
+          tryDrain()
+        } else {
+          timeoutId = isSettleUntracked
+            ? setTimeout(tryDrain, delay) as unknown as number // NOT OPTIMAL! TODO: look at debounce
+            : settleSetTimeout(tryDrain, delay)
         }
       }
+    },
 
-      this.tryDrain()
-    }
+    pause(scope = '') {
+      pauseDepths[scope] = (pauseDepths[scope] || 0) + 1
+
+      clearTimer()
+    },
+
+    resume(scope = '', force) {
+      if (scope in pauseDepths) {
+        if (force) {
+          delete pauseDepths[scope]
+        } else {
+          pauseDepths[scope] -= 1
+          let depth = pauseDepths[scope]
+
+          if (depth <= 0) {
+            delete pauseDepths[scope]
+          }
+        }
+
+        tryDrain()
+      }
+    },
+
+    clear() {
+      clearTimer()
+      isDirty = false
+      pauseDepths = {}
+    },
   }
 
-  isPaused() {
-    return Object.keys(this.pauseDepths).length
+  function isPaused() {
+    return Object.keys(pauseDepths).length
   }
 
-  tryDrain() {
-    if (!this.isRunning && !this.isPaused()) {
-      this.isRunning = true
+  function tryDrain() {
+    if (!isRunning && !isPaused()) {
+      isRunning = true
 
-      while (this.isDirty) {
-        this.isDirty = false
-        this.drained() // might set isDirty to true again
+      while (isDirty) {
+        isDirty = false
+        drained() // might set isDirty to true again
       }
 
-      this.isRunning = false
+      isRunning = false
     }
   }
 
-  clear() {
-    this.clearTimeout()
-    this.isDirty = false
-    this.pauseDepths = {}
-  }
-
-  private clearTimeout() {
-    if (this.timeoutId) {
-      if (this.isSettleUntracked) {
-        clearTimeout(this.timeoutId)
+  function clearTimer() {
+    if (timeoutId) {
+      if (isSettleUntracked) {
+        clearTimeout(timeoutId)
       } else {
-        settleClearTimeout(this.timeoutId)
+        settleClearTimeout(timeoutId)
       }
-      this.timeoutId = 0
-    }
-  }
-
-  protected drained() { // subclasses can implement
-    if (this.drainedOption) {
-      this.drainedOption()
+      timeoutId = 0
     }
   }
 }

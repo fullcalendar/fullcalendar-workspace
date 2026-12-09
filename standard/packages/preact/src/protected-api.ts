@@ -179,7 +179,7 @@ export { requestJson } from './util/requestJson'
 
 export { setRef, memoWithEquality } from './util/vdom'
 export { createViewComponent } from './views/view-config' // a view's component from its body
-export { DelayedRunner } from './util/DelayedRunner'
+export { createDelayedRunner, type DelayedRunner } from './util/DelayedRunner'
 
 export {
   getFooterScrollbarSticky,

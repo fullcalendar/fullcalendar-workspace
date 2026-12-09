@@ -9,6 +9,9 @@ interface Edge {
   distance: number // how many pixels the current pointer is from the edge
 }
 
+const EDGE_THRESHOLD = 50 // pixels
+const MAX_VELOCITY = 300 // pixels per second
+
 // If available we are using native "performance" API instead of "Date"
 // Read more about it on MDN:
 // https://developer.mozilla.org/en-US/docs/Web/API/Performance
@@ -20,111 +23,117 @@ approaches the edge.
 
 The caller must call start + handleMove + stop.
 */
-export class AutoScroller {
-  // options that can be set by caller
-  isEnabled: boolean = true
-  scrollQuery: (Window | string)[] = [window, `.${classNames.internalScroller}`]
-  edgeThreshold: number = 50 // pixels
-  maxVelocity: number = 300 // pixels per second
+export interface AutoScroller {
+  isEnabled: boolean // set by the caller
+  start(pageX: number, pageY: number, scrollStartEl: HTMLElement): void
+  handleMove(pageX: number, pageY: number): void
+  stop(): void
+}
 
-  // internal state
-  pointerScreenX: number | null = null
-  pointerScreenY: number | null = null
-  isAnimating: boolean = false
-  scrollCaches: ScrollGeomCache[] | null = null
-  msSinceRequest?: number
+// a closure so its private state minifies
+export function createAutoScroller(): AutoScroller {
+  let pointerScreenX: number | null = null
+  let pointerScreenY: number | null = null
+  let isAnimating = false
+  let scrollCaches: ScrollGeomCache[] | null = null
+  let msSinceRequest: number
 
   // protect against the initial pointerdown being too close to an edge and starting the scroll
-  everMovedUp: boolean = false
-  everMovedDown: boolean = false
-  everMovedLeft: boolean = false
-  everMovedRight: boolean = false
+  let everMovedUp = false
+  let everMovedDown = false
+  let everMovedLeft = false
+  let everMovedRight = false
 
-  start(pageX: number, pageY: number, scrollStartEl: HTMLElement) {
-    if (this.isEnabled) {
-      this.scrollCaches = this.buildCaches(scrollStartEl)
-      this.pointerScreenX = null
-      this.pointerScreenY = null
-      this.everMovedUp = false
-      this.everMovedDown = false
-      this.everMovedLeft = false
-      this.everMovedRight = false
-      this.handleMove(pageX, pageY)
-    }
+  const autoScroller: AutoScroller = {
+    isEnabled: true,
+
+    start(pageX, pageY, scrollStartEl) {
+      if (autoScroller.isEnabled) {
+        scrollCaches = buildCaches(scrollStartEl)
+        pointerScreenX = null
+        pointerScreenY = null
+        everMovedUp = false
+        everMovedDown = false
+        everMovedLeft = false
+        everMovedRight = false
+        autoScroller.handleMove(pageX, pageY)
+      }
+    },
+
+    handleMove(pageX, pageY) {
+      if (autoScroller.isEnabled) {
+        let newPointerScreenX = pageX - window.scrollX
+        let newPointerScreenY = pageY - window.scrollY
+
+        let yDelta = pointerScreenY === null ? 0 : newPointerScreenY - pointerScreenY
+        let xDelta = pointerScreenX === null ? 0 : newPointerScreenX - pointerScreenX
+
+        if (yDelta < 0) {
+          everMovedUp = true
+        } else if (yDelta > 0) {
+          everMovedDown = true
+        }
+
+        if (xDelta < 0) {
+          everMovedLeft = true
+        } else if (xDelta > 0) {
+          everMovedRight = true
+        }
+
+        pointerScreenX = newPointerScreenX
+        pointerScreenY = newPointerScreenY
+
+        if (!isAnimating) {
+          isAnimating = true
+          requestAnimation(getTime())
+        }
+      }
+    },
+
+    stop() {
+      if (autoScroller.isEnabled) {
+        isAnimating = false // will stop animation
+
+        for (let scrollCache of scrollCaches!) {
+          scrollCache.destroy()
+        }
+
+        scrollCaches = null
+      }
+    },
   }
 
-  handleMove(pageX: number, pageY: number) {
-    if (this.isEnabled) {
-      let pointerScreenX = pageX - window.scrollX
-      let pointerScreenY = pageY - window.scrollY
+  return autoScroller
 
-      let yDelta = this.pointerScreenY === null ? 0 : pointerScreenY - this.pointerScreenY
-      let xDelta = this.pointerScreenX === null ? 0 : pointerScreenX - this.pointerScreenX
-
-      if (yDelta < 0) {
-        this.everMovedUp = true
-      } else if (yDelta > 0) {
-        this.everMovedDown = true
-      }
-
-      if (xDelta < 0) {
-        this.everMovedLeft = true
-      } else if (xDelta > 0) {
-        this.everMovedRight = true
-      }
-
-      this.pointerScreenX = pointerScreenX
-      this.pointerScreenY = pointerScreenY
-
-      if (!this.isAnimating) {
-        this.isAnimating = true
-        this.requestAnimation(getTime())
-      }
-    }
-  }
-
-  stop() {
-    if (this.isEnabled) {
-      this.isAnimating = false // will stop animation
-
-      for (let scrollCache of this.scrollCaches!) {
-        scrollCache.destroy()
-      }
-
-      this.scrollCaches = null
-    }
-  }
-
-  requestAnimation(now: number) {
-    this.msSinceRequest = now
+  function requestAnimation(now: number) {
+    msSinceRequest = now
     // not tracked by util/settle: it runs for as long as the pointer stays near an edge
-    requestAnimationFrame(this.animate)
+    requestAnimationFrame(animate)
   }
 
-  private animate = () => {
-    if (this.isAnimating) { // wasn't cancelled between animation calls
-      let edge = this.computeBestEdge(
-        this.pointerScreenX! + window.scrollX,
-        this.pointerScreenY! + window.scrollY,
+  function animate() {
+    if (isAnimating) { // wasn't cancelled between animation calls
+      let edge = computeBestEdge(
+        pointerScreenX! + window.scrollX,
+        pointerScreenY! + window.scrollY,
       )
 
       if (edge) {
         let now = getTime()
-        this.handleSide(edge, (now - this.msSinceRequest!) / 1000)
-        this.requestAnimation(now)
+        handleSide(edge, (now - msSinceRequest) / 1000)
+        requestAnimation(now)
       } else {
-        this.isAnimating = false // will stop animation
+        isAnimating = false // will stop animation
       }
     }
   }
 
-  private handleSide(edge: Edge, seconds: number) {
+  function handleSide(edge: Edge, seconds: number) {
     let { scrollCache } = edge
-    let { edgeThreshold } = this
-    let invDistance = edgeThreshold - edge.distance
+    let invDistance = EDGE_THRESHOLD - edge.distance
     let velocity = // the closer to the edge, the faster we scroll
-      ((invDistance * invDistance) / (edgeThreshold * edgeThreshold)) * // quadratic
-      this.maxVelocity * seconds
+      ((invDistance * invDistance) / (EDGE_THRESHOLD * EDGE_THRESHOLD)) * // quadratic
+      MAX_VELOCITY * seconds
     let sign = 1
 
     switch (edge.name) {
@@ -145,12 +154,10 @@ export class AutoScroller {
   }
 
   // left/top are relative to document topleft
-  private computeBestEdge(left: number, top: number): Edge | null {
-    let { edgeThreshold } = this
+  function computeBestEdge(left: number, top: number): Edge | null {
     let bestSide: Edge | null = null
-    let scrollCaches = this.scrollCaches || []
 
-    for (let scrollCache of scrollCaches) {
+    for (let scrollCache of scrollCaches || []) {
       let rect = scrollCache.clientRect
       let leftDist = left - rect.left
       let rightDist = rect.right - left
@@ -160,14 +167,14 @@ export class AutoScroller {
       // completely within the rect?
       if (leftDist >= 0 && rightDist >= 0 && topDist >= 0 && bottomDist >= 0) {
         if (
-          topDist <= edgeThreshold && this.everMovedUp && scrollCache.canScrollUp() &&
+          topDist <= EDGE_THRESHOLD && everMovedUp && scrollCache.canScrollUp() &&
           (!bestSide || bestSide.distance > topDist)
         ) {
           bestSide = { scrollCache, name: 'top', distance: topDist }
         }
 
         if (
-          bottomDist <= edgeThreshold && this.everMovedDown && scrollCache.canScrollDown() &&
+          bottomDist <= EDGE_THRESHOLD && everMovedDown && scrollCache.canScrollDown() &&
           (!bestSide || bestSide.distance > bottomDist)
         ) {
           bestSide = { scrollCache, name: 'bottom', distance: bottomDist }
@@ -178,14 +185,14 @@ export class AutoScroller {
         https://github.com/fullcalendar/fullcalendar/issues/4837
         */
         if (
-          leftDist <= edgeThreshold && this.everMovedLeft && scrollCache.canScrollLeft() &&
+          leftDist <= EDGE_THRESHOLD && everMovedLeft && scrollCache.canScrollLeft() &&
           (!bestSide || bestSide.distance > leftDist)
         ) {
           bestSide = { scrollCache, name: 'left', distance: leftDist }
         }
 
         if (
-          rightDist <= edgeThreshold && this.everMovedRight && scrollCache.canScrollRight() &&
+          rightDist <= EDGE_THRESHOLD && everMovedRight && scrollCache.canScrollRight() &&
           (!bestSide || bestSide.distance > rightDist)
         ) {
           bestSide = { scrollCache, name: 'right', distance: rightDist }
@@ -195,33 +202,27 @@ export class AutoScroller {
 
     return bestSide
   }
+}
 
-  private buildCaches(scrollStartEl: HTMLElement) {
-    return this.queryScrollEls(scrollStartEl).map((el) => {
-      if (el === window) {
-        return new WindowScrollGeomCache(false) // false = don't listen to user-generated scrolls
-      }
-      return new ElementScrollGeomCache(el, false) // false = don't listen to user-generated scrolls
-    })
-  }
-
-  private queryScrollEls(scrollStartEl: HTMLElement) {
-    let els = []
-
-    for (let query of this.scrollQuery) {
-      if (typeof query === 'object') {
-        els.push(query)
-      } else {
-        /*
-        TODO: in the future, always have auto-scroll happen on element where current Hit came from
-        Ticket: https://github.com/fullcalendar/fullcalendar/issues/4593
-        */
-        els.push(...Array.prototype.slice.call(
-          (scrollStartEl.getRootNode() as ParentNode).querySelectorAll(query),
-        ))
-      }
+function buildCaches(scrollStartEl: HTMLElement): ScrollGeomCache[] {
+  return queryScrollEls(scrollStartEl).map((el) => {
+    if (el === window) {
+      return new WindowScrollGeomCache(false) // false = don't listen to user-generated scrolls
     }
+    return new ElementScrollGeomCache(el as HTMLElement, false) // false = don't listen to user-generated scrolls
+  })
+}
 
-    return els
-  }
+/*
+The window and every internal scroller.
+TODO: in the future, always have auto-scroll happen on element where current Hit came from
+Ticket: https://github.com/fullcalendar/fullcalendar/issues/4593
+*/
+function queryScrollEls(scrollStartEl: HTMLElement): (Window | HTMLElement)[] {
+  return [
+    window,
+    ...Array.prototype.slice.call(
+      (scrollStartEl.getRootNode() as ParentNode).querySelectorAll(`.${classNames.internalScroller}`),
+    ),
+  ]
 }

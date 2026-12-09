@@ -8,7 +8,8 @@ import {
   CalendarStoreChange,
   createCalendarStore,
   CalendarData,
-  DelayedRunner,
+  createDelayedRunner,
+  type DelayedRunner,
   applyStyleProp,
   CalendarApiImpl,
   CalendarInner,
@@ -38,7 +39,7 @@ export class Calendar extends CalendarApiImpl {
     super()
 
     this.el = el
-    this.renderRunner = new DelayedRunner(this.handleRenderRequest)
+    this.renderRunner = createDelayedRunner(this.handleRenderRequest)
 
     createCalendarStore({ calendarApi: this }) // attaches itself as this.store
     this.store.subscribe(this.handleStoreChange)

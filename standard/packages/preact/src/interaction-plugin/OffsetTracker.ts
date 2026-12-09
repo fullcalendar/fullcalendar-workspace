@@ -4,67 +4,78 @@ import { pointInsideRect, type Rect } from '../util/geom'
 import { ElementScrollGeomCache } from './ElementScrollGeomCache'
 
 /*
-When this class is instantiated, it records the offset of an element (relative to the document topleft),
+When created, it records the offset of an element (relative to the document topleft),
 and continues to monitor scrolling, updating the cached coordinates if it needs to.
-Does not access the DOM after instantiation, so highly performant.
+Does not access the DOM after creation, so highly performant.
 
 Also keeps track of all scrolling/overflow:hidden containers that are parents of the given element
 and an determine if a given point is inside the combined clipping rectangle.
 */
-export class OffsetTracker { // ElementOffsetTracker
-  scrollCaches: ElementScrollGeomCache[]
+export interface OffsetTracker { // ElementOffsetTracker
+  el: HTMLElement
   origRect: Rect
   isRtl: boolean
+  computeLeft(): number
+  computeTop(): number
+  isWithinClipping(pageX: number, pageY: number): boolean
+  destroy(): void
+}
 
-  constructor(public el: HTMLElement) {
-    this.origRect = computeRect(el)
-    this.isRtl = computeElIsRtl(el)
+// a closure so its private state minifies
+export function createOffsetTracker(el: HTMLElement): OffsetTracker {
+  const origRect = computeRect(el)
+  const isRtl = computeElIsRtl(el)
 
-    // will work fine for divs that have overflow:hidden
-    this.scrollCaches = getClippingParents(el).map(
-      (scrollEl) => new ElementScrollGeomCache(scrollEl, true), // listen=true
-    )
-  }
+  // will work fine for divs that have overflow:hidden
+  const scrollCaches = getClippingParents(el).map(
+    (scrollEl) => new ElementScrollGeomCache(scrollEl, true), // listen=true
+  )
 
-  destroy() {
-    for (let scrollCache of this.scrollCaches) {
-      scrollCache.destroy()
-    }
-  }
+  return {
+    el,
+    origRect,
+    isRtl,
 
-  computeLeft() {
-    let left = this.origRect.left
+    computeLeft() {
+      let left = origRect.left
 
-    for (let scrollCache of this.scrollCaches) {
-      left += scrollCache.origScrollLeft - scrollCache.getScrollLeft()
-    }
-
-    return left
-  }
-
-  computeTop() {
-    let top = this.origRect.top
-
-    for (let scrollCache of this.scrollCaches) {
-      top += scrollCache.origScrollTop - scrollCache.getScrollTop()
-    }
-
-    return top
-  }
-
-  isWithinClipping(pageX: number, pageY: number): boolean {
-    let point = { left: pageX, top: pageY }
-
-    for (let scrollCache of this.scrollCaches) {
-      if (
-        !isIgnoredClipping(scrollCache.getEventTarget()) &&
-        !pointInsideRect(point, scrollCache.clientRect)
-      ) {
-        return false
+      for (let scrollCache of scrollCaches) {
+        left += scrollCache.origScrollLeft - scrollCache.getScrollLeft()
       }
-    }
 
-    return true
+      return left
+    },
+
+    computeTop() {
+      let top = origRect.top
+
+      for (let scrollCache of scrollCaches) {
+        top += scrollCache.origScrollTop - scrollCache.getScrollTop()
+      }
+
+      return top
+    },
+
+    isWithinClipping(pageX, pageY) {
+      let point = { left: pageX, top: pageY }
+
+      for (let scrollCache of scrollCaches) {
+        if (
+          !isIgnoredClipping(scrollCache.getEventTarget()) &&
+          !pointInsideRect(point, scrollCache.clientRect)
+        ) {
+          return false
+        }
+      }
+
+      return true
+    },
+
+    destroy() {
+      for (let scrollCache of scrollCaches) {
+        scrollCache.destroy()
+      }
+    },
   }
 }
 

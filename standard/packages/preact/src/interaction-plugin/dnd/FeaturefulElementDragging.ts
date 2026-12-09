@@ -3,7 +3,7 @@ import { preventSelection, allowSelection, preventContextMenu, allowContextMenu 
 import { ElementDragging } from '../../interactions/ElementDragging'
 import { PointerDragging } from './PointerDragging'
 import { ElementMirror } from './ElementMirror'
-import { AutoScroller } from './AutoScroller'
+import { createAutoScroller, type AutoScroller } from './AutoScroller'
 
 /*
 Monitors dragging on an element. Has a number of high-level features:
@@ -42,7 +42,7 @@ export class FeaturefulElementDragging extends ElementDragging {
     }
 
     this.mirror = new ElementMirror()
-    this.autoScroller = new AutoScroller()
+    this.autoScroller = createAutoScroller()
   }
 
   destroy() {

@@ -6,7 +6,7 @@ import { forwardRef, useState, type ComponentType, type ReactNode, type Ref } fr
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { joinClassNames } from '../util/html'
 import { ScrollerInterface } from './scroller-types'
-import { ScrollListener } from './ScrollListener'
+import { createScrollListener, type ScrollListener } from './ScrollListener'
 import classNames from '../styles.module.css'
 
 export interface ScrollerProps {
@@ -128,7 +128,7 @@ class ScrollerState implements ScrollerHandle {
     if (el) {
       this.el = el
       this._isUnmounting = false
-      this.listener = new ScrollListener(el)
+      this.listener = createScrollListener(el)
       this.syncForwardedRef()
     }
   }
