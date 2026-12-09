@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: done for now (2026-12-08). Size: both bundles under 7.1.5 (standard 92,532 B, scheduler
-35,648 B). Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
+Status: done for now (2026-12-09). Size: both bundles under 7.1.5 (standard 92,132 B, scheduler
+35,647 B). Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
 ## Progress
@@ -25,6 +25,8 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | ~~St2 shared refiners builder and unchanged-option check~~ (dropped) | | 312,329 | 92,921 | +53 |
 | the effects layer goes: reducers fetch, and option change handlers run, directly again | 6fad9452b | 311,689 | 92,571 | −297 |
 | ~~S9 `useMemoized(func, ...args)` at the 59 sites whose args are their deps~~ (dropped) | | 310,848 | 92,543 | −28 |
+| S6 and DayGridEvent (Appendix D) | 60d97880d | 311,003 | 92,512 | |
+| `ScrollListener`, `OffsetTracker`, `DelayedRunner`, `AutoScroller` as closures | 184f8e511 | 308,214 | 92,132 | −380 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
