@@ -1,19 +1,22 @@
 import { Emitter } from '../../util/Emitter'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import { isDateSpansEqual } from '../../events/date-span'
-import { computeRect } from '../../util/dom-geom'
-import { constrainPoint, intersectRects, getRectCenter, diffPoints, type Point } from '../../util/geom'
+import { computeInnerRect, computeRect, getClippingParents } from '../../util/dom-geom'
+import { computeElIsRtl } from '../../util/dom-manip'
+import {
+  constrainPoint, intersectRects, getRectCenter, diffPoints, pointInsideRect, translateRect, type Point,
+} from '../../util/geom'
 import { rangeContainsRange } from '@full-ui/headless-calendar'
 import type { Hit } from '../../interactions/hit'
-import type { HitTargetStore } from '../../interactions/hit-target'
-import { mapHash } from '../../util/object'
+import type { HitTarget, HitTargetStore } from '../../interactions/hit-target'
 import type { ElementDragging } from '../../interactions/ElementDragging'
-import { createOffsetTracker, type OffsetTracker } from '../OffsetTracker'
 
 /*
 Tracks movement over multiple droppable areas (aka "hits")
 that exist in one or more hit targets.
 Relies on an existing draggable.
+Reads each target's position on every query, so a drag survives rows resizing, scrolling, and the
+view changing under it.
 
 emits:
 - pointerdown
@@ -35,7 +38,6 @@ export class HitDragging {
   joinsInitial: boolean = false // the hits join the initial one (selecting, resizing), so only hits like it count
 
   // internal state
-  offsetTrackers: { [componentUid: string]: OffsetTracker }
   initialHit: Hit | null = null
   movingHit: Hit | null = null
   finalHit: Hit | null = null // won't ever be populated if shouldIgnoreMove
@@ -61,7 +63,6 @@ export class HitDragging {
     this.movingHit = null
     this.finalHit = null
 
-    this.prepareHits()
     this.processFirstCoord(ev)
 
     if (this.initialHit || !this.requireInitial) {
@@ -101,6 +102,10 @@ export class HitDragging {
   }
 
   handleDragStart = (ev: PointerDragEvent) => {
+    for (let id in this.droppableStore) {
+      this.droppableStore[id].prepareHits()
+    }
+
     this.emitter.trigger('dragstart', ev)
     this.handleMove(ev, true) // force = fire even if initially null
   }
@@ -111,7 +116,6 @@ export class HitDragging {
   }
 
   handlePointerUp = (ev: PointerDragEvent) => {
-    this.releaseHits()
     this.emitter.trigger('pointerup', ev)
   }
 
@@ -137,80 +141,57 @@ export class HitDragging {
     }
   }
 
-  prepareHits() {
-    this.offsetTrackers = mapHash(this.droppableStore, (target) => {
-      target.prepareHits()
-      return createOffsetTracker(target.el)
-    })
-  }
-
-  releaseHits() {
-    let { offsetTrackers } = this
-
-    for (let id in offsetTrackers) {
-      offsetTrackers[id].destroy()
-    }
-
-    this.offsetTrackers = {}
-  }
-
   queryHitForOffset(offsetLeft: number, offsetTop: number): Hit | null {
-    let { droppableStore, offsetTrackers } = this
+    let point = { left: offsetLeft, top: offsetTop }
     let bestHit: Hit | null = null
+    let bestTarget: HitTarget | null = null
 
-    for (let id in droppableStore) {
-      let target = droppableStore[id]
-      let offsetTracker = offsetTrackers[id]
+    for (let id in this.droppableStore) {
+      let target = this.droppableStore[id]
+      let rect = computeRect(target.el)
+      let positionLeft = offsetLeft - rect.left
+      let positionTop = offsetTop - rect.top
+      let width = rect.right - rect.left
+      let height = rect.bottom - rect.top
 
       if (
-        offsetTracker && // wasn't destroyed mid-drag
-        offsetTracker.isWithinClipping(offsetLeft, offsetTop)
+        (!bestTarget || target.layer > bestTarget.layer) &&
+        // must be within the element's bounds, and visible within its scrolling containers
+        positionLeft >= 0 && positionLeft < width &&
+        positionTop >= 0 && positionTop < height &&
+        isWithinClipping(target.el, point)
       ) {
-        let originLeft = offsetTracker.computeLeft()
-        let originTop = offsetTracker.computeTop()
-        let positionLeft = offsetLeft - originLeft
-        let positionTop = offsetTop - originTop
-        let { origRect } = offsetTracker
-        let width = origRect.right - origRect.left
-        let height = origRect.bottom - origRect.top
+        let localHit = target.queryHit(computeElIsRtl(target.el), positionLeft, positionTop, width, height)
 
         if (
-          // must be within the element's bounds
-          positionLeft >= 0 && positionLeft < width &&
-          positionTop >= 0 && positionTop < height
+          localHit &&
+          // make sure the hit is within activeRange, meaning it's not a dead cell
+          rangeContainsRange(localHit.dateProfile.activeRange, localHit.dateSpan.range) &&
+          // Ensure the component we are querying for the hit is accessibly my the pointer
+          // Prevents obscured calendars (ex: under a modal dialog) from accepting hit
+          // https://github.com/fullcalendar/fullcalendar/issues/5026
+          (
+            this.disablePointCheck ||
+            target.el.contains(
+              (target.el.getRootNode() as unknown as DocumentOrShadowRoot).elementFromPoint(
+                // relative to top-left of window viewport
+                offsetLeft - window.scrollX,
+                offsetTop - window.scrollY,
+              ),
+            )
+          )
         ) {
-          let hit = target.queryHit(offsetTracker.isRtl, positionLeft, positionTop, width, height)
-          if (
-            hit && (
-              // make sure the hit is within activeRange, meaning it's not a dead cell
-              rangeContainsRange(hit.dateProfile.activeRange, hit.dateSpan.range)
-            ) &&
-            // Ensure the component we are querying for the hit is accessibly my the pointer
-            // Prevents obscured calendars (ex: under a modal dialog) from accepting hit
-            // https://github.com/fullcalendar/fullcalendar/issues/5026
-            (
-              this.disablePointCheck ||
-              offsetTracker.el.contains(
-                (offsetTracker.el.getRootNode() as unknown as DocumentOrShadowRoot).elementFromPoint(
-                  // add-back origins to get coordinate relative to top-left of window viewport
-                  positionLeft + originLeft - window.scrollX,
-                  positionTop + originTop - window.scrollY,
-                ),
-              )
-            ) &&
-            (!this.joinsInitial || this.isLikeInitial(hit)) &&
-            (!bestHit || hit.layer > bestHit.layer)
-          ) {
-            hit.componentId = id
-            hit.context = target.context
+          let hit: Hit = {
+            ...localHit,
+            componentId: id,
+            context: target.context,
+            layer: target.layer,
+            rect: translateRect(localHit.rect, rect.left, rect.top),
+          }
 
-            // TODO: better way to re-orient rectangle
-            hit.rect.left += originLeft
-            hit.rect.right += originLeft
-            hit.rect.top += originTop
-            hit.rect.bottom += originTop
-
+          if (!this.joinsInitial || this.isLikeInitial(hit)) {
             bestHit = hit
+            bestTarget = target
           }
         }
       }
@@ -243,4 +224,19 @@ export function isHitsEqual(hit0: Hit | null, hit1: Hit | null): boolean {
     hit0.componentId === hit1.componentId &&
     isDateSpansEqual(hit0.dateSpan, hit1.dateSpan),
   )
+}
+
+// the point (page coords) is inside each scrolling container around the element, but not <html> or
+// <body>, which never constrain interactions (https://github.com/fullcalendar/fullcalendar/issues/3615)
+function isWithinClipping(el: HTMLElement, point: Point): boolean {
+  for (let scrollEl of getClippingParents(el)) {
+    if (
+      scrollEl.tagName !== 'HTML' && scrollEl.tagName !== 'BODY' &&
+      !pointInsideRect(point, computeInnerRect(scrollEl))
+    ) {
+      return false
+    }
+  }
+
+  return true
 }

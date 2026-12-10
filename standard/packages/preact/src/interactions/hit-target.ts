@@ -5,13 +5,14 @@ import classNames from '../styles.module.css'
 /*
 What interactions know about a registered element: where it is, and how to query a date at a point.
 The calendar's state (the selected event, an event being dragged) comes from its context.
-Fields other than uid, el, useEventCenter and disableHits are read live, through getters or a ref,
+Fields other than uid, el, useEventCenter, layer and disableHits are read live, through getters or a ref,
 so they never go stale between re-renders. See planning/hook-toolkit-spec.md §5.4
 */
 export interface HitTarget {
   readonly uid: string
   readonly el: HTMLElement
   readonly useEventCenter: boolean // a dragged event's center decides its hit. false for popovers
+  readonly layer: number // a higher layer's hits win where targets overlap. 1 for popovers
   readonly disableHits: boolean // no queryHit: no date clicking, selecting, dragging or resizing
   readonly context: ViewContext
   prepareHits(): void

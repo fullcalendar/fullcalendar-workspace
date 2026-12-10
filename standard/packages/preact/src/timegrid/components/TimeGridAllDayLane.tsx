@@ -66,7 +66,6 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
           top: 0,
           bottom: heightRef.current,
         },
-        layer: 0,
       }
     },
   })

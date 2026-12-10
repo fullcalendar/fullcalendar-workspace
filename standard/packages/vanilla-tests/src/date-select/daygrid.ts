@@ -13,6 +13,21 @@ describe('selecting dates in dayGrid', () => {
     dragScroll: false,
   }
 
+  // a touch press that selecting cancels (it's on an event) used to leave it ignoring the mouse
+  it('selects with the mouse after a touch press on an event', async () => {
+    const select = vi.fn()
+    const calendar = initCalendar({ ...options, events: [{ id: '1', start: '2014-05-14' }], select })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await touchPointer.press(dayGrid.pointForEventOnDate('1', '2014-05-14').point, 0, async () => {})
+    await waitForSettle()
+    await dayGrid.selectDates('2014-05-20', '2014-05-22')
+
+    expect(select).toHaveBeenCalledOnce()
+    expect(select.mock.calls[0][0].startStr).toBe('2014-05-20')
+  })
+
   it('selects the dragged-over days, across rows', async () => {
     const select = vi.fn()
     const calendar = initCalendar({ ...options, select })

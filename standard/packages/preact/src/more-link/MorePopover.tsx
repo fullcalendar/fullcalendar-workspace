@@ -97,6 +97,7 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
 
   useHitTarget(rootElRef, {
     useEventCenter: false,
+    layer: 1, // above the grid's hits
     queryHit(isRtl, positionLeft, positionTop, elWidth, elHeight): Hit {
       if (
         positionLeft >= 0 && positionLeft < elWidth &&
@@ -119,7 +120,6 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
             right: elWidth,
             bottom: elHeight,
           },
-          layer: 1, // important when comparing with hits from other components
         }
       }
 

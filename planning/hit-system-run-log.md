@@ -48,7 +48,16 @@ are min+gzip of `all/global.js`, against the step before.
 - **Fixed, pre-existing: after a touch press that an interaction cancelled, that interaction ignored
   the mouse for good.** `PointerDragging.isTouchDragging` was only reset on a touch end that wasn't
   cancelled. On a hybrid device, a tap on an event left selecting in that grid dead to the mouse.
-  Step 4.
+  Step 4, with a spec. A cancelled mouse press also kept its document listeners until mouseup.
+- **Step 4: geometry is read on every move, not cached at the press.** `OffsetTracker` and the
+  scroll caches' listening mode are gone. That ends a leak (every cancelled press left scroll
+  listeners for each target, which steps 2 and 3 multiplied: Sol, on both) and reads the grid as it
+  is if it changes under a drag. #6761's scenario (navigating mid-drag to a month with taller rows)
+  got a spec, but it passes before step 4 too, so step 4 isn't credited with it. The resource timeline's `prepareHits` hack (it clears the
+  queued vertical scroll) now runs when a drag starts, as its comment says, not on every press, so a
+  press on the more-popover's close button no longer clears it (Sol, on `aeaf3c6fe`).
+- **Open, pre-existing: removing a hovered event never reports `eventMouseLeave`** (Sol, on
+  `d545ede5b`). `EventHovering.handleEventElRemove` exists for it but nothing calls it.
 
 - **Open, pre-existing (on `main` too), not the hit system: multiMonth crashes when a month lies
   entirely outside `validRange` and there's an event or a selection.** That month's date profile
@@ -67,4 +76,5 @@ are min+gzip of `all/global.js`, against the step before.
 | 0: `it.fails` specs for #8126, #4740, #6405, #7776 | `56ea32e9d` | – | – | two specs could pass for the wrong reason; fixed in `59f5f74f8` |
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
-| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `STEP3R` (+4) |
+| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
+| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `STEP4` | −236 | −12 | pending |

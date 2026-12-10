@@ -6,13 +6,13 @@ import { Rect } from '../util/geom'
 import { ViewContext } from '../context/ViewContext'
 
 export interface Hit {
-  componentId?: string // will be set by HitDragging
-  context?: ViewContext // will be set by HitDragging
+  componentId?: string // set by HitDragging, from its target
+  context?: ViewContext // set by HitDragging, from its target
+  layer?: number // set by HitDragging, from its target
   dateProfile: DateProfile
   dateSpan: DateSpan
   getDayEl: () => HTMLElement
-  rect: Rect
-  layer: number
+  rect: Rect // relative to the target's element, until HitDragging makes it the page's
   largeUnit?: string // TODO: have timeline set this!
 }
 

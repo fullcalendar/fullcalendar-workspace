@@ -143,7 +143,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
           top,
           bottom,
         },
-        layer: 0,
       }
     },
   })

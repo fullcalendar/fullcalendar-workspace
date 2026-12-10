@@ -391,7 +391,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
               bottom,
             },
             getDayEl: () => getTimelineSlotEl(bodyElRef.current, hitData.slatIndex),
-            layer: 0,
           }
         }
       }

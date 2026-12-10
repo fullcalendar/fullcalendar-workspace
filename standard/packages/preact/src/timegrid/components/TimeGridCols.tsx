@@ -89,7 +89,6 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
           top: slatTop,
           bottom: slatTop + slatHeight,
         },
-        layer: 0,
       }
     },
   })

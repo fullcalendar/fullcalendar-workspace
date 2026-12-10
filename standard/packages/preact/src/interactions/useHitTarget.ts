@@ -7,13 +7,10 @@ import { useLatest } from '../hooks/useLatest'
 import { useViewContext } from '../context/useViewContext'
 
 export interface HitSource {
-  queryHit?: (isRtl: boolean, positionLeft: number, positionTop: number, elWidth: number, elHeight: number) => Hit | null
-  prepareHits?: () => void
-  eventSelection?: string
-  eventDrag?: unknown
-  eventResize?: unknown
+  queryHit?: (isRtl: boolean, positionLeft: number, positionTop: number, elWidth: number, elHeight: number) => Hit | null // none for event clicking and hovering only
+  prepareHits?: () => void // when a drag starts
   useEventCenter?: boolean // read when the element registers
-  disableHits?: boolean // read when the element registers
+  layer?: number // read when the element registers
 }
 
 interface Registration {
@@ -23,8 +20,8 @@ interface Registration {
 
 /*
 Registers the element as a droppable area for interactions: date clicking and selecting, event
-dragging and resizing, event clicking and hovering. Everything but the element, useEventCenter and
-whether there's a queryHit is read from the latest committed render, so the functions needn't be stable.
+dragging and resizing, event clicking and hovering. Everything but the element, useEventCenter,
+layer and whether there's a queryHit is read from the latest committed render, so the functions needn't be stable.
 Registers in a layout effect, again whenever the element changes, and unregisters on cleanup, which
 includes a hidden <Activity>. See planning/hook-toolkit-spec.md §5.4
 */
@@ -75,6 +72,7 @@ function buildHitTarget(
     uid,
     el,
     useEventCenter: initialSource.useEventCenter ?? true,
+    layer: initialSource.layer || 0,
     disableHits: !initialSource.queryHit,
     get context() {
       return latestRef.current.context

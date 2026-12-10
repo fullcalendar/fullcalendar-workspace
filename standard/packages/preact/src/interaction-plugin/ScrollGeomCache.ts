@@ -4,18 +4,12 @@ import { ScrollController } from './scroll-controller'
 /*
 Is a cache for a given element's scroll information (all the info that ScrollController stores)
 in addition the "client rectangle" of the element.. the area within the scrollbars.
-
-The cache can be in one of two modes:
-- doesListening:false - ignores when the container is scrolled by someone else
-- doesListening:true - watch for scrolling and update the cache
+Ignores when the container is scrolled by someone else (for auto-scrolling during a drag).
 */
 export abstract class ScrollGeomCache extends ScrollController {
   clientRect: Rect
-  origScrollTop: number
-  origScrollLeft: number
 
   protected scrollController: ScrollController
-  protected doesListening: boolean
   protected scrollTop: number
   protected scrollLeft: number
   protected scrollWidth: number
@@ -23,37 +17,19 @@ export abstract class ScrollGeomCache extends ScrollController {
   protected clientWidth: number
   protected clientHeight: number
 
-  constructor(scrollController: ScrollController, doesListening: boolean) {
+  constructor(scrollController: ScrollController) {
     super()
     this.scrollController = scrollController
-    this.doesListening = doesListening
-    this.scrollTop = this.origScrollTop = scrollController.getScrollTop()
-    this.scrollLeft = this.origScrollLeft = scrollController.getScrollLeft()
+    this.scrollTop = scrollController.getScrollTop()
+    this.scrollLeft = scrollController.getScrollLeft()
     this.scrollWidth = scrollController.getScrollWidth()
     this.scrollHeight = scrollController.getScrollHeight()
     this.clientWidth = scrollController.getClientWidth()
     this.clientHeight = scrollController.getClientHeight()
     this.clientRect = this.computeClientRect() // do last in case it needs cached values
-
-    if (this.doesListening) {
-      this.getEventTarget().addEventListener('scroll', this.handleScroll)
-    }
   }
 
-  abstract getEventTarget(): EventTarget
   abstract computeClientRect(): Rect
-
-  destroy() {
-    if (this.doesListening) {
-      this.getEventTarget().removeEventListener('scroll', this.handleScroll)
-    }
-  }
-
-  handleScroll = () => {
-    this.scrollTop = this.scrollController.getScrollTop()
-    this.scrollLeft = this.scrollController.getScrollLeft()
-    this.handleScrollChange()
-  }
 
   getScrollTop() {
     return this.scrollTop
@@ -66,25 +42,21 @@ export abstract class ScrollGeomCache extends ScrollController {
   setScrollTop(top: number) {
     this.scrollController.setScrollTop(top)
 
-    if (!this.doesListening) {
-      // we are not relying on the element to normalize out-of-bounds scroll values
-      // so we need to sanitize ourselves
-      this.scrollTop = Math.max(Math.min(top, this.getMaxScrollTop()), 0)
+    // we are not relying on the element to normalize out-of-bounds scroll values
+    // so we need to sanitize ourselves
+    this.scrollTop = Math.max(Math.min(top, this.getMaxScrollTop()), 0)
 
-      this.handleScrollChange()
-    }
+    this.handleScrollChange()
   }
 
   setScrollLeft(top: number) {
     this.scrollController.setScrollLeft(top)
 
-    if (!this.doesListening) {
-      // we are not relying on the element to normalize out-of-bounds scroll values
-      // so we need to sanitize ourselves
-      this.scrollLeft = Math.max(Math.min(top, this.getMaxScrollLeft()), 0)
+    // we are not relying on the element to normalize out-of-bounds scroll values
+    // so we need to sanitize ourselves
+    this.scrollLeft = Math.max(Math.min(top, this.getMaxScrollLeft()), 0)
 
-      this.handleScrollChange()
-    }
+    this.handleScrollChange()
   }
 
   getClientWidth() {

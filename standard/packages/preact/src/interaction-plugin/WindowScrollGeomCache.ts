@@ -3,12 +3,8 @@ import { WindowScrollController } from './scroll-controller'
 import { ScrollGeomCache } from './ScrollGeomCache'
 
 export class WindowScrollGeomCache extends ScrollGeomCache {
-  constructor(doesListening: boolean) {
-    super(new WindowScrollController(), doesListening)
-  }
-
-  getEventTarget(): EventTarget {
-    return window
+  constructor() {
+    super(new WindowScrollController())
   }
 
   computeClientRect(): Rect {

@@ -81,12 +81,15 @@ export class PointerDragging {
     return false
   }
 
+  // after the pointer is up, or the drag cancelled. a touch keeps its own listeners until it ends
   cleanup() {
     isWindowTouchMoveCancelled = false
     this.isDragging = false
     this.subjectEl = null
     // keep wasTouchScroll around for later access
     this.destroyScrollWatch()
+    document.removeEventListener('mousemove', this.handleMouseMove)
+    document.removeEventListener('mouseup', this.handleMouseUp)
   }
 
   querySubjectEl(ev: UIEvent): HTMLElement {
@@ -107,13 +110,16 @@ export class PointerDragging {
     ) {
       let pev = this.createEventFromMouse(ev, true)
       this.emitter.trigger('pointerdown', pev)
-      this.initScrollWatch(pev)
 
-      if (!this.shouldIgnoreMove) {
-        document.addEventListener('mousemove', this.handleMouseMove)
+      if (this.isDragging) { // not cancelled by a pointerdown listener
+        this.initScrollWatch(pev)
+
+        if (!this.shouldIgnoreMove) {
+          document.addEventListener('mousemove', this.handleMouseMove)
+        }
+
+        document.addEventListener('mouseup', this.handleMouseUp)
       }
-
-      document.addEventListener('mouseup', this.handleMouseUp)
     }
   }
 
@@ -124,9 +130,6 @@ export class PointerDragging {
   }
 
   handleMouseUp = (ev: MouseEvent) => {
-    document.removeEventListener('mousemove', this.handleMouseMove)
-    document.removeEventListener('mouseup', this.handleMouseUp)
-
     this.emitter.trigger('pointerup', this.createEventFromMouse(ev))
 
     this.cleanup() // call last so that pointerup has access to props
@@ -145,27 +148,31 @@ export class PointerDragging {
 
       let pev = this.createEventFromTouch(ev, true)
       this.emitter.trigger('pointerdown', pev)
-      this.initScrollWatch(pev)
 
       // unlike mouse, need to attach to target, not document
       // https://stackoverflow.com/a/45760014
       let targetEl = ev.target as HTMLElement
 
-      if (!this.shouldIgnoreMove) {
-        targetEl.addEventListener('touchmove', this.handleTouchMove)
+      if (this.isDragging) { // not cancelled by a pointerdown listener
+        this.initScrollWatch(pev)
+
+        if (!this.shouldIgnoreMove) {
+          targetEl.addEventListener('touchmove', this.handleTouchMove)
+        }
+
+        // attach a handler to get called when ANY scroll action happens on the page.
+        // this was impossible to do with normal on/off because 'scroll' doesn't bubble.
+        // http://stackoverflow.com/a/32954565/96342
+        window.addEventListener(
+          'scroll',
+          this.handleTouchScroll,
+          true, // useCapture
+        )
       }
 
+      // even if cancelled, to know when the touch is over
       targetEl.addEventListener('touchend', this.handleTouchEnd)
       targetEl.addEventListener('touchcancel', this.handleTouchEnd) // treat it as a touch end
-
-      // attach a handler to get called when ANY scroll action happens on the page.
-      // this was impossible to do with normal on/off because 'scroll' doesn't bubble.
-      // http://stackoverflow.com/a/32954565/96342
-      window.addEventListener(
-        'scroll',
-        this.handleTouchScroll,
-        true, // useCapture
-      )
     }
   }
 
@@ -177,21 +184,22 @@ export class PointerDragging {
     }
   }
 
+  // also after the drag was cancelled, to stop ignoring the mouse
   handleTouchEnd = (ev: TouchEvent) => {
-    if (this.isDragging) { // done to guard against touchend followed by touchcancel
-      let targetEl = ev.target as HTMLElement
+    let targetEl = ev.target as HTMLElement
 
-      targetEl.removeEventListener('touchmove', this.handleTouchMove)
-      targetEl.removeEventListener('touchend', this.handleTouchEnd)
-      targetEl.removeEventListener('touchcancel', this.handleTouchEnd)
-      window.removeEventListener('scroll', this.handleTouchScroll, true) // useCaptured=true
+    targetEl.removeEventListener('touchmove', this.handleTouchMove)
+    targetEl.removeEventListener('touchend', this.handleTouchEnd)
+    targetEl.removeEventListener('touchcancel', this.handleTouchEnd)
+    window.removeEventListener('scroll', this.handleTouchScroll, true) // useCaptured=true
 
+    if (this.isDragging) { // not cancelled
       this.emitter.trigger('pointerup', this.createEventFromTouch(ev))
-
       this.cleanup() // call last so that pointerup has access to props
-      this.isTouchDragging = false
-      startIgnoringMouse()
     }
+
+    this.isTouchDragging = false
+    startIgnoringMouse()
   }
 
   handleTouchScroll = () => {

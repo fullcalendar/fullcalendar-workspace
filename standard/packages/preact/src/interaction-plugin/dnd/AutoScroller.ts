@@ -93,11 +93,6 @@ export function createAutoScroller(): AutoScroller {
     stop() {
       if (autoScroller.isEnabled) {
         isAnimating = false // will stop animation
-
-        for (let scrollCache of scrollCaches!) {
-          scrollCache.destroy()
-        }
-
         scrollCaches = null
       }
     },
@@ -207,9 +202,9 @@ export function createAutoScroller(): AutoScroller {
 function buildCaches(scrollStartEl: HTMLElement): ScrollGeomCache[] {
   return queryScrollEls(scrollStartEl).map((el) => {
     if (el === window) {
-      return new WindowScrollGeomCache(false) // false = don't listen to user-generated scrolls
+      return new WindowScrollGeomCache()
     }
-    return new ElementScrollGeomCache(el as HTMLElement, false) // false = don't listen to user-generated scrolls
+    return new ElementScrollGeomCache(el as HTMLElement)
   })
 }
 

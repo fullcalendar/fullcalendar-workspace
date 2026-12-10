@@ -99,6 +99,40 @@ describe('event dragging in dayGrid', () => {
   })
 
   // https://github.com/fullcalendar/fullcalendar/issues/1297
+  /*
+  The scenario of https://github.com/fullcalendar/fullcalendar/issues/6761, which doesn't reproduce
+  here (before or after the grid's geometry became live)
+  */
+  it('drops on the day under the pointer after navigating mid-drag to a month with taller rows', async () => {
+    const calendar = initCalendar({
+      ...options,
+      initialDate: '2022-02-01',
+      height: 'auto',
+      dayMaxEvents: false,
+      events: [
+        { id: 'a', start: '2022-02-09' },
+        ...[1, 2, 3, 4, 5, 6].map((i) => ({ id: 'x' + i, start: '2022-03-16' })), // a tall third row
+      ],
+    })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await pointer.press(dayGrid.pointForEventOnDate('a', '2022-02-09').point, async () => {
+      await pointer.move(dayGrid.pointForDate('2022-02-10'))
+      await waitForSettle()
+      calendar.next()
+      await waitForSettle()
+      const cell = dayGrid.getDayCell('2022-03-17')
+      cell.scrollIntoView({ block: 'nearest' })
+      const rect = cell.getBoundingClientRect()
+      await pointer.move({ x: rect.left + rect.width / 2, y: rect.bottom - 4 }) // its lower part
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(calendar.getEventById('a')!.startStr).toBe('2022-03-17')
+  })
+
   it('fires no eventMouseEnter/eventMouseLeave while dragging over other events', async () => {
     const eventMouseEnter = vi.fn()
     const eventMouseLeave = vi.fn()

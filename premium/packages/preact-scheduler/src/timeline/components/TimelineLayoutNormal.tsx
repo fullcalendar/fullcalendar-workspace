@@ -127,7 +127,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
             bottom: elHeight,
           },
           getDayEl: () => getTimelineSlotEl(bodyElRef.current, hitData.slatIndex),
-          layer: 0,
         }
       }
 
