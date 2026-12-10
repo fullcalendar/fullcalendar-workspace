@@ -32,7 +32,7 @@ export class HitDragging {
   useSubjectCenter: boolean = false
   requireInitial: boolean = true // if doesn't start out on a hit, won't emit any events
   disablePointCheck: boolean = false
-  keepAllDay: boolean = false // only hits with the initial hit's allDay count (ex: TimeGrid's all-day lane and slots don't join)
+  joinsInitial: boolean = false // the hits join the initial one (selecting, resizing), so only hits like it count
 
   // internal state
   offsetTrackers: { [componentUid: string]: OffsetTracker }
@@ -198,7 +198,7 @@ export class HitDragging {
                 ),
               )
             ) &&
-            (!this.keepAllDay || !this.initialHit || hit.dateSpan.allDay === this.initialHit.dateSpan.allDay) &&
+            (!this.joinsInitial || this.isLikeInitial(hit)) &&
             (!bestHit || hit.layer > bestHit.layer)
           ) {
             hit.componentId = id
@@ -217,6 +217,19 @@ export class HitDragging {
     }
 
     return bestHit
+  }
+
+  /*
+  The same allDay, so TimeGrid's all-day lane and slots stay apart, and the same layer, so a resize
+  begun in the more-popover (whose hit is the whole day, not the event's edge) stays there
+  */
+  private isLikeInitial(hit: Hit): boolean {
+    let { initialHit } = this
+
+    return !initialHit || (
+      hit.dateSpan.allDay === initialHit.dateSpan.allDay &&
+      hit.layer === initialHit.layer
+    )
   }
 }
 

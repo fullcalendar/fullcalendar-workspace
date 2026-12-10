@@ -66,7 +66,7 @@ export class EventResizing extends Interaction {
 
     // the whole calendar, so a selection or resize can cross from one target into another (ex: multiMonth's months)
     let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
-    hitDragging.keepAllDay = true
+    hitDragging.joinsInitial = true
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
     hitDragging.emitter.on('dragstart', this.handleDragStart)
     hitDragging.emitter.on('hitupdate', this.handleHitUpdate)

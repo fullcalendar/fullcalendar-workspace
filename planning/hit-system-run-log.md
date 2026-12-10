@@ -34,11 +34,21 @@ are min+gzip of `all/global.js`, against the step before.
   calendar now blocks pressing another event (before, each target checked only its own, and TimeGrid's
   timed columns, the popover and the timelines checked none).
 
+- **Open, pre-existing (on `main` too), not the hit system: multiMonth crashes when a month lies
+  entirely outside `validRange` and there's an event or a selection.** That month's date profile
+  has `activeRange: null` (`MultiMonthView.tsx`), and slicing events (`sliceEventStore`) or the
+  selection (`intersectDateSpan`) intersects with it: `TypeError: Cannot read properties of null
+  (reading 'start')`. Repro: `multiMonthYear`, `initialDate: '2023-04-01'`,
+  `validRange: { start: '2023-04-01', end: '2023-09-01' }`, one event in April. Not fixed.
+- **Not reproduced: Sol's "dragging into a fully disabled month throws in HitDragging"** (on
+  `aeaf3c6fe`). That month's cells give no hits, so `HitDragging` never sees its `null` range; the
+  crash Sol predicted is the render crash above.
+
 ## Steps
 
 | Step | Commit | Standard | Scheduler | Sol review |
 |---|---|---|---|---|
 | 0: `it.fails` specs for #8126, #4740, #6405, #7776 | `56ea32e9d` | – | – | two specs could pass for the wrong reason; fixed in `59f5f74f8` |
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
-| 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | pending |
+| 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `STEP2R`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | pending |

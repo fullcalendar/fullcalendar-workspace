@@ -3,6 +3,7 @@ import { initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
 import { TimeGridModel } from '../lib/models/time-grid'
 import { getEventEls, queryPart } from '../lib/models/events'
+import { getResizerEl } from '../lib/models/resize'
 import { getRectCenter, Point, pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
@@ -91,5 +92,30 @@ describe('dragging events out of the more-link popover', () => {
     expect(eventDragStop).toHaveBeenCalledOnce()
     expect(eventDrop).not.toHaveBeenCalled()
     expect(queryPart(document, 'popover')).not.toBeNull()
+  })
+
+  /*
+  A popover's hit is its whole day, not where an event's edge is, so a resize begun there would land
+  off by the difference. It stays in the popover, where it can't change anything (see the planning
+  ticket more-popover-events-resizable.md)
+  */
+  it('doesn\'t resize an event out of the popover', async () => {
+    const eventResize = vi.fn()
+    const calendar = initCalendar({ ...options, eventResize })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    const popoverEl = await dayGrid.openMorePopover('2014-07-29')
+    const eventEl = getEventEls(popoverEl, '4')[0]
+    await pointer.move(getRectCenter(eventEl.getBoundingClientRect()), 1)
+    await waitForSettle()
+    await pointer.press(getRectCenter(getResizerEl(eventEl, 'end')!.getBoundingClientRect()), async () => {
+      await pointer.move(dayGrid.pointForDate('2014-07-31'))
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(eventResize).not.toHaveBeenCalled()
+    expect(calendar.getEventById('4')!.endStr).toBe('')
   })
 })
