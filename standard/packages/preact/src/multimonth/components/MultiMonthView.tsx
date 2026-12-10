@@ -51,6 +51,7 @@ function MultiMonthViewBody(props: ViewProps) {
   const tilesElRef = useRef<HTMLDivElement | null>(null)
   const scroll = useInitialScroll<DateMarker>({
     scrollerRef,
+    resetXScrollerRef: scrollerRef,
     isEnabled: !props.forPrint,
     createInitial: () => props.dateProfile.currentDate,
     resetKey: props.dateProfile,

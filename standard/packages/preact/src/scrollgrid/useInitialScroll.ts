@@ -7,7 +7,7 @@ export interface ScrollCoords {
   y?: number
 }
 
-type ScrollTarget<Logical> =
+export type ScrollTarget<Logical> =
   { logical: Logical } | // e.g. a date or time. projected whenever geometry changes
   { position: ScrollCoords } // where the user scrolled to
 
@@ -20,20 +20,30 @@ export interface InitialScrollInput<Logical> {
   project: (logical: Logical) => ScrollCoords | undefined // undefined while measurements are missing
   isUserScroll: (isDevice: boolean) => boolean // whether a scroll end replaces the target
   readPosition?: (scroller: ScrollerInterface) => ScrollCoords // what a user scroll records. default x and y
-  // which scroller a reset scrolls to x 0. default scrollerRef. one whose current is null is skipped
+  // which scroller a reset scrolls to x 0, if any. one whose current is null is skipped
   resetXScrollerRef?: RefObject<ScrollerInterface | null>
+  clamp?: (coords: ScrollCoords) => ScrollCoords // applied to every target before scrolling, e.g. to the max scroll
 }
 
+// all stable
 export interface InitialScroll<Logical> {
-  handleGeometry: () => void // stable. call when the measurements `project` uses change
-  scrollToLogical: (logical: Logical) => void // stable. replaces the target, e.g. for a scroll request
+  handleGeometry: () => void // call when the measurements `project` uses change
+  scrollToLogical: (logical: Logical) => void // replaces the target, e.g. for a scroll request
+  // replaces the target with where the scroller already is, e.g. recorded during a scroll, before it ends
+  setPosition: (position: ScrollCoords) => void
+  // for code that reads the target while rendering, and projects it with that render's measurements
+  // (`project` would use the last committed render's)
+  getTarget: () => ScrollTarget<Logical>
+  // whether this resetKey differs from the committed one, so the target resets in this commit's layout
+  // effects, if isResetOnChange. for render-time readers, which would otherwise see the old target
+  isResetPending: (resetKey: unknown) => boolean
 }
 
 /*
 Owns when a scroller is scrolled to its initial target, and keeps that target per instance, not per
 mount. So a remount from Strict Mode or a shown <Activity> re-applies the current target, or the
 position the user scrolled to, instead of jumping back to the initial one (#8112 bug 2).
-Applying a logical target first also scrolls x to 0, as the layouts did on reset.
+Applying a logical target first also scrolls resetXScrollerRef to x 0, as the layouts did on reset.
 A position the scroller can't reach yet (content still measuring, e.g. after print) is re-applied on
 geometry changes until it's reached. A new scroller (the layout swapped it) gets the target too.
 See planning/hook-toolkit-spec.md §5.3
@@ -49,7 +59,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   const attachedRef = useRef<{ scroller: ScrollerInterface, handleScrollEnd: (isDevice: boolean) => void } | null>(null)
 
   function applyTarget(isGeometryOnly: boolean) {
-    const { scrollerRef, resetXScrollerRef, isEnabled, project } = latestRef.current
+    const { scrollerRef, resetXScrollerRef, isEnabled, project, clamp } = latestRef.current
     const scroller = scrollerRef.current
     const target = targetRef.current
 
@@ -58,14 +68,15 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
         const coords = project(target.logical)
 
         if (coords) {
-          scroller.scrollTo(coords)
+          scroller.scrollTo(clamp ? clamp(coords) : coords)
         }
         if (!isGeometryOnly) {
-          (resetXScrollerRef || scrollerRef).current?.scrollTo({ x: 0 })
+          resetXScrollerRef?.current?.scrollTo({ x: 0 })
         }
       } else if (!isGeometryOnly || isPositionPendingRef.current) {
-        scroller.scrollTo(target.position)
-        isPositionPendingRef.current = !isPositionReached(readPosition(scroller), target.position)
+        const position = clamp ? clamp(target.position) : target.position
+        scroller.scrollTo(position)
+        isPositionPendingRef.current = !isPositionReached(readPosition(scroller), position)
       }
     }
   }
@@ -156,6 +167,15 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
     scrollToLogical(logical: Logical) {
       setTarget({ logical })
       applyTarget(true)
+    },
+    setPosition(position: ScrollCoords) {
+      setTarget({ position })
+    },
+    getTarget() {
+      return targetRef.current
+    },
+    isResetPending(resetKey: unknown) {
+      return resetKey !== resetKeyRef.current
     },
   }))
   return scroll
