@@ -62,7 +62,6 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     ...dateMeta,
     isMajor: false,
     isNarrow: false,
-    isSticky: false,
     inPopover: true,
     level: 0,
     hasNavLink: false,

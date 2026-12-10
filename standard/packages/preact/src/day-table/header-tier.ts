@@ -59,7 +59,6 @@ export interface RowConfig<BaseRenderProps, RenderProps = BaseRenderProps> {
 
 export interface BaseDayHeaderData extends DateMeta {
   isMajor: DayHeaderInfo['isMajor']
-  isSticky: DayHeaderInfo['isSticky']
   inPopover: DayHeaderInfo['inPopover']
   hasNavLink: DayHeaderInfo['hasNavLink']
   view: DayHeaderInfo['view']
@@ -186,7 +185,6 @@ export function buildDateDataConfigs(
           ...dateMeta,
           ...extraRenderProps,
           isMajor,
-          isSticky: false, // never true. the callbacks have always received it (undocumented)
           inPopover: false,
           hasNavLink,
           view: viewApi,
@@ -235,7 +233,6 @@ export function buildDateDataConfigs(
         const renderProps: BaseDayHeaderData = {
           ...dateMeta,
           isMajor,
-          isSticky: false, // never true. the callbacks have always received it (undocumented)
           inPopover: false,
           hasNavLink: false,
           view: viewApi,
