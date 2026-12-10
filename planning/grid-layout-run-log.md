@@ -18,6 +18,18 @@ questions first; then what each step did.
   while printing now shows the indicator** (Sol, Low, on `06d6f1079`). Only reachable through the
   protected API, which is internal between our packages; both built-in TimeGrid views pass empty segs
   while printing. The guard in `TimeGridLayout` measured +19 B (standard), so it was dropped.
+- **Your call: step 7, splitting `ResourceTimelineLayoutNormal` (1,161 lines), stopped before
+  starting.** The two panes (spreadsheet, time area) each use about 25-35 of the component's locals
+  (six scroller refs, measurement handlers, virtualizer positions, y-fill geometry, fillers, header
+  height). The "geometry" is not pure: the virtualizers' `computePositions` mutate their caches while
+  rendering, the time-header virtualizers are called inside the JSX map, and
+  `scroll.updateEstimatedRowHeight()` runs mid-render, so moving any of it into a child component
+  changes render order. Options:
+  1. Pane components taking a props bundle: big diff, about 30 props each, readability debatable.
+  2. Only the pure arithmetic out (y fill, fillers, `maxVScroll`, header filler) into a tested
+     function in `resource-timeline/`: small, safe, modest gain.
+  3. Leave it: the scroll move already took the time scroll out of it.
+  Recommendation: 2, or 3.
 
 ## Steps
 
