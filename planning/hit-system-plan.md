@@ -36,8 +36,10 @@ Neon's on high reasoning (`hit-system-review-neon.md`, from the neutral brief
    on the calendar, like `useHitTarget`. (I had a context provider; Neon's fits better once the
    scope is the calendar, and adds no provider.)
 5. **#6405:** `DateClicking` reports a click only if the pointer never left the first hit.
-6. **#7776 is the owner's decision.** Gating external drops on `droppable` (default `false`, as
-   documented) would stop drops for apps that never set it.
+6. **#7776: decided, no change in v7.** Gating external drops on `droppable` (default `false`, as
+   documented) would stop drops for apps that have relied on it since v4 (2019). Adam: keep the
+   behavior, keep #4796 and #7776 open, and enforce it in v8 (ticket:
+   `fullcalendar-architecture/planning/bugs/droppable-ignored-for-external-drops.md`).
 
 ## Where Neon goes further (and I agree)
 
@@ -69,8 +71,8 @@ Neon's on high reasoning (`hit-system-review-neon.md`, from the neutral brief
 Each: build, size, full suites in both runtimes, DOM snapshots (identical, render-hook counts not
 up), a commit, a Sol review.
 
-0. **Specs.** #8126 (and #4740's fast-move variant), #6405, and #7776 if accepted, as `it.fails`
-   next to the existing MultiMonth ones; each flipped by the step that fixes it.
+0. **Specs.** #8126 (and #4740's fast-move variant), #6405, and #7776, as `it.fails` next to the
+   existing MultiMonth ones; each flipped by the step that fixes it (#7776's stays until v8).
 1. **Hit identity** (#8126, #4740): `isHitsEqual` compares targets; `EventDragging`'s origin check
    on date spans.
 2. **Calendar scope** (#7183, resizing across months): the registry keeps each calendar's targets;
@@ -83,7 +85,7 @@ up), a commit, a Sol review.
    `PointerDragging` cancel fixes (listeners after a cancel, the stuck touch flag).
 5. **`DateClicking`** (#6405).
 6. **Interactions per calendar** (step 7 above). Kept only if the suites, snapshots and size agree.
-7. **If accepted:** `droppable` gates external drops (#7776, #4796); the `options.ts` JSDoc follows.
+7. ~~`droppable` gates external drops~~: deferred to v8 (point 6).
 
 Size: both expect a net saving (Neon guesses 400–700 B across both packages; I'd guess less).
 Measured per step.
