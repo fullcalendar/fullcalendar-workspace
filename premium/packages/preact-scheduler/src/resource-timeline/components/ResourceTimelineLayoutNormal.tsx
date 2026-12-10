@@ -61,6 +61,7 @@ import {
 } from './useResourceTimelineScroll'
 import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
+import { computePaneFill } from '../pane-fill'
 
 interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps {
   labelId: string | undefined
@@ -547,19 +548,25 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   // Only paint vertical fills/lines that are in view
   // Big performance impact for very tall virtualized lists
   // NOTE: could be zero rows and groups!
-  const rowPositionShift = computeShift(rowPositions)
-  const yFillTop = rowPositionShift?.[0] ?? 0
-  const yFillBottom = rowPositionShift?.[1] ?? 0
-
-  let yFillHeight: number
-
-  if (allowVerticalScrolling) {
-    yFillHeight = timeClientHeight != null
-      ? Math.max(yFillBottom, timeClientHeight) - yFillTop
-      : undefined
-  } else {
-    yFillHeight = yFillBottom - yFillTop
-  }
+  const [
+    yFillTop,
+    yFillBottom,
+    yFillHeight,
+    maxVScroll,
+    spreadsheetBottomFiller,
+    timelineBottomFiller,
+    spreadsheetNeedsBottomFiller,
+    timelineNeedsBottomFiller,
+  ] = computePaneFill(
+    allowVerticalScrolling,
+    options.expandRows,
+    computeShift(rowPositions),
+    totalBodyHeight,
+    timeClientHeight,
+    spreadsheetBottomScrollbarWidth,
+    timeBottomScrollbarWidth,
+  )
+  geometryRef.current = { ...geometryRef.current, maxVScroll }
 
   const forcedTimeScroll = scroll.computeTimeScroll(props)
   const slotDatePositions = virtualizers.slot.computePositions(tDateProfile.slotKeys, virtualizationDisabled, forcedTimeScroll)
@@ -583,33 +590,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const enableNowIndicator = // TODO: DRY
     options.nowIndicator &&
     isNowInTimelineRange(props.nowDate, props.dateProfile, props.tDateProfile)
-
-  /* filler */
-
-  const spreadsheetBottomFiller = Math.max(
-    0,
-    (timeBottomScrollbarWidth || 0) -
-      (spreadsheetBottomScrollbarWidth || 0),
-  )
-
-  const timelineBottomFiller = Math.max(
-    0,
-    (spreadsheetBottomScrollbarWidth || 0) -
-      (timeBottomScrollbarWidth || 0),
-  )
-
-  const maxVScroll =
-    (allowVerticalScrolling && timeClientHeight != null)
-      ? Math.max(0, totalBodyHeight - timeClientHeight)
-      : 0
-  geometryRef.current = { ...geometryRef.current, maxVScroll }
-
-  const allowBottomFiller =
-    !options.expandRows && // if rows expand, then we never need filler
-    !maxVScroll // no scrolling possible
-
-  const spreadsheetNeedsBottomFiller = allowBottomFiller || Boolean(spreadsheetBottomFiller)
-  const timelineNeedsBottomFiller = allowBottomFiller || Boolean(timelineBottomFiller)
 
   return (
     <ViewContainer
