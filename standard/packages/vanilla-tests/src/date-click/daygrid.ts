@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
-import { queryPart } from '../lib/models/events'
+import { queryPart, queryParts } from '../lib/models/events'
 import { getRectCenter, pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
@@ -71,14 +71,22 @@ describe('dateClick in dayGrid', () => {
 
     const dayGrid = new DayGridModel(calendar.el)
     await pointer.press(dayGrid.pointForEmptyDate('2014-05-07'), async () => {
-      await pointer.move(dayGrid.pointForDate('2014-05-09'))
+      const farPoint = dayGrid.pointForDate('2014-05-09')
+      await pointer.move(farPoint)
       await waitForSettle()
+      // the selection reached the far day
+      expect(queryParts(calendar.el, 'highlight').some((el) => {
+        const rect = el.getBoundingClientRect()
+        return rect.left <= farPoint.x && farPoint.x <= rect.right && rect.top <= farPoint.y && farPoint.y <= rect.bottom
+      })).toBe(true)
       await pointer.move(dayGrid.pointForEmptyDate('2014-05-07'))
       await waitForSettle()
     })
     await waitForSettle()
 
     expect(select).toHaveBeenCalledOnce()
+    expect(select.mock.calls[0][0].startStr).toBe('2014-05-07')
+    expect(select.mock.calls[0][0].endStr).toBe('2014-05-08')
     expect(dateClick).not.toHaveBeenCalled()
   })
 })

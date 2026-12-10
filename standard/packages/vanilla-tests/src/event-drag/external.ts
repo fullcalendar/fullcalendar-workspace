@@ -147,7 +147,7 @@ describe('dragging external elements onto the calendar', () => {
       await waitForSettle()
 
       const externalEl = createExternalEl()
-      makeDraggable(externalEl)
+      makeDraggable(externalEl, { title: 'hey' })
       await dragExternalEl(externalEl, () => new DayGridModel(calendar.el).pointForDate('2014-11-13'))
 
       expect(drop).not.toHaveBeenCalled()
