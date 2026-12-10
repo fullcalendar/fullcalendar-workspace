@@ -6,6 +6,7 @@ import { createCalendarElement, initCalendar } from '@fullcalendar-tests/standar
 import { getEventEls, queryPart } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
+import { wheelScroll } from '@fullcalendar-tests/standard/src/lib/user-scroll'
 import {
   expectElAtX, expectElSpansSlots, expectScrolledTo, getHorizontalScroller, getSlotDates, getSlotEdgeX, getSlotEl,
   getSlotHeaderDates, getSlotHeaderRows, getSlotLanes, getTimeAxisEdges, getTimeScroller,
@@ -355,6 +356,46 @@ describe('timeline time slots', () => {
           calendar.trigger('_afterprint')
         }
       })
+    })
+
+    /*
+    A resize that fits the whole timeline clamps its scroll to the start, without the user scrolling.
+    Once a resize makes it scroll again, it returns to where the user scrolled, where the virtualized
+    slots render
+    */
+    it('returns to the user\'s scroll after a resize fits the timeline, then lets it scroll again', async () => {
+      const el = createCalendarElement()
+      const calendar = initCalendar({
+        initialDate: '2020-08-09',
+        initialView: 'resourceTimelineDay',
+        scrollTime: '00:00',
+        virtualization: true,
+        resources: [{ id: 'a', title: 'Resource A' }],
+      }, el)
+      await waitForSettle()
+
+      const scrollerEl = getTimeScroller(calendar.el)
+      await wheelScroll(scrollerEl, 0, 300)
+      const scrolledX = scrollerEl.scrollLeft
+      expect(scrolledX).toBeGreaterThan(0)
+
+      el.style.width = '3000px' // wide enough for the whole day to fit
+      el.style.maxWidth = 'none' // override the test stylesheet
+      await waitForSettle()
+      expect(scrollerEl.scrollWidth).toBeLessThanOrEqual(scrollerEl.clientWidth)
+      expect(scrollerEl.scrollLeft).toBe(0)
+
+      el.style.width = ''
+      el.style.maxWidth = ''
+      await waitForSettle()
+      expectCloseTo(scrollerEl.scrollLeft, scrolledX, 1)
+
+      const scrollerLeft = scrollerEl.getBoundingClientRect().left + scrollerEl.clientLeft
+      const laneAtStart = getSlotLanes(calendar.el).find((laneEl) => {
+        const rect = laneEl.getBoundingClientRect()
+        return rect.left <= scrollerLeft + 1 && rect.right > scrollerLeft + 1
+      })
+      expect(laneAtStart).toBeDefined()
     })
   })
 

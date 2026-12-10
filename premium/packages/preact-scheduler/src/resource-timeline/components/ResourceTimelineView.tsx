@@ -3,6 +3,8 @@ import {
   memoize,
   greatestDurationDenominator,
   isArraysEqual,
+  ScrollerInterface,
+  useInitialScroll,
   useLatest,
   useMeasuredState,
   useNow,
@@ -10,19 +12,20 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildResourceHierarchy, GenericNode, GroupNode, ResourceNode } from '../../resource/resource-hierarchy'
 import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
 import { ResourceViewProps } from '../../resource/view-props'
 import { buildTimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { computeSlotWidth } from '../../timeline/timeline-positioning'
+import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../../timeline/timeline-positioning'
+import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '@full-ui/headless-grid'
-import { EntityScroll, ResourceTimelineLayoutNormal, TimeScroll } from './ResourceTimelineLayoutNormal'
+import { EntityScroll, ResourceTimelineLayoutNormal } from './ResourceTimelineLayoutNormal'
 import { ResourceTimelineLayoutPrint } from './ResourceTimelineLayoutPrint'
 import { parseDimOption, processColOptions } from '../col-options'
-import type { CssDimValue } from '@fullcalendar/preact/public-api'
+import type { CssDimValue, Duration } from '@fullcalendar/preact/public-api'
 import { ResourceExpander } from './spreadsheet/ResourceExpander'
 
 const MIN_RESOURCE_AREA_WIDTH = 30 // definitely bigger than scrollbars
@@ -42,8 +45,8 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   const [slotInnerWidth, handleSlotInnerWidth] = useMeasuredState()
   const [expanderWidth, setExpanderWidth] = useState<number | undefined>(undefined)
 
-  // kept here because print replaces the layout. see ResourceTimelineLayoutNormal
-  const scrollRef = useRef<EntityScroll & TimeScroll | null>(null)
+  // kept here because print replaces the layout
+  const entityScrollRef = useRef<EntityScroll>({}) // updated in place by the layout
   const spreadsheetResizedWidthConfigRef = useRef<DimConfig | null>(null)
 
   /* date */
@@ -120,6 +123,43 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     [tDateProfile.slotCnt, tDateProfile.slotsPerLabel, options.slotMinWidth, slotInnerWidth, timeClientWidth],
   )
 
+  /* time scroll */
+
+  // kept here because print replaces the layout. the layout records scrolls into it
+  const timeScrollerRef = useRef<ScrollerInterface | null>(null)
+  // with the estimated slot width until measured, as the layout's slot virtualizer. When the canvas fits
+  // without scrolling, scrollTo() is a no-op, so an uncapped target would make the virtualizer skip the
+  // leading slots (#8093)
+  const maxHScroll = timeClientWidth != null
+    ? Math.max(0, tDateProfile.slotCnt * (slotWidth ?? ESTIMATED_SLOT_WIDTH) - timeClientWidth)
+    : undefined
+  const timeScroll = useInitialScroll<Duration>({
+    scrollerRef: timeScrollerRef,
+    isEnabled: !props.forPrint,
+    createInitial: () => options.scrollTime,
+    resetKey: dateProfile,
+    isResetOnChange: options.scrollTimeReset,
+    project: (time) => ({
+      x: timeToScrollX(time, context.dateEnv, dateProfile, tDateProfile, slotWidth ?? ESTIMATED_SLOT_WIDTH),
+    }),
+    clamp: (coords) => ({ x: clampScrollX(coords.x, maxHScroll) }),
+    isUserScroll: (isDevice) => isDevice,
+    readPosition: (scroller) => ({ x: scroller.x }),
+  })
+
+  useLayoutEffect(() => {
+    timeScroll.handleGeometry()
+  }, [dateProfile, slotWidth, timeCanvasWidth, maxHScroll])
+
+  const { emitter } = context
+  useLayoutEffect(() => {
+    emitter.on('_timeScrollRequest', timeScroll.scrollToLogical)
+
+    return () => {
+      emitter.off('_timeScrollRequest', timeScroll.scrollToLogical)
+    }
+  }, [emitter])
+
   /* event display */
 
   const [resourceSplitter] = useState(() => new ResourceSplitter())
@@ -188,6 +228,22 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     spreadsheetColWidths,
   }
 
+  // where the screen was scrolled to. a reset this render causes isn't applied until its effects
+  function computePrintTimeCanvasClipStart(): number {
+    const target = (options.scrollTimeReset && timeScroll.isResetPending(dateProfile))
+      ? { logical: options.scrollTime }
+      : timeScroll.getTarget()
+
+    return computeTimelineScrollX(
+      target,
+      context.dateEnv,
+      dateProfile,
+      tDateProfile,
+      slotWidth ?? ESTIMATED_SLOT_WIDTH,
+      maxHScroll,
+    ) ?? 0
+  }
+
   return (
     <>
       {props.forPrint ? (
@@ -195,7 +251,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
           {...baseProps}
           hasResourceBusinessHours={hasResourceBusinessHours}
           spreadsheetWidthConfig={spreadsheetWidthConfig}
-          timeCanvasClipStart={scrollRef.current?.x ?? 0 /* for simulating horizontal scroll */}
+          timeCanvasClipStart={computePrintTimeCanvasClipStart() /* for simulating horizontal scroll */}
           indentWidth={expanderWidth}
         />
       ) : (
@@ -211,12 +267,14 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
           slotInnerWidthRef={handleSlotInnerWidth}
           initialSpreadsheetWidthConfig={spreadsheetWidthConfig}
           spreadsheetCanvasWidth={spreadsheetCanvasWidth}
-          initialScroll={scrollRef.current /* for reviving after print-view */}
+          timeScroll={timeScroll}
+          timeScrollerRef={timeScrollerRef}
+          maxHScroll={maxHScroll}
+          entityScrollRef={entityScrollRef}
 
           // refs
           spreadsheetResizedWidthConfigRef={spreadsheetResizedWidthConfigRef}
           spreadsheetClientWidthRef={handleSpreadsheetClientWidth} // for pixel value
-          scrollRef={scrollRef}
 
           // handlers
           onColResize={handlers.handleColResize}

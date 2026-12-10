@@ -1,4 +1,4 @@
-import { joinClassNames } from '@fullcalendar/preact/public-api'
+import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   afterSize,
   DateMarker,
@@ -9,9 +9,11 @@ import {
   getFooterScrollbarSticky,
   getTableHeaderSticky,
   Hit,
+  InitialScroll,
   RefMap,
   Ruler,
   Scroller,
+  ScrollerInterface,
   setRef,
   SlicedProps,
   SplittableProps,
@@ -25,7 +27,7 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
 import { createEntityId, createGroupId, GenericNode, isEntityGroup } from '../../resource/resource-hierarchy'
 import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
@@ -62,7 +64,6 @@ import {
   type ResourceTimelineGeometry,
   type ResourceTimelineSyncers,
   type ResourceTimelineVirtualizers,
-  type TimeScroll,
   useResourceTimelineScroll,
 } from './useResourceTimelineScroll'
 import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
@@ -112,12 +113,14 @@ interface ResourceTimelineLayoutNormalProps {
   initialSpreadsheetWidthConfig: DimConfig
   spreadsheetResizedWidthConfigRef?: Ref<DimConfig>
 
-  // scroll
-  initialScroll?: (TimeScroll & EntityScroll) | null
-  scrollRef?: Ref<TimeScroll & EntityScroll>
+  // scroll, owned by the view, because print replaces this layout
+  timeScroll: InitialScroll<Duration>
+  timeScrollerRef: Ref<ScrollerInterface | null> // the time syncer, for timeScroll
+  maxHScroll: number | undefined // with the estimated slot width until measured, as the slot virtualizer
+  entityScrollRef: RefObject<EntityScroll> // the resource the body is scrolled to. mutated in place
 }
 
-export type { EntityScroll, TimeScroll } from './useResourceTimelineScroll'
+export type { EntityScroll } from './useResourceTimelineScroll'
 
 
 /*
@@ -180,7 +183,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     bodyTops: new Map(),
     bodyHeights: new Map(),
     maxVScroll: undefined,
-    maxHScroll: undefined,
     headerHeight: undefined,
   })
   geometryRef.current = { ...geometryRef.current, props }
@@ -224,8 +226,10 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     syncers.time = new ScrollerSyncer(true) // horizontal=true
     syncers.body = new ScrollerSyncer() // horizontal=false
     syncers.spreadsheet = new ScrollerSyncer(true) // horizontal=true
+    setRef(props.timeScrollerRef, syncers.time)
 
     return () => {
+      setRef(props.timeScrollerRef, null)
       syncers.time.destroy()
       syncers.body.destroy()
       syncers.spreadsheet.destroy()
@@ -261,10 +265,9 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     virtualizers,
     windowTracker,
     rerender,
-    initialScroll: props.initialScroll,
-    scrollRef: props.scrollRef,
+    timeScroll: props.timeScroll,
+    entityScroll: props.entityScrollRef.current,
     context,
-    timeScrollKeys: [props.dateProfile, props.slotWidth, props.timeCanvasWidth, timeClientWidth],
   })
 
   // sizing
@@ -586,16 +589,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     yFillHeight = yFillBottom - yFillTop
   }
 
-  // Uses the same slot geometry as slotVirtualizer, which is estimated until measured.
-  // When the canvas fits without scrolling, scrollTo() is a no-op that fires no scroll event,
-  // so an uncapped time-based scroll would linger and the virtualizer would skip the leading
-  // slots (#8093)
-  const maxHScroll = timeClientWidth != null
-    ? Math.max(0, tDateProfile.slotCnt * (props.slotWidth ?? ESTIMATED_SLOT_WIDTH) - timeClientWidth)
-    : undefined
-
-  geometryRef.current = { ...geometryRef.current, maxHScroll }
-  const forcedTimeScroll = scroll.computeTimeScroll(geometryRef.current)
+  const forcedTimeScroll = scroll.computeTimeScroll(props)
   const slotDatePositions = virtualizers.slot.computePositions(tDateProfile.slotKeys, virtualizationDisabled, forcedTimeScroll)
   const slotDateShift = computeShift(slotDatePositions)
 

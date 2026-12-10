@@ -5,29 +5,25 @@ import {
   getIsHeightAuto,
   RefMap,
   ScrollerSyncerInterface,
-  setRef,
   type DateProfile,
+  type InitialScroll,
   type ViewContext,
 } from '@fullcalendar/preact/protected-api'
-import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { findEntityByCoord } from '@full-ui/headless-grid'
 import { createEntityId, type Group } from '../../resource/resource-hierarchy'
 import { type Resource } from '../../resource/resource'
 import { type TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { type GenericLayout } from '../row-layout'
-import { timeToCoord } from '../../timeline/timeline-positioning'
+import { computeTimelineScrollX } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { Virtualizer } from '../virtual/virtualizer'
 import { type WindowScrollTracker } from './useWindowScrollTracking'
 
+// the resource the body is scrolled to, and where its row's bottom is above the viewport's top
 export interface EntityScroll {
   entityId?: string
   fromBottom?: number
-}
-
-export interface TimeScroll {
-  time?: Duration
-  x?: number
 }
 
 /*
@@ -35,18 +31,20 @@ What the layout computed in its latest render, for the handlers. Written during 
 kept it on the instance, because the virtualizers (render-time caches) read it while rendering too
 */
 export interface ResourceTimelineGeometry {
-  props: {
-    dateProfile: DateProfile
-    tDateProfile: TimelineDateProfile
-    slotWidth: number | undefined
-    timeCanvasWidth: number | undefined
-  }
+  props: TimeScrollGeometry
   bodyLayouts: GenericLayout<Resource | Group>[]
   bodyTops: Map<string, number> // keyed by createEntityId
   bodyHeights: Map<string, number> // keyed by createEntityId
   maxVScroll: number | undefined
-  maxHScroll: number | undefined
   headerHeight: number | undefined // the layout's, for skipping re-renders that wouldn't change it
+}
+
+// what the time scroll's position depends on, from a render's props
+export interface TimeScrollGeometry {
+  dateProfile: DateProfile
+  tDateProfile: TimelineDateProfile
+  slotWidth: number | undefined
+  maxHScroll: number | undefined
 }
 
 export interface ResourceTimelineSyncers {
@@ -68,25 +66,23 @@ export interface ResourceTimelineScrollInput {
   virtualizers: ResourceTimelineVirtualizers
   windowTracker: WindowScrollTracker
   rerender: () => void // re-renders the layout now
-  initialScroll: (TimeScroll & EntityScroll) | undefined | null
-  scrollRef: Ref<TimeScroll & EntityScroll> | undefined
+  timeScroll: InitialScroll<Duration> // the view's. it applies the target; this records scrolls
+  entityScroll: EntityScroll // the view's, which survives print. updated in place
   context: ViewContext
-  // what a commit changed, for re-applying the time scroll
-  timeScrollKeys: unknown[] // dateProfile, slotWidth, timeCanvasWidth, timeClientWidth
 }
 
 const DEFAULT_OWN_CELL_HEIGHT = 40
 const ROW_HEIGHT_SAMPLE_SIZE = 30
 
 /*
-ResourceTimeline's scroll: one target, `{ time, x }` and `{ entityId, fromBottom }`, updated in place
-and reported to the view's scrollRef, which survives print (print clips to x, and the new layout after
-print starts from it, through initialScroll). A remount of the same layout (<Activity>, a Strict Mode
-replay) keeps its own target instead, which a render-time initialScroll might predate.
+ResourceTimeline's scroll. Its targets are the view's, which survive print, where this layout
+unmounts: the time target (timeScroll, a useInitialScroll, which applies it) and the entity target
+(entityScroll, which this applies).
 
-Time: time wins over x. Every scroll (programmatic too) records x and moves the slot and time-header
-virtualizers, debounced. Entity: the resource at the scroll position, recorded when a body scroll
-ends. While scrolling, row height changes above the viewport become "slack", so the content doesn't
+Time: every scroll but timeScroll's own (programmatic too, a scrollLeft assignment) records its
+position right away, because the virtualizers read the target while rendering, and moves the slot and
+time-header virtualizers, debounced. Entity: the resource at the scroll position, recorded when a body
+scroll ends. While scrolling, row height changes above the viewport become "slack", so the content doesn't
 jump, consumed when scrolling ends or reaches it. Owns the row height maps, which drive the slack, and
 the height assumed for rows not measured yet.
 See planning/phase-7-resource-timeline-plan.md
@@ -100,7 +96,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
     const getIsVerticalScrolling = () => !getIsHeightAuto(inputRef.current.context.options)
 
     const ctrl = {
-      scroll: {} as TimeScroll & EntityScroll, // updated in place. the object the view's scrollRef holds
+      currentTimeScroll: 0, // pixels
       scrollSlack: 0, // extra space added to rows above the viewport while scrolling. body scroller only
       queuedEntityScroll: false,
       isScrolling: false,
@@ -236,8 +232,9 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
       // REQUESTED scroll by external systems (for the body scroller only, NOT window)
       handleResourceScrollRequest(resourceId: string) {
-        ctrl.scroll.entityId = resourceId
-        ctrl.scroll.fromBottom = undefined
+        const { entityScroll } = inputRef.current
+        entityScroll.entityId = resourceId
+        entityScroll.fromBottom = undefined
 
         // The resource might not be rendered yet, such as when added within batchRendering. Otherwise
         // render would virtualize rows around the requested scroll without ever applying it
@@ -262,9 +259,10 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         // other scroll drops it. Decided here, with the moving scroller's position: at scroll start, the
         // syncer hasn't picked that scroller yet
         if (isDevice || !ctrl.isCutShortEntityScroll(scroll)) {
+          const { entityScroll } = inputRef.current
           ctrl.cutShortEntityScrollY = undefined
-          ctrl.scroll.entityId = undefined
-          ctrl.scroll.fromBottom = undefined
+          entityScroll.entityId = undefined
+          entityScroll.fromBottom = undefined
         }
 
         if (getIsVerticalScrolling()) {
@@ -289,7 +287,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
         if (!windowTracker.isTracking) {
           const { bodyLayouts, bodyTops, bodyHeights } = geometryRef.current
-          const { scroll } = ctrl
+          const scroll = inputRef.current.entityScroll
           const y = syncers.body.y
 
           if (ctrl.isCutShortEntityScroll(y)) {
@@ -368,7 +366,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         geometry: Pick<ResourceTimelineGeometry, 'bodyTops' | 'bodyHeights'>,
       ): number | undefined {
         const { bodyTops, bodyHeights } = geometry
-        const { entityId, fromBottom } = ctrl.scroll
+        const { entityId, fromBottom } = inputRef.current.entityScroll
 
         if (entityId) {
           const top = bodyTops.get(entityId)
@@ -389,69 +387,51 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       Runs when a drag/resize starts, and clears the last recorded entity scroll
       */
       prepareHits() {
-        ctrl.scroll.entityId = undefined
-        ctrl.scroll.fromBottom = undefined
+        const { entityScroll } = inputRef.current
+        entityScroll.entityId = undefined
+        entityScroll.fromBottom = undefined
         ctrl.cutShortEntityScrollY = undefined
       },
 
       // Time scrolling
       // ---------------------------------------------------------------------------------------------
 
-      resetTimeScroll() {
-        ctrl.handleTimeScrollRequest(inputRef.current.context.options.scrollTime)
-      },
+      // any scroll, the user's or programmatic. timeScroll records a user's at its end too
+      handleTimeScroll(_isDevice: boolean, x: number) {
+        ctrl.currentTimeScroll = x
 
-      handleTimeScrollRequest(timeScroll: Duration) {
-        ctrl.scroll.time = timeScroll
-        ctrl.applyTimeScroll()
-      },
+        // not timeScroll's own scroll to its target, which stays a time while the slot width is
+        // estimated, to be projected again once it's measured. judged by where that scroll actually
+        // left the scroller, which the browser may have clamped
+        const { timeScroll } = inputRef.current
+        const appliedPosition = timeScroll.getAppliedPosition()
+        if (!appliedPosition || Math.abs(x - appliedPosition.x) >= 1) {
+          timeScroll.setPosition({ x })
+        }
 
-      // HACKY
-      // can't use isDevice because we want programmatic .scrollLeft assignments to work with
-      // scroll-virtualization too. the main reason we use a isDevice gate is to prevent the
-      // initial-scroll assignment from triggering handleTimeScroll, but the debounce luckily helps
-      handleTimeScroll(_isDevice: boolean, scroll: number) {
-        ctrl.scroll.x = scroll
         updateTimeVirtualizerScroll[0]()
       },
 
-      handleTimeScrollEnd() {
-        setRef(inputRef.current.scrollRef, ctrl.scroll)
-      },
+      /*
+      Where the time target puts the time scroller, with a render's measurements. Also used by render,
+      for the virtualizers. A reset that the render's date profile causes is applied in the view's
+      effects, after this, so it's anticipated here
+      */
+      computeTimeScroll(geometry: TimeScrollGeometry): number | undefined {
+        const { timeScroll, context } = inputRef.current
+        const { options } = context
+        const target = (options.scrollTimeReset && timeScroll.isResetPending(geometry.dateProfile))
+          ? { logical: options.scrollTime }
+          : timeScroll.getTarget()
 
-      applyTimeScroll() {
-        const x = ctrl.computeTimeScroll(inputRef.current.geometryRef.current)
-
-        if (x !== undefined) {
-          inputRef.current.syncers.time.scrollTo({ x })
-
-          if (ctrl.scroll.x !== x) {
-            ctrl.scroll.x = x
-            setRef(inputRef.current.scrollRef, ctrl.scroll)
-          }
-        }
-      },
-
-      // also used by render, for virtualization, with that render's geometry
-      computeTimeScroll(geometry: Pick<ResourceTimelineGeometry, 'props' | 'maxHScroll'>): number | undefined {
-        const { props, maxHScroll } = geometry
-        const { dateEnv } = inputRef.current.context
-        const slotWidth = props.slotWidth ?? ESTIMATED_SLOT_WIDTH
-        let { x, time } = ctrl.scroll
-
-        if (time) {
-          x = timeToCoord(time, dateEnv, props.dateProfile, props.tDateProfile, slotWidth)
-
-          if (x) {
-            x += 1 // overcome border. TODO: DRY this up
-          }
-        }
-
-        if (x !== undefined && maxHScroll !== undefined) {
-          x = Math.min(maxHScroll, x)
-        }
-
-        return x
+        return computeTimelineScrollX(
+          target,
+          context.dateEnv,
+          geometry.dateProfile,
+          geometry.tDateProfile,
+          geometry.slotWidth ?? ESTIMATED_SLOT_WIDTH,
+          geometry.maxHScroll,
+        )
       },
     }
 
@@ -467,8 +447,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
     }, 10)
 
     const updateTimeVirtualizerScroll = debounce(() => {
-      ctrl.scroll.time = undefined // prevents computeTimeScroll from computing based on time
-      const scrollX = ctrl.scroll.x
+      const scrollX = ctrl.currentTimeScroll
       const { virtualizers } = inputRef.current
 
       virtualizers.slot.handleScroll(scrollX)
@@ -486,35 +465,21 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
   })
 
   // each mount, including a shown <Activity> and a Strict Mode replay. after the syncers are created
-  const hasMountedRef = useRef(false)
   useLayoutEffect(() => {
-    const { syncers, context, initialScroll } = inputRef.current
+    const { syncers, context } = inputRef.current
     isActiveRef.current = true
 
-    const isRemount = hasMountedRef.current
-    hasMountedRef.current = true
-
-    if (isRemount) {
-      ctrl.applyEntityScroll()
-      ctrl.applyTimeScroll()
-    } else if (initialScroll) {
-      ctrl.scroll = { ...initialScroll } // copy
-      ctrl.applyEntityScroll()
-      ctrl.applyTimeScroll()
-    } else {
-      ctrl.resetTimeScroll()
-    }
+    // the view's anchor: from before print, or a remount (<Activity>, a Strict Mode replay)
+    ctrl.applyEntityScroll()
 
     const timeSyncer = syncers.time
     const bodySyncer = syncers.body
     timeSyncer.addScrollListener(ctrl.handleTimeScroll)
-    timeSyncer.addScrollEndListener(ctrl.handleTimeScrollEnd)
     bodySyncer.addScrollStartListener(ctrl.handleEntityScrollStart)
     bodySyncer.addScrollListener(ctrl.handleEntityScroll)
     bodySyncer.addScrollEndListener(ctrl.handleEntityScrollEnd)
 
     const { emitter } = context
-    emitter.on('_timeScrollRequest', ctrl.handleTimeScrollRequest)
     emitter.on('_resourceScrollRequest', ctrl.handleResourceScrollRequest)
 
     return () => {
@@ -527,34 +492,17 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       ctrl.scrollSlack = 0
 
       timeSyncer.removeScrollListener(ctrl.handleTimeScroll)
-      timeSyncer.removeScrollEndListener(ctrl.handleTimeScrollEnd)
       bodySyncer.removeScrollStartListener(ctrl.handleEntityScrollStart)
       bodySyncer.removeScrollListener(ctrl.handleEntityScroll)
       bodySyncer.removeScrollEndListener(ctrl.handleEntityScrollEnd)
-      emitter.off('_timeScrollRequest', ctrl.handleTimeScrollRequest)
       emitter.off('_resourceScrollRequest', ctrl.handleResourceScrollRequest)
     }
   }, [])
 
   // every commit after the first, like componentDidUpdate
-  const prevKeysRef = useRef<unknown[] | null>(null)
+  const hasCommittedRef = useRef(false)
   useLayoutEffect(() => {
-    const { timeScrollKeys, context } = inputRef.current
-    const prevKeys = prevKeysRef.current
-    prevKeysRef.current = timeScrollKeys
-
-    if (prevKeys) {
-      const dateProfileChange = prevKeys[0] !== timeScrollKeys[0]
-      const anyChange = timeScrollKeys.some((key, i) => key !== prevKeys[i])
-
-      if (anyChange) {
-        if (dateProfileChange && context.options.scrollTimeReset) {
-          ctrl.resetTimeScroll()
-        } else {
-          ctrl.applyTimeScroll()
-        }
-      }
-
+    if (hasCommittedRef.current) {
       /*
       Unfortunately this will execute after auto-scroll finished but before scrollEnd can record
       the updated scroll positioning, causing a scroll-jump to the last recorded entityScroll.
@@ -564,6 +512,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         ctrl.applyEntityScroll()
       }
     }
+    hasCommittedRef.current = true
 
     // a scroll that waited for this render (the class's forceUpdate callback)
     const { afterRender } = ctrl

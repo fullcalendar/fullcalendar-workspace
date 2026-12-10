@@ -22,7 +22,9 @@ export interface InitialScrollInput<Logical> {
   readPosition?: (scroller: ScrollerInterface) => ScrollCoords // what a user scroll records. default x and y
   // which scroller a reset scrolls to x 0, if any. one whose current is null is skipped
   resetXScrollerRef?: RefObject<ScrollerInterface | null>
-  clamp?: (coords: ScrollCoords) => ScrollCoords // applied to every target before scrolling, e.g. to the max scroll
+  // applied to every target before scrolling, e.g. to the max scroll. a position target is then applied
+  // again on every geometry change, because the clamp may have held it short (as the timelines did)
+  clamp?: (coords: ScrollCoords) => ScrollCoords
 }
 
 // all stable
@@ -37,6 +39,9 @@ export interface InitialScroll<Logical> {
   // whether this resetKey differs from the committed one, so the target resets in this commit's layout
   // effects, if isResetOnChange. for render-time readers, which would otherwise see the old target
   isResetPending: (resetKey: unknown) => boolean
+  // where this hook's latest scroll to the current target left the scroller, null if it hasn't scrolled
+  // to it. tells a scroll listener this hook's own scrolls from others
+  getAppliedPosition: () => ScrollCoords | null
 }
 
 /*
@@ -54,6 +59,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
     current: { logical: input.createInitial() } as ScrollTarget<Logical>,
   }))
   const isPositionPendingRef = useRef(false) // a position target not reached yet
+  const appliedPositionRef = useRef<ScrollCoords | null>(null)
   const resetKeyRef = useRef(input.resetKey)
   const wasEnabledRef = useRef(input.isEnabled)
   const attachedRef = useRef<{ scroller: ScrollerInterface, handleScrollEnd: (isDevice: boolean) => void } | null>(null)
@@ -69,14 +75,16 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
 
         if (coords) {
           scroller.scrollTo(clamp ? clamp(coords) : coords)
+          appliedPositionRef.current = readPosition(scroller)
         }
         if (!isGeometryOnly) {
           resetXScrollerRef?.current?.scrollTo({ x: 0 })
         }
-      } else if (!isGeometryOnly || isPositionPendingRef.current) {
+      } else if (!isGeometryOnly || isPositionPendingRef.current || clamp) {
         const position = clamp ? clamp(target.position) : target.position
         scroller.scrollTo(position)
-        isPositionPendingRef.current = !isPositionReached(readPosition(scroller), position)
+        appliedPositionRef.current = readPosition(scroller)
+        isPositionPendingRef.current = !isPositionReached(appliedPositionRef.current, position)
       }
     }
   }
@@ -89,6 +97,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   function setTarget(target: ScrollTarget<Logical>) {
     targetRef.current = target
     isPositionPendingRef.current = false
+    appliedPositionRef.current = null
   }
 
   // returns whether the scroller changed
@@ -176,6 +185,9 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
     },
     isResetPending(resetKey: unknown) {
       return resetKey !== resetKeyRef.current
+    },
+    getAppliedPosition() {
+      return appliedPositionRef.current
     },
   }))
   return scroll
