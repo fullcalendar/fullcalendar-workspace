@@ -55,7 +55,6 @@ function DayGridHeaderCellImpl<
 
   const CellTag = tableMode ? 'th' : 'div'
   const baseClassName = joinClassNames(
-    dataConfig.className,
     classNames.noMargin,
     classNames.noPadding,
     !tableMode && classNames.flexCol,

@@ -30,12 +30,25 @@ export interface CellDataConfig<RenderProps> {
   key: string
   dateMarker: DateMarker
   renderProps: RenderProps
-  className?: string
   attrs?: any // TODO
   innerAttrs?: any // TODO
   a11yText?: string // visually hidden text for screen readers. the visible content is then aria-hidden
   colSpan?: number // TODO: make required? easier for internal users
   hasNavLink?: boolean
+}
+
+// how a caller varies a date row's cells
+export interface DateDataConfigOptions {
+  colSpan?: number // default 1
+  keyPrefix?: string
+  extraRenderProps?: Dictionary
+  extraAttrs?: Dictionary
+  isMajorMod?: number // every nth cell is major
+  majorUnit?: string // cells at the start of this unit are major. dates only
+  // how many dates the VIEW has, which is only different when a caller renders a subset:
+  // resource views build one date row per resource, and per-date filtering can drop dates
+  // that have no resources. nav links key off the view's count, not the subset's
+  totalDateCnt?: number
 }
 
 export interface RowConfig<BaseRenderProps, RenderProps = BaseRenderProps> {
@@ -70,28 +83,23 @@ export function buildDateRowConfigs(
   dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
 ): RowConfig<BaseDayHeaderData, DayHeaderInfo>[] {
-  const rowConfig = buildDateRowConfig(
-    dates,
-    datesRepDistinctDays,
-    dateProfile,
-    todayRange,
-    dayHeaderFormat,
-    context,
-  )
   const majorUnit = computeMajorUnit(dateProfile, context.dateEnv)
 
-  // HACK mutate isMajor
-  // Skip 'day' majorUnit: when each header cell IS a day, every cell would match,
-  // so there's no meaningful boundary to highlight (unlike timeline slots which can be sub-day).
-  if (datesRepDistinctDays && majorUnit !== 'day') {
-    for (const dataConfig of rowConfig.dataConfigs) {
-      if (isMajorUnit(dataConfig.dateMarker, majorUnit, context.dateEnv)) {
-        dataConfig.renderProps.isMajor = true
-      }
-    }
-  }
-
-  return [rowConfig]
+  return [
+    buildDateRowConfig(
+      dates,
+      datesRepDistinctDays,
+      dateProfile,
+      todayRange,
+      dayHeaderFormat,
+      context,
+      {
+        // Skip 'day': when each header cell IS a day, every cell would match, so there's no
+        // meaningful boundary to highlight (unlike timeline slots which can be sub-day)
+        majorUnit: majorUnit !== 'day' ? majorUnit : undefined,
+      },
+    ),
+  ]
 }
 
 /*
@@ -105,9 +113,7 @@ export function buildDateRowConfig(
   todayRange: DateRange,
   dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
-  colSpan?: number,
-  isMajorMod?: number,
-  totalDateCnt?: number,
+  dataOptions?: DateDataConfigOptions,
 ): RowConfig<BaseDayHeaderData, DayHeaderInfo> {
   return {
     isDateRow: true,
@@ -117,16 +123,9 @@ export function buildDateRowConfig(
       datesRepDistinctDays,
       dateProfile,
       todayRange,
-      dayHeaderFormat,
       context,
-      colSpan,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      isMajorMod,
-      totalDateCnt,
-    )
+      dataOptions,
+    ),
   }
 }
 
@@ -163,32 +162,31 @@ export function buildDateDataConfigs(
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
   todayRange: DateRange,
-  dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
-  colSpan = 1,
-  keyPrefix = '',
-  extraRenderProps: Dictionary = {}, // TODO
-  extraAttrs: Dictionary = {}, // TODO
-  className = '',
-  isMajorMod?: number,
-  // how many dates the VIEW has, which is only different when a caller renders a subset:
-  // resource views build one date row per resource, and per-date filtering can drop dates
-  // that have no resources. nav links key off the view's count, not the subset's
-  totalDateCnt = dateMarkers.length,
+  {
+    colSpan = 1,
+    keyPrefix = '',
+    extraRenderProps = {},
+    extraAttrs = {},
+    isMajorMod,
+    majorUnit,
+    totalDateCnt = dateMarkers.length,
+  }: DateDataConfigOptions = {},
 ): CellDataConfig<BaseDayHeaderData>[] {
   const { dateEnv, viewApi, options } = context
 
   return datesRepDistinctDays
     ? dateMarkers.map((dateMarker, i) => { // Date
         const dateMeta = getDateMeta(dateMarker, dateEnv, dateProfile, todayRange)
-        const isMajor = isMajorMod != null && !(i % isMajorMod)
+        const isMajor = (isMajorMod != null && !(i % isMajorMod)) ||
+          (majorUnit != null && isMajorUnit(dateMarker, majorUnit, dateEnv))
         const hasNavLink = options.navLinks && !dateMeta.isDisabled &&
           totalDateCnt > 1 // don't show navlink to day if only one day
         const renderProps: BaseDayHeaderData = {
           ...dateMeta,
           ...extraRenderProps,
           isMajor,
-          isSticky: false, // HACK. gets overridden
+          isSticky: false, // never true. the callbacks have always received it (undocumented)
           inPopover: false,
           hasNavLink,
           view: viewApi,
@@ -219,7 +217,6 @@ export function buildDateDataConfigs(
           a11yText: hasNavLink ? undefined : fullDateStr,
           colSpan,
           hasNavLink,
-          className,
         }
       })
     : dateMarkers.map((dateMarker, i) => { // DayOfWeek
@@ -238,7 +235,7 @@ export function buildDateDataConfigs(
         const renderProps: BaseDayHeaderData = {
           ...dateMeta,
           isMajor,
-          isSticky: false, // HACK. gets overridden
+          isSticky: false, // never true. the callbacks have always received it (undocumented)
           inPopover: false,
           hasNavLink: false,
           view: viewApi,
@@ -255,7 +252,6 @@ export function buildDateDataConfigs(
           // NOT a navlink
           a11yText: fullWeekDayStr,
           colSpan,
-          className,
         }
       })
 }

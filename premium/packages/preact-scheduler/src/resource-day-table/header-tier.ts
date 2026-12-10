@@ -85,10 +85,10 @@ export function buildResourceRowConfigs(
       todayRange,
       dayHeaderFormat,
       context,
-      /* colSpan = */ 1,
-      /* isMajorMod = */ 1, // each cell is major, mod%1 always yields 0 (yes)
-      // Keep navigation based on the full date range.
-      /* totalDateCnt = */ resourceDayTableModel.dateCount,
+      {
+        isMajorMod: 1, // each cell is major
+        totalDateCnt: resourceDayTableModel.dateCount, // navigation based on the full date range
+      },
     )
 
     for (let i = 0; i < groups.length; i += 1) {
@@ -117,19 +117,14 @@ export function buildResourceRowConfigs(
         datesRepDistinctDays,
         dateProfile,
         todayRange,
-        dayHeaderFormat,
         context,
-        1, // rowSpan
-        resourceApiId + ':',
-        { // extraRenderProps
-          resource: resourceApi,
+        {
+          keyPrefix: resourceApiId + ':',
+          extraRenderProps: { resource: resourceApi },
+          extraAttrs: { 'data-resource-id': resourceApiId },
+          isMajorMod: group.cols.length,
+          totalDateCnt: resourceDayTableModel.dateCount,
         },
-        { // extraAttrs
-          'data-resource-id': resourceApiId,
-        },
-        /* className = */ undefined, // TODO: remove
-        /* isMajorMod = */ group.cols.length,
-        /* totalDateCnt = */ resourceDayTableModel.dateCount,
       )
     })
     const resourceDataConfigs = groups.map((group) => {
@@ -228,8 +223,6 @@ function buildResourceDataConfigs(
         ...dateMeta,
         resource: resourceApi,
         isMajor: isMajorMod != null && !(i % isMajorMod),
-        isNarrow: false, // HACK. gets overridden later
-        level: 0, // HACK. gets overridden later
         text: resource.title || resourceApiId || '',
         view: context.viewApi,
       },
@@ -238,7 +231,6 @@ function buildResourceDataConfigs(
         'data-date': dateMarker ? formatDayString(dateMarker) : undefined,
       },
       colSpan,
-      className: '', // TODO: remove this prop
     }
   })
 }
