@@ -48,7 +48,7 @@ sizes the slots and caps the scroll; the layout triggers its own first render).
 | 1. A resource lane's setup and content, once | `a93f0bb9a` | −129 | dom-snapshot identical (both runtimes), suites | lane callbacks' order changed (fixed below) |
 | Fix: lane callbacks keep their order | `b68fd2315` | +87 | snapshot identical; new order spec | see decisions |
 | 2. One row walk for screen and print | `d2ceaa63c` | −174 | snapshot identical, suites | see decisions |
-| 3. `getResourceFieldValue`; print's `HeaderCells` once | `fc57b32ba` | +1 (min −102) | snapshot identical, suites | pending |
+| 3. `getResourceFieldValue`; print's `HeaderCells` once | `fc57b32ba` | +1 (min −102) | snapshot identical, suites | nothing significant |
 
 Decisions from the reviews:
 
