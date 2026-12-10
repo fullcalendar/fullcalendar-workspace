@@ -218,14 +218,14 @@ export class HitDragging {
   }
 }
 
+/*
+Whether two hits are the same place: the same target and dates. The same date in another calendar,
+or a day in the more-popover and its cell, are different hits.
+*/
 export function isHitsEqual(hit0: Hit | null, hit1: Hit | null): boolean {
-  if (!hit0 && !hit1) {
-    return true
-  }
-
-  if (Boolean(hit0) !== Boolean(hit1)) {
-    return false
-  }
-
-  return isDateSpansEqual(hit0!.dateSpan, hit1!.dateSpan)
+  return hit0 === hit1 || Boolean(
+    hit0 && hit1 &&
+    hit0.componentId === hit1.componentId &&
+    isDateSpansEqual(hit0.dateSpan, hit1.dateSpan),
+  )
 }

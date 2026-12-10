@@ -22,9 +22,10 @@ import { isInteractionValid } from '../../validation/validation'
 import { EventImpl } from '../../api/EventImpl'
 import { getAppendableRoot } from '../../util/dom-manip'
 import classNames from '../../styles.module.css'
-import { HitDragging, isHitsEqual } from './HitDragging'
+import { HitDragging } from './HitDragging'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
 import { buildDatePointApiWithContext } from '../callback-info'
+import { isDateSpansEqual } from '../../events/date-span'
 
 export type EventDragStopInfo = EventDragInfo
 export type EventDragStartInfo = EventDragInfo
@@ -207,9 +208,11 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
     }
 
     if (!isFinal) {
+      // back on its own dates in its own calendar, from whichever target (ex: the more-popover)
       if (
-        initialContext === receivingContext && // TODO: write test for this
-        isHitsEqual(initialHit, hit)
+        hit &&
+        initialContext === receivingContext &&
+        isDateSpansEqual(initialHit.dateSpan, hit.dateSpan)
       ) {
         mutation = null
       }

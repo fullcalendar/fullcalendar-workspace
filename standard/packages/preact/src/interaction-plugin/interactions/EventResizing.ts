@@ -22,7 +22,8 @@ import { buildEventApis } from '../../api/EventImpl'
 import { isInteractionValid } from '../../validation/validation'
 import { EventImpl } from '../../api/EventImpl'
 import classNames from '../../styles.module.css'
-import { HitDragging, isHitsEqual } from './HitDragging'
+import { HitDragging } from './HitDragging'
+import { isDateSpansEqual } from '../../events/date-span'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
 
 export type EventResizeStartInfo = EventResizeStartStopData
@@ -169,7 +170,8 @@ export class EventResizing extends Interaction {
     }
 
     if (!isFinal) {
-      if (mutation && isHitsEqual(initialHit, hit)) {
+      // back on its own dates, from whichever target
+      if (hit && isDateSpansEqual(initialHit.dateSpan, hit.dateSpan)) {
         mutation = null
       }
 

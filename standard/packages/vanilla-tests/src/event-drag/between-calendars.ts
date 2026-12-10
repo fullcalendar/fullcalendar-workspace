@@ -110,11 +110,10 @@ describe('dragging events between calendars', () => {
   /*
   https://github.com/fullcalendar/fullcalendar/issues/8126
   https://github.com/fullcalendar/fullcalendar/issues/4740
-  KNOWN BUG (it.fails until fixed): moving straight from a date in one calendar to the same date in
-  another isn't a new hit, because hits compare only their date spans. The drag stays on the first
-  calendar, so the event drops back where it was.
+  Moving straight from a date in one calendar to the same date in another is a new hit: hits compare
+  their targets as well as their dates.
   */
-  it.fails('moves an event to the same time in a calendar beside it', async () => {
+  it('moves an event to the same time in a calendar beside it', async () => {
     const eventReceive = vi.fn()
     const [el0, el1] = createSideBySideEls()
     const calendar0 = initCalendar({
@@ -141,7 +140,7 @@ describe('dragging events between calendars', () => {
     expect(calendar1.getEventById('a')!.startStr).toBe('2019-01-01T05:00:00Z')
   })
 
-  it.fails('moves an event to the same day in a calendar below it', async () => {
+  it('moves an event to the same day in a calendar below it', async () => {
     const eventReceive = vi.fn()
     const calendar0 = initCalendar({
       ...options,
