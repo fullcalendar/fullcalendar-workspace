@@ -72,6 +72,24 @@ describe('event dragging callbacks', () => {
     expect(dayGrid.getMirrorEls()).toEqual([])
   })
 
+  it('doesn\'t end a drag after the calendar is destroyed mid-revert', async () => {
+    appendTestElement(document.createElement('style')).textContent = '* { transition: none !important; }'
+    const eventDragStop = vi.fn()
+    const calendar = initCalendar({ ...options, dragRevertDuration: 100, eventDragStop })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await pointer.press(dayGrid.pointForEventOnDate('1', '2014-06-11').point, async () => {
+      await pointer.move({ x: 5, y: 5 }) // the page margin, above the calendar
+      await waitForSettle()
+    })
+    calendar.destroy()
+    // past when a revert whose transition never ends would finish (its duration, then 1s)
+    await new Promise((resolve) => setTimeout(resolve, 1300))
+
+    expect(eventDragStop).not.toHaveBeenCalled()
+  })
+
   describe('when the drag changes nothing', () => {
     async function dragWithoutChange(drag: (dayGrid: DayGridModel) => Promise<void>) {
       const eventDragStart = vi.fn()

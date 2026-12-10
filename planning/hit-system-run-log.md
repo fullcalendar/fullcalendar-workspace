@@ -56,6 +56,13 @@ are min+gzip of `all/global.js`, against the step before.
   got a spec, but it passes before step 4 too, so step 4 isn't credited with it. The resource timeline's `prepareHits` hack (it clears the
   queued vertical scroll) now runs when a drag starts, as its comment says, not on every press, so a
   press on the more-popover's close button no longer clears it (Sol, on `aeaf3c6fe`).
+- **Fixed: destroying the calendar during a revert no longer ends the drag afterwards** (Sol, on
+  `d545ede5b`). The revert's callback, from `transitionend` or the new fallback, fired
+  `eventDragStop` after `destroy()`. Destroying the interaction now cleans up its mirror. New spec.
+- **Open, pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
+  its outer scroller has clipped** (Sol, on `7cf368c52`). `getClippingParents` stops at the shadow
+  root, and `ThirdPartyDraggable` skips the browser's hit test (`disablePointCheck`). Step 4 only
+  exposes it when an outer scroll moves the day out of view mid-drag.
 - **Open, pre-existing: removing a hovered event never reports `eventMouseLeave`** (Sol, on
   `d545ede5b`). `EventHovering.handleEventElRemove` exists for it but nothing calls it.
 
@@ -77,4 +84,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
-| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `STEP4` | −236 | −12 | pending |
+| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | pending |
