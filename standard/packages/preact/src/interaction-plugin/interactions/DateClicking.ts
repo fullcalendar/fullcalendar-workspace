@@ -1,6 +1,7 @@
 import { ViewApi } from '../../api/ViewApi'
 import type { DatePointApi } from '../../events/date-span'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
+import type { Hit } from '../../interactions/hit'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
@@ -15,11 +16,12 @@ export interface DateClickInfo extends DatePointApi {
 
 /*
 Monitors when the user clicks on a specific date/time of a component.
-A pointerdown+pointerup on the same "hit" constitutes a click.
+A pointerdown+pointerup on the same "hit", without leaving it in between, constitutes a click.
 */
 export class DateClicking extends Interaction {
   dragging: FeaturefulElementDragging
   hitDragging: HitDragging
+  didLeaveInitialHit = false // ex: a selection dragged to other days and back isn't a click
 
   constructor(target: HitTarget) {
     super(target)
@@ -30,6 +32,7 @@ export class DateClicking extends Interaction {
 
     let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
+    hitDragging.emitter.on('hitupdate', this.handleHitUpdate)
     hitDragging.emitter.on('dragend', this.handleDragEnd)
   }
 
@@ -39,6 +42,7 @@ export class DateClicking extends Interaction {
 
   handlePointerDown = (pev: PointerDragEvent) => {
     let { dragging } = this
+    this.didLeaveInitialHit = false
     let downEl = pev.origEvent.target as HTMLElement
 
     /*
@@ -52,6 +56,12 @@ export class DateClicking extends Interaction {
     }
   }
 
+  handleHitUpdate = (hit: Hit | null, isFinal: boolean) => {
+    if (!isFinal && !isHitsEqual(this.hitDragging.initialHit, hit)) {
+      this.didLeaveInitialHit = true
+    }
+  }
+
   // won't even fire if moving was ignored
   handleDragEnd = (ev: PointerDragEvent) => {
     let { target } = this
@@ -60,7 +70,7 @@ export class DateClicking extends Interaction {
     if (!pointer.wasTouchScroll) {
       let { initialHit, finalHit } = this.hitDragging
 
-      if (initialHit && finalHit && isHitsEqual(initialHit, finalHit)) {
+      if (initialHit && finalHit && !this.didLeaveInitialHit) {
         let { context } = target
         let data: DateClickInfo = {
           ...buildDatePointApiWithContext(initialHit.dateSpan, context),

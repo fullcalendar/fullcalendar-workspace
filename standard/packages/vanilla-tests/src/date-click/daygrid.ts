@@ -60,10 +60,9 @@ describe('dateClick in dayGrid', () => {
 
   /*
   https://github.com/fullcalendar/fullcalendar/issues/6405
-  KNOWN BUG (it.fails until fixed): a selection dragged to other days and back to the first day is a
-  click too, because DateClicking only compares the first and last hits.
+  A selection dragged to other days and back to the first day isn't a click
   */
-  it.fails('reports no click after a selection leaves the day and comes back', async () => {
+  it('reports no click after a selection leaves the day and comes back', async () => {
     const dateClick = vi.fn()
     const select = vi.fn()
     const calendar = initCalendar({ ...options, selectable: true, dateClick, select })
