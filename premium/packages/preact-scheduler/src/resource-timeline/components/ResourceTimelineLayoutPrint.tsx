@@ -17,10 +17,7 @@ import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { DimConfig, serializeDimConfig } from '@full-ui/headless-grid'
-import {
-  buildPrintLayouts,
-  buildPrintTableRows,
-} from '../print-row-layout'
+import { buildResourceLayouts, buildTableGroupColCells } from '../row-layout'
 import { GroupLane } from './lane/GroupLane'
 import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
@@ -85,22 +82,28 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
     options: { dayMinWidth: options.dayMinWidth },
   })
   const { resourceHierarchy } = props
-  let printLayouts = useMemo(
-    () => buildPrintLayouts(
+  // every row, collapsed ones too
+  const { flatRowLayouts, flatGroupColLayouts } = useMemo(
+    () => buildResourceLayouts(
       resourceHierarchy,
       hasNesting,
       props.resourceEntityExpansions,
       options.resourcesInitiallyExpanded,
+      /* keepCollapsed = */ true,
     ),
     [resourceHierarchy, hasNesting, props.resourceEntityExpansions, options.resourcesInitiallyExpanded],
   )
+  let printRows = flatRowLayouts
 
-  if (printLayouts.length > options.printMaxRows) {
-    printLayouts = printLayouts.slice(0, options.printMaxRows)
+  if (printRows.length > options.printMaxRows) {
+    printRows = printRows.slice(0, options.printMaxRows)
     warn(`Rows truncated for print. Only included the first ${options.printMaxRows} rows.`)
   }
 
-  const printRows = useMemo(() => buildPrintTableRows(printLayouts, groupColCnt), [printLayouts, groupColCnt])
+  const groupColCellRows = useMemo(
+    () => buildTableGroupColCells(flatGroupColLayouts, groupColCnt, printRows.length),
+    [flatGroupColLayouts, groupColCnt, printRows.length],
+  )
   const resourceColWidths = computeResourceColWidths(
     props.spreadsheetWidthConfig,
     props.spreadsheetColWidths,
@@ -302,7 +305,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
           {printRows.map((printRow, rowIndex0) => { // index is 0-based
             const isNotLast = rowIndex0 < printRows.length - 1
 
-            if (printRow.type === 'resource') {
+            if ('resourceFields' in printRow) {
               const resource = printRow.entity
 
               return (
@@ -310,6 +313,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
                   {...splitProps[resource.id]}
                   key={resource.id}
                   layout={printRow}
+                  groupColCells={groupColCellRows[rowIndex0]}
                   rowIndex={rowIndex0}
                   rowCount={printRows.length}
                   isNotLast={isNotLast}

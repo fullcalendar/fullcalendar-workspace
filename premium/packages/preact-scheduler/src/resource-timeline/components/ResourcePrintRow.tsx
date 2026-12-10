@@ -17,7 +17,7 @@ import {
 import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { getPublicId } from '../../resource/resource'
-import { ResourcePrintTableRow } from '../print-row-layout'
+import { ResourceRowLayout, TableGroupColCell } from '../row-layout'
 import { ColSpec } from '../col-options'
 import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
 import { ResourceLaneInfo } from '../info-types'
@@ -25,7 +25,8 @@ import { ResourceCell } from './spreadsheet/ResourceCell'
 import { ResourceGroupCell } from './spreadsheet/ResourceGroupCell'
 
 export interface ResourcePrintRowProps extends SplittableProps {
-  layout: ResourcePrintTableRow
+  layout: ResourceRowLayout
+  groupColCells: (TableGroupColCell | null)[] // this row's, by group column
   rowIndex: number
   rowCount: number
   isNotLast: boolean
@@ -69,7 +70,7 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
 
   return (
     <tr>
-      {layout.colGroupCells.map((cell, colIndex) => cell && (
+      {props.groupColCells.map((cell, colIndex) => cell && (
         <ResourceGroupCell
           key={colIndex}
           colSpec={cell.group.spec}

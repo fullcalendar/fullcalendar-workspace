@@ -52,10 +52,16 @@ export interface GroupCellLayout { // specific GenericLayout
 
 export type RowLayout = ResourceRowLayout | GroupRowLayout
 
+// a group column's cell in a table row: its group, from its first row, spanning its rows
+export interface TableGroupColCell {
+  group: Group
+  rowSpan: number
+}
+
 /*
 A "layout" wraps the resource/group entity with presentation information (indent, isExpanded, etc)
-Creates a layout hierarchy (`layouts`) and flattened projections for each row type and all rows.
-Filters away not-expanded nodes.
+Creates a layout hierarchy (`layouts`) and flattened projections of the rows and the group columns.
+Filters away not-expanded nodes, unless `keepCollapsed` (print shows every row).
 
 TODO: even when a row is collapsed, consistent global rowIndex
 */
@@ -64,16 +70,13 @@ export function buildResourceLayouts(
   hasNesting: boolean,
   expansions: ResourceEntityExpansions,
   expansionDefault: boolean,
+  keepCollapsed = false,
 ): {
   layouts: GenericLayout<Resource | Group>[], // use for height computations. web of height relationships
   flatRowLayouts: RowLayout[], // displayed after expansion filtering, in visual order
-  flatResourceRowLayouts: ResourceRowLayout[], // displayed after expansion filtering
-  flatGroupRowLayouts: GroupRowLayout[], // displayed after expansion filtering
   flatGroupColLayouts: GroupCellLayout[][], // displayed after expansion filtering
   totalCnt: number, // entire hierarchy, including collapsed descendants
 } {
-  const flatResourceRowLayouts: ResourceRowLayout[] = []
-  const flatGroupRowLayouts: GroupRowLayout[] = []
   const flatGroupColLayouts: GroupCellLayout[][] = []
   const flatRowLayouts: RowLayout[] = []
 
@@ -116,9 +119,9 @@ export function buildResourceLayouts(
         }
         if (isVisible) {
           flatRowLayouts.push(resourceLayout)
-          flatResourceRowLayouts.push(resourceLayout)
           layouts.push(resourceLayout)
         }
+        const areChildrenVisible = isVisible && (isExpanded || keepCollapsed)
         const [localChildren, subtreeTotalCnt, subtreeVisibleCnt] = processNodes(
           node.children,
           startingIndex + totalCnt,
@@ -126,9 +129,9 @@ export function buildResourceLayouts(
           depth + 1,
           rowDepth + 1,
           indent + 1,
-          isVisible && isExpanded,
+          areChildrenVisible,
         )
-        if (isVisible && isExpanded) {
+        if (areChildrenVisible) {
           resourceLayout.children = localChildren as ResourceRowLayout[]
           visibleCnt += subtreeVisibleCnt
         }
@@ -186,9 +189,9 @@ export function buildResourceLayouts(
         }
         if (isVisible) {
           flatRowLayouts.push(groupRowLayout)
-          flatGroupRowLayouts.push(groupRowLayout)
           layouts.push(groupRowLayout)
         }
+        const areChildrenVisible = isVisible && (isExpanded || keepCollapsed)
         const [localChildren, subtreeTotalCnt, subtreeVisibleCnt] = processNodes(
           node.children,
           startingIndex + totalCnt,
@@ -196,9 +199,9 @@ export function buildResourceLayouts(
           depth + 1,
           rowDepth + 1,
           indent + 1,
-          isVisible && isExpanded,
+          areChildrenVisible,
         )
-        if (isVisible && isExpanded) {
+        if (areChildrenVisible) {
           groupRowLayout.children = localChildren as (ResourceRowLayout | GroupRowLayout | GroupCellLayout)[]
           visibleCnt += subtreeVisibleCnt
         }
@@ -214,9 +217,36 @@ export function buildResourceLayouts(
   return {
     layouts,
     flatRowLayouts,
-    flatResourceRowLayouts,
-    flatGroupRowLayouts,
     flatGroupColLayouts,
     totalCnt,
   }
+}
+
+/*
+The group columns' cells, per row, for a table of the first `rowCnt` rows: each cell in its first row,
+its row span cut at the last row, so it never extends past a rendered row
+*/
+export function buildTableGroupColCells(
+  flatGroupColLayouts: GroupCellLayout[][],
+  groupColCnt: number,
+  rowCnt: number,
+): (TableGroupColCell | null)[][] {
+  const rows: (TableGroupColCell | null)[][] = []
+
+  for (let rowIndex = 0; rowIndex < rowCnt; rowIndex += 1) {
+    rows.push(Array.from({ length: groupColCnt }, () => null))
+  }
+
+  for (let colIndex = 0; colIndex < groupColCnt; colIndex += 1) {
+    for (const cellLayout of flatGroupColLayouts[colIndex] || []) {
+      if (cellLayout.rowSpan && cellLayout.visibleIndex < rowCnt) {
+        rows[cellLayout.visibleIndex][colIndex] = {
+          group: cellLayout.entity,
+          rowSpan: Math.min(cellLayout.rowSpan, rowCnt - cellLayout.visibleIndex),
+        }
+      }
+    }
+  }
+
+  return rows
 }
