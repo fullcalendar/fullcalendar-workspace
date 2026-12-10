@@ -24,6 +24,12 @@ describe('ResourceTimeline pane fill', () => {
       expect(fill.yFillHeight).toBe(600 - 200) // to the viewport's bottom, below the last row
     })
 
+    it('spans to the last rendered row when it ends below the viewport', () => {
+      const fill = computePaneFill(true, false, [200, 900, 5], 2000, 600, 0, 0)
+
+      expect(fill.yFillHeight).toBe(900 - 200)
+    })
+
     it('is open-ended until the viewport is measured', () => {
       const fill = computePaneFill(true, false, [0, 500, 0], 500, undefined, 0, 0)
 
@@ -31,7 +37,7 @@ describe('ResourceTimeline pane fill', () => {
     })
 
     it('spans exactly the rendered rows with height auto', () => {
-      const fill = computePaneFill(false, false, [100, 400, 2], 400, 600, 0, 0)
+      const fill = computePaneFill(false, false, [100, 400, 2], 1000, 600, 0, 0) // taller than the viewport
 
       expect(fill.yFillTop).toBe(100)
       expect(fill.yFillHeight).toBe(300)
@@ -75,6 +81,15 @@ describe('ResourceTimeline pane fill', () => {
 
       expect(fill.spreadsheetNeedsBottomFiller).toBe(false)
       expect(fill.timelineNeedsBottomFiller).toBe(false)
+    })
+
+    it('render under the time pane for the spreadsheet\'s taller scrollbar, when rows expand', () => {
+      const fill = computePaneFill(true, true, [0, 400, 0], 400, 600, 15, 0)
+
+      expect(fill.timelineBottomFiller).toBe(15)
+      expect(fill.spreadsheetBottomFiller).toBe(0)
+      expect(fill.timelineNeedsBottomFiller).toBe(true)
+      expect(fill.spreadsheetNeedsBottomFiller).toBe(false)
     })
   })
 })

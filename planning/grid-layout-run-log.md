@@ -30,7 +30,7 @@ questions first; then what each step did.
 | Fix: the layout's own `timeClientWidth` back | `0e9c5c8a5` | 0 | +12 | nothing significant |
 | TimeGrid's columns take `isStack`, not `forPrint` (step 5) | `06d6f1079` | +2 (min −49) | 0 | Low, not fixed (below) |
 | DayGrid's layouts share `DayGridContentProps` / `DayGridScreenLayoutProps` (step 6) | `c12775673` | 0 | 0 | nothing significant |
-| ResourceTimeline's pane fill as a pure, tested function (step 7, option 2) | `a3e3bbb83` | 0 | +26 | pending |
+| ResourceTimeline's pane fill as a pure, tested function (step 7, option 2) | `a3e3bbb83` | 0 | +26 | no regression; stronger tests (follow-up) |
 
 ### Sol on `dff128207`: the layout's own `timeClientWidth` isn't redundant
 
