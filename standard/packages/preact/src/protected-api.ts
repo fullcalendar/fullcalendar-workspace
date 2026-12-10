@@ -191,7 +191,9 @@ export {
 } from './scrollgrid/layout-options'
 
 // new
-export { ScrollerSyncerInterface } from './scrollgrid/scroller-types'
+export { ScrollerSyncerInterface, ScrollerInterface } from './scrollgrid/scroller-types'
+export { useInitialScroll } from './scrollgrid/useInitialScroll'
+export type { ScrollTarget, ScrollCoords, InitialScroll } from './scrollgrid/useInitialScroll'
 export { Ruler } from './scrollgrid/Ruler'
 
 export { RefMap } from './util/RefMap'

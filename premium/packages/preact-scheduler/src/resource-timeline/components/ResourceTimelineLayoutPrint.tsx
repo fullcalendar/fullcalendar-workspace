@@ -1,6 +1,5 @@
 import { CssDimValue, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  
   DateMarker,
   DateProfile,
   DateRange,

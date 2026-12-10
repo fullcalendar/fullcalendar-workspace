@@ -1,4 +1,4 @@
-import { CoordRange, DateEnv, DateMarker, DateProfile, DateSpan, multiplyDuration, startOfDay } from '@fullcalendar/preact/protected-api'
+import { CoordRange, DateEnv, DateMarker, DateProfile, DateSpan, multiplyDuration, ScrollTarget, startOfDay } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
 import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
@@ -64,6 +64,46 @@ export function timeToCoord( // pixels
   }
 
   return dateToCoord(date, dateEnv, tDateProfile, slotWidth)
+}
+
+// where scrolling to a time puts the time scroller: past the slot's border, unless at the start
+export function timeToScrollX(
+  time: Duration,
+  dateEnv: DateEnv,
+  dateProfile: DateProfile,
+  tDateProfile: TimelineDateProfile,
+  slotWidth: number,
+): number {
+  const x = timeToCoord(time, dateEnv, dateProfile, tDateProfile, slotWidth)
+  return x ? x + 1 : x
+}
+
+/*
+Where a time scroll target puts the time scroller, for code that reads the target while rendering,
+with that render's measurements. undefined for a time while the slot width is unknown
+*/
+export function computeTimelineScrollX(
+  target: ScrollTarget<Duration>,
+  dateEnv: DateEnv,
+  dateProfile: DateProfile,
+  tDateProfile: TimelineDateProfile,
+  slotWidth: number | undefined,
+  maxHScroll: number | undefined,
+): number | undefined {
+  return clampScrollX(
+    'logical' in target
+      ? (slotWidth != null ? timeToScrollX(target.logical, dateEnv, dateProfile, tDateProfile, slotWidth) : undefined)
+      : target.position.x,
+    maxHScroll,
+  )
+}
+
+/*
+When the canvas fits without scrolling, scrollTo() is a no-op that fires no scroll event, so an
+uncapped scroll would linger in the target, and print would clip the leading slots (#8093)
+*/
+export function clampScrollX(x: number | undefined, maxHScroll: number | undefined): number | undefined {
+  return (x != null && maxHScroll != null) ? Math.min(maxHScroll, x) : x
 }
 
 export function dateToCoord( // pixels

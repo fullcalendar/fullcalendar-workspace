@@ -3,7 +3,6 @@ import {
   useLatest, useDateEnv, useViewOptions,
   getEventRangeMeta, DateEnv, DateMarker, DateRange, DateProfile, Dictionary, sortEventSegs,
   RefMap,
-  
   EventRangeProps,
   setRef,
   SlicedEventInteraction,

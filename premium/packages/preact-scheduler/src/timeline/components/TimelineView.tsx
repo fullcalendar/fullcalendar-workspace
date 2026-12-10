@@ -1,17 +1,20 @@
+import { Duration } from '@fullcalendar/preact/public-api'
 import {
+  ScrollerInterface,
   ViewProps,
   createViewComponent,
   greatestDurationDenominator,
+  useInitialScroll,
   useMeasuredState,
   useNow,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildTimelineDateProfile } from '../timeline-date-profile'
-import { computeSlotWidth } from '../timeline-positioning'
+import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../timeline-positioning'
 import { TimelineLaneSlicer } from '../TimelineLaneSlicer'
 import { TimelineLayoutPrint } from './TimelineLayoutPrint'
-import { TimelineLayoutNormal, TimelineScroll } from './TimelineLayoutNormal'
+import { TimelineLayoutNormal } from './TimelineLayoutNormal'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const TimelineView = createViewComponent(TimelineViewBody)
@@ -21,9 +24,6 @@ function TimelineViewBody(props: ViewProps) {
   const { options } = context
   const [clientWidth, handleClientWidth] = useMeasuredState()
   const [slotInnerWidth, handleSlotInnerWidth] = useMeasuredState()
-
-  // the layout's scroll, kept here because print replaces the layout. see TimelineLayoutNormal
-  const scrollRef = useRef<TimelineScroll | null>(null)
 
   /* date */
 
@@ -52,6 +52,40 @@ function TimelineViewBody(props: ViewProps) {
     [tDateProfile.slotCnt, tDateProfile.slotsPerLabel, options.slotMinWidth, slotInnerWidth, clientWidth],
   )
 
+  /* time scroll */
+
+  // kept here, not in the layout, because print replaces the layout
+  const timeScrollerRef = useRef<ScrollerInterface | null>(null)
+  const maxHScroll = (canvasWidth != null && clientWidth != null)
+    ? Math.max(0, canvasWidth - clientWidth)
+    : undefined
+  const timeScroll = useInitialScroll<Duration>({
+    scrollerRef: timeScrollerRef,
+    isEnabled: !props.forPrint,
+    createInitial: () => options.scrollTime,
+    resetKey: props.dateProfile,
+    isResetOnChange: options.scrollTimeReset,
+    project: (time) => slotWidth != null
+      ? { x: timeToScrollX(time, context.dateEnv, props.dateProfile, tDateProfile, slotWidth) }
+      : undefined,
+    clamp: (coords) => ({ x: clampScrollX(coords.x, maxHScroll) }),
+    isUserScroll: (isDevice) => isDevice,
+    readPosition: (scroller) => ({ x: scroller.x }),
+  })
+
+  useLayoutEffect(() => {
+    timeScroll.handleGeometry()
+  }, [props.dateProfile, slotWidth, maxHScroll])
+
+  const { emitter } = context
+  useLayoutEffect(() => {
+    emitter.on('_timeScrollRequest', timeScroll.scrollToLogical)
+
+    return () => {
+      emitter.off('_timeScrollRequest', timeScroll.scrollToLogical)
+    }
+  }, [emitter])
+
   /* sliced */
 
   const [slicer] = useState(() => new TimelineLaneSlicer())
@@ -77,19 +111,34 @@ function TimelineViewBody(props: ViewProps) {
     slotWidth,
   }
 
-  return props.forPrint ? (
-    <TimelineLayoutPrint
-      {...baseProps}
-      timeCanvasClipStart={scrollRef.current?.x ?? 0}
-    />
-  ) : (
+  if (props.forPrint) {
+    // where the screen was scrolled to. a reset this render causes isn't applied until its effects
+    const timeScrollTarget = (options.scrollTimeReset && timeScroll.isResetPending(props.dateProfile))
+      ? { logical: options.scrollTime }
+      : timeScroll.getTarget()
+
+    return (
+      <TimelineLayoutPrint
+        {...baseProps}
+        timeCanvasClipStart={computeTimelineScrollX(
+          timeScrollTarget,
+          context.dateEnv,
+          props.dateProfile,
+          tDateProfile,
+          slotWidth,
+          maxHScroll,
+        ) ?? 0}
+      />
+    )
+  }
+
+  return (
     <TimelineLayoutNormal
       {...baseProps}
       clientWidth={clientWidth}
       clientWidthRef={handleClientWidth}
       slotInnerWidthRef={handleSlotInnerWidth}
-      initialScroll={scrollRef.current ?? undefined}
-      scrollRef={scrollRef}
+      timeScrollerRef={timeScrollerRef}
     />
   )
 }

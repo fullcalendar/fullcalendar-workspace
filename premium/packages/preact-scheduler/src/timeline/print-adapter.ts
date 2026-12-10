@@ -4,7 +4,6 @@ import {
   type PrintEventBand,
   type PrintMoreLinkBand,
   RefMap,
-  
   buildPrintEventBands,
   buildPrintMoreLinkBand,
   groupLaterallyIntersecting,

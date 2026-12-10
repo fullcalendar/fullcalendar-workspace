@@ -1,6 +1,5 @@
-import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
+import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  
   computeViewBorderless,
   DateMarker,
   DateProfile,
@@ -14,12 +13,11 @@ import {
   RefMap,
   Ruler,
   Scroller,
-  ScrollerSyncerInterface,
+  ScrollerInterface,
   setRef,
   SlicedProps,
   ViewContainer,
   useHitTarget,
-  useLatest,
   useMeasuredState,
   useViewContext,
   useAfterSize,
@@ -29,7 +27,7 @@ import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { TimelineDateProfile, isNowInTimelineRange } from '../timeline-date-profile'
 import { TimelineRange } from '../TimelineLaneSlicer'
-import { computeTimelineHitData, timeToCoord } from '../timeline-positioning'
+import { computeTimelineHitData } from '../timeline-positioning'
 import { TimelineBg } from './TimelineBg'
 import { TimelineFg } from './TimelineFg'
 import { TimelineHeaderRow } from './TimelineHeaderRow'
@@ -37,11 +35,6 @@ import { TimelineNowIndicatorArrow } from './TimelineNowIndicatorArrow'
 import { TimelineNowIndicatorLine } from './TimelineNowIndicatorLine'
 import { TimelineSlats } from './TimelineSlats'
 import { getTimelineSlotEl } from './timeline-slot-el'
-
-export interface TimelineScroll {
-  time?: Duration
-  x?: number
-}
 
 export interface TimelineLayoutNormalProps {
   className?: string
@@ -56,8 +49,7 @@ export interface TimelineLayoutNormalProps {
   clientWidth: number | undefined
   clientWidthRef: Ref<number>
   slotInnerWidthRef: Ref<number>
-  initialScroll?: TimelineScroll
-  scrollRef?: Ref<TimelineScroll>
+  timeScrollerRef: Ref<ScrollerInterface | null> // the time syncer, for the view's scroll
 }
 
 export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: TimelineLayoutNormalProps) {
@@ -91,142 +83,25 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
     ? totalWidth - props.clientWidth
     : undefined
 
-  // When the canvas fits without scrolling, scrollTo() is a no-op that fires no scroll event,
-  // so an uncapped time-based scroll would linger in scrollRef and print would clip the
-  // leading slots (#8093)
-  const maxHScroll = (canvasWidth != null && props.clientWidth != null)
-    ? Math.max(0, canvasWidth - props.clientWidth)
-    : undefined
-
-
-  // Scrolling
-  // -----------------------------------------------------------------------------------------------
-  // The scroll target ({ time } or { x }) is per instance, and also reported to the view's scrollRef,
-  // which survives print, where this layout unmounts: print clips to its x, and the new instance after
-  // print starts from it, through initialScroll. A remount of this instance (<Activity>, a Strict Mode
-  // replay) keeps its own target instead, which a render-time initialScroll might predate
-
-  const latestRef = useLatest({ props, context, maxHScroll })
-  const [scroll] = useState(() => {
-    const scroll = {
-      state: {} as TimelineScroll, // updated in-place. the object the view's scrollRef holds
-      syncer: null as ScrollerSyncerInterface | null,
-
-      computeTimeScroll(): number | undefined {
-        const { props, context, maxHScroll } = latestRef.current
-        let { x } = scroll.state
-
-        if (x == null && scroll.state.time != null && props.slotWidth != null) {
-          x = timeToCoord(scroll.state.time, context.dateEnv, props.dateProfile, props.tDateProfile, props.slotWidth)
-
-          if (x) {
-            x += 1 // overcome border. TODO: DRY this up
-          }
-        }
-
-        if (x !== undefined && maxHScroll !== undefined) {
-          x = Math.min(maxHScroll, x)
-        }
-
-        return x
-      },
-
-      applyTimeScroll() {
-        const x = scroll.computeTimeScroll()
-
-        if (x != null) {
-          scroll.syncer.scrollTo({ x })
-
-          if (scroll.state.x !== x) {
-            scroll.state.x = x
-            setRef(latestRef.current.props.scrollRef, scroll.state)
-          }
-        }
-      },
-
-      resetScroll() {
-        scroll.handleTimeScrollRequest(latestRef.current.context.options.scrollTime)
-      },
-
-      handleTimeScrollRequest(scrollTime: Duration) {
-        scroll.state.time = scrollTime
-        scroll.state.x = undefined
-        scroll.applyTimeScroll()
-      },
-
-      handleTimeScrollStart(isDevice: boolean) {
-        if (isDevice) {
-          scroll.state.x = undefined
-          scroll.state.time = undefined
-        }
-      },
-
-      handleTimeScrollEnd(isDevice: boolean) {
-        if (isDevice) {
-          scroll.state.x = scroll.syncer.x
-          scroll.state.time = undefined
-        }
-
-        setRef(latestRef.current.props.scrollRef, scroll.state)
-      },
-    }
-    return scroll
-  })
+  // the time syncer: header, body and footer scroll together. the view owns the scroll target
+  const syncerRef = useRef<ScrollerSyncer | null>(null)
 
   // each mount, including a shown <Activity> and a Strict Mode replay
-  const hasMountedRef = useRef(false)
   useLayoutEffect(() => {
-    const { props, context } = latestRef.current
     const syncer = new ScrollerSyncer(true) // horizontal=true
-    scroll.syncer = syncer
     syncer.handleChildren(getScrollers())
-
-    const isRemount = hasMountedRef.current
-    hasMountedRef.current = true
-
-    if (isRemount) {
-      scroll.applyTimeScroll()
-    } else if (props.initialScroll) {
-      scroll.state = { ...props.initialScroll }
-      scroll.applyTimeScroll()
-    } else {
-      scroll.resetScroll()
-    }
-
-    const { emitter } = context
-    emitter.on('_timeScrollRequest', scroll.handleTimeScrollRequest)
-    syncer.addScrollStartListener(scroll.handleTimeScrollStart)
-    syncer.addScrollEndListener(scroll.handleTimeScrollEnd)
+    syncerRef.current = syncer
+    setRef(props.timeScrollerRef, syncer)
 
     return () => {
+      setRef(props.timeScrollerRef, null)
       syncer.destroy()
-      emitter.off('_timeScrollRequest', scroll.handleTimeScrollRequest)
-      syncer.removeScrollStartListener(scroll.handleTimeScrollStart)
-      syncer.removeScrollEndListener(scroll.handleTimeScrollEnd)
     }
   }, [])
 
-  // every commit after the first, like componentDidUpdate
-  const prevRef = useRef<{ dateProfile: DateProfile, slotWidth: number | undefined, clientWidth: number | undefined } | null>(null)
+  // every commit, for scrollers that came or went
   useLayoutEffect(() => {
-    const prev = prevRef.current
-    prevRef.current = { dateProfile: props.dateProfile, slotWidth: props.slotWidth, clientWidth: props.clientWidth }
-
-    if (prev) {
-      scroll.syncer.handleChildren(getScrollers())
-
-      const dateProfileChange = prev.dateProfile !== props.dateProfile
-      const slotWidthChange = prev.slotWidth !== props.slotWidth
-      const clientWidthChange = prev.clientWidth !== props.clientWidth
-
-      if (dateProfileChange || slotWidthChange || clientWidthChange) {
-        if (dateProfileChange && options.scrollTimeReset) {
-          scroll.resetScroll()
-        } else {
-          scroll.applyTimeScroll()
-        }
-      }
-    }
+    syncerRef.current.handleChildren(getScrollers())
   })
 
   function getScrollers() {
