@@ -94,7 +94,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
     dragging.minDistance = ev.isTouch ? 0 : options.eventDragMinDistance
     dragging.delay =
       // only do a touch delay if touch and this event hasn't been selected yet
-      (ev.isTouch && eventInstanceId !== target.eventSelection) ?
+      (ev.isTouch && eventInstanceId !== initialContext.getCurrentData().eventSelection) ?
         getTouchDelay(target) :
         null
 
@@ -124,7 +124,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 
     if (ev.isTouch) {
       // need to select a different event?
-      if (eventInstanceId !== this.target.eventSelection) {
+      if (eventInstanceId !== initialContext.getCurrentData().eventSelection) {
         initialContext.dispatch({ type: 'SELECT_EVENT', eventInstanceId })
       }
     } else {

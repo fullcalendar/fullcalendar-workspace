@@ -31,9 +31,6 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
   })
 
   useHitTarget(rootElRef, {
-    eventSelection: props.eventSelection,
-    eventDrag: props.eventDrag,
-    eventResize: props.eventResize,
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
       const colCount = props.cells.length
       const { col, left, right } = computeColFromPosition(

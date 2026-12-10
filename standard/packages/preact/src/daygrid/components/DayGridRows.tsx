@@ -103,9 +103,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   })
 
   useHitTarget(rootElRef, {
-    eventSelection: props.eventSelection,
-    eventDrag: props.eventDrag,
-    eventResize: props.eventResize,
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
       const colCount = props.cellRows[0].length
       const { col, left, right } = computeColFromPosition(

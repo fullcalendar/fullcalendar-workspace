@@ -40,12 +40,7 @@ function ListViewBody(props: ViewProps) {
   const { options } = context
   const rootElRef = useRef<HTMLElement | null>(null)
 
-  useHitTarget(rootElRef, {
-    disableHits: true, // HACK to not do date-clicking/selecting
-    eventSelection: props.eventSelection,
-    eventDrag: props.eventDrag,
-    eventResize: props.eventResize,
-  })
+  useHitTarget(rootElRef, {}) // for event clicking and hovering
 
   const { dayDates, dayRanges } = useMemo(() => computeDateVars(props.dateProfile), [props.dateProfile])
   const { activeRange } = props.dateProfile

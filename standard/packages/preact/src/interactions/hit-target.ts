@@ -3,8 +3,8 @@ import { ViewContext } from '../context/ViewContext'
 import classNames from '../styles.module.css'
 
 /*
-What interactions know about a registered component: where it is, how to query a date at a point,
-and the bits of its state that decide whether a pointerdown starts an interaction.
+What interactions know about a registered element: where it is, and how to query a date at a point.
+The calendar's state (the selected event, an event being dragged) comes from its context.
 Fields other than uid, el, useEventCenter and disableHits are read live, through getters or a ref,
 so they never go stale between re-renders. See planning/hook-toolkit-spec.md §5.4
 */
@@ -12,18 +12,10 @@ export interface HitTarget {
   readonly uid: string
   readonly el: HTMLElement
   readonly useEventCenter: boolean // a dragged event's center decides its hit. false for popovers
-  readonly disableHits: boolean // no date clicking, selecting, dragging or resizing
+  readonly disableHits: boolean // no queryHit: no date clicking, selecting, dragging or resizing
   readonly context: ViewContext
-  readonly eventSelection: string | undefined
-  readonly isEventInteracting: boolean // an event drag or resize is being rendered
   prepareHits(): void
   queryHit(isRtl: boolean, positionLeft: number, positionTop: number, elWidth: number, elHeight: number): Hit | null
-}
-
-export interface HitTargetSettings {
-  el: HTMLElement
-  useEventCenter?: boolean
-  disableHits?: boolean
 }
 
 export type HitTargetStore = { [uid: string]: HitTarget }
@@ -31,12 +23,10 @@ export type HitTargetStore = { [uid: string]: HitTarget }
 // global state, the droppable areas of every calendar. read when dragging between calendars
 export const hitTargetStore: HitTargetStore = {}
 
-export function hitTargetToStore(target: HitTarget): HitTargetStore {
-  return { [target.uid]: target }
-}
-
 export function isValidSegDownEl(target: HitTarget, el: HTMLElement): boolean {
-  return !target.isEventInteracting &&
+  let { eventDrag, eventResize } = target.context.getCurrentData()
+
+  return !eventDrag && !eventResize && // not while one is being rendered
     !el.closest(`.${classNames.internalEventMirror}`)
 }
 

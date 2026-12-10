@@ -141,6 +141,23 @@ describe('event resizing in timeline', () => {
     expect(getResourceIds(calendar)).toEqual(['b'])
   })
 
+  // the target used to learn the selected event from its props, and a timeline without resources passed none
+  it('resizes with touch after a long press selects the event, without resources', async () => {
+    const calendar = initCalendar({ ...options, initialView: 'timelineDay', longPressDelay: 50, events: [{ id: '1', ...dates }] })
+    await waitForSettle()
+
+    await new TimelineModel(calendar.el).resizeEvent(
+      '1',
+      'end',
+      '2015-11-28T05:00',
+      '2015-11-28T07:30',
+      undefined,
+      { holdMs: 150 },
+    )
+
+    expect(calendar.getEventById('1')!.endStr).toBe('2015-11-28T07:30:00Z')
+  })
+
   // the mirror renders on press (eventDragMinDistance:0), then once per slot crossed
   it('passes the mirror through the event render hooks, once per changed hit', async () => {
     let mountCnt = 0

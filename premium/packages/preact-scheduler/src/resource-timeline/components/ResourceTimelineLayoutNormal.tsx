@@ -67,7 +67,6 @@ interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps 
   labelId: string | undefined
   labelStr: string | undefined
 
-  eventSelection: string | undefined | null // HACK for EventDragging::handlePointerDown
   fallbackBusinessHours: EventStore
 
   slotLiquid: boolean
@@ -352,7 +351,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // hits
   useHitTarget(bodyElRef, {
-    eventSelection: props.eventSelection,
     prepareHits: scroll.prepareHits,
     queryHit(isRtl, positionLeft, positionTop): Hit | null {
       const { bodyLayouts, bodyTops, bodyHeights } = geometryRef.current

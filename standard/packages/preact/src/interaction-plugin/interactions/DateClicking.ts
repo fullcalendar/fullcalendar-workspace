@@ -2,7 +2,7 @@ import { ViewApi } from '../../api/ViewApi'
 import type { DatePointApi } from '../../events/date-span'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import { Interaction } from '../../interactions/interaction'
-import { HitTarget, hitTargetToStore, isValidDateDownEl } from '../../interactions/hit-target'
+import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
 import { HitDragging, isHitsEqual } from './HitDragging'
 import { buildDatePointApiWithContext } from '../callback-info'
@@ -28,7 +28,7 @@ export class DateClicking extends Interaction {
     this.dragging = new FeaturefulElementDragging(target.el)
     this.dragging.autoScroller.isEnabled = false
 
-    let hitDragging = this.hitDragging = new HitDragging(this.dragging, hitTargetToStore(target))
+    let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
     hitDragging.emitter.on('dragend', this.handleDragEnd)
   }

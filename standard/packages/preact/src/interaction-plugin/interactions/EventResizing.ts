@@ -86,7 +86,7 @@ export class EventResizing extends Interaction {
 
     const isValid =
       isValidSegDownEl(this.target, ev.origEvent.target as HTMLElement) &&
-      !(ev.isTouch && this.target.eventSelection !== eventRange.instance!.instanceId)
+      !(ev.isTouch && target.context.getCurrentData().eventSelection !== eventRange.instance!.instanceId)
 
     if (!isValid) {
       this.dragging.cancel()

@@ -260,7 +260,6 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
           {...baseProps}
           labelId={props.labelId}
           labelStr={props.labelStr}
-          eventSelection={props.eventSelection}
           fallbackBusinessHours={fallbackBusinessHours}
           slotLiquid={slotLiquid}
           timeClientWidthRef={handleTimeClientWidth}

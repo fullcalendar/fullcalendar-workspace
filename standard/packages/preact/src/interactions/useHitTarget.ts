@@ -24,7 +24,7 @@ interface Registration {
 /*
 Registers the element as a droppable area for interactions: date clicking and selecting, event
 dragging and resizing, event clicking and hovering. Everything but the element, useEventCenter and
-disableHits is read from the latest committed render, so the functions needn't be stable.
+whether there's a queryHit is read from the latest committed render, so the functions needn't be stable.
 Registers in a layout effect, again whenever the element changes, and unregisters on cleanup, which
 includes a hidden <Activity>. See planning/hook-toolkit-spec.md §5.4
 */
@@ -75,16 +75,9 @@ function buildHitTarget(
     uid,
     el,
     useEventCenter: initialSource.useEventCenter ?? true,
-    disableHits: initialSource.disableHits ?? false,
+    disableHits: !initialSource.queryHit,
     get context() {
       return latestRef.current.context
-    },
-    get eventSelection() {
-      return latestRef.current.source.eventSelection
-    },
-    get isEventInteracting() {
-      const { source } = latestRef.current
-      return Boolean(source.eventDrag || source.eventResize)
     },
     prepareHits() {
       latestRef.current.source.prepareHits?.()

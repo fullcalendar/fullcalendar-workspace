@@ -51,7 +51,6 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
   )
 
   useHitTarget(rootElRef, {
-    eventSelection: props.eventSelection,
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
       const { dateProfile, cells, colWidth, slatHeight } = props
 
