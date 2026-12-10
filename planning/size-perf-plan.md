@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: done for now (2026-12-10). Size against 7.1.5: standard 91,368 B (−1,246), scheduler
-36,108 B (+332, since `Slicer` and `Splitter` moved into it), both together −914 B. Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
+Status: done for now (2026-12-10). Size against 7.1.5: standard 91,470 B (−1,144), scheduler
+36,128 B (+352, since `Slicer` and `Splitter` moved into it), both together −792 B. Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
 ## Progress
@@ -30,6 +30,7 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | `Slicer` and `Splitter` move to premium (scheduler +681 B, to 36,328) | 4ba077604 | 305,326 | 91,368 | −764 |
 | `useAfterSize` for combined child size reports (scheduler −234 B) | 0acaf54a5 | 305,318 | 91,352 | −16 |
 | header-tier date builders take an options object (scheduler +14 B) | 0523d96b9 | 305,269 | 91,368 | +16 |
+| `optionComparators` plugin hook (scheduler +20 B) | ed7e7ada7 | 305,467 | 91,470 | +102 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
