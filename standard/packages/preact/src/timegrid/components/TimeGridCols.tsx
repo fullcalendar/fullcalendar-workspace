@@ -20,7 +20,7 @@ export interface TimeGridColsProps {
   todayRange: DateRange
   cells: DayTableCell[]
   slatCnt: number
-  forPrint: boolean
+  isStack: boolean // print stacks the events in flow, instead of positioning them (eventPrintLayout)
   isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   role?: string
   className?: string
@@ -116,7 +116,7 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
           renderProps={cell.renderProps}
           attrs={cell.attrs}
           dateSpanProps={cell.dateSpanProps}
-          forPrint={props.forPrint}
+          isStack={props.isStack}
           borderStart={Boolean(col)}
           isNarrow={props.cellIsNarrow}
           isMicro={props.cellIsMicro}

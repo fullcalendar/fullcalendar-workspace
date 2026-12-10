@@ -25,7 +25,6 @@ import {
   type TimeGridSegVertical,
 } from '../seg-placement-adapter'
 import { ESTIMATED_SLAT_HEIGHT } from '../slat-estimate'
-import { computeTimeGridPrintMode } from '../print-mode'
 import { TimeGridEvent } from './TimeGridEvent'
 import { TimeGridMoreLink } from './TimeGridMoreLink'
 import { TimeGridNowIndicatorLine } from './TimeGridNowIndicatorLine'
@@ -41,7 +40,7 @@ export interface TimeGridColProps {
   attrs?: any
   renderProps?: any
   dateSpanProps?: Dictionary
-  forPrint: boolean
+  isStack: boolean
   borderStart: boolean
   isNarrow: boolean
   isMicro: boolean
@@ -94,7 +93,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
     width: props.width,
   }
 
-  const isStack = computeTimeGridPrintMode(props.forPrint, options.eventPrintLayout) === 'stack'
+  const { isStack } = props
   const renderProps: DayLaneInfo = {
     ...dateMeta,
     ...props.renderProps,
@@ -399,8 +398,9 @@ function renderFillSegs(
   )
 }
 
+// none while printing: the views give no now indicator segs then
 function renderNowIndicator(props: TimeGridColProps, isStack: boolean) {
-  if (props.forPrint || isStack) {
+  if (isStack) {
     return
   }
 

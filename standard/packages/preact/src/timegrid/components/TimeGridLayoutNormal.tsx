@@ -369,7 +369,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 todayRange={props.todayRange}
                 cells={props.cells}
                 slatCnt={slatCnt}
-                forPrint={forPrint}
+                isStack={printStackEnabled}
                 isHitComboAllowed={props.isHitComboAllowed}
                 className={classNames.liquid}
 

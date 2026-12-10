@@ -530,7 +530,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   todayRange={props.todayRange}
                   cells={props.cells}
                   slatCnt={slatCnt}
-                  forPrint={forPrint}
+                  isStack={printStackEnabled}
                   isHitComboAllowed={props.isHitComboAllowed}
                   className={simplePrint ? '' : classNames.fill}
 
