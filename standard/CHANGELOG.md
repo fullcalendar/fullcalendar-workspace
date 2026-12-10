@@ -25,6 +25,17 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: A one-day view (DayGrid, TimeGrid or List) with `dateAlignment: 'week'` and the week's first day hidden (`weekends: false`, for example) threw an error. It now shows the week's first visible day
 - FIX: MultiMonth: `singleMonthDidMount` was never called, and `singleMonthWillUnmount` received no `el` and no month info
 
+### Dragging, Selecting and Clicking
+
+- FIX: MultiMonth: a date selection couldn't extend from one month into another, and neither could an event resize (#7183)
+- FIX: Dragging an event straight onto the same date and time in another calendar, beside or below it, left the event where it was (#8126, #4740)
+- FIX: `dateClick` fired after a selection was dragged to other dates and back to the first (#6405)
+- FIX: Touch: in a timeline without resources and in the "+more" popover, an event couldn't be resized, and a selected event still needed a long press to drag
+- FIX: On a device with both touch and a mouse, after touching an event, selecting dates with the mouse in that part of the view did nothing
+- FIX: Where CSS turns off transitions (as many reduced-motion styles do), an event dropped where it wasn't allowed stayed hidden and its drag never ended
+- FIX: `eventMouseEnter` and `eventMouseLeave` came unpaired around a drag: an event hovered before the drag never reported the pointer leaving, so a tooltip shown on enter stayed
+- FIX: Every press that didn't start a drag or selection (any press on a date without a `dateClick` handler, for example) left scroll listeners attached
+
 ### Resource Views
 
 - FIX: Resource TimeGrid views spanning more than one day: a selection or event resize in the all-day row could span two resources, unlike in the time slots
