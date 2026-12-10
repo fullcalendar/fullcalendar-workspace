@@ -16,12 +16,13 @@ export interface DateClickInfo extends DatePointApi {
 
 /*
 Monitors when the user clicks on a specific date/time of a component.
-A pointerdown+pointerup on the same "hit", without leaving it in between, constitutes a click.
+A pointerdown+pointerup on the same "hit" constitutes a click, unless a selection was dragged away
+from it in between.
 */
 export class DateClicking extends Interaction {
   dragging: FeaturefulElementDragging
   hitDragging: HitDragging
-  didLeaveInitialHit = false // ex: a selection dragged to other days and back isn't a click
+  isSelectionMoved = false // a selection dragged to other dates and back isn't a click (#6405)
 
   constructor(target: HitTarget) {
     super(target)
@@ -42,7 +43,7 @@ export class DateClicking extends Interaction {
 
   handlePointerDown = (pev: PointerDragEvent) => {
     let { dragging } = this
-    this.didLeaveInitialHit = false
+    this.isSelectionMoved = false
     let downEl = pev.origEvent.target as HTMLElement
 
     /*
@@ -56,9 +57,19 @@ export class DateClicking extends Interaction {
     }
   }
 
-  handleHitUpdate = (hit: Hit | null, isFinal: boolean) => {
-    if (!isFinal && !isHitsEqual(this.hitDragging.initialHit, hit)) {
-      this.didLeaveInitialHit = true
+  // leaving the first hit only counts as a selection when one is being dragged: selectable, and past
+  // selectMinDistance. otherwise, a slight wobble or a scroll under a still pointer would lose the click
+  handleHitUpdate = (hit: Hit | null, isFinal: boolean, ev: PointerDragEvent) => {
+    let { options } = this.target.context
+    let minDistance = options.selectMinDistance || 0
+
+    if (
+      !isFinal &&
+      options.selectable &&
+      ev.deltaX * ev.deltaX + ev.deltaY * ev.deltaY >= minDistance * minDistance &&
+      !isHitsEqual(this.hitDragging.initialHit, hit)
+    ) {
+      this.isSelectionMoved = true
     }
   }
 
@@ -70,7 +81,7 @@ export class DateClicking extends Interaction {
     if (!pointer.wasTouchScroll) {
       let { initialHit, finalHit } = this.hitDragging
 
-      if (initialHit && finalHit && !this.didLeaveInitialHit) {
+      if (initialHit && finalHit && isHitsEqual(initialHit, finalHit) && !this.isSelectionMoved) {
         let { context } = target
         let data: DateClickInfo = {
           ...buildDatePointApiWithContext(initialHit.dateSpan, context),

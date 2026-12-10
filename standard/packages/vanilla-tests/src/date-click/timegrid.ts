@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { initCalendar } from '../lib/calendar'
 import { TimeGridModel } from '../lib/models/time-grid'
+import { pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 describe('dateClick in timeGrid', () => {
@@ -48,6 +49,38 @@ describe('dateClick in timeGrid', () => {
 
     await new TimeGridModel(calendar.el).clickDateTime('2014-05-28T09:00')
 
+    expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-28T09:00:00Z')
+  })
+
+  // https://github.com/fullcalendar/fullcalendar/issues/6405 is about a selection dragged away and back.
+  // A wobble across a slot edge, too short to start one, is still a click
+  it('reports a click after a wobble too short to start a selection', async () => {
+    const dateClick = vi.fn()
+    const select = vi.fn()
+    const calendar = initCalendar({
+      ...options,
+      selectable: true,
+      selectMinDistance: 10,
+      snapDuration: '00:05',
+      dateClick,
+      select,
+    })
+    await waitForSettle()
+
+    const timeGrid = new TimeGridModel(calendar.el)
+    const above = timeGrid.pointForDateTimeEnd('2014-05-28T09:05') // in 09:00's snap
+    const below = timeGrid.pointForDateTime('2014-05-28T09:05')
+    expect(below.y - above.y).toBeLessThan(10)
+    await pointer.press(above, async () => {
+      await pointer.move(below, 1)
+      await waitForSettle()
+      await pointer.move(above, 1)
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(select).not.toHaveBeenCalled()
+    expect(dateClick).toHaveBeenCalledOnce()
     expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-28T09:00:00Z')
   })
 })

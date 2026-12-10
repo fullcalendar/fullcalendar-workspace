@@ -28,7 +28,11 @@ are min+gzip of `all/global.js`, against the step before.
   known flake in `follow-ups.md` (real time against a 1 s delay, also on `main`), and passed every
   rerun alone (10 times; it failed again in React after `7cf368c52`'s review fixes, then passed 5
   reruns). Premium's "goes to the day view when a day navLink is clicked" (timeline)
-  timed out once (React, after `b69b49eb7`'s review fixes; passed 4 reruns).
+  timed out once (React, after `b69b49eb7`'s review fixes; passed 4 reruns). The React package's
+  `tests/lifecycle.tsx` ("clears its long timers on unmount", and #8112's) failed once, expecting 2
+  long timers and seeing 1: it counts timers of 1000 ms or more, and the now-indicator's waits for
+  the next minute, which is less than that in a minute's last second. A clock-dependent flake in
+  the test; it passed 2 reruns.
 - **Behavior change (step 3), a fix: the selected event comes from the calendar, not each target.**
   The more-popover and a timeline without resources never passed it, so touch resizing there was
   always cancelled, and touch dragging an already selected event still waited for the long press.
@@ -61,7 +65,7 @@ are min+gzip of `all/global.js`, against the step before.
   `d545ede5b` and `3e44f0c7f`). The revert's callback (`transitionend`, or the new fallback) or the
   no-revert timer fired `eventDragStop`, and could commit a drop to another calendar, after
   `destroy()`. `3e44f0c7f` cancelled the revert instead, which left the drag state (the event hidden
-  on a re-render) and the not-allowed cursor; `STEP5R` replaces it: `destroy()` finishes the
+  on a re-render) and the not-allowed cursor; `8cdc0525b` replaces it: `destroy()` finishes the
   stopping drag at once (`ElementMirror.flush`), and a later callback finds it done. New spec.
 - **Open, pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
   its outer scroller has clipped** (Sol, on `7cf368c52`). `getClippingParents` stops at the shadow
@@ -89,4 +93,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
 | 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `36ddaa284` (+13, −2). Shadow-root clipping: above |
-| 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | pending |
+| 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | too broad: a wobble across a slot edge, or a scroll under a still pointer, lost the click. Narrowed to a dragged selection in `STEP5S` (+39) |
