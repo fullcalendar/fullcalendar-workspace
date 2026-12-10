@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: done for now (2026-12-10). Size against 7.1.5: standard 91,514 B (−1,100), scheduler
-35,943 B (+167, since `Slicer` and `Splitter` moved into it), both together −933 B.
+Status: done for now (2026-12-10). Size against 7.1.5: standard 91,516 B (−1,098), scheduler
+35,937 B (+161, since `Slicer` and `Splitter` moved into it), both together −937 B.
 Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
@@ -36,6 +36,10 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | day header render props lose the always-false `isSticky` | e5a6d4d90 | 305,569 | 91,474 | −53 |
 | Timeline's time scroll in the view, on `useInitialScroll` (scheduler −181 B) | 1b6804590 | 305,589 | 91,481 | +7 |
 | ResourceTimeline's scroll targets in the view (scheduler −4 B) | 9d5547c5b | 305,688 | 91,514 | +33 |
+| the timelines' base props (scheduler −18 B) | dff128207 | 305,688 | 91,514 | 0 |
+| TimeGrid's columns take `isStack` | 06d6f1079 | 305,639 | 91,516 | +2 |
+| ResourceTimeline's layout keeps its own client width (scheduler +12 B) | 0e9c5c8a5 | 305,639 | 91,516 | 0 |
+| DayGrid's layouts share their props types | c12775673 | 305,639 | 91,516 | 0 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
