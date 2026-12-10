@@ -273,6 +273,11 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       optionOverrides = newOptionOverrides
     } else {
       optionOverrides = { ...optionOverrides, ...newOptionOverrides }
+      for (let optionName of changedOptionNames) {
+        if (!(optionName in newOptionOverrides)) {
+          delete optionOverrides[optionName] // a named option left out was removed
+        }
+      }
       optionsRefiner.invalidate(changedOptionNames)
     }
 
@@ -395,12 +400,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let currentViewType = prevState
       ? reduceViewType(prevState.currentViewType, action)
       : (optionsData.calendarOptions.initialView || optionsData.pluginHooks.initialView)
-    let currentViewData = computeCurrentViewDataMemo(
-      currentViewType,
-      optionsData,
-      optionOverrides,
-      dynamicOptionOverrides,
-    )
+    let currentViewData = computeCurrentViewDataMemo(currentViewType, optionsData)
 
     // checkpoint: the emitter calls the view's handlers from here on
     emitter.setThisContext(calendarApi)
@@ -735,25 +735,15 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     }
   }
 
-  function computeCurrentViewData(
-    viewType: string,
-    optionsData: CalendarOptionsData,
-    viewOptionOverrides: CalendarOptions,
-    dynamicOptionOverrides: CalendarOptions,
-  ): CalendarCurrentViewData {
+  // memoized: optionsData is the same object while no option changed
+  function computeCurrentViewData(viewType: string, optionsData: CalendarOptionsData): CalendarCurrentViewData {
     let viewSpec = optionsData.viewSpecs[viewType]
 
     if (!viewSpec) {
       throw new Error(`viewType "${viewType}" is not available. Please make sure you've loaded all neccessary plugins`)
     }
 
-    let refinedOptions = optionsRefiner.processRawViewOptions(
-      viewSpec,
-      optionsData.pluginHooks,
-      optionsData.localeDefaults,
-      viewOptionOverrides,
-      dynamicOptionOverrides,
-    )
+    let refinedOptions = optionsRefiner.processRawViewOptions(viewSpec, optionsData)
 
     nowManager.handleInput(optionsData.dateEnv, refinedOptions.now)
 

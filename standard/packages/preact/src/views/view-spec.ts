@@ -1,7 +1,7 @@
 import { ViewDef, compileViewDefs } from './view-def'
 import { Duration, createDuration, greatestDurationDenominator, DurationInput } from '@full-ui/headless-calendar'
 import { mapHash } from '../util/object'
-import { ViewOptions, CalendarOptions } from '../options/options'
+import { ViewOptions } from '../options/options'
 import { ViewConfigInputHash, parseViewConfigs, ViewConfigHash, ViewComponentType } from './view-config'
 
 /*
@@ -24,29 +24,31 @@ export interface ViewSpec {
 
 export type ViewSpecHash = { [viewType: string]: ViewSpec }
 
+/*
+From the plugins' views, the `views` option and the `duration` option (setOption's or the options'),
+which is all a view spec reads, so memoizing on them rebuilds the specs only when they change
+*/
 export function buildViewSpecs(
   defaultInputs: ViewConfigInputHash,
-  optionOverrides: CalendarOptions,
-  dynamicOptionOverrides: CalendarOptions,
+  viewInputs: ViewConfigInputHash | undefined,
+  calendarDurationInput: DurationInput | undefined,
 ): ViewSpecHash {
   let defaultConfigs = parseViewConfigs(defaultInputs)
-  let overrideConfigs = parseViewConfigs(optionOverrides.views)
+  let overrideConfigs = parseViewConfigs(viewInputs)
   let viewDefs = compileViewDefs(defaultConfigs, overrideConfigs)
 
-  return mapHash(viewDefs, (viewDef) => buildViewSpec(viewDef, overrideConfigs, optionOverrides, dynamicOptionOverrides))
+  return mapHash(viewDefs, (viewDef) => buildViewSpec(viewDef, overrideConfigs, calendarDurationInput))
 }
 
 function buildViewSpec(
   viewDef: ViewDef,
   overrideConfigs: ViewConfigHash,
-  optionOverrides: CalendarOptions,
-  dynamicOptionOverrides: CalendarOptions,
+  calendarDurationInput: DurationInput | undefined,
 ): ViewSpec {
   let durationInput =
     viewDef.overrides.duration ||
     viewDef.defaults.duration ||
-    dynamicOptionOverrides.duration ||
-    optionOverrides.duration
+    calendarDurationInput
 
   let duration = null
   let durationUnit = ''

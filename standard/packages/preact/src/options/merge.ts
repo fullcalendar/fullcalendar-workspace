@@ -1,6 +1,6 @@
 import { ClassNameInput, ContentGenerator, refineClassName } from '../render-hook/render-hook-types'
 import { joinClassNames } from '../util/html'
-import { getUnequalProps, isPropsEqualWithFunc, mergeMaybePropsDepth1, mergePropsWithFunc } from '../util/object'
+import { getUnequalProps, mergeMaybePropsDepth1, mergePropsWithFunc } from '../util/object'
 import { CalendarOptions, ViewOptions } from './options'
 
 type FuncishClassNameInput = ((info: any) => ClassNameInput) | ClassNameInput
@@ -10,8 +10,6 @@ const contentRe = /Content$/
 const lifecycleRe = /(DidMount|WillUnmount)$/
 const handlerRe = /^on[A-Z]/
 
-// Somewhat tracks OPTION_COMPARATORS (refiner.ts)
-// Unfortunately always need 'maybe' to handle undefined inital value, because of the options refiner (OptionsRefinerCache)
 const customMergeFuncs = {
   buttons: mergeMaybeButtonInputs,
 }
@@ -61,30 +59,6 @@ function mergeButtonInput(button0: any, button1: any): any {
   }
 
   return dest
-}
-
-/*
-The `buttons` option's comparator: per button, per option, a combined function equals one combined from
-the same parts (merging makes a new one each time)
-*/
-export function isMaybeButtonInputsEqual(buttons0: any, buttons1: any): boolean {
-  if (isNonNullObject(buttons0) && isNonNullObject(buttons1)) {
-    return isPropsEqualWithFunc(buttons0, buttons1, isButtonInputEqual)
-  }
-
-  return buttons0 === buttons1
-}
-
-function isButtonInputEqual(button0: any, button1: any): boolean {
-  if (isNonNullObject(button0) && isNonNullObject(button1)) {
-    return isPropsEqualWithFunc(button0, button1, (val0, val1) => val0 === val1 || isMergedPropsEqual(val0, val1))
-  }
-
-  return button0 === button1
-}
-
-function isNonNullObject(val: any): boolean {
-  return typeof val === 'object' && val !== null
 }
 
 export function mergeViewOptionsMap(
@@ -164,14 +138,10 @@ export function joinFuncishClassNames(
   const isFunc1 = typeof input1 === 'function'
 
   if (isFunc0 || isFunc1) {
-    const combinedFunc = (info: any) => {
-      return joinClassNames(
-        refineClassName(isFunc0 ? input0(info) : input0, optionName),
-        refineClassName(isFunc1 ? input1(info) : input1, optionName),
-      )
-    }
-    (combinedFunc as any).parts = [input0, input1] // see OptionsRefinerCache::processRawCalendarOptions
-    return combinedFunc
+    return (info: any) => joinClassNames(
+      refineClassName(isFunc0 ? input0(info) : input0, optionName),
+      refineClassName(isFunc1 ? input1(info) : input1, optionName),
+    )
   }
 
   return joinClassNames(
@@ -185,8 +155,7 @@ export function mergeContentInjectors(
   contentGenerator1: ContentGenerator<any>
 ): ContentGenerator<any> {
   if (typeof contentGenerator1 === 'function') {
-    // fabricate new function
-    const combinedFunc = (renderProps: any) => {
+    return (renderProps: any) => {
       const res = contentGenerator1(renderProps)
       if (res === true) { // `true` indicates use-fallback
         if (typeof contentGenerator0 === 'function') {
@@ -196,8 +165,6 @@ export function mergeContentInjectors(
       }
       return res
     }
-    (combinedFunc as any).parts = [contentGenerator0, contentGenerator1] // see OptionsRefinerCache::processRawCalendarOptions
-    return combinedFunc
   }
 
   if (contentGenerator1 != null) {
@@ -212,13 +179,10 @@ export function mergeLifecycleCallbacks(
   fn1: (...args: any[]) => any
 ): (...args: any[]) => any {
   if (fn0 && fn1) {
-    // fabricate new function
-    const combinedFunc = (...args: any[]) => {
+    return (...args: any[]) => {
       fn0(...args)
       fn1(...args)
     }
-    (combinedFunc as any).parts = [fn0, fn1] // see OptionsRefinerCache::processRawCalendarOptions
-    return combinedFunc
   }
   return fn0 || fn1
 }
@@ -233,28 +197,4 @@ export function isNonHandlerPropsEqual(obj0, obj1) {
   }
 
   return true
-}
-
-export function isMergedPropsEqual(val0: any, val1: any): boolean {
-  const parts0 = val0 && val0.parts
-  const parts1 = val1 && val1.parts
-
-  if (parts0 && parts1) {
-    const count0 = parts0.length
-    const count1 = parts1.length
-
-    if (count0 !== count1) {
-      return false
-    }
-
-    for (let i = 0; i < count0; i++) {
-      if (!(parts0[i] === parts1[i] || isMergedPropsEqual(parts0[i], parts1[i]))) {
-        return false
-      }
-    }
-
-    return true
-  }
-
-  return false
 }

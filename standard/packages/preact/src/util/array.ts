@@ -74,13 +74,6 @@ export function removeExact(array: any[], exactItem) {
   return removeCnt
 }
 
-export function isMaybeArraysEqual(array0: any[], array1: any[]) {
-  if (Array.isArray(array0) && Array.isArray(array1)) {
-    return isArraysEqual(array0, array1)
-  }
-  return array0 === array1
-}
-
 export function isArraysEqual(
   array0: any[],
   array1: any[],

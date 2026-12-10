@@ -33,7 +33,7 @@ describe('option changes', () => {
 
   // bugs/removed-option-stays.md (fullcalendar-architecture)
   describe('an option left out goes back to its default', () => {
-    it.fails('from all the options', async () => {
+    it('from all the options', async () => {
       const defaultText = await getDefaultEventText()
       const calendar = initCalendar({ ...options, eventContent: () => 'custom' })
       await waitForSettle()
@@ -45,7 +45,7 @@ describe('option changes', () => {
       expect(getEventText(calendar)).toBe(defaultText)
     })
 
-    it.fails('named as changed', async () => {
+    it('named as changed', async () => {
       const defaultText = await getDefaultEventText()
       const calendar = initCalendar({ ...options, eventContent: () => 'custom' })
       await waitForSettle()
@@ -54,6 +54,19 @@ describe('option changes', () => {
       await waitForSettle()
 
       expect(getEventText(calendar)).toBe(defaultText)
+    })
+
+    it('events left out are removed', async () => {
+      const { events, ...optionsWithoutEvents } = options
+      const calendar = initCalendar(options)
+      await waitForSettle()
+      expect(calendar.getEvents()).toHaveLength(1)
+
+      calendar.resetOptions(buildCalendarOptions(optionsWithoutEvents))
+      await waitForSettle()
+
+      expect(calendar.getEvents()).toHaveLength(0)
+      expect(calendar.getEventSources()).toHaveLength(0)
     })
   })
 
@@ -82,9 +95,9 @@ describe('option changes', () => {
     it('nested objects', expectNoChange('buttons', () => ({ today: { text: 'Now' } })))
     it('an array', expectNoChange('hiddenDays', () => [0]))
     it('a date range', expectNoChange('validRange', () => ({ start: new Date('2023-01-01'), end: '2025-01-01' })))
-    it.fails('a date format', expectNoChange('eventTimeFormat', () => ({ hour: 'numeric' })))
+    it('a date format', expectNoChange('eventTimeFormat', () => ({ hour: 'numeric' })))
     // https://github.com/fullcalendar/fullcalendar/issues/7701
-    it.fails('the locales array', expectNoChange('locales', () => [frLocale]))
+    it('the locales array', expectNoChange('locales', () => [frLocale]))
   })
 
   describe('a changed value applies', () => {

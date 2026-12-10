@@ -77,16 +77,6 @@ export function buildHashFromArray<Item, ItemRes>(
 // Equality
 // -------------------------------------------------------------------------------------------------
 
-export function isMaybePropsEqualDepth1(props0: any, props1: any) {
-  if (
-    typeof props0 === 'object' && props0 && // non-null object
-    typeof props1 === 'object' && props1 // non-null object
-  ) {
-    return isPropsEqualWithFunc(props0, props1, isPropsEqualShallow)
-  }
-  return props0 === props1
-}
-
 export function isPropsEqualWithFunc(
   props0: any,
   props1: any,
@@ -115,43 +105,50 @@ export function isPropsEqualWithFunc(
   return true
 }
 
-export function isMaybePropsEqualShallow(props0: any, props1: any) {
-  if (
-    typeof props0 === 'object' &&
-    typeof props1 === 'object' &&
-    props0 && props1 // both non-null objects
-  ) {
-    return isPropsEqualShallow(props0, props1)
-  }
-  return props0 === props1
-}
-
 export function isPropsEqualShallow(props0: any, props1: any) {
   return isPropsEqualWithFunc(props0, props1, valuesIdentical)
 }
 
 /*
-For range inputs like { start, end }. Functions are compared by reference
+Whether two inputs, as an app gives them (option values, say), are the same input, so that a new but
+equal value, like one a React render builds again, isn't a change. The value's shape decides how deep
+it looks:
+- dates, by their time
+- arrays, by their items, each the same object or an equal date. No deeper: a new array of new event
+  objects is new data
+- plain objects, by their values, each compared by this rule, a few levels deep (`views` > a view >
+  `buttons` > a button is the deepest option)
+Anything else, such as a function or a class instance, must be the same object.
 */
-export function isMaybeDateRangeInputsEqual(range0: any, range1: any) {
-  if (
-    typeof range0 === 'object' &&
-    typeof range1 === 'object' &&
-    range0 && range1 // both non-null objects
-  ) {
-    return isPropsEqualWithFunc(range0, range1, isDateInputsEqual)
+export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
+  if (isItemInputEqual(input0, input1)) {
+    return true
   }
-  return range0 === range1
+
+  if (Array.isArray(input0) && Array.isArray(input1)) {
+    return isArraysEqual(input0, input1, isItemInputEqual)
+  }
+
+  if (depth < 4 && isPlainObject(input0) && isPlainObject(input1)) {
+    return isPropsEqualWithFunc(input0, input1, (val0, val1) => isInputEqual(val0, val1, depth + 1))
+  }
+
+  return false
 }
 
-function isDateInputsEqual(input0: any, input1: any) {
-  if (input0 instanceof Date && input1 instanceof Date) {
-    return input0.valueOf() === input1.valueOf()
+function isItemInputEqual(input0: any, input1: any): boolean {
+  return input0 === input1 || (
+    input0 instanceof Date && input1 instanceof Date &&
+    input0.valueOf() === input1.valueOf()
+  )
+}
+
+function isPlainObject(input: any): boolean {
+  if (typeof input === 'object' && input) {
+    let proto = Object.getPrototypeOf(input)
+    return proto === Object.prototype || proto === null
   }
-  if (Array.isArray(input0) && Array.isArray(input1)) {
-    return isArraysEqual(input0, input1)
-  }
-  return input0 === input1
+  return false
 }
 
 export function isPropsEqualWithMap(

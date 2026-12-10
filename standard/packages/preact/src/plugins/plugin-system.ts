@@ -1,5 +1,4 @@
 import { PluginInput, PluginDef, PluginHooks } from './plugin-types'
-import { isArraysEqual } from '../util/array'
 import { mergeViewOptionsMap } from '../options/merge'
 
 // TODO: easier way to add new hooks? need to update a million things
@@ -37,13 +36,12 @@ function refinePluginDef(input: PluginInput): PluginDef {
     scrollerSyncerClass: input.scrollerSyncerClass || null,
     listenerRefiners: input.listenerRefiners || {},
     optionRefiners: input.optionRefiners || {},
-    optionComparators: input.optionComparators || {},
     optionDefaults: input.optionDefaults ? [input.optionDefaults] : [],
     propSetHandlers: input.propSetHandlers || {},
   }
 }
 
-function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginInput[]): PluginHooks {
+export function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginInput[]): PluginHooks {
   let pluginsByName: { [pluginName: string]: PluginDef } = {}
   let hooks: PluginHooks = {
     premiumReleaseDate: undefined,
@@ -76,7 +74,6 @@ function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginInput[]):
     scrollerSyncerClass: null,
     listenerRefiners: {},
     optionRefiners: {},
-    optionComparators: {},
     optionDefaults: [],
     propSetHandlers: {},
   }
@@ -111,21 +108,6 @@ function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginInput[]):
   return hooks
 }
 
-export function buildBuildPluginHooks() { // memoizes
-  let currentOverrideDefs: PluginInput[] = []
-  let currentGlobalDefs: PluginInput[] = []
-  let currentHooks: PluginHooks
-
-  return (overrideDefs: PluginInput[], globalDefs: PluginInput[]) => {
-    if (!currentHooks || !isArraysEqual(overrideDefs, currentOverrideDefs) || !isArraysEqual(globalDefs, currentGlobalDefs)) {
-      currentHooks = buildPluginHooks(overrideDefs, globalDefs)
-    }
-    currentOverrideDefs = overrideDefs
-    currentGlobalDefs = globalDefs
-    return currentHooks
-  }
-}
-
 function combineHooks(hooks0: PluginHooks, hooks1: PluginHooks): PluginHooks {
   return {
     premiumReleaseDate: compareOptionalDates(hooks0.premiumReleaseDate, hooks1.premiumReleaseDate),
@@ -158,7 +140,6 @@ function combineHooks(hooks0: PluginHooks, hooks1: PluginHooks): PluginHooks {
     scrollerSyncerClass: hooks0.scrollerSyncerClass || hooks1.scrollerSyncerClass,
     listenerRefiners: { ...hooks0.listenerRefiners, ...hooks1.listenerRefiners },
     optionRefiners: { ...hooks0.optionRefiners, ...hooks1.optionRefiners },
-    optionComparators: { ...hooks0.optionComparators, ...hooks1.optionComparators },
     optionDefaults: hooks0.optionDefaults.concat(hooks1.optionDefaults),
     propSetHandlers: { ...hooks0.propSetHandlers, ...hooks1.propSetHandlers },
   }

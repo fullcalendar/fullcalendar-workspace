@@ -638,7 +638,7 @@ it('no unnecessary rerenders, using eventSources, when parent rerenders', async 
 })
 
 // https://github.com/fullcalendar/fullcalendar/issues/7701
-it.fails('no rerender, using an inline locales array, when parent rerenders', async () => {
+it('no rerender, using an inline locales array, when parent rerenders', async () => {
   let incrementCounter: () => void = () => {}
   let datesSetCnt = 0
 
@@ -679,7 +679,7 @@ it.fails('no rerender, using an inline locales array, when parent rerenders', as
 })
 
 // fullcalendar-architecture's bugs/removed-option-stays.md
-it.fails('a prop left out goes back to its default', () => {
+it('a prop left out goes back to its default', () => {
   const options = {
     ...DEFAULT_OPTIONS,
     initialDate: '2022-04-01',

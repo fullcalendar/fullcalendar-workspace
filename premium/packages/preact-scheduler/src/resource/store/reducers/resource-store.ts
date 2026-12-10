@@ -14,6 +14,9 @@ export function reduceResourceStore(
   }
 
   switch (action.type) {
+    case 'RESET_RESOURCE_SOURCE': // the `resources` option, removed: no resources
+      return source ? store : {}
+
     case 'RECEIVE_RESOURCES':
       return receiveRawResources(store, action.rawResources, action.fetchId, source, context)
 

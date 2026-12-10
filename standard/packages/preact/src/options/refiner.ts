@@ -1,6 +1,6 @@
-import { buildLocale, RawLocaleInfo, organizeRawLocales, LocaleSingularArg } from '../datelib/locale'
+import { buildLocale, organizeRawLocales, LocaleSingularArg, RawLocaleInfo } from '../datelib/locale'
 import { memoize } from '../util/memoize'
-import { buildBuildPluginHooks } from '../plugins/plugin-system'
+import { buildPluginHooks } from '../plugins/plugin-system'
 import { PluginHooks } from '../plugins/plugin-types'
 import { DateEnv } from '@full-ui/headless-calendar'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
@@ -10,27 +10,28 @@ import {
   CalendarOptionsRefined,
   CalendarOptions,
   CALENDAR_ONLY_OPTION_REFINERS,
-  ViewOptions,
   ViewOptionsRefined,
   BASE_OPTION_DEFAULTS,
   BASE_OPTION_REFINERS,
   VIEW_ONLY_OPTION_REFINERS,
   CALENDAR_LISTENER_REFINERS,
 } from './options'
-import { isMergedPropsEqual, mergeCalendarOptions, mergeUserOptions } from './merge'
+import { GenericRefiners } from './refine'
+import { mergeCalendarOptions, mergeUserOptions } from './merge'
 import { globalPlugins } from '../plugins/global-plugins'
 import { warn } from '../util/warn'
-import { isMaybePropsEqualShallow, isMaybeDateRangeInputsEqual } from '../util/object'
-import { isMaybeArraysEqual } from '../util/array'
-import { isMaybeButtonInputsEqual } from './merge'
+import { Dictionary, isInputEqual } from '../util/object'
 import { CalendarOptionsData } from '../store/data-types'
 
 /*
-The options stage's memo: refines only the options whose raw value changed, so refined objects keep
+The options stage's memo: refines only the options whose input changed, so refined objects keep
 their identity (render-hook counts depend on it). Owned by one calendar's store.
+
+Each of the user's layers (the options given, setOption's) is first made stable: a value equal to the
+one given last time (`isInputEqual`) is replaced by that one. From then on, a change is a new object.
 `invalidate(names)` makes the named options refine again, and their change handlers run, even when
-their raw values are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
-A closure, like the store, so its private state minifies. See planning/phase-9-store.md
+their values are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
+A closure, like the store, so its private state minifies. See planning/input-processing-plan.md
 */
 export interface OptionsRefinerCache {
   // at call time, as resetOptions always has
@@ -42,36 +43,47 @@ export interface OptionsRefinerCache {
     dynamicOptionOverrides: CalendarOptions,
     calendarApi: CalendarApiImpl,
   ): CalendarOptionsData
-  processRawViewOptions(
-    viewSpec: ViewSpec,
-    pluginHooks: PluginHooks,
-    localeDefaults: CalendarOptions,
-    optionOverrides: CalendarOptions,
-    dynamicOptionOverrides: CalendarOptions,
-  ): ViewOptionsRefined
+  // for the options data computeOptionsData last returned
+  processRawViewOptions(viewSpec: ViewSpec, optionsData: CalendarOptionsData): ViewOptionsRefined
   // the last refinement's raw input and refiners. the API reads them (getOption, on), mid-dispatch too
   readonly currentCalendarOptionsRefiners: any
   readonly currentCalendarOptionsInput: CalendarOptions
 }
 
+/*
+One refinement of options given in layers, lowest precedence first: defaults, then the user's
+*/
+interface OptionsPass {
+  defaultLayers: Dictionary[]
+  userLayers: Dictionary[]
+  userOptions: Dictionary // the user's layers merged, known options only
+  refiners: GenericRefiners
+  raw: Dictionary // all layers merged
+  refined: Dictionary
+}
+
+const NO_PLUGINS = []
+
 export function createOptionsRefinerCache(): OptionsRefinerCache {
   const organizeRawLocalesMemo = memoize(organizeRawLocales)
   const buildLocaleMemo = memoize(buildLocale)
-  const buildPluginHooks = buildBuildPluginHooks()
+  const buildPluginHooksMemo = memoize(buildPluginHooks)
+  const buildCalendarRefinersMemo = memoize(buildCalendarRefiners)
+  const buildViewRefinersMemo = memoize(buildViewRefiners)
   const buildDateEnvMemo = memoize(buildDateEnv)
   const parseToolbarsMemo = memoize(parseToolbars)
   const buildViewSpecsMemo = memoize(buildViewSpecs)
 
-  let currentCalendarOptionsRefiners: any = {}
-  let currentCalendarOptionsInput: CalendarOptions = {}
-  let currentCalendarOptionsRefined: CalendarOptionsRefined = ({} as any)
-  let currentViewOptionsInput: ViewOptions = {}
-  let currentViewOptionsRefined: ViewOptionsRefined = ({} as any)
+  // the user's layers, made stable (see above)
+  let optionOverrides: CalendarOptions | undefined
+  let dynamicOptionOverrides: CalendarOptions | undefined
 
-  let stableOptionOverrides: CalendarOptions
-  let stableDynamicOptionOverrides: CalendarOptions
-  let stableCalendarOptionsData: CalendarOptionsData
+  let calendarPass: OptionsPass | undefined
+  let viewPass: OptionsPass | undefined
+  let optionsData: CalendarOptionsData | undefined
+
   let optionsForRefining: string[] = []
+  let optionsForRefiningView: string[] = [] // the calendar pass's, for the view pass after it
   let optionsForHandling: string[] = []
 
   return {
@@ -86,32 +98,52 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     computeOptionsData,
     processRawViewOptions,
     get currentCalendarOptionsRefiners() {
-      return currentCalendarOptionsRefiners
+      return calendarPass ? calendarPass.refiners : {}
     },
     get currentCalendarOptionsInput() {
-      return currentCalendarOptionsInput
+      return calendarPass ? calendarPass.raw : {}
     },
   }
 
   function computeOptionsData(
-    optionOverrides: CalendarOptions,
-    dynamicOptionOverrides: CalendarOptions,
+    newOptionOverrides: CalendarOptions,
+    newDynamicOptionOverrides: CalendarOptions,
     calendarApi: CalendarApiImpl,
   ): CalendarOptionsData {
-    // TODO: blacklist options that are handled by optionChangeHandlers
+    let prevOptionOverrides = optionOverrides
+    let prevDynamicOptionOverrides = dynamicOptionOverrides
+    optionOverrides = keepEqualInputs(optionOverrides, newOptionOverrides)
+    dynamicOptionOverrides = keepEqualInputs(dynamicOptionOverrides, newDynamicOptionOverrides)
 
     if (
+      optionsData &&
       !optionsForRefining.length &&
-      optionOverrides === stableOptionOverrides &&
-      dynamicOptionOverrides === stableDynamicOptionOverrides
+      optionOverrides === prevOptionOverrides &&
+      dynamicOptionOverrides === prevDynamicOptionOverrides
     ) {
-      return stableCalendarOptionsData
+      return optionsData
     }
 
-    let {
-      refinedOptions, pluginHooks, localeDefaults, availableLocaleData,
-    } = processRawCalendarOptions(optionOverrides, dynamicOptionOverrides)
+    let pluginHooks = buildPluginHooksMemo(optionOverrides.plugins || NO_PLUGINS, globalPlugins)
+    let availableLocaleData = organizeRawLocalesMemo(getUserOption('locales'))
+    let localeDefaults = buildLocaleMemo(
+      getUserOption('locale') || availableLocaleData.defaultCode,
+      availableLocaleData.map,
+    ).options
 
+    optionsForHandling.push(...optionsForRefining)
+    optionsForRefiningView = optionsForRefining
+    optionsForRefining = []
+
+    calendarPass = refineOptionLayers(
+      calendarPass,
+      [BASE_OPTION_DEFAULTS, ...pluginHooks.optionDefaults, localeDefaults],
+      [optionOverrides, dynamicOptionOverrides],
+      buildCalendarRefinersMemo(pluginHooks),
+      optionsForRefiningView,
+    )
+
+    let refinedOptions = calendarPass.refined as CalendarOptionsRefined
     let dateEnv = buildDateEnvMemo(
       refinedOptions.timeZone,
       refinedOptions.locale,
@@ -123,10 +155,14 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       availableLocaleData,
     )
 
-    let viewSpecs = buildViewSpecsMemo(pluginHooks.views, stableOptionOverrides, stableDynamicOptionOverrides)
+    let viewSpecs = buildViewSpecsMemo(
+      pluginHooks.views,
+      optionOverrides.views,
+      dynamicOptionOverrides.duration || optionOverrides.duration,
+    )
     let toolbarConfig = parseToolbarsMemo(refinedOptions, viewSpecs, calendarApi)
 
-    return stableCalendarOptionsData = {
+    return optionsData = {
       calendarOptions: refinedOptions,
       pluginHooks,
       dateEnv,
@@ -137,146 +173,162 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     }
   }
 
-  // always called from behind a memoizer
-  function processRawCalendarOptions(optionOverrides: CalendarOptions, dynamicOptionOverrides: CalendarOptions) {
-    let { locales, locale } = mergeCalendarOptions(
-      BASE_OPTION_DEFAULTS as any,
-      optionOverrides,
-      dynamicOptionOverrides,
+  // the user's value for an option, setOption's first, else the default
+  function getUserOption(optionName: string): any {
+    return optionName in dynamicOptionOverrides ? dynamicOptionOverrides[optionName]
+      : optionName in optionOverrides ? optionOverrides[optionName]
+        : BASE_OPTION_DEFAULTS[optionName]
+  }
+
+  /*
+  The view's own layers go in among the calendar's: its defaults above the plugins', its options (from
+  the `views` option) above the options given. An option no view layer sets is the calendar's
+  */
+  function processRawViewOptions(viewSpec: ViewSpec, { pluginHooks, localeDefaults }: CalendarOptionsData): ViewOptionsRefined {
+    viewPass = refineOptionLayers(
+      viewPass,
+      [BASE_OPTION_DEFAULTS, ...pluginHooks.optionDefaults, viewSpec.optionDefaults, localeDefaults],
+      [optionOverrides, viewSpec.optionOverrides, dynamicOptionOverrides],
+      buildViewRefinersMemo(pluginHooks),
+      optionsForRefiningView,
+      calendarPass,
     )
-    let availableLocaleData = organizeRawLocalesMemo(locales)
-    let availableRawLocales = availableLocaleData.map
-    let localeDefaults = buildLocaleMemo(locale || availableLocaleData.defaultCode, availableRawLocales).options
-    let pluginHooks = buildPluginHooks(optionOverrides.plugins || [], globalPlugins)
+    optionsForRefiningView = []
 
-    let refiners = currentCalendarOptionsRefiners = {
-      ...BASE_OPTION_REFINERS,
-      ...CALENDAR_LISTENER_REFINERS,
-      ...CALENDAR_ONLY_OPTION_REFINERS,
-      ...pluginHooks.listenerRefiners,
-      ...pluginHooks.optionRefiners,
-    }
-    let comparators = { ...OPTION_COMPARATORS, ...pluginHooks.optionComparators }
-    let raw = mergeCalendarOptions(
-      BASE_OPTION_DEFAULTS as any,
-      ...pluginHooks.optionDefaults,
-      localeDefaults,
-      filterKnownOptions(
-        mergeUserOptions(
-          optionOverrides,
-          dynamicOptionOverrides,
-        ),
-        refiners,
-      )
-    )
+    return viewPass.refined as ViewOptionsRefined
+  }
+}
 
-    let refined: Partial<CalendarOptionsRefined> = {}
-    let currentRaw = currentCalendarOptionsInput
-    let currentRefined = currentCalendarOptionsRefined
-    let anyChanges = false
+/*
+The given inputs, where each value equal to the one given last time (`isInputEqual`) is that one.
+The previous object itself if nothing changed, so a change is a new object, at both levels
+*/
+function keepEqualInputs(prevInputs: Dictionary | undefined, inputs: Dictionary): Dictionary {
+  if (!prevInputs) {
+    return inputs
+  }
 
-    for (let optionName in raw) {
-      if (
-        optionsForRefining.indexOf(optionName) === -1 && (
-          raw[optionName] === currentRaw[optionName] || (
-            comparators[optionName] &&
-            (optionName in currentRaw) &&
-            comparators[optionName](currentRaw[optionName], raw[optionName])
-          ) || isMergedPropsEqual(currentRaw[optionName], raw[optionName])
-        )
-      ) {
-        refined[optionName] = currentRefined[optionName]
-      } else if (refiners[optionName]) {
-        refined[optionName] = refiners[optionName](raw[optionName], optionName)
-        anyChanges = true
-      }
-    }
+  let keptInputs: Dictionary = {}
+  let isSame = Object.keys(prevInputs).length === Object.keys(inputs).length
 
-    if (anyChanges) {
-      currentCalendarOptionsInput = raw
-      currentCalendarOptionsRefined = refined as CalendarOptionsRefined
-
-      stableOptionOverrides = optionOverrides
-      stableDynamicOptionOverrides = dynamicOptionOverrides
-    }
-
-    optionsForHandling.push(...optionsForRefining)
-    optionsForRefining = []
-
-    return {
-      refinedOptions: currentCalendarOptionsRefined,
-      pluginHooks,
-      availableLocaleData,
-      localeDefaults,
+  for (let name in inputs) {
+    if (name in prevInputs && isInputEqual(prevInputs[name], inputs[name])) {
+      keptInputs[name] = prevInputs[name]
+    } else {
+      keptInputs[name] = inputs[name]
+      isSame = false
     }
   }
 
-  function processRawViewOptions(
-    viewSpec: ViewSpec,
-    pluginHooks: PluginHooks,
-    localeDefaults: CalendarOptions,
-    optionOverrides: CalendarOptions,
-    dynamicOptionOverrides: CalendarOptions,
-  ): ViewOptionsRefined {
-    let refiners = {
-      ...BASE_OPTION_REFINERS,
-      ...CALENDAR_LISTENER_REFINERS,
-      ...CALENDAR_ONLY_OPTION_REFINERS,
-      ...VIEW_ONLY_OPTION_REFINERS,
-      ...pluginHooks.listenerRefiners,
-      ...pluginHooks.optionRefiners,
-    }
-    let comparators = { ...OPTION_COMPARATORS, ...pluginHooks.optionComparators }
-    let raw = mergeCalendarOptions(
-      BASE_OPTION_DEFAULTS as any,
-      ...pluginHooks.optionDefaults,
-      viewSpec.optionDefaults,
-      localeDefaults,
-      filterKnownOptions(
-        mergeUserOptions(
-          optionOverrides,
-          viewSpec.optionOverrides,
-          dynamicOptionOverrides,
-        ),
-        refiners,
-      ),
-    )
-    let refined: Partial<ViewOptionsRefined> = {}
-    let currentRaw = currentViewOptionsInput
-    let currentRefined = currentViewOptionsRefined
-    let anyChanges = false
+  return isSame ? prevInputs : keptInputs
+}
 
-    for (let optionName in raw) {
+/*
+Merges the layers and refines the result, but only the options that changed and the forced ones. The
+rest keep their raw and refined values, and the refined object stays the same if nothing changed.
+
+The user's layers are merged first. An option keeps its previous merged value if no user layer changed
+it (by identity, or added or removed), or if its new one is equal (`isInputEqual`), as when setOption
+gives the value the options gave. Then an option changed if that merged value did, or a default did.
+An option whose merged value is the same as in `shared` (the calendar's pass, for a view's) takes its
+refined value from there
+*/
+function refineOptionLayers(
+  prev: OptionsPass | undefined,
+  defaultLayers: Dictionary[],
+  userLayers: Dictionary[],
+  refiners: GenericRefiners,
+  forcedNames: string[],
+  shared?: OptionsPass,
+): OptionsPass {
+  let canReuse = prev && prev.refiners === refiners && prev.defaultLayers.length === defaultLayers.length
+  let userOptions = filterKnownOptions(mergeUserOptions(...userLayers), refiners)
+
+  if (canReuse) {
+    let changedNames = diffLayers(prev.userLayers, userLayers)
+
+    for (let name in userOptions) {
       if (
-        raw[optionName] === currentRaw[optionName] || (
-          comparators[optionName] &&
-          comparators[optionName](raw[optionName], currentRaw[optionName])
-        ) || isMergedPropsEqual(currentRaw[optionName], raw[optionName])
+        name in prev.userOptions &&
+        (changedNames.indexOf(name) === -1 || isInputEqual(prev.userOptions[name], userOptions[name]))
       ) {
-        refined[optionName] = currentRefined[optionName]
-      } else {
-        if (
-          raw[optionName] === currentCalendarOptionsInput[optionName] ||
-          (comparators[optionName] &&
-            comparators[optionName](raw[optionName], currentCalendarOptionsInput[optionName]))
-        ) {
-          if (optionName in currentCalendarOptionsRefined) { // might be an "extra" prop
-            refined[optionName] = currentCalendarOptionsRefined[optionName]
-          }
-        } else if (refiners[optionName]) {
-          refined[optionName] = refiners[optionName](raw[optionName], optionName)
-        }
-
-        anyChanges = true
+        userOptions[name] = prev.userOptions[name]
       }
     }
+  }
 
-    if (anyChanges) {
-      currentViewOptionsInput = raw
-      currentViewOptionsRefined = refined as ViewOptionsRefined
+  let changedNames = canReuse
+    ? diffLayers([...prev.defaultLayers, prev.userOptions], [...defaultLayers, userOptions]).concat(forcedNames)
+    : undefined // all of them
+
+  if (changedNames && !changedNames.length) {
+    return { ...prev, defaultLayers, userLayers } // the same raw and refined objects
+  }
+
+  let raw = mergeCalendarOptions(...defaultLayers, userOptions)
+  let refined: Dictionary = {}
+
+  for (let name in raw) {
+    if (changedNames && changedNames.indexOf(name) === -1) {
+      raw[name] = prev.raw[name] // merging may have made a new, equal one
+      if (name in prev.refined) {
+        refined[name] = prev.refined[name]
+      }
+    } else if (shared && raw[name] === shared.raw[name] && name in shared.refined) {
+      refined[name] = shared.refined[name]
+    } else if (refiners[name] && raw[name] !== undefined) {
+      // an option given as `undefined` stays that, not refined. The views fall back to their own
+      // defaults for some (fullcalendar-architecture's bugs/options-explicitly-undefined.md)
+      refined[name] = refiners[name](raw[name], name)
     }
+  }
 
-    return currentViewOptionsRefined
+  return { defaultLayers, userLayers, userOptions, refiners, raw, refined }
+}
+
+// the names of the options any layer changed, by identity, added or removed
+function diffLayers(prevLayers: Dictionary[], layers: Dictionary[]): string[] {
+  let changedNames: string[] = []
+
+  for (let i = 0; i < layers.length; i++) {
+    let prevLayer = prevLayers[i]
+    let layer = layers[i]
+
+    if (prevLayer !== layer) {
+      for (let name in prevLayer) {
+        if (!(name in layer)) {
+          changedNames.push(name)
+        }
+      }
+      for (let name in layer) {
+        if (!(name in prevLayer) || prevLayer[name] !== layer[name]) {
+          changedNames.push(name)
+        }
+      }
+    }
+  }
+
+  return changedNames
+}
+
+function buildCalendarRefiners(pluginHooks: PluginHooks): GenericRefiners {
+  return {
+    ...BASE_OPTION_REFINERS,
+    ...CALENDAR_LISTENER_REFINERS,
+    ...CALENDAR_ONLY_OPTION_REFINERS,
+    ...pluginHooks.listenerRefiners,
+    ...pluginHooks.optionRefiners,
+  }
+}
+
+function buildViewRefiners(pluginHooks: PluginHooks): GenericRefiners {
+  return {
+    ...BASE_OPTION_REFINERS,
+    ...CALENDAR_LISTENER_REFINERS,
+    ...CALENDAR_ONLY_OPTION_REFINERS,
+    ...VIEW_ONLY_OPTION_REFINERS,
+    ...pluginHooks.listenerRefiners,
+    ...pluginHooks.optionRefiners,
   }
 }
 
@@ -319,25 +371,4 @@ function filterKnownOptions(options: any, optionRefiners: any): any {
   }
 
   return knownOptions
-}
-
-/*
-Options whose raw values compare by more than identity, so an equal-but-new value (a React re-render's)
-isn't a change. Plugins add theirs (optionComparators). Somewhat tracks merge.ts's customMergeFuncs
-*/
-const OPTION_COMPARATORS: {
-  [optionName in keyof CalendarOptions]: (a: CalendarOptions[optionName], b: CalendarOptions[optionName]) => boolean
-} = {
-  // Unfortunately always need 'maybe' to handle undefined inital value, because of the options refiner (OptionsRefinerCache)
-  dateIncrement: isMaybePropsEqualShallow,
-  headerToolbar: isMaybePropsEqualShallow,
-  footerToolbar: isMaybePropsEqualShallow,
-  buttons: isMaybeButtonInputsEqual, // combined per-button functions compare by their parts
-  plugins: isMaybeArraysEqual,
-  events: isMaybeArraysEqual,
-  eventSources: isMaybeArraysEqual,
-  // otherwise, an equal-but-new value, like from a React rerender, rebuilds the date profile (#7069)
-  validRange: isMaybeDateRangeInputsEqual,
-  visibleRange: isMaybeDateRangeInputsEqual,
-  hiddenDays: isMaybeArraysEqual,
 }
