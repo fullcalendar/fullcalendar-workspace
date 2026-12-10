@@ -2,9 +2,9 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import { isArraysEqual, memoWithEquality, RefMap, setRef, useViewOptions, useAfterSize } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { useRef, useState, type Ref } from 'react'
-import { Resource, getPublicId } from '../../../resource/resource'
+import { Resource } from '../../../resource/resource'
 import { ResourceCell } from './ResourceCell'
-import { ColSpec } from '../../col-options'
+import { ColSpec, getResourceFieldValue } from '../../col-options'
 
 export interface ResourceSubrowProps {
   resource: Resource
@@ -81,8 +81,7 @@ export const ResourceSubrow = memoWithEquality(function ResourceSubrow(props: Re
     >
       {mapRange(props.colStartIndex, colSpecs.length, (i) => {
         const colSpec = colSpecs[i]
-        const fieldValue = colSpec.field ? resourceFields[colSpec.field] :
-          (resource.title || getPublicId(resource.id))
+        const fieldValue = getResourceFieldValue(colSpec, resource, resourceFields)
 
         return (
           <ResourceCell

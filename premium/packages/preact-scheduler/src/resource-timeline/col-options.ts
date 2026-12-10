@@ -7,6 +7,7 @@ import {
 import type { CssDimValue } from '@fullcalendar/preact/public-api'
 import { DimConfig, ensureDimConfigsGrow, parseDimConfig, toSiblingDimConfig } from '@full-ui/headless-grid'
 import { DEFAULT_RESOURCE_ORDER } from '../resource/resource-hierarchy'
+import { Resource, getPublicId } from '../resource/resource'
 import { ResourceColumnHeaderInfo, ResourceCellInfo } from './info-types'
 
 /*
@@ -190,4 +191,11 @@ export function parseDimOption(
     warn(`Invalid ${name}: ${JSON.stringify(input)}. Expected a number, or a string in px or %. ${fallback}`)
   }
   return dimConfig
+}
+
+// what a resource's cell shows in a column: its field, or for a column without one, its title or id
+export function getResourceFieldValue(colSpec: ColSpec, resource: Resource, resourceFields: any): any {
+  return colSpec.field
+    ? resourceFields[colSpec.field]
+    : (resource.title || getPublicId(resource.id))
 }

@@ -152,6 +152,17 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
       </div>
     </th>
   )
+  // the spreadsheet's column headers, in the super header's second row or beside the time header
+  const headerCells = (
+    <HeaderCells
+      colSpecs={colSpecs}
+      colWidths={undefined}
+      indent={hasNesting}
+      indentWidth={props.indentWidth}
+      innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(false)}
+      forPrint
+    />
+  )
   const headerDividerCell = (
     <th
       rowSpan={superHeaderRendering ? 2 : undefined}
@@ -257,26 +268,12 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
                 {timelineHeaderCell}
               </tr>
               <tr>
-                <HeaderCells
-                  colSpecs={colSpecs}
-                  colWidths={undefined}
-                  indent={hasNesting}
-                  indentWidth={props.indentWidth}
-                  innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(false)}
-                  forPrint
-                />
+                {headerCells}
               </tr>
             </>
           ) : (
             <tr>
-              <HeaderCells
-                colSpecs={colSpecs}
-                colWidths={undefined}
-                indent={hasNesting}
-                indentWidth={props.indentWidth}
-                innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(false)}
-                forPrint
-              />
+              {headerCells}
               {headerDividerCell}
               {timelineHeaderCell}
             </tr>

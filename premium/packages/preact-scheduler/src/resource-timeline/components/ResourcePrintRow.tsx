@@ -16,9 +16,8 @@ import {
 } from '../../timeline/components/TimelinePrintFg'
 import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { getPublicId } from '../../resource/resource'
 import { ResourceRowLayout, TableGroupColCell } from '../row-layout'
-import { ColSpec } from '../col-options'
+import { ColSpec, getResourceFieldValue } from '../col-options'
 import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
 import { ResourceLaneInfo } from '../info-types'
 import { ResourceCell } from './spreadsheet/ResourceCell'
@@ -83,9 +82,7 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
       ))}
       {props.colSpecs.slice(props.groupColCnt).map((colSpec, colIndex0) => {
         const colIndex = props.groupColCnt + colIndex0
-        const fieldValue = colSpec.field
-          ? layout.resourceFields[colSpec.field]
-          : (resource.title || getPublicId(resource.id))
+        const fieldValue = getResourceFieldValue(colSpec, resource, layout.resourceFields)
 
         return (
           <ResourceCell
