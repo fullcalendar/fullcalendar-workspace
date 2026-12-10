@@ -41,4 +41,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 0: `it.fails` specs for #8126, #4740, #6405, #7776 | `56ea32e9d` | – | – | two specs could pass for the wrong reason; fixed in `59f5f74f8` |
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | pending |
-| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `STEP3` | −73 | −3 | pending |
+| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | pending |
