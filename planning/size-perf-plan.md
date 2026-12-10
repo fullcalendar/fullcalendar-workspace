@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: done for now (2026-12-09). Size: both bundles under 7.1.5 (standard 92,132 B, scheduler
-35,647 B). Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
+Status: done for now (2026-12-10). Size against 7.1.5: standard 91,368 B (−1,246), scheduler
+36,328 B (+552, since `Slicer` and `Splitter` moved into it), both together −694 B. Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
 ## Progress
@@ -27,6 +27,7 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | ~~S9 `useMemoized(func, ...args)` at the 59 sites whose args are their deps~~ (dropped) | | 310,848 | 92,543 | −28 |
 | S6 and DayGridEvent (Appendix D) | 60d97880d | 311,003 | 92,512 | |
 | `ScrollListener`, `OffsetTracker`, `DelayedRunner`, `AutoScroller` as closures | 184f8e511 | 308,214 | 92,132 | −380 |
+| `Slicer` and `Splitter` move to premium (scheduler +681 B, to 36,328) | 4ba077604 | 305,326 | 91,368 | −764 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
