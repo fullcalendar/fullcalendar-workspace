@@ -61,12 +61,18 @@ are min+gzip of `all/global.js`, against the step before.
   got a spec, but it passes before step 4 too, so step 4 isn't credited with it. The resource timeline's `prepareHits` hack (it clears the
   queued vertical scroll) now runs when a drag starts, as its comment says, not on every press, so a
   press on the more-popover's close button no longer clears it (Sol, on `aeaf3c6fe`).
-- **Fixed: destroying the calendar while a drag is ending ends it then, not after** (Sol, on
-  `d545ede5b` and `3e44f0c7f`). The revert's callback (`transitionend`, or the new fallback) or the
-  no-revert timer fired `eventDragStop`, and could commit a drop to another calendar, after
-  `destroy()`. `3e44f0c7f` cancelled the revert instead, which left the drag state (the event hidden
-  on a re-render) and the not-allowed cursor; `8cdc0525b` replaces it: `destroy()` finishes the
-  stopping drag at once (`ElementMirror.flush`), and a later callback finds it done. New spec.
+- **Open, for the owner: what destroying an interaction mid-drag should do.** Destroying the calendar
+  (or anything that unregisters the drag's target, like `<Activity>` hiding it) runs
+  `FeaturefulElementDragging.destroy()`, which simulates a pointer-up: a held drag over a valid spot
+  commits, and the drag ends asynchronously, after `destroy()`, firing `eventDragStop` (with a
+  detached element) and possibly dropping into another calendar. This is released behavior, whenever
+  the revert animates; `d545ede5b`'s fallback only extends it to reverts CSS can't animate. Two
+  attempts went back out (`3e44f0c7f`, `8cdc0525b`, reverted in `REVERT`; Sol, on each): cancelling
+  the revert left the drag state (the event hidden on a re-render) and the not-allowed cursor;
+  finishing it inside `destroy()` ran app callbacks and dispatches mid-teardown (a held drop
+  committed before release, `flushSync` from a React layout cleanup, re-entrancy). A proper fix
+  decides whether teardown cancels a drag (revert, no drop, no callbacks, cursor and state reset
+  directly) and does that in the interactions, not the mirror.
 - **Open, pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
   its outer scroller has clipped** (Sol, on `7cf368c52`). `getClippingParents` stops at the shadow
   root, and `ThirdPartyDraggable` skips the browser's hit test (`disablePointCheck`). Step 4 only
@@ -103,5 +109,5 @@ are min+gzip of `all/global.js`, against the step before.
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
-| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `36ddaa284` (+13, −2). Shadow-root clipping: above |
+| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `36ddaa284` (+13, −2). Shadow-root clipping, and destroy mid-drag: above |
 | 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | too broad: a wobble across a slot edge, or a scroll under a still pointer, lost the click. Narrowed to a dragged selection in `fbc4f7d6b` (+39) |
