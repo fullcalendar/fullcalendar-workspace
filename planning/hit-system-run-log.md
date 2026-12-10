@@ -26,13 +26,29 @@ are min+gzip of `all/global.js`, against the step before.
   calendar" timed out once (step 2, React; passed 3 reruns). Standard's touch spec "doesn't drag when
   the press is shorter than longPressDelay" failed in step 2 (React) and step 3 (Preact); it's the
   known flake in `follow-ups.md` (real time against a 1 s delay, also on `main`), and passed every
-  rerun alone (10 times).
+  rerun alone (10 times). Premium's "goes to the day view when a day navLink is clicked" (timeline)
+  timed out once (React, after `b69b49eb7`'s review fixes; passed 4 reruns).
 - **Behavior change (step 3), a fix: the selected event comes from the calendar, not each target.**
   The more-popover and a timeline without resources never passed it, so touch resizing there was
   always cancelled, and touch dragging an already selected event still waited for the long press.
   New spec: touch resizing in `timelineDay`. Also, any event drag or resize being rendered in the
   calendar now blocks pressing another event (before, each target checked only its own, and TimeGrid's
   timed columns, the popover and the timelines checked none).
+- **Fixed, pre-existing: a drag whose revert can't animate never ended** (from Sol, on `b69b49eb7`).
+  The revert waits for `transitionend`, which never comes when CSS suppresses transitions, as the
+  common reduced-motion reset `* { transition: none !important }` does. The mirror stayed, the
+  dragged event stayed hidden, and the drag state was never cleared (which step 3 made block every
+  event in the calendar). The mirror now finishes a second after the revert should have ended.
+- **Behavior change, a fix: `eventMouseLeave` pairs with `eventMouseEnter`** (from Sol, on
+  `b69b49eb7`). During a drag or resize, both were suppressed, separately: an event entered before
+  the drag reported no leave (a tooltip shown on enter stuck), and one entered during it reported a
+  leave without an enter. Now only the enter is suppressed, and the leave follows whichever enter was
+  reported. The spec "fires no eventMouseEnter/eventMouseLeave while dragging over other events" now
+  expects the grabbed event's leave.
+- **Fixed, pre-existing: after a touch press that an interaction cancelled, that interaction ignored
+  the mouse for good.** `PointerDragging.isTouchDragging` was only reset on a touch end that wasn't
+  cancelled. On a hybrid device, a tap on an event left selecting in that grid dead to the mouse.
+  Step 4.
 
 - **Open, pre-existing (on `main` too), not the hit system: multiMonth crashes when a month lies
   entirely outside `validRange` and there's an event or a selection.** That month's date profile
@@ -50,5 +66,5 @@ are min+gzip of `all/global.js`, against the step before.
 |---|---|---|---|---|
 | 0: `it.fails` specs for #8126, #4740, #6405, #7776 | `56ea32e9d` | – | – | two specs could pass for the wrong reason; fixed in `59f5f74f8` |
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
-| 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `STEP2R`); the rest above |
-| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | pending |
+| 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
+| 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `STEP3R` (+4) |

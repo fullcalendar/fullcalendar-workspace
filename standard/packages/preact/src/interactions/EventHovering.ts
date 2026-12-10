@@ -44,8 +44,12 @@ export class EventHovering extends Interaction {
     }
   }
 
+  // not while an event is being dragged or resized. then the leave isn't reported either
   handleSegEnter = (ev: Event, segEl: HTMLElement) => {
-    if (getElEventRange(segEl)) { // TODO: better way to make sure not hovering over more+ link or its wrapper
+    if (
+      getElEventRange(segEl) && // TODO: better way to make sure not hovering over more+ link or its wrapper
+      isValidSegDownEl(this.target, ev.target as HTMLElement)
+    ) {
       this.currentSegEl = segEl
       this.triggerEvent('eventMouseEnter', ev, segEl)
     }
@@ -59,21 +63,18 @@ export class EventHovering extends Interaction {
   }
 
   triggerEvent(publicEvName: 'eventMouseEnter' | 'eventMouseLeave', ev: Event | null, segEl: HTMLElement) {
-    let { target } = this
-    let { context } = target
+    let { context } = this.target
     let eventRange = getElEventRange(segEl)!
 
-    if (!ev || isValidSegDownEl(target, ev.target as HTMLElement)) {
-      context.emitter.trigger(publicEvName, {
-        el: segEl,
-        event: new EventImpl(
-          context,
-          eventRange.def,
-          eventRange.instance,
-        ),
-        jsEvent: ev as MouseEvent, // Is this always a mouse event? See #4655
-        view: context.viewApi,
-      } as EventHoveringInfo)
-    }
+    context.emitter.trigger(publicEvName, {
+      el: segEl,
+      event: new EventImpl(
+        context,
+        eventRange.def,
+        eventRange.instance,
+      ),
+      jsEvent: ev as MouseEvent, // Is this always a mouse event? See #4655
+      view: context.viewApi,
+    } as EventHoveringInfo)
   }
 }

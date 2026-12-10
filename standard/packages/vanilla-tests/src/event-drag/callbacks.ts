@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { EventChangeInfo, EventDragStartInfo, EventDragStopInfo, EventDropInfo } from 'fullcalendar'
-import { initCalendar } from '../lib/calendar'
+import { appendTestElement, initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
 import { pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
@@ -51,6 +51,25 @@ describe('event dragging callbacks', () => {
     const changeInfo = eventChange.mock.calls[0][0]
     expect(changeInfo.event.startStr).toBe('2014-06-13')
     expect(changeInfo.oldEvent.startStr).toBe('2014-06-11')
+  })
+
+  // a common reduced-motion reset, which suppresses every transition, so the revert's never ends
+  it('finishes a revert whose transition CSS suppresses', async () => {
+    appendTestElement(document.createElement('style')).textContent = '* { transition: none !important; }'
+    const eventDragStop = vi.fn()
+    const calendar = initCalendar({ ...options, dragRevertDuration: 100, eventDragStop })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await pointer.press(dayGrid.pointForEventOnDate('1', '2014-06-11').point, async () => {
+      await pointer.move({ x: 5, y: 5 }) // the page margin, above the calendar
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(eventDragStop).toHaveBeenCalledOnce()
+    expect(dayGrid.getEventEls('1')).toHaveLength(1) // no longer hidden for the drag
+    expect(dayGrid.getMirrorEls()).toEqual([])
   })
 
   describe('when the drag changes nothing', () => {

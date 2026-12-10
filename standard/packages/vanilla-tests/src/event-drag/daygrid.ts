@@ -125,7 +125,8 @@ describe('event dragging in dayGrid', () => {
     await waitForSettle()
 
     expect(eventMouseEnter).not.toHaveBeenCalled()
-    expect(eventMouseLeave).not.toHaveBeenCalled()
+    // only leaving the grabbed event, which pairs with having entered it
+    expect(eventMouseLeave.mock.calls.map(([info]) => info.event.id)).toEqual(['1'])
     expect(calendar.getEventById('1')!.startStr).toBe('2014-06-20')
   })
 

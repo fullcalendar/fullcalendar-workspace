@@ -99,4 +99,38 @@ describe('eventMouseEnter and eventMouseLeave', () => {
     await pointer.move(OUTSIDE)
     expect(eventMouseLeave).toHaveBeenCalledOnce()
   })
+
+  // during a drag, events don't report the pointer entering; then they don't report it leaving either
+  it('pair every eventMouseLeave with an eventMouseEnter, across a drag', async () => {
+    const counts: Record<string, number> = {}
+    const count = (type: string) => (info) => {
+      const key = type + ' ' + info.event.id
+      counts[key] = (counts[key] || 0) + 1
+    }
+    const calendar = initCalendar({
+      ...options,
+      initialView: 'dayGridMonth',
+      editable: true,
+      dragScroll: false,
+      events: [{ id: 'a', start: '2014-08-05' }, { id: 'b', start: '2014-08-07' }],
+      eventMouseEnter: count('enter'),
+      eventMouseLeave: count('leave'),
+    })
+    await waitForSettle()
+    await pointer.move(OUTSIDE, 1)
+
+    const [aEl, bEl] = ['a', 'b'].map((id) => getVisibleEventEls(calendar.el).find((el) => (
+      calendar.getEventById(id)!.startStr === el.closest('[data-date]')!.getAttribute('data-date')
+    ))!)
+    await pointer.move(getRectCenter(aEl.getBoundingClientRect()))
+    await pointer.press(getRectCenter(aEl.getBoundingClientRect()), async () => {
+      await pointer.move(getRectCenter(bEl.getBoundingClientRect()))
+      await waitForSettle()
+    })
+    await waitForSettle()
+    await pointer.move(OUTSIDE)
+
+    expect(counts['enter a'] || 0).toBe(counts['leave a'] || 0)
+    expect(counts['enter b'] || 0).toBe(counts['leave b'] || 0)
+  })
 })

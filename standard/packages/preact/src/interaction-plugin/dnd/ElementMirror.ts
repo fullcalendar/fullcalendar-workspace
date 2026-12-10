@@ -9,8 +9,8 @@ An effect in which an element follows the movement of a pointer across the scree
 The moving element is a clone of some other element.
 Must call start + handleMove + stop.
 */
-// ms past the revert's duration to wait for its transition to end, before no longer holding settle
-const REVERT_SETTLE_SLACK = 1000
+// ms past the revert's duration to wait for its transition to end, before finishing without it
+const REVERT_SLACK = 1000
 
 export class ElementMirror {
   isVisible: boolean = false // must be explicitly enabled
@@ -102,23 +102,28 @@ export class ElementMirror {
       top: finalSourceElRect.top,
     })
 
-    // Tests wait for the revert. If the transition never ends (the mirror is removed first, or CSS
-    // suppresses it), stop holding settle after a while, so one drag can't block it for good
+    // Tests wait for the revert. The transition may never end (CSS can suppress it, ex: a
+    // reduced-motion reset), so finish a while after it should have
     const releaseSettle = holdSettle() // safe to call more than once
-    const fallbackId = setTimeout(releaseSettle, revertDuration + REVERT_SETTLE_SLACK)
-    this.releaseRevertSettle = () => {
+    let isDone = false
+    const finish = () => {
+      if (!isDone) {
+        isDone = true
+        mirrorEl.style.transition = ''
+        try {
+          callback()
+        } finally {
+          this.releaseRevertSettle()
+        }
+      }
+    }
+    const fallbackId = setTimeout(finish, revertDuration + REVERT_SLACK)
+    this.releaseRevertSettle = () => { // also when the mirror is removed first
       clearTimeout(fallbackId)
       releaseSettle()
     }
 
-    whenTransitionDone(mirrorEl, () => {
-      mirrorEl.style.transition = ''
-      try {
-        callback()
-      } finally {
-        this.releaseRevertSettle()
-      }
-    })
+    whenTransitionDone(mirrorEl, finish)
   }
 
   cleanup() {
