@@ -51,12 +51,10 @@ export {
 
 export type { EventStore } from './events/event-store'
 export {
-  mergeEventStores,
+  mergeEventStores, createEmptyEventStore,
 } from './events/event-store'
 export type { EventUiHash, EventUiBases, EventUi } from './events/event-ui'
 export { combineEventUis, createEventUi, buildSectionEventUiBases } from './events/event-ui'
-export type { SplittableProps } from './event-segs/Splitter'
-export { Splitter } from './event-segs/Splitter'
 export { getDateMeta, DateMeta } from './date-profile/date-meta'
 export {
   watchWidth,
@@ -140,7 +138,7 @@ export type { CalendarContentProps } from './calendar/CalendarInner'
 export { CalendarInner } from './calendar/CalendarInner'
 
 export type { EventInteractionState } from './interactions/event-interaction-state'
-export { sortEventSegs, buildEventRangeKey, sliceEventStore, EventRangeProps } from './event-segs/event-ranges' // sliceEventStore: for the day-table specs' oracle
+export { sortEventSegs, buildEventRangeKey, sliceEventStore, EventRangeProps } from './event-segs/event-ranges' // sliceEventStore: for the timeline, and the day-table specs' oracle
 export { getEventRangeMeta, MinimalEventProps } from './events/components/event-display-info'
 export { getElEventRange } from './events/components/el-event-range'
 
@@ -168,8 +166,11 @@ export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableMode
 
 export { Scroller } from './scrollgrid/Scroller'
 
-export type { SliceableProps, SlicedProps } from './event-segs/Slicer'
-export { Slicer } from './event-segs/Slicer'
+export type { SliceableProps, SlicedProps, SplittableProps } from './event-segs/slicing'
+export {
+  sliceEventRangesToSegs, buildBusinessHourRanges, sliceMutatedRanges, sliceDateSpanToSegs, intersectDateSpan,
+  computeActiveRange,
+} from './event-segs/slicing'
 
 export type { EventMutation } from './events/event-mutation'
 export type { Constraint } from './validation/constraint'

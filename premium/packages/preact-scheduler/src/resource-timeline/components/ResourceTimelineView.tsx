@@ -128,9 +128,8 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   const bgLaneProps = splitProps['']
   const bgSlicedProps = bgSlicer.sliceProps(
     bgLaneProps,
-    dateProfile,
     tDateProfile.isTimeScale ? null : options.nextDayThreshold,
-    context, // wish we didn't need to pass in the rest of these args...
+    context,
     dateProfile,
     context.dateProfileGenerator,
     tDateProfile,

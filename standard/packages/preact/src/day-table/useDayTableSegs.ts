@@ -9,7 +9,7 @@ import { memoize } from '../util/memoize'
 import { isPropsEqualWithFunc } from '../util/object'
 import { isArraysEqual } from '../util/array'
 import { TimeGridRange, organizeSegsByCol } from './time-grid-range'
-import { SliceableProps, SlicedProps } from '../event-segs/Slicer'
+import { SliceableProps, SlicedProps } from '../event-segs/slicing'
 import { DayTableModel } from './model'
 import { DayTableLane, isDefInLane, isSpanInLane } from './lanes'
 import {

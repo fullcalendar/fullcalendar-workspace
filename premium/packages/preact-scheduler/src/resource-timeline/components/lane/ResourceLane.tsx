@@ -68,9 +68,8 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
   const [slicer] = useState(() => new TimelineLaneSlicer())
   const slicedProps = slicer.sliceProps(
     props,
-    props.dateProfile,
     props.tDateProfile.isTimeScale ? null : options.nextDayThreshold,
-    context, // wish we didn't have to pass in the rest of the args...
+    context,
     props.dateProfile,
     context.dateProfileGenerator,
     props.tDateProfile,

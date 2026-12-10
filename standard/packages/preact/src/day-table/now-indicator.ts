@@ -1,7 +1,7 @@
 import { DateMarker, Duration, addMs, intersectRanges } from '@full-ui/headless-calendar'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { TimeGridRange } from './time-grid-range'
-import { computeActiveRange } from '../event-segs/Slicer'
+import { computeActiveRange } from '../event-segs/slicing'
 import { DayTableModel } from './model'
 import { TIME_GRID_TIMED_LANE } from './lanes'
 import { sliceRangeToCoords } from './slice-ranges'

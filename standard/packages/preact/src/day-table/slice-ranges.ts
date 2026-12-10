@@ -18,7 +18,7 @@ import {
   sliceDateSpanToSegs,
   sliceEventRangesToSegs,
   sliceMutatedRanges,
-} from '../event-segs/Slicer'
+} from '../event-segs/slicing'
 import { DayCol } from './model'
 import { DaySeries } from './day-series'
 import { DayTableLane, isDefInLane } from './lanes'
@@ -26,8 +26,8 @@ import { DayTableLane, isDefInLane } from './lanes'
 /*
 Slicing a day table's props into its date coordinates (the model's daySeries and dayCols), for one lane.
 The resource views slice each resource's part with these, then put the segs onto their columns
-(premium resource-day-table). Built on the slicing functions the timeline's Slicer uses
-(event-segs/Slicer.ts)
+(premium resource-day-table). Built on the slicing functions the timeline uses too
+(event-segs/slicing.ts)
 */
 
 export type DayTableRange = DayGridRange | TimeGridRange

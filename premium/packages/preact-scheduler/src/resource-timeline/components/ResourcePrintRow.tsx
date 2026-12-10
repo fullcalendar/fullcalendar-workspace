@@ -71,7 +71,6 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
 
   const slicedProps = slicer.sliceProps(
     props,
-    props.dateProfile,
     props.tDateProfile.isTimeScale ? null : options.nextDayThreshold,
     context,
     props.dateProfile,

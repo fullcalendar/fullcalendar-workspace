@@ -5,7 +5,7 @@ import { OpenDateRange } from '@full-ui/headless-calendar'
 import { EventInput } from '../events/event-parse'
 import { DateSpanApi } from '../events/date-span'
 import { EventImpl } from '../api/EventImpl'
-import { SplittableProps } from '../event-segs/Splitter'
+import { SplittableProps } from '../event-segs/slicing'
 import { CalendarContext } from '../context/CalendarContext'
 
 // TODO: rename to "criteria" ?

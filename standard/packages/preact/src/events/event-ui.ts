@@ -112,7 +112,7 @@ export const EMPTY_EVENT_UI_BASES: EventUiBases = { base: EMPTY_EVENT_UI, bySour
 /*
 A section's bases are its parent's, plus the section's own UI, such as a resource's. Sections can nest,
 like a resource time grid's resources and its all-day and timed areas, so the section UIs combine.
-Used by the Splitter and by the day table's per-key caches
+Used by premium's ResourceSplitter and by the day table's per-key caches
 */
 export function buildSectionEventUiBases(eventUiBases: EventUiBases, sectionUi: EventUi | undefined): EventUiBases {
   if (!sectionUi) {

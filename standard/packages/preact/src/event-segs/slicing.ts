@@ -3,13 +3,12 @@ import { EventStore } from '../events/event-store'
 import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange, EventRangeProps } from './event-ranges'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
-import { SlicedEventInteraction } from '../interactions/event-interaction-state'
+import { SlicedEventInteraction, EventInteractionState } from '../interactions/event-interaction-state'
 import { DateSpan, fabricateEventRange } from '../events/date-span'
-import { EventInteractionState } from '../interactions/event-interaction-state'
-import { memoize } from '../util/memoize'
 import { CalendarContext } from '../context/CalendarContext'
 import { expandRecurring } from '../events/recurring-event'
 
+// what a view slices into its coordinates
 export interface SliceableProps {
   dateSelection: DateSpan
   businessHours: EventStore
@@ -20,6 +19,7 @@ export interface SliceableProps {
   eventUiBases: EventUiBases
 }
 
+// a view's props sliced into its coordinates (R)
 export interface SlicedProps<R> {
   fgEventSegs: (R & EventRangeProps)[]
   bgEventSegs: (R & EventRangeProps)[]
@@ -30,116 +30,18 @@ export interface SlicedProps<R> {
   eventSelection: string
 }
 
-/*
-Slices a view's props into its coordinates (R), given how to slice one date range. The timeline's.
-The day table slices with the same functions, below
-*/
-export abstract class Slicer<R, ExtraArgs extends any[] = []> {
-  private sliceBusinessHours = memoize(this._sliceBusinessHours)
-  private sliceDateSelection = memoize(this._sliceDateSpan)
-  private sliceEventStore = memoize(this._sliceEventStore)
-  private sliceEventDrag = memoize(this._sliceInteraction)
-  private sliceEventResize = memoize(this._sliceInteraction)
-
-  abstract sliceRange(dateRange: DateRange, ...extraArgs: ExtraArgs): R[]
-
-  protected intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange, ...extraArgs: ExtraArgs): DateSpan | null {
-    return intersectDateSpan(dateSpan, activeRange)
-  }
-
-  protected sliceDateSpan(dateSpan: DateSpan, ...extraArgs: ExtraArgs): R[] {
-    return this.sliceRange(dateSpan.range, ...extraArgs)
-  }
-
-  sliceProps(
-    props: SliceableProps,
-    dateProfile: DateProfile,
-    nextDayThreshold: Duration | null,
-    context: CalendarContext,
-    ...extraArgs: ExtraArgs
-  ): SlicedProps<R> {
-    let { eventUiBases } = props
-    let eventSegs = this.sliceEventStore(props.eventStore, eventUiBases, dateProfile, nextDayThreshold, ...extraArgs)
-
-    return {
-      dateSelectionSegs: this.sliceDateSelection(props.dateSelection, dateProfile, nextDayThreshold, eventUiBases, context, ...extraArgs),
-      businessHourSegs: this.sliceBusinessHours(props.businessHours, dateProfile, nextDayThreshold, context, ...extraArgs),
-      fgEventSegs: eventSegs.fg,
-      bgEventSegs: eventSegs.bg,
-      eventDrag: this.sliceEventDrag(props.eventDrag, eventUiBases, dateProfile, nextDayThreshold, ...extraArgs),
-      eventResize: this.sliceEventResize(props.eventResize, eventUiBases, dateProfile, nextDayThreshold, ...extraArgs),
-      eventSelection: props.eventSelection,
-    }
-  }
-
-  private _sliceBusinessHours(
-    businessHours: EventStore,
-    dateProfile: DateProfile,
-    nextDayThreshold: Duration | null,
-    context: CalendarContext,
-    ...extraArgs: ExtraArgs
-  ): (R & EventRangeProps)[] {
-    return this.sliceRanges(buildBusinessHourRanges(businessHours, dateProfile, nextDayThreshold, context), extraArgs)
-  }
-
-  private _sliceEventStore(
-    eventStore: EventStore,
-    eventUiBases: EventUiBases,
-    dateProfile: DateProfile,
-    nextDayThreshold: Duration | null,
-    ...extraArgs: ExtraArgs
-  ): { bg: (R & EventRangeProps)[], fg: (R & EventRangeProps)[] } {
-    if (!eventStore) {
-      return { bg: [], fg: [] }
-    }
-
-    let rangeRes = sliceEventStore(eventStore, eventUiBases, computeActiveRange(dateProfile, Boolean(nextDayThreshold)), nextDayThreshold)
-
-    return {
-      bg: this.sliceRanges(rangeRes.bg, extraArgs),
-      fg: this.sliceRanges(rangeRes.fg, extraArgs),
-    }
-  }
-
-  private _sliceInteraction(
-    interaction: EventInteractionState | null,
-    eventUiBases: EventUiBases,
-    dateProfile: DateProfile,
-    nextDayThreshold: Duration | null,
-    ...extraArgs: ExtraArgs
-  ): SlicedEventInteraction<R> | null {
-    return interaction ? {
-      segs: this.sliceRanges(sliceMutatedRanges(interaction.mutatedEvents, eventUiBases, dateProfile, nextDayThreshold), extraArgs),
-      affectedInstances: interaction.affectedEvents.instances,
-      isEvent: interaction.isEvent,
-    } : null
-  }
-
-  private _sliceDateSpan(
-    dateSpan: DateSpan | null,
-    dateProfile: DateProfile,
-    nextDayThreshold: Duration | null,
-    eventUiBases: EventUiBases,
-    context: CalendarContext,
-    ...extraArgs: ExtraArgs
-  ): (R & EventRangeProps)[] {
-    return sliceDateSpanToSegs(
-      dateSpan,
-      dateProfile,
-      nextDayThreshold,
-      eventUiBases,
-      context,
-      (span, activeRange) => this.intersectDateSpan(span, activeRange, ...extraArgs),
-      (span) => this.sliceDateSpan(span, ...extraArgs),
-    )
-  }
-
-  private sliceRanges(eventRanges: EventRenderRange[], extraArgs: ExtraArgs): (R & EventRangeProps)[] {
-    return sliceEventRangesToSegs(eventRanges, (range) => this.sliceRange(range, ...extraArgs), false)
-  }
+// what a view splits by key, such as by resource (premium ResourceSplitter), and what validation checks
+export interface SplittableProps {
+  businessHours: EventStore | null // is this really allowed to be null?
+  dateSelection: DateSpan | null
+  eventStore: EventStore
+  eventUiBases: EventUiBases
+  eventDrag: EventInteractionState | null
+  eventResize: EventInteractionState | null
+  eventSelection: string
 }
 
-// slicing functions, shared with the day table
+// Slicing functions, for the day table and the timeline (premium)
 // -------------------------------------------------------------------------------------------------
 
 /*

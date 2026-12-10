@@ -57,9 +57,8 @@ function TimelineViewBody(props: ViewProps) {
   const [slicer] = useState(() => new TimelineLaneSlicer())
   let slicedProps = slicer.sliceProps(
     props,
-    props.dateProfile,
     tDateProfile.isTimeScale ? null : options.nextDayThreshold,
-    context, // wish we didn't have to pass in the rest of the args...
+    context,
     props.dateProfile,
     context.dateProfileGenerator,
     tDateProfile,
