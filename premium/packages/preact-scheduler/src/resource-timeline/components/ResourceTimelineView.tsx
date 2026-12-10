@@ -263,7 +263,6 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
           eventSelection={props.eventSelection}
           fallbackBusinessHours={fallbackBusinessHours}
           slotLiquid={slotLiquid}
-          timeClientWidth={timeClientWidth}
           timeClientWidthRef={handleTimeClientWidth}
           slotInnerWidthRef={handleSlotInnerWidth}
           initialSpreadsheetWidthConfig={spreadsheetWidthConfig}

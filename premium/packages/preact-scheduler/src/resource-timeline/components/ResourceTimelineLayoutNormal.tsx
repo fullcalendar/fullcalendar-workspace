@@ -71,7 +71,6 @@ interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps 
 
   slotLiquid: boolean
   spreadsheetCanvasWidth: number | undefined
-  timeClientWidth: number | undefined // the view's, which outlives this layout
 
   spreadsheetClientWidthRef?: Ref<number>
   timeClientWidthRef: Ref<number>
@@ -135,6 +134,9 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const [spreadsheetBottomScrollbarWidth, setSpreadsheetBottomScrollbarWidth] = useMeasuredState()
   const [timeTotalWidth, setTimeTotalWidth] = useMeasuredState()
   const [timeClientHeight, setTimeClientHeight] = useMeasuredState()
+  // its own, not the view's: a new layout (after print) renders on its first measurement, and doesn't
+  // size the scrollbar filler from the old one's
+  const [timeClientWidth, setTimeClientWidth] = useMeasuredState()
   const [timeBottomScrollbarWidth, setTimeBottomScrollbarWidth] = useMeasuredState()
 
   // refs
@@ -262,6 +264,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
       handleTimeClientWidth(timeClientWidth: number) {
         if (isActiveRef.current) {
           setRef(propsRef.current.timeClientWidthRef, timeClientWidth)
+          setTimeClientWidth(timeClientWidth)
 
           virtualizers.slot.handleViewportSize(timeClientWidth)
           for (const timeHeaderVirtualizer of virtualizers.timeHeaders) {
@@ -485,8 +488,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   )
   geometryRef.current = { ...geometryRef.current, headerHeight }
 
-  let endScrollbarWidth = (timeTotalWidth != null && props.timeClientWidth != null)
-    ? timeTotalWidth - props.timeClientWidth
+  let endScrollbarWidth = (timeTotalWidth != null && timeClientWidth != null)
+    ? timeTotalWidth - timeClientWidth
     : undefined
 
   scroll.updateEstimatedRowHeight()
