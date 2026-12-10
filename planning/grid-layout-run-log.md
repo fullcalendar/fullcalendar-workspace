@@ -40,3 +40,24 @@ keep blank slot headers and slats until an unrelated render, and `endScrollbarWi
 layout's width. Restored, with a comment saying why. The plan's "measure `timeClientWidth` once, in the
 shell" was wrong for this reason: the view's copy and the layout's serve different purposes (the view
 sizes the slots and caps the scroll; the layout triggers its own first render).
+
+## Timeline grid plan (`timeline-grid-plan.md`, as narrowed after Neon's review)
+
+| Step | Commit | Scheduler | Checks | Sol review |
+|---|---|---|---|---|
+| 1. A resource lane's setup and content, once | `a93f0bb9a` | −129 | dom-snapshot identical (both runtimes), suites | lane callbacks' order changed (fixed below) |
+| Fix: lane callbacks keep their order | `b68fd2315` | +87 | snapshot identical; new order spec | see decisions |
+| 2. One row walk for screen and print | `d2ceaa63c` | −174 | snapshot identical, suites | see decisions |
+| 3. `getResourceFieldValue`; print's `HeaderCells` once | `fc57b32ba` | +1 (min −102) | snapshot identical, suites | pending |
+
+Decisions from the reviews:
+
+- **Not fixed: in React Strict Mode (development only), the screen lane's class callbacks interleave
+  differently** (`top, bottom, lane, top, bottom, lane` instead of `top, bottom, top, bottom, lane,
+  lane`), because the lane's render hooks now run in `ResourceLane` instead of a child component.
+  Production order and all counts are unchanged, and these callbacks only return class names. Restoring
+  it would bring back the per-row component step 1 removed. (Sol, P2, on `b68fd2315`.)
+- **Not fixed: print would span a column group's cell across a row group nested inside it.** The
+  resource hierarchy builder can't produce a row group inside a column group from calendar options
+  (the old print walk said so too). (Sol, P3, on `d2ceaa63c`.)
+- **Done:** the order spec asserts the whole sequence entering and leaving print. (Sol, P3.)

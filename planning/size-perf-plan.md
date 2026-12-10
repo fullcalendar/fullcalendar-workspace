@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
 Status: done for now (2026-12-10). Size against 7.1.5: standard 91,516 B (−1,098), scheduler
-35,963 B (+187, since `Slicer` and `Splitter` moved into it), both together −911 B.
+35,748 B (−28), both together −1,126 B.
 Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
@@ -41,6 +41,10 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | ResourceTimeline's layout keeps its own client width (scheduler +12 B) | 0e9c5c8a5 | 305,639 | 91,516 | 0 |
 | DayGrid's layouts share their props types | c12775673 | 305,639 | 91,516 | 0 |
 | ResourceTimeline's pane fill as a pure function (scheduler +26 B) | a3e3bbb83 | 305,639 | 91,516 | 0 |
+| a resource lane's setup and content, once (scheduler −129 B) | a93f0bb9a | 305,639 | 91,516 | 0 |
+| lane callbacks keep their order (scheduler +87 B) | b68fd2315 | 305,639 | 91,516 | 0 |
+| one row walk for screen and print (scheduler −174 B) | d2ceaa63c | 305,639 | 91,516 | 0 |
+| a resource cell's column value, print's header cells, once (scheduler +1 B) | fc57b32ba | 305,639 | 91,516 | 0 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their

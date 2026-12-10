@@ -27,10 +27,10 @@ describe('timeline print', () => {
   })
 
   /*
-  A printed resource row's cells mount in order, the lane last, and unmount in the same order, so the
-  lane's callbacks run after the row's other cells'
+  A resource row's cells mount in order, the lane last, and unmount in the same order, so the lane's
+  callbacks run after the row's other cells', entering print and leaving it
   */
-  it('runs a printed row\'s lane callbacks after its cells\'', async () => {
+  it('runs a resource row\'s lane callbacks after its cells\', through print', async () => {
     const calls: string[] = []
     const calendar = initCalendar({
       initialView: 'resourceTimelineDay',
@@ -43,15 +43,18 @@ describe('timeline print', () => {
     })
     await waitForSettle()
 
+    expect(calls).toEqual(['cell mount', 'lane mount'])
+    calls.length = 0
+
+    // the screen row unmounts, then the print row mounts
     calendar.trigger('_beforeprint')
     await waitForSettle()
-    calls.length = 0 // just the printed row's, from here
-
-    calendar.trigger('_afterprint')
-    await waitForSettle()
+    expect(calls).toEqual(['cell unmount', 'lane unmount', 'cell mount', 'lane mount'])
+    calls.length = 0
 
     // the print row unmounts, then the screen row mounts
-    const printUnmounts = calls.slice(0, calls.indexOf('cell mount'))
-    expect(printUnmounts).toEqual(['cell unmount', 'lane unmount'])
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+    expect(calls).toEqual(['cell unmount', 'lane unmount', 'cell mount', 'lane mount'])
   })
 })
