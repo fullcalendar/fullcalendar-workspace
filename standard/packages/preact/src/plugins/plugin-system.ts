@@ -37,6 +37,7 @@ function refinePluginDef(input: PluginInput): PluginDef {
     scrollerSyncerClass: input.scrollerSyncerClass || null,
     listenerRefiners: input.listenerRefiners || {},
     optionRefiners: input.optionRefiners || {},
+    optionComparators: input.optionComparators || {},
     optionDefaults: input.optionDefaults ? [input.optionDefaults] : [],
     propSetHandlers: input.propSetHandlers || {},
   }
@@ -75,6 +76,7 @@ function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginInput[]):
     scrollerSyncerClass: null,
     listenerRefiners: {},
     optionRefiners: {},
+    optionComparators: {},
     optionDefaults: [],
     propSetHandlers: {},
   }
@@ -156,6 +158,7 @@ function combineHooks(hooks0: PluginHooks, hooks1: PluginHooks): PluginHooks {
     scrollerSyncerClass: hooks0.scrollerSyncerClass || hooks1.scrollerSyncerClass,
     listenerRefiners: { ...hooks0.listenerRefiners, ...hooks1.listenerRefiners },
     optionRefiners: { ...hooks0.optionRefiners, ...hooks1.optionRefiners },
+    optionComparators: { ...hooks0.optionComparators, ...hooks1.optionComparators },
     optionDefaults: hooks0.optionDefaults.concat(hooks1.optionDefaults),
     propSetHandlers: { ...hooks0.propSetHandlers, ...hooks1.propSetHandlers },
   }

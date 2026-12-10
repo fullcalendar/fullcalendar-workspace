@@ -66,9 +66,16 @@ export interface PluginInput {
   // derive its redispatched DOM events. Restructuring silently breaks it.
   listenerRefiners?: GenericListenerRefiners
   optionRefiners?: GenericRefiners
+  optionComparators?: OptionComparators
   optionDefaults?: CalendarOptions
   propSetHandlers?: { [propName: string]: (val: any, context: CalendarData) => void } // TODO: make better types
 }
+
+/*
+Options whose raw values compare by more than identity, so an equal-but-new value (a React
+re-render's) isn't a change. Each must handle undefined, the initial value
+*/
+export type OptionComparators = { [optionName: string]: (a: any, b: any) => boolean }
 
 export interface PluginHooks {
   premiumReleaseDate: Date | undefined
@@ -101,6 +108,7 @@ export interface PluginHooks {
   scrollerSyncerClass: ScrollerSyncerClass | null
   listenerRefiners: GenericListenerRefiners
   optionRefiners: GenericRefiners
+  optionComparators: OptionComparators
   optionDefaults: CalendarOptions[]
   propSetHandlers: { [propName: string]: (val: any, context: CalendarData) => void }
 }

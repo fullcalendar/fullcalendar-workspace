@@ -156,6 +156,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       ...pluginHooks.listenerRefiners,
       ...pluginHooks.optionRefiners,
     }
+    let comparators = { ...OPTION_COMPARATORS, ...pluginHooks.optionComparators }
     let raw = mergeCalendarOptions(
       BASE_OPTION_DEFAULTS as any,
       ...pluginHooks.optionDefaults,
@@ -178,9 +179,9 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       if (
         optionsForRefining.indexOf(optionName) === -1 && (
           raw[optionName] === currentRaw[optionName] || (
-            COMPLEX_OPTION_COMPARATORS[optionName] &&
+            comparators[optionName] &&
             (optionName in currentRaw) &&
-            COMPLEX_OPTION_COMPARATORS[optionName](currentRaw[optionName], raw[optionName])
+            comparators[optionName](currentRaw[optionName], raw[optionName])
           ) || isMergedPropsEqual(currentRaw[optionName], raw[optionName])
         )
       ) {
@@ -225,6 +226,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       ...pluginHooks.listenerRefiners,
       ...pluginHooks.optionRefiners,
     }
+    let comparators = { ...OPTION_COMPARATORS, ...pluginHooks.optionComparators }
     let raw = mergeCalendarOptions(
       BASE_OPTION_DEFAULTS as any,
       ...pluginHooks.optionDefaults,
@@ -247,16 +249,16 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     for (let optionName in raw) {
       if (
         raw[optionName] === currentRaw[optionName] || (
-          COMPLEX_OPTION_COMPARATORS[optionName] &&
-          COMPLEX_OPTION_COMPARATORS[optionName](raw[optionName], currentRaw[optionName])
+          comparators[optionName] &&
+          comparators[optionName](raw[optionName], currentRaw[optionName])
         ) || isMergedPropsEqual(currentRaw[optionName], raw[optionName])
       ) {
         refined[optionName] = currentRefined[optionName]
       } else {
         if (
           raw[optionName] === currentCalendarOptionsInput[optionName] ||
-          (COMPLEX_OPTION_COMPARATORS[optionName] &&
-            COMPLEX_OPTION_COMPARATORS[optionName](raw[optionName], currentCalendarOptionsInput[optionName]))
+          (comparators[optionName] &&
+            comparators[optionName](raw[optionName], currentCalendarOptionsInput[optionName]))
         ) {
           if (optionName in currentCalendarOptionsRefined) { // might be an "extra" prop
             refined[optionName] = currentCalendarOptionsRefined[optionName]
@@ -321,9 +323,9 @@ function filterKnownOptions(options: any, optionRefiners: any): any {
 
 /*
 Options whose raw values compare by more than identity, so an equal-but-new value (a React re-render's)
-isn't a change. Somewhat tracks merge.ts's customMergeFuncs
+isn't a change. Plugins add theirs (optionComparators). Somewhat tracks merge.ts's customMergeFuncs
 */
-const COMPLEX_OPTION_COMPARATORS: {
+const OPTION_COMPARATORS: {
   [optionName in keyof CalendarOptions]: (a: CalendarOptions[optionName], b: CalendarOptions[optionName]) => boolean
 } = {
   // Unfortunately always need 'maybe' to handle undefined inital value, because of the options refiner (OptionsRefinerCache)
@@ -334,7 +336,6 @@ const COMPLEX_OPTION_COMPARATORS: {
   plugins: isMaybeArraysEqual,
   events: isMaybeArraysEqual,
   eventSources: isMaybeArraysEqual,
-  ['resources' as any]: isMaybeArraysEqual,
   // otherwise, an equal-but-new value, like from a React rerender, rebuilds the date profile (#7069)
   validRange: isMaybeDateRangeInputsEqual,
   visibleRange: isMaybeDateRangeInputsEqual,

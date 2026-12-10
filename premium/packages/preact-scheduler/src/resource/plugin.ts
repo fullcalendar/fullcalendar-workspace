@@ -1,4 +1,5 @@
 import { PluginInput } from '@fullcalendar/preact/public-api'
+import { isMaybeArraysEqual } from '@fullcalendar/preact/protected-api'
 import premiumCommonPlugin from '../premium-common/plugin'
 import { ResourceDataAdder, ResourceEventConfigAdder } from './view-props'
 import { reduceResources, ResourceState } from './store/resource-state'
@@ -32,5 +33,8 @@ export default {
   externalDefTransforms: [transformExternalDef],
   eventDropTransformers: [transformEventDrop],
   optionChangeHandlers,
+  optionComparators: {
+    resources: isMaybeArraysEqual, // an equal-but-new array, like from a React re-render, isn't a change
+  },
   propSetHandlers: { resourceStore: handleResourceStore },
 } as PluginInput

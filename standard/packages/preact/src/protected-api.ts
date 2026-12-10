@@ -24,6 +24,7 @@ export {
 export {
   removeExact,
   isArraysEqual,
+  isMaybeArraysEqual,
 } from './util/array'
 
 export { memoize } from './util/memoize'
