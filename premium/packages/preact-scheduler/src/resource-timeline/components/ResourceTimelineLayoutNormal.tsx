@@ -1,9 +1,6 @@
 import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   afterSize,
-  DateMarker,
-  DateProfile,
-  DateRange,
   EventStore,
   getIsHeightAuto,
   getFooterScrollbarSticky,
@@ -15,8 +12,6 @@ import {
   Scroller,
   ScrollerInterface,
   setRef,
-  SlicedProps,
-  SplittableProps,
   FooterScrollbar,
   ViewContainer,
   generateClassName,
@@ -27,17 +22,16 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
+import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
-import { createEntityId, createGroupId, GenericNode, isEntityGroup } from '../../resource/resource-hierarchy'
-import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
+import { createEntityId, createGroupId, isEntityGroup } from '../../resource/resource-hierarchy'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
-import { TimelineDateProfile, TimelineHeaderCellData, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
+import { TimelineHeaderCellData, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineNowIndicatorArrow } from '../../timeline/components/TimelineNowIndicatorArrow'
 import { TimelineNowIndicatorLine } from '../../timeline/components/TimelineNowIndicatorLine'
-import { TimelineRange } from '../../timeline/TimelineLaneSlicer'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { computeTimelineHitData } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
@@ -49,7 +43,6 @@ import {
   ResourceRowLayout,
   RowLayout,
 } from '../row-layout'
-import { ColSpec } from '../col-options'
 import { GroupLane } from './lane/GroupLane'
 import { ResourceLane } from './lane/ResourceLane'
 import { ResizableTwoCol } from './ResizableTwoCol'
@@ -69,38 +62,16 @@ import {
 import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
 
-interface ResourceTimelineLayoutNormalProps {
-  className?: string
+interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps {
   labelId: string | undefined
   labelStr: string | undefined
 
-  tDateProfile: TimelineDateProfile
-  dateProfile: DateProfile
-  resourceHierarchy: GenericNode[]
-  resourceEntityExpansions: ResourceEntityExpansions
-  hasNesting: boolean
-
-  nowDate: DateMarker
-  nowMs: number // exact instant of nowDate
-  todayRange: DateRange
-
-  colSpecs: ColSpec[]
-  groupColCnt: number
-  superHeaderRendering: any
-
-  splitProps: { [key: string]: SplittableProps }
-  bgSlicedProps: SlicedProps<TimelineRange>
   eventSelection: string | undefined | null // HACK for EventDragging::handlePointerDown
-
-  hasResourceBusinessHours: boolean
   fallbackBusinessHours: EventStore
 
-  slotWidth: number | undefined
   slotLiquid: boolean
-  timeCanvasWidth: number | undefined
-  spreadsheetColWidths: number[] | undefined
   spreadsheetCanvasWidth: number | undefined
-  indentWidth: number | undefined
+  timeClientWidth: number | undefined // the view's, which outlives this layout
 
   spreadsheetClientWidthRef?: Ref<number>
   timeClientWidthRef: Ref<number>
@@ -164,7 +135,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const [spreadsheetBottomScrollbarWidth, setSpreadsheetBottomScrollbarWidth] = useMeasuredState()
   const [timeTotalWidth, setTimeTotalWidth] = useMeasuredState()
   const [timeClientHeight, setTimeClientHeight] = useMeasuredState()
-  const [timeClientWidth, setTimeClientWidth] = useMeasuredState()
   const [timeBottomScrollbarWidth, setTimeBottomScrollbarWidth] = useMeasuredState()
 
   // refs
@@ -292,7 +262,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
       handleTimeClientWidth(timeClientWidth: number) {
         if (isActiveRef.current) {
           setRef(propsRef.current.timeClientWidthRef, timeClientWidth)
-          setTimeClientWidth(timeClientWidth)
 
           virtualizers.slot.handleViewportSize(timeClientWidth)
           for (const timeHeaderVirtualizer of virtualizers.timeHeaders) {
@@ -516,8 +485,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   )
   geometryRef.current = { ...geometryRef.current, headerHeight }
 
-  let endScrollbarWidth = (timeTotalWidth != null && timeClientWidth != null)
-    ? timeTotalWidth - timeClientWidth
+  let endScrollbarWidth = (timeTotalWidth != null && props.timeClientWidth != null)
+    ? timeTotalWidth - props.timeClientWidth
     : undefined
 
   scroll.updateEstimatedRowHeight()

@@ -15,6 +15,7 @@ import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX }
 import { TimelineLaneSlicer } from '../TimelineLaneSlicer'
 import { TimelineLayoutPrint } from './TimelineLayoutPrint'
 import { TimelineLayoutNormal } from './TimelineLayoutNormal'
+import { TimelineLayoutProps } from './timeline-layout-props'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const TimelineView = createViewComponent(TimelineViewBody)
@@ -99,7 +100,7 @@ function TimelineViewBody(props: ViewProps) {
     context.dateEnv,
   )
 
-  const baseProps = {
+  const baseProps: TimelineLayoutProps = {
     className: props.className,
     dateProfile: props.dateProfile,
     tDateProfile,

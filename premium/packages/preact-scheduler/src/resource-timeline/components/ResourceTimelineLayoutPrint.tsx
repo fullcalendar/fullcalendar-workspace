@@ -1,12 +1,7 @@
 import { CssDimValue, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  DateMarker,
-  DateProfile,
-  DateRange,
   generateClassName,
   RefMap,
-  SlicedProps,
-  SplittableProps,
   ViewContainer,
   computeViewBorderless,
   useReportedSize,
@@ -15,13 +10,11 @@ import {
   useAfterSize,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
+import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { memo, useMemo, useState } from 'react'
-import { createGroupId, GenericNode } from '../../resource/resource-hierarchy'
-import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
-import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
+import { createGroupId } from '../../resource/resource-hierarchy'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
-import { TimelineRange } from '../../timeline/TimelineLaneSlicer'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { DimConfig, serializeDimConfig } from '@full-ui/headless-grid'
 import {
@@ -33,39 +26,12 @@ import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
 import { HeaderCells } from './spreadsheet/HeaderCells'
 import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
-import { ColSpec } from '../col-options'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
 
-export interface ResourceTimelineLayoutPrintProps {
-  className?: string
-
-  tDateProfile: TimelineDateProfile
-  dateProfile: DateProfile
-  resourceHierarchy: GenericNode[]
-  resourceEntityExpansions: ResourceEntityExpansions
-  hasNesting: boolean
-
-  nowDate: DateMarker
-  nowMs: number // exact instant of nowDate
-  todayRange: DateRange
-
-  colSpecs: ColSpec[]
-  groupColCnt: number
-  superHeaderRendering: any
-
-  splitProps: { [key: string]: SplittableProps }
-  bgSlicedProps: SlicedProps<TimelineRange>
-  hasResourceBusinessHours: boolean
-
+export interface ResourceTimelineLayoutPrintProps extends ResourceTimelineLayoutProps {
   // Overall resource-area width, preserving its percentage and pixel components for liquid print CSS.
   spreadsheetWidthConfig: DimConfig
-  // Screen-resolved resource-column pixel widths, used here only to preserve their relative proportions.
-  spreadsheetColWidths: number[] | undefined
-
-  timeCanvasClipStart: number
-  timeCanvasWidth: number | undefined
-  slotWidth: number | undefined
-  indentWidth: number | undefined
+  timeCanvasClipStart: number // the screen's horizontal scroll, for simulating it
 }
 
 export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutPrint(props: ResourceTimelineLayoutPrintProps) {

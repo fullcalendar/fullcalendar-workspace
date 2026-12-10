@@ -1,35 +1,21 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   computeViewBorderless,
-  DateMarker,
-  DateProfile,
-  DateRange,
   generateClassName,
-  SlicedProps,
   ViewContainer,
   useReportedSize,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
+import { TimelineLayoutProps } from './timeline-layout-props'
 import { memo, useState } from 'react'
-import { TimelineDateProfile } from '../timeline-date-profile'
-import { TimelineRange } from '../TimelineLaneSlicer'
 import { TimelineBg } from './TimelineBg'
 import { TimelineHeaderRow } from './TimelineHeaderRow'
 import { TimelinePrintFg } from './TimelinePrintFg'
 import { TimelineSlats } from './TimelineSlats'
 
-export interface TimelineLayoutPrintProps {
-  className?: string
-  dateProfile: DateProfile
-  tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
-  nowMs: number
-  todayRange: DateRange
-  slicedProps: SlicedProps<TimelineRange>
-  canvasWidth: number | undefined
-  slotWidth: number | undefined
-  timeCanvasClipStart: number
+export interface TimelineLayoutPrintProps extends TimelineLayoutProps {
+  timeCanvasClipStart: number // the screen's horizontal scroll, for simulating it
 }
 
 export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: TimelineLayoutPrintProps) {

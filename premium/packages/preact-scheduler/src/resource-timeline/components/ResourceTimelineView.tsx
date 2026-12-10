@@ -24,6 +24,7 @@ import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '@full-ui/headless-grid'
 import { EntityScroll, ResourceTimelineLayoutNormal } from './ResourceTimelineLayoutNormal'
 import { ResourceTimelineLayoutPrint } from './ResourceTimelineLayoutPrint'
+import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { parseDimOption, processColOptions } from '../col-options'
 import type { CssDimValue, Duration } from '@fullcalendar/preact/public-api'
 import { ResourceExpander } from './spreadsheet/ResourceExpander'
@@ -208,7 +209,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     },
   })
 
-  const baseProps = {
+  const baseProps: ResourceTimelineLayoutProps = {
     className: props.className,
     tDateProfile,
     dateProfile,
@@ -226,6 +227,8 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     slotWidth,
     timeCanvasWidth,
     spreadsheetColWidths,
+    hasResourceBusinessHours,
+    indentWidth: expanderWidth,
   }
 
   // where the screen was scrolled to. a reset this render causes isn't applied until its effects
@@ -249,10 +252,8 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
       {props.forPrint ? (
         <ResourceTimelineLayoutPrint
           {...baseProps}
-          hasResourceBusinessHours={hasResourceBusinessHours}
           spreadsheetWidthConfig={spreadsheetWidthConfig}
-          timeCanvasClipStart={computePrintTimeCanvasClipStart() /* for simulating horizontal scroll */}
-          indentWidth={expanderWidth}
+          timeCanvasClipStart={computePrintTimeCanvasClipStart()}
         />
       ) : (
         <ResourceTimelineLayoutNormal
@@ -260,9 +261,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
           labelId={props.labelId}
           labelStr={props.labelStr}
           eventSelection={props.eventSelection}
-          hasResourceBusinessHours={hasResourceBusinessHours}
           fallbackBusinessHours={fallbackBusinessHours}
           slotLiquid={slotLiquid}
+          timeClientWidth={timeClientWidth}
           timeClientWidthRef={handleTimeClientWidth}
           slotInnerWidthRef={handleSlotInnerWidth}
           initialSpreadsheetWidthConfig={spreadsheetWidthConfig}
@@ -278,7 +279,6 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
           // handlers
           onColResize={handlers.handleColResize}
-          indentWidth={expanderWidth}
         />
       )}
       <ResourceExpander // for probing size

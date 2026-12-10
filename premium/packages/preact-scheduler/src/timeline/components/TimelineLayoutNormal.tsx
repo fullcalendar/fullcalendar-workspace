@@ -1,9 +1,6 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   computeViewBorderless,
-  DateMarker,
-  DateProfile,
-  DateRange,
   FooterScrollbar,
   generateClassName,
   getFooterScrollbarSticky,
@@ -15,7 +12,6 @@ import {
   Scroller,
   ScrollerInterface,
   setRef,
-  SlicedProps,
   ViewContainer,
   useHitTarget,
   useMeasuredState,
@@ -23,10 +19,10 @@ import {
   useAfterSize,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
+import { TimelineLayoutProps } from './timeline-layout-props'
 import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
-import { TimelineDateProfile, isNowInTimelineRange } from '../timeline-date-profile'
-import { TimelineRange } from '../TimelineLaneSlicer'
+import { isNowInTimelineRange } from '../timeline-date-profile'
 import { computeTimelineHitData } from '../timeline-positioning'
 import { TimelineBg } from './TimelineBg'
 import { TimelineFg } from './TimelineFg'
@@ -36,16 +32,7 @@ import { TimelineNowIndicatorLine } from './TimelineNowIndicatorLine'
 import { TimelineSlats } from './TimelineSlats'
 import { getTimelineSlotEl } from './timeline-slot-el'
 
-export interface TimelineLayoutNormalProps {
-  className?: string
-  dateProfile: DateProfile
-  tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
-  nowMs: number
-  todayRange: DateRange
-  slicedProps: SlicedProps<TimelineRange>
-  canvasWidth: number | undefined
-  slotWidth: number | undefined
+export interface TimelineLayoutNormalProps extends TimelineLayoutProps {
   clientWidth: number | undefined
   clientWidthRef: Ref<number>
   slotInnerWidthRef: Ref<number>
