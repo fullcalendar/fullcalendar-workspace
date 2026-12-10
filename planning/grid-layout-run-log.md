@@ -5,11 +5,10 @@ questions first; then what each step did.
 
 ## For your review
 
-- **Behavior: an unscrolled timeline re-projects `scrollTime` when the slot width changes** (Timeline
-  and ResourceTimeline, from `1b6804590` and `9d5547c5b`). Before, the first pixel position stuck.
-  Same as TimeGrid.
-- **Behavior: `scrollToTime()` during print updates the saved target** (applied after print), in both
-  timelines. Before, the screen layout was unmounted and the call was dropped. Same as TimeGrid.
+- **Decided (owner): keep both timeline behavior changes.** An unscrolled timeline re-projects
+  `scrollTime` when the slot width changes (what the owner wanted originally); `scrollToTime()` during
+  print updates the saved target, applied after print (print mode only lasts while the print dialog is
+  up, so it hardly matters, and the code is cleaner).
 - **Open, pre-existing: a resource (vertical) scroll still in progress when print starts is lost**
   (Sol, on `9d5547c5b`). The anchor is cleared at scroll start and rebuilt at scroll end, which never
   comes. Fix: capture the anchor from the body's position at teardown. Not done.
@@ -18,18 +17,10 @@ questions first; then what each step did.
   while printing now shows the indicator** (Sol, Low, on `06d6f1079`). Only reachable through the
   protected API, which is internal between our packages; both built-in TimeGrid views pass empty segs
   while printing. The guard in `TimeGridLayout` measured +19 B (standard), so it was dropped.
-- **Your call: step 7, splitting `ResourceTimelineLayoutNormal` (1,161 lines), stopped before
-  starting.** The two panes (spreadsheet, time area) each use about 25-35 of the component's locals
-  (six scroller refs, measurement handlers, virtualizer positions, y-fill geometry, fillers, header
-  height). The "geometry" is not pure: the virtualizers' `computePositions` mutate their caches while
-  rendering, the time-header virtualizers are called inside the JSX map, and
-  `scroll.updateEstimatedRowHeight()` runs mid-render, so moving any of it into a child component
-  changes render order. Options:
-  1. Pane components taking a props bundle: big diff, about 30 props each, readability debatable.
-  2. Only the pure arithmetic out (y fill, fillers, `maxVScroll`, header filler) into a tested
-     function in `resource-timeline/`: small, safe, modest gain.
-  3. Leave it: the scroll move already took the time scroll out of it.
-  Recommendation: 2, or 3.
+- **Decided (owner): step 7 is option 2,** only the pure arithmetic out of
+  `ResourceTimelineLayoutNormal` (`computePaneFill`, `a3e3bbb83`, +26 B scheduler). Splitting the layout
+  further is left to `timeline-grid-plan.md`, where the view defines the grid and the layouts become
+  frames.
 
 ## Steps
 
@@ -39,6 +30,7 @@ questions first; then what each step did.
 | Fix: the layout's own `timeClientWidth` back | `0e9c5c8a5` | 0 | +12 | nothing significant |
 | TimeGrid's columns take `isStack`, not `forPrint` (step 5) | `06d6f1079` | +2 (min −49) | 0 | Low, not fixed (below) |
 | DayGrid's layouts share `DayGridContentProps` / `DayGridScreenLayoutProps` (step 6) | `c12775673` | 0 | 0 | nothing significant |
+| ResourceTimeline's pane fill as a pure, tested function (step 7, option 2) | `a3e3bbb83` | 0 | +26 | pending |
 
 ### Sol on `dff128207`: the layout's own `timeClientWidth` isn't redundant
 
