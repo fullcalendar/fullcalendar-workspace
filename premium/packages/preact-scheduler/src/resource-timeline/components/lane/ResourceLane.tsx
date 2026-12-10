@@ -51,7 +51,7 @@ export interface ResourceLaneProps extends AriaCellInput {
 export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps) {
   const { resource } = props
   const lane = useResourceLane(resource, props, props.dateProfile, props.tDateProfile)
-  const { slicedProps, renderHookEl } = lane
+  const { options, slicedProps } = lane
 
   /* height: the top and bottom content's, plus the events' */
 
@@ -92,6 +92,49 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
     scheduleHeight()
   }, [])
 
+  // before the cell's render hooks, so the top and bottom classes are generated first, as when the
+  // cell was a child component
+  const inner = renderResourceLaneInner(
+      lane,
+      props,
+      props.clipStart,
+      props.clipEnd,
+      <TimelineFg
+        dateProfile={props.dateProfile}
+        tDateProfile={props.tDateProfile}
+        nowDate={props.nowDate}
+        nowMs={props.nowMs}
+        todayRange={props.todayRange}
+
+        // content
+        fgEventSegs={slicedProps.fgEventSegs}
+        eventDrag={slicedProps.eventDrag}
+        eventResize={slicedProps.eventResize}
+        eventSelection={slicedProps.eventSelection}
+        dateSpanProps={lane.dateSpanProps}
+        renderProps={lane.eventRenderProps}
+
+        // dimensions
+        slotWidth={props.slotWidth}
+
+        // virtualization
+        clipStart={props.clipStart}
+        clipEnd={props.clipEnd}
+
+        // ref
+        heightRef={heights.handleEventsHeight}
+      />,
+      false,
+      handleTopEl,
+      handleBottomEl,
+  )
+  const renderHookEl = useRenderHookEl({
+    classGenerator: options.resourceLaneClass,
+    didMount: options.resourceLaneDidMount,
+    willUnmount: options.resourceLaneWillUnmount,
+    renderProps: lane.renderProps,
+  })
+
   return (
     <div
       role={props.role as any} // !!!
@@ -126,46 +169,17 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
           height: props.height,
         }}
       >
-        {renderResourceLaneInner(
-          lane,
-          props,
-          props.clipStart,
-          props.clipEnd,
-          <TimelineFg
-            dateProfile={props.dateProfile}
-            tDateProfile={props.tDateProfile}
-            nowDate={props.nowDate}
-            nowMs={props.nowMs}
-            todayRange={props.todayRange}
-
-            // content
-            fgEventSegs={slicedProps.fgEventSegs}
-            eventDrag={slicedProps.eventDrag}
-            eventResize={slicedProps.eventResize}
-            eventSelection={slicedProps.eventSelection}
-            dateSpanProps={lane.dateSpanProps}
-            renderProps={lane.eventRenderProps}
-
-            // dimensions
-            slotWidth={props.slotWidth}
-
-            // virtualization
-            clipStart={props.clipStart}
-            clipEnd={props.clipEnd}
-
-            // ref
-            heightRef={heights.handleEventsHeight}
-          />,
-          false,
-          handleTopEl,
-          handleBottomEl,
-        )}
+        {inner}
       </div>
     </div>
   )
 })
 
-// what a lane's screen and print cells share: its render props and hooks, and its sliced props
+/*
+What a lane's screen and print cells share: its render props and its sliced props. Not its render hooks:
+each cell element runs those where it renders, so its lifecycle callbacks keep their order among the
+row's other cells
+*/
 export function useResourceLane(
   resource: Resource,
   laneProps: SplittableProps,
@@ -185,14 +199,6 @@ export function useResourceLane(
   )
   const dateSpanProps = useMemo(() => buildResourceDateSpanProps(resource.id), [resource.id])
 
-  // for the cell element, which the caller renders
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.resourceLaneClass,
-    didMount: options.resourceLaneDidMount,
-    willUnmount: options.resourceLaneWillUnmount,
-    renderProps,
-  })
-
   const [slicer] = useState(() => new TimelineLaneSlicer())
   const slicedProps = slicer.sliceProps(
     laneProps,
@@ -204,7 +210,7 @@ export function useResourceLane(
     context.dateEnv,
   )
 
-  return { options, renderProps, eventRenderProps, dateSpanProps, renderHookEl, slicedProps }
+  return { options, renderProps, eventRenderProps, dateSpanProps, slicedProps }
 }
 
 export type ResourceLaneParts = ReturnType<typeof useResourceLane>

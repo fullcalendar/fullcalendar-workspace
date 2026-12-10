@@ -25,4 +25,33 @@ describe('timeline print', () => {
       calendar.trigger('_afterprint')
     }
   })
+
+  /*
+  A printed resource row's cells mount in order, the lane last, and unmount in the same order, so the
+  lane's callbacks run after the row's other cells'
+  */
+  it('runs a printed row\'s lane callbacks after its cells\'', async () => {
+    const calls: string[] = []
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineDay',
+      initialDate: '2020-08-09',
+      resources: [{ id: 'a', title: 'Resource A' }],
+      resourceCellDidMount: () => calls.push('cell mount'),
+      resourceCellWillUnmount: () => calls.push('cell unmount'),
+      resourceLaneDidMount: () => calls.push('lane mount'),
+      resourceLaneWillUnmount: () => calls.push('lane unmount'),
+    })
+    await waitForSettle()
+
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    calls.length = 0 // just the printed row's, from here
+
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+
+    // the print row unmounts, then the screen row mounts
+    const printUnmounts = calls.slice(0, calls.indexOf('cell mount'))
+    expect(printUnmounts).toEqual(['cell unmount', 'lane unmount'])
+  })
 })
