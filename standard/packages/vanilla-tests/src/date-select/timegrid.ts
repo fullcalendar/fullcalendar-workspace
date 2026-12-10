@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { AllowFunc } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { TimeGridModel } from '../lib/models/time-grid'
-import { touchPointer } from '../lib/pointer'
+import { queryParts } from '../lib/models/events'
+import { pointer, touchPointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 describe('selecting dates in timeGrid', () => {
@@ -47,6 +48,36 @@ describe('selecting dates in timeGrid', () => {
     expect(info.startStr).toBe(start + ':00Z')
     expect(info.endStr).toBe(end + ':00Z')
     expect(info.allDay).toBe(false)
+  })
+
+  // the all-day row and the slots are separate hit targets, and a selection doesn't join them
+  it.each([
+    ['from slots into the all-day row', (timeGrid: TimeGridModel) => [
+      timeGrid.pointForDateTime('2014-05-28T09:00'),
+      timeGrid.pointForDateTime('2014-05-28T10:00'),
+      timeGrid.allDay.pointForDate('2014-05-28'),
+    ]],
+    ['from the all-day row into slots', (timeGrid: TimeGridModel) => [
+      timeGrid.allDay.pointForEmptyDate('2014-05-28'),
+      timeGrid.allDay.pointForDate('2014-05-29'),
+      timeGrid.pointForDateTime('2014-05-29T09:00'),
+    ]],
+  ])('selects nothing when dragged %s', async (_desc, getPoints) => {
+    const select = vi.fn()
+    const calendar = initCalendar({ ...options, select })
+    await waitForSettle()
+
+    const [start, middle, end] = getPoints(new TimeGridModel(calendar.el))
+    await pointer.press(start, async () => {
+      await pointer.move(middle)
+      await waitForSettle()
+      await pointer.move(end)
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(select).not.toHaveBeenCalled()
+    expect(queryParts(calendar.el, 'highlight')).toEqual([])
   })
 
   it('selects at snapDuration granularity', async () => {

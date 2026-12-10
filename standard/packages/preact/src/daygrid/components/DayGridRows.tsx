@@ -26,7 +26,6 @@ export interface DayGridRowsProps {
   cellRows: DayTableCell[][]
   forPrint: boolean
   tableMode?: boolean // real table markup, unlike print-rendered TimeGrid all-day rows
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   className?: string
 
   dayMaxEvents?: number | boolean
@@ -104,7 +103,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   })
 
   useHitTarget(rootElRef, {
-    isHitComboAllowed: props.isHitComboAllowed,
     eventSelection: props.eventSelection,
     eventDrag: props.eventDrag,
     eventResize: props.eventResize,

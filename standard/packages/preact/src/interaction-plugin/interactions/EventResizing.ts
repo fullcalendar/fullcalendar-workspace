@@ -17,7 +17,7 @@ import { getElEventRange } from '../../events/components/el-event-range'
 import { createDuration } from '@full-ui/headless-calendar'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
 import { Interaction } from '../../interactions/interaction'
-import { HitTarget, hitTargetToStore, isValidSegDownEl } from '../../interactions/hit-target'
+import { HitTarget, isValidSegDownEl } from '../../interactions/hit-target'
 import { buildEventApis } from '../../api/EventImpl'
 import { isInteractionValid } from '../../validation/validation'
 import { EventImpl } from '../../api/EventImpl'
@@ -64,7 +64,9 @@ export class EventResizing extends Interaction {
     dragging.touchScrollAllowed = false
     dragging.autoScroller.isEnabled = target.context.options.dragScroll
 
-    let hitDragging = this.hitDragging = new HitDragging(this.dragging, hitTargetToStore(target))
+    // the whole calendar, so a selection or resize can cross from one target into another (ex: multiMonth's months)
+    let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
+    hitDragging.keepAllDay = true
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
     hitDragging.emitter.on('dragstart', this.handleDragStart)
     hitDragging.emitter.on('hitupdate', this.handleHitUpdate)
@@ -128,11 +130,7 @@ export class EventResizing extends Interaction {
     }
 
     if (hit) {
-      let disallowed = hit.componentId === initialHit.componentId
-        && this.target.isHitComboAllowed
-        && !this.target.isHitComboAllowed(initialHit, hit)
-
-      if (!disallowed) {
+      if (context.hitTargets.isComboAllowed(initialHit, hit)) {
         mutation = computeMutation(
           initialHit,
           hit,

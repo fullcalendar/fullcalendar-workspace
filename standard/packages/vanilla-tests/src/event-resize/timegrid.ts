@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDuration, strictModeFactor } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 import { TimeGridModel } from '../lib/models/time-grid'
+import { resizeSegment } from '../lib/models/resize'
 import { waitForSettle } from '../lib/settle'
 
 describe('event resizing in timeGrid', () => {
@@ -59,6 +60,25 @@ describe('event resizing in timeGrid', () => {
     const info = eventResize.mock.calls[0][0]
     expect(info.endDelta).toEqual(createDuration({ day: 2 }))
     expect(info.event.endStr).toBe('2014-06-14')
+  })
+
+  // the all-day row and the slots are separate hit targets, and a resize doesn't join them
+  it('doesn\'t resize an all-day event into the slots', async () => {
+    const eventResize = vi.fn()
+    const calendar = initCalendar({ ...options, events: [{ id: '1', start: '2014-06-11' }], eventResize })
+    await waitForSettle()
+
+    const timeGrid = new TimeGridModel(calendar.el)
+    const { eventEl } = timeGrid.allDay.pointForEventOnDate('1', '2014-06-11')
+    await resizeSegment(
+      eventEl,
+      'end',
+      () => timeGrid.allDay.pointForDate('2014-06-11'),
+      () => timeGrid.pointForDateTime('2014-06-12T09:00'),
+    )
+
+    expect(eventResize).not.toHaveBeenCalled()
+    expect(calendar.getEventById('1')!.endStr).toBe('')
   })
 
   it('extends the end in RTL', async () => {

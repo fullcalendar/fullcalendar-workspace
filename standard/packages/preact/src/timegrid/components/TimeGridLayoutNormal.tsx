@@ -6,7 +6,6 @@ import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { getIsHeightAuto, getTableHeaderSticky } from '../../scrollgrid/layout-options'
-import { Hit } from '../../interactions/hit'
 import { Ruler } from '../../scrollgrid/Ruler'
 import { Scroller } from '../../scrollgrid/Scroller'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
@@ -42,7 +41,6 @@ export interface TimeGridLayoutNormalProps {
   cells: DayTableCell[]
   slatMetas: TimeSlatMeta[],
   forPrint: boolean
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
 
   // header content
   headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
@@ -283,7 +281,6 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 cells={props.cells}
                 showDayNumbers={false}
                 forPrint={forPrint}
-                isHitComboAllowed={props.isHitComboAllowed}
                 className={joinClassNames(classNames.liquidX, classNames.borderless)}
                 cellIsNarrow={cellIsNarrow}
                 cellIsMicro={cellIsMicro}
@@ -370,7 +367,6 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 cells={props.cells}
                 slatCnt={slatCnt}
                 isStack={printStackEnabled}
-                isHitComboAllowed={props.isHitComboAllowed}
                 className={classNames.liquid}
 
                 // content

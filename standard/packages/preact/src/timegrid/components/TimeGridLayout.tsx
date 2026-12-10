@@ -4,7 +4,6 @@ import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { Hit } from '../../interactions/hit'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { ViewContainer } from '../../views/ViewContainer'
@@ -33,7 +32,6 @@ export interface TimeGridLayoutProps {
   todayRange: DateRange
   cells: DayTableCell[]
   forPrint: boolean
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   className: string
 
   // header content
@@ -149,7 +147,6 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     cells: props.cells,
     slatMetas,
     forPrint: props.forPrint,
-    isHitComboAllowed: props.isHitComboAllowed,
 
     // header content
     headerTiers: props.headerTiers,

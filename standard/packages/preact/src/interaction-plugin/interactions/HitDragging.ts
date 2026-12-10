@@ -32,6 +32,7 @@ export class HitDragging {
   useSubjectCenter: boolean = false
   requireInitial: boolean = true // if doesn't start out on a hit, won't emit any events
   disablePointCheck: boolean = false
+  keepAllDay: boolean = false // only hits with the initial hit's allDay count (ex: TimeGrid's all-day lane and slots don't join)
 
   // internal state
   offsetTrackers: { [componentUid: string]: OffsetTracker }
@@ -197,6 +198,7 @@ export class HitDragging {
                 ),
               )
             ) &&
+            (!this.keepAllDay || !this.initialHit || hit.dateSpan.allDay === this.initialHit.dateSpan.allDay) &&
             (!bestHit || hit.layer > bestHit.layer)
           ) {
             hit.componentId = id

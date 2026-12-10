@@ -16,7 +16,6 @@ export interface HitTarget {
   readonly context: ViewContext
   readonly eventSelection: string | undefined
   readonly isEventInteracting: boolean // an event drag or resize is being rendered
-  readonly isHitComboAllowed: ((hit0: Hit, hit1: Hit) => boolean) | null
   prepareHits(): void
   queryHit(isRtl: boolean, positionLeft: number, positionTop: number, elWidth: number, elHeight: number): Hit | null
 }

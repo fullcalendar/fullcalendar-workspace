@@ -122,7 +122,6 @@ export const DayGridLayoutPannable = memo(function DayGridLayoutPannable(props: 
           todayRange={props.todayRange}
           cellRows={props.cellRows}
           forPrint={false}
-          isHitComboAllowed={props.isHitComboAllowed}
           className={classNames.grow}
           dayMaxEvents={options.dayMaxEvents}
           dayMaxEventRows={options.dayMaxEventRows}

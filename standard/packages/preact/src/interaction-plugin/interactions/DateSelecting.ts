@@ -7,7 +7,7 @@ import { getDateSpanInstantStartMs, getDateSpanInstantEndMs } from '../../events
 import { buildValidInstanceRange } from '../../events/event-instance'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import { Interaction } from '../../interactions/interaction'
-import { HitTarget, hitTargetToStore, isValidDateDownEl } from '../../interactions/hit-target'
+import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
 import { triggerDateSelect } from '../../interactions/date-callbacks'
 import { isDateSelectionValid } from '../../validation/validation'
 import { HitDragging } from './HitDragging'
@@ -31,7 +31,9 @@ export class DateSelecting extends Interaction {
     dragging.minDistance = options.selectMinDistance || 0
     dragging.autoScroller.isEnabled = options.dragScroll
 
-    let hitDragging = this.hitDragging = new HitDragging(this.dragging, hitTargetToStore(target))
+    // the whole calendar, so a selection or resize can cross from one target into another (ex: multiMonth's months)
+    let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
+    hitDragging.keepAllDay = true
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
     hitDragging.emitter.on('dragstart', this.handleDragStart)
     hitDragging.emitter.on('hitupdate', this.handleHitUpdate)
@@ -68,11 +70,8 @@ export class DateSelecting extends Interaction {
 
     if (hit) {
       let initialHit = this.hitDragging.initialHit!
-      let disallowed = hit.componentId === initialHit.componentId
-        && this.target.isHitComboAllowed
-        && !this.target.isHitComboAllowed(initialHit, hit)
 
-      if (!disallowed) {
+      if (context.hitTargets.isComboAllowed(initialHit, hit)) {
         dragSelection = joinHitsIntoSelection(
           initialHit,
           hit,

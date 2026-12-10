@@ -92,7 +92,6 @@ export const DayGridLayoutNormal = memo(function DayGridLayoutNormal(props: DayG
           todayRange={props.todayRange}
           cellRows={props.cellRows}
           forPrint={false}
-          isHitComboAllowed={props.isHitComboAllowed}
           className={classNames.grow}
           dayMaxEvents={options.dayMaxEvents}
           dayMaxEventRows={options.dayMaxEventRows}

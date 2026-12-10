@@ -10,7 +10,6 @@ import { resolveDayGridPlacementMode } from '../../daygrid/seg-placement-adapter
 import classNames from '../../styles.module.css'
 
 export interface TimeGridAllDayLaneProps extends DayGridRowProps {
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
 }
 
 /*
@@ -32,7 +31,6 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
   })
 
   useHitTarget(rootElRef, {
-    isHitComboAllowed: props.isHitComboAllowed,
     eventSelection: props.eventSelection,
     eventDrag: props.eventDrag,
     eventResize: props.eventResize,

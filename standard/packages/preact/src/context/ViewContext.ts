@@ -8,7 +8,7 @@ import { ViewSpec } from '../views/view-spec'
 import { CalendarData } from '../store/data-types'
 import { Action } from '../store/actions'
 import { Emitter } from '../util/Emitter'
-import { HitTarget } from '../interactions/hit-target'
+import { HitTargetRegistry } from '../interactions/HitTargetRegistry'
 import { CalendarContext } from './CalendarContext'
 import { ViewOptionsRefined, CalendarListeners } from '../options/options'
 import { CalendarNowManager } from '../now/CalendarNowManager'
@@ -26,8 +26,7 @@ export interface ViewContext extends CalendarContext {
   viewSpec: ViewSpec
   viewApi: ViewImpl
   baseId: string
-  registerHitTarget: (target: HitTarget) => void
-  unregisterHitTarget: (uid: string) => void
+  hitTargets: HitTargetRegistry
 }
 
 export function buildViewContext(
@@ -43,8 +42,7 @@ export function buildViewContext(
   emitter: Emitter<Required<CalendarListeners>>,
   calendarApi: CalendarApiImpl,
   baseId: string,
-  registerHitTarget: (target: HitTarget) => void,
-  unregisterHitTarget: (uid: string) => void,
+  hitTargets: HitTargetRegistry,
 ): ViewContext {
   return {
     dateEnv,
@@ -59,7 +57,6 @@ export function buildViewContext(
     viewApi,
     dateProfileGenerator,
     baseId,
-    registerHitTarget,
-    unregisterHitTarget,
+    hitTargets,
   }
 }

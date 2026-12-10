@@ -21,7 +21,6 @@ export interface TimeGridColsProps {
   cells: DayTableCell[]
   slatCnt: number
   isStack: boolean // print stacks the events in flow, instead of positioning them (eventPrintLayout)
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   role?: string
   className?: string
 
@@ -52,7 +51,6 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
   )
 
   useHitTarget(rootElRef, {
-    isHitComboAllowed: props.isHitComboAllowed,
     eventSelection: props.eventSelection,
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
       const { dateProfile, cells, colWidth, slatHeight } = props

@@ -3,7 +3,6 @@ import { DateRange } from '@full-ui/headless-calendar'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { Hit } from '../../interactions/hit'
 import { RefMap } from '../../util/RefMap'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { Ruler } from '../../scrollgrid/Ruler'
@@ -34,7 +33,6 @@ export interface DayGridLayoutProps {
   todayRange: DateRange
   cellRows: DayTableCell[][]
   forPrint: boolean
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   className: string
 
   // header content
@@ -162,7 +160,6 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
     dateProfile: props.dateProfile,
     todayRange: props.todayRange,
     cellRows: props.cellRows,
-    isHitComboAllowed: props.isHitComboAllowed,
     headerTiers: props.headerTiers,
     fgEventSegs: props.fgEventSegs,
     bgEventSegs: props.bgEventSegs,

@@ -5,7 +5,7 @@ import {
   DayGridRange,
   useDayGridViewData,
   useDayHeaderFormatter,
-  useStableCallback,
+  useHitComboRule,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import { useMemo } from 'react'
@@ -91,7 +91,7 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
     ],
   )
 
-  const isHitComboAllowed = useStableCallback((hit0, hit1) => (
+  useHitComboRule((hit0, hit1) => (
     isResourceHitComboAllowed(hit0, hit1, model.dayCols.length === 1)
   ))
 
@@ -104,7 +104,6 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
       todayRange={todayRange}
       cellRows={model.cellRows}
       forPrint={props.forPrint}
-      isHitComboAllowed={isHitComboAllowed}
       className={props.className}
 
       // header content

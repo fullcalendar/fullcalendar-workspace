@@ -7,8 +7,8 @@ import {
   TimeGridRange,
   computeTimeGridPrintMode,
   useDayHeaderFormatter,
+  useHitComboRule,
   useNow,
-  useStableCallback,
   useTimedSegsByCol,
   useTimeGridModel,
   useViewContext,
@@ -117,7 +117,7 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
     ],
   )
 
-  const isHitComboAllowed = useStableCallback((hit0, hit1) => (
+  useHitComboRule((hit0, hit1) => (
     isResourceHitComboAllowed(hit0, hit1, model.dayCols.length === 1)
   ))
 
@@ -136,7 +136,6 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
       todayRange={todayRange}
       cells={model.cols}
       forPrint={props.forPrint}
-      isHitComboAllowed={isHitComboAllowed}
       className={props.className}
 
       // header content

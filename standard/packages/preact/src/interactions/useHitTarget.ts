@@ -9,7 +9,6 @@ import { useViewContext } from '../context/useViewContext'
 export interface HitSource {
   queryHit?: (isRtl: boolean, positionLeft: number, positionTop: number, elWidth: number, elHeight: number) => Hit | null
   prepareHits?: () => void
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
   eventSelection?: string
   eventDrag?: unknown
   eventResize?: unknown
@@ -19,7 +18,7 @@ export interface HitSource {
 
 interface Registration {
   el: HTMLElement
-  unregisterHitTarget: ViewContext['unregisterHitTarget']
+  hitTargets: ViewContext['hitTargets']
 }
 
 /*
@@ -40,7 +39,7 @@ export function useHitTarget(elRef: RefObject<HTMLElement | null>, source: HitSo
 
     if (registration) {
       registrationRef.current = null
-      registration.unregisterHitTarget(uid)
+      registration.hitTargets.unregister(uid)
     }
   }
 
@@ -52,8 +51,8 @@ export function useHitTarget(elRef: RefObject<HTMLElement | null>, source: HitSo
 
       if (el) {
         const { source, context } = latestRef.current
-        registrationRef.current = { el, unregisterHitTarget: context.unregisterHitTarget }
-        context.registerHitTarget(buildHitTarget(uid, el, source, latestRef))
+        registrationRef.current = { el, hitTargets: context.hitTargets }
+        context.hitTargets.register(buildHitTarget(uid, el, source, latestRef))
       }
     }
   }
@@ -86,9 +85,6 @@ function buildHitTarget(
     get isEventInteracting() {
       const { source } = latestRef.current
       return Boolean(source.eventDrag || source.eventResize)
-    },
-    get isHitComboAllowed() {
-      return latestRef.current.source.isHitComboAllowed || null
     },
     prepareHits() {
       latestRef.current.source.prepareHits?.()

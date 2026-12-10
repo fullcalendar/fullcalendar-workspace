@@ -4,7 +4,6 @@ import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { Hit } from '../../interactions/hit'
 import { RefMap } from '../../util/RefMap'
 import { Ruler } from '../../scrollgrid/Ruler'
 import { Scroller } from '../../scrollgrid/Scroller'
@@ -46,7 +45,6 @@ export interface TimeGridLayoutPannableProps {
   cells: DayTableCell[]
   slatMetas: TimeSlatMeta[]
   forPrint: boolean
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
 
   // header content
   headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
@@ -367,7 +365,6 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                     cells={props.cells}
                     showDayNumbers={false}
                     forPrint={forPrint}
-                    isHitComboAllowed={props.isHitComboAllowed}
                     className={joinClassNames(classNames.borderless, classNames.liquidX)}
                     cellIsNarrow={cellIsNarrow}
                     cellIsMicro={cellIsMicro}
@@ -531,7 +528,6 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   cells={props.cells}
                   slatCnt={slatCnt}
                   isStack={printStackEnabled}
-                  isHitComboAllowed={props.isHitComboAllowed}
                   className={simplePrint ? '' : classNames.fill}
 
                   // content

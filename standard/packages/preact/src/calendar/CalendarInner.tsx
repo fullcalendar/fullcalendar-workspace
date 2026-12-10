@@ -105,8 +105,7 @@ class CalendarInnerState {
       props.emitter,
       props.calendarApi,
       props.baseId,
-      this.hitTargets.register,
-      this.hitTargets.unregister,
+      this.hitTargets,
     )
 
     // the facade, then its parts (granular-contexts.ts)

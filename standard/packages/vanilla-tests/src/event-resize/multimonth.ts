@@ -27,13 +27,10 @@ describe('event resizing in multiMonth', () => {
   })
 
   /*
-  https://github.com/fullcalendar/fullcalendar/issues/7183 (about selection; resizing has the same cause)
-  KNOWN BUG (it.fails until fixed): a resize can't cross from one month's grid into another's.
-  Each month is its own component, and EventResizing only hit-tests its own component, so the edge
-  can't land on the other month's days: the resize is cancelled and `eventResize` doesn't fire.
-  (Event dragging hit-tests all components, so dragging an event between months works.)
+  https://github.com/fullcalendar/fullcalendar/issues/7183 (about selection; resizing had the same cause)
+  Each month is its own hit target; EventResizing queries all of the calendar's.
   */
-  it.fails.each([
+  it.each([
     ['side by side', {}],
     ['stacked, with multiMonthMaxColumns:1', { multiMonthMaxColumns: 1 }],
   ])('extends the end into the next month\'s grid (months %s)', async (_desc, moreOptions) => {
@@ -58,8 +55,7 @@ describe('event resizing in multiMonth', () => {
     expect(multiMonth.gridForDate('2023-02-02').getEventEls('1')).toHaveLength(1)
   })
 
-  // KNOWN BUG (it.fails until fixed): see above
-  it.fails('moves the start back into the previous month\'s grid with eventResizableFromStart', async () => {
+  it('moves the start back into the previous month\'s grid with eventResizableFromStart', async () => {
     const calendar = initCalendar({
       ...options,
       eventResizableFromStart: true,

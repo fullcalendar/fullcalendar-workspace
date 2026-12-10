@@ -5,7 +5,6 @@ import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { RowConfig } from '../../day-table/header-tier'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { Hit } from '../../interactions/hit'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { RefMap } from '../../util/RefMap'
 
@@ -34,7 +33,6 @@ export interface DayGridContentProps {
 
 // what the screen versions, Normal and Pannable, render besides: interactions, and their scrollers
 export interface DayGridScreenLayoutProps extends DayGridContentProps {
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
 
   // interaction content
   dateSelectionSegs: (DayGridRange & EventRangeProps)[]
