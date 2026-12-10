@@ -1,5 +1,46 @@
 # The timelines' grid: the view defines it, the frames arrange it (2026-12-10)
 
+## Consensus after review (supersedes the shape and steps below)
+
+Neon's review (`timeline-grid-plan-review-neon.md`) disagreed with the `ResourceTimelineGrid` /
+`GridCellOuter` / `headerRows` shape, and its evidence holds against the code:
+
+- Six of the seven cell types (`SuperHeaderCell`, `HeaderCell`, `ResourceCell`, `ResourceGroupCell`,
+  `ResourceGroupHeaderCell`, `GroupLane`) are already single components both layouts place. Positioning
+  lives on the screen's row wrappers and measurement on inner wrappers, not on the cell element, so a
+  generic outer-cell component only adds an instance per cell.
+- Print includes collapsed rows (`print-row-layout.ts` recurses unconditionally); the screen's model
+  filters them. One expansion-filtered model would change printed DOM.
+- `splitProps` and `resourceFields` are rebuilt every render; a row model carrying them would defeat
+  the cells' `memo` and raise render-hook counts.
+- The screen needs the `GenericLayout` tree (`headless-grid`'s heights, tops, `pooledHeight`), so a
+  flat-first model would round-trip tree → flat → tree and add unminifiable keys.
+
+So the code is already most of the way to "the frames arrange shared cell definitions": the cells are
+shared components. Moving their definitions into the view as render props would add bytes and memo
+hazards without removing duplication; that belongs to the real table abstraction, if it's built.
+
+**The steps, as agreed:**
+
+1. **The resource lane, once.** `useResourceLane` (render props, event render props, date span props,
+   the lane's render hooks, its slicer) and a plain `renderResourceLaneInner` helper (background, top
+   content, an events slot, bottom content; print's `rel` and `fill crop` wrappers kept), used by
+   `ResourceLane` and `ResourcePrintRow`. `ResourceLaneCell` and `ResourcePrintLaneCell` go. Both keep
+   receiving `splitProps[resource.id]` spread flat; `ResourceLane` keeps its heights and its mount
+   effect.
+2. **One row walk, tree-first.** `buildResourceLayouts` stays the walker, with a flag to keep collapsed
+   rows for print (print's DOM unchanged); its unused flat lists go; print's table rows (`rowSpan`s,
+   clamped at `printMaxRows`) derive from it, and `print-row-layout.ts` goes. Kept only if size is
+   neutral or better.
+3. **Small cleanups:** a shared `getResourceFieldValue`, and the doubled `HeaderCells` JSX in the print
+   layout as one value.
+
+Plain Timeline is left as is. Not doing: `grid.ts`, `GridCellOuter`, `headerRows`, a pane split.
+
+---
+
+The original proposal follows, for the record.
+
 A plan, for review. View-specific: everything stays inside premium's `timeline/` and
 `resource-timeline/`, with no abstraction shared across views. Names are chosen to match the
 eventual "table on crack" (rows, column groups, cells), so that a later shared abstraction can
