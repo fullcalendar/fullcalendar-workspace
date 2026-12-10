@@ -14,13 +14,12 @@ code that maps onto them (see the last section).
 - **Bug, confirmed, already filed: an option removed from the options keeps its value**
   (`bugs/removed-option-stays.md`, no release set). Fixed by step 1, which compares the user's layers
   key by key, removals included.
-- **#7701 (open, confirmed) is the `locales`-by-identity decision of 2026-12-01**
-  (`bugs/english-locale-override.md`, now noted there). A new array holding the same locale objects
-  builds a new date environment and calls `datesSet` again, so an inline `locales={[esLocale]}`
-  rebuilds the whole calendar on each parent render. Step 1's one rule would compare an array's items
-  by identity, which fixes that case and still sees a changed locale (a new object). That's neither of
-  the comparators the decision rejected (by content, by code), but it does change the decision, so
-  step 1 keeps `locales` by identity unless you say otherwise.
+- **Decided (owner, 2026-12-10): `locales` follows the one rule too**, overruling the 2026-12-01
+  decision in `bugs/english-locale-override.md` (made on a misunderstanding of the problem). Fixes
+  #7701 for an inline array of stable locale objects, such as `locales={[esLocale]}`: a new array
+  holding the same locale objects no longer builds a new date environment and calls `datesSet` again.
+  A locale built inline (`[{ ...enLocale, moreLinkText }]`) is still a change on each render. After
+  step 1, update or remove that decision, and the docs queue's "stable `locales` array" entry.
 - **Not proposed: refining lazily.** See "Lazy or eager" below.
 - **Not proposed now: reusing unchanged events and resources item by item.** See step 4.
 
@@ -90,8 +89,10 @@ DOM snapshots and a Sol review, as for the hit system.
 
 - **`isInputEqual(a, b)`**: identical; or two `Date`s with the same time; or two arrays whose items
   are identical (or equal `Date`s); or two plain objects whose values are `isInputEqual`. One rule for
-  every option and every plugin's. Arrays don't look inside their items, so a new `events` array of
-  new objects is still a change, as today.
+  every option and every plugin's: the value's shape decides the depth, not the option's name. Arrays
+  don't look inside their items, so a new `events` array of new objects is still a change, as today.
+  Plain objects nest at most a few levels (`buttons` is the deepest, at two); a cap guards against a
+  cycle.
 - **The refiner diffs layers, not merged output.** The changed keys are those whose value in the
   user's options or dynamic overrides isn't `isInputEqual` to last time, including keys added or
   removed (fixes `removed-option-stays.md`), plus names forced by `resetOptions`. No changed key: return
@@ -109,8 +110,8 @@ DOM snapshots and a Sol review, as for the hit system.
   `options` (the other half of `removed-option-stays.md`).
 - **Behavior change:** a new but equal plain object or array is no longer a change for any option
   (today only for the listed ones). For example, an inline `eventTimeFormat={{ hour: 'numeric' }}` no
-  longer builds a new formatter and re-renders the calendar on each React render. Except `locales`,
-  per the decision above.
+  longer builds a new formatter and re-renders the calendar on each React render. `locales` included
+  (decided above).
 - **Risk:** medium. This is the core of option handling, so the specs come first: removals, an
   equal-but-new value per kind (object, nested object as in `buttons`, array, date range), forced
   names, view-level overrides of a calendar option, a locale change keeping unrelated options'
