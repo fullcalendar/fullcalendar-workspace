@@ -57,4 +57,28 @@ describe('dateClick in dayGrid', () => {
     expect(dateClick).toHaveBeenCalledOnce()
     expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-06')
   })
+
+  /*
+  https://github.com/fullcalendar/fullcalendar/issues/6405
+  KNOWN BUG (it.fails until fixed): a selection dragged to other days and back to the first day is a
+  click too, because DateClicking only compares the first and last hits.
+  */
+  it.fails('reports no click after a selection leaves the day and comes back', async () => {
+    const dateClick = vi.fn()
+    const select = vi.fn()
+    const calendar = initCalendar({ ...options, selectable: true, dateClick, select })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await pointer.press(dayGrid.pointForEmptyDate('2014-05-07'), async () => {
+      await pointer.move(dayGrid.pointForDate('2014-05-09'))
+      await waitForSettle()
+      await pointer.move(dayGrid.pointForEmptyDate('2014-05-07'))
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(select).toHaveBeenCalledOnce()
+    expect(dateClick).not.toHaveBeenCalled()
+  })
 })

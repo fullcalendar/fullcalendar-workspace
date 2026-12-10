@@ -3,6 +3,7 @@ import { DropInfo, EventLeaveInfo, EventReceiveInfo } from 'fullcalendar'
 import { createCalendarElement, initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
 import { TimeGridModel } from '../lib/models/time-grid'
+import { Point, pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 describe('dragging events between calendars', () => {
@@ -13,6 +14,20 @@ describe('dragging events between calendars', () => {
       el.style.cssFloat = 'left'
     }
     return els
+  }
+
+  /*
+  Starts the drag with a short move that stays on the grabbed date, then jumps to `drop` in one
+  move, so no hit in between: the way a fast drag reaches a neighboring calendar.
+  */
+  async function dragThenJump(grab: Point, drop: () => Point): Promise<void> {
+    await pointer.press(grab, async () => {
+      await pointer.move({ x: grab.x + 10, y: grab.y }, 2)
+      await waitForSettle()
+      await pointer.move(drop(), 1)
+      await waitForSettle()
+    })
+    await waitForSettle()
   }
 
   const options = {
@@ -90,5 +105,65 @@ describe('dragging events between calendars', () => {
 
     expect(calendar0.getEventById('a')).toBeNull()
     expect(calendar1.getEventById('a')!.startStr).toBe('2019-01-01T05:00:00Z')
+  })
+
+  /*
+  https://github.com/fullcalendar/fullcalendar/issues/8126
+  https://github.com/fullcalendar/fullcalendar/issues/4740
+  KNOWN BUG (it.fails until fixed): moving straight from a date in one calendar to the same date in
+  another isn't a new hit, because hits compare only their date spans. The drag stays on the first
+  calendar, so the event drops back where it was.
+  */
+  it.fails('moves an event to the same time in a calendar beside it', async () => {
+    const eventReceive = vi.fn()
+    const [el0, el1] = createSideBySideEls()
+    const calendar0 = initCalendar({
+      ...options,
+      initialView: 'timeGridDay',
+      scrollTime: '00:00',
+      events: [{ id: 'a', start: '2019-01-01T05:00:00' }],
+    }, el0)
+    const calendar1 = initCalendar({
+      ...options,
+      initialView: 'timeGridDay',
+      scrollTime: '00:00',
+      droppable: true,
+      eventReceive,
+    }, el1)
+    await waitForSettle()
+
+    const timeGrid1 = new TimeGridModel(calendar1.el)
+    const { point } = new TimeGridModel(calendar0.el).pointForEventAt('a', '2019-01-01T05:00')
+    await dragThenJump(point, () => timeGrid1.pointForDateTime('2019-01-01T05:00'))
+
+    expect(eventReceive).toHaveBeenCalledOnce()
+    expect(calendar0.getEventById('a')).toBeNull()
+    expect(calendar1.getEventById('a')!.startStr).toBe('2019-01-01T05:00:00Z')
+  })
+
+  it.fails('moves an event to the same day in a calendar below it', async () => {
+    const eventReceive = vi.fn()
+    const calendar0 = initCalendar({
+      ...options,
+      initialView: 'dayGridMonth',
+      height: 350,
+      events: [{ id: 'a', start: '2019-01-09' }],
+    })
+    const calendar1 = initCalendar({
+      ...options,
+      initialView: 'dayGridMonth',
+      height: 350,
+      droppable: true,
+      eventReceive,
+    })
+    await waitForSettle()
+
+    const dayGrid1 = new DayGridModel(calendar1.el)
+    const { point } = new DayGridModel(calendar0.el).pointForEventOnDate('a', '2019-01-09')
+    await dragThenJump(point, () => dayGrid1.pointForDate('2019-01-09'))
+
+    expect(eventReceive).toHaveBeenCalledOnce()
+    expect(calendar0.getEventById('a')).toBeNull()
+    expect(calendar1.getEventById('a')!.startStr).toBe('2019-01-09')
   })
 })

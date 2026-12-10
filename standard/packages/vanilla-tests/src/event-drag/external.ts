@@ -134,6 +134,26 @@ describe('dragging external elements onto the calendar', () => {
       })
     })
 
+    /*
+    https://github.com/fullcalendar/fullcalendar/issues/4796
+    https://github.com/fullcalendar/fullcalendar/issues/7776
+    KNOWN BUG (it.fails until v8): the docs say `droppable` gates external drops, but only drops from
+    other calendars check it. Checking it would stop drops in apps that never set it (its default is
+    false), so the fix waits for a breaking release.
+    */
+    it.fails('accepts no drop when droppable:false', async () => {
+      const drop = vi.fn()
+      const calendar = initCalendar({ ...options, droppable: false, drop })
+      await waitForSettle()
+
+      const externalEl = createExternalEl()
+      makeDraggable(externalEl)
+      await dragExternalEl(externalEl, () => new DayGridModel(calendar.el).pointForDate('2014-11-13'))
+
+      expect(drop).not.toHaveBeenCalled()
+      expect(calendar.getEvents()).toEqual([])
+    })
+
     // https://github.com/fullcalendar/fullcalendar/issues/2433
     it('still accepts drops after another calendar navigates', async () => {
       const drop = vi.fn()
