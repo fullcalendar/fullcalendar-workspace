@@ -1,7 +1,7 @@
 # Closing the size and performance gap with main
 
-Status: done for now (2026-12-10). Size against 7.1.5: standard 91,527 B (−1,087), scheduler
-36,128 B (+352, since `Slicer` and `Splitter` moved into it), both together −735 B. Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
+Status: done for now (2026-12-10). Size against 7.1.5: standard 91,474 B (−1,140), scheduler
+36,128 B (+352, since `Slicer` and `Splitter` moved into it), both together −788 B. Speed: at parity with main or faster in nearly every scenario, both runtimes (Appendix D).
 Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 skipped (readability).
 
 ## Progress
@@ -32,6 +32,7 @@ Dropped after measuring: S4a, St2, S9, P2's memo items but one, S6 step 3; P1 sk
 | header-tier date builders take an options object (scheduler +14 B) | 0523d96b9 | 305,269 | 91,368 | +16 |
 | `optionComparators` plugin hook (scheduler +20 B) | ed7e7ada7 | 305,467 | 91,470 | +102 |
 | `useInitialScroll` ready for the timelines (grid-layout plan step 1) | 3976c5f8a | 305,605 | 91,527 | +57 |
+| day header render props lose the always-false `isSticky` | e5a6d4d90 | 305,569 | 91,474 | −53 |
 
 **D1:** the per-key, per-category slicing caches (`keyed-cache`, `seg-caches`, `def-keys`) go. Each
 category reslices with one `memoize` when any input changes; `range-reuse.ts` gives the events back their
