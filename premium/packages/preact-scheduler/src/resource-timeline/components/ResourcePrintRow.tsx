@@ -1,33 +1,22 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent,
   DateMarker,
   DateProfile,
   DateRange,
-  generateClassName,
   SplittableProps,
-  useRenderHookEl,
-  useViewContext,
-  useViewOptions,
-} from '@fullcalendar/preact/protected-api'
-import { memo, useMemo, useState, type ReactNode } from 'react'
+  } from '@fullcalendar/preact/protected-api'
+import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { TimelineBg } from '../../timeline/components/TimelineBg'
 import {
   TimelinePrintEventBand,
   TimelinePrintMoreLinkBand,
 } from '../../timeline/components/TimelinePrintFg'
 import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { getPublicId } from '../../resource/resource'
 import { ResourcePrintTableRow } from '../print-row-layout'
 import { ColSpec } from '../col-options'
-import {
-  buildResourceDateSpanProps,
-  buildResourceEventRenderProps,
-  refineResourceLaneRenderProps,
-} from './lane/ResourceLane'
+import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
 import { ResourceCell } from './spreadsheet/ResourceCell'
 import { ResourceGroupCell } from './spreadsheet/ResourceGroupCell'
 
@@ -52,32 +41,10 @@ export interface ResourcePrintRowProps extends SplittableProps {
 
 /** Renders one logical resource row whose Timeline bands can fragment across print pages. */
 export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePrintRowProps) {
-  const context = useViewContext()
-  const [slicer] = useState(() => new TimelineLaneSlicer())
-  const { options } = context
   const { layout } = props
   const { entity: resource } = layout
-  const eventOverlap = Boolean(options.eventOverlap)
-  const renderProps = useMemo(
-    () => refineResourceLaneRenderProps({ resource, context, eventOverlap }),
-    [resource, context, eventOverlap],
-  )
-  const eventRenderProps = useMemo(
-    () => buildResourceEventRenderProps(renderProps.resource),
-    [renderProps.resource],
-  )
-  const dateSpanProps = useMemo(() => buildResourceDateSpanProps(resource.id), [resource.id])
-  const resourceLaneClassName = generateClassName(options.resourceLaneClass, renderProps)
-
-  const slicedProps = slicer.sliceProps(
-    props,
-    props.tDateProfile.isTimeScale ? null : options.nextDayThreshold,
-    context,
-    props.dateProfile,
-    context.dateProfileGenerator,
-    props.tDateProfile,
-    context.dateEnv,
-  )
+  const lane = useResourceLane(resource, props, props.dateProfile, props.tDateProfile)
+  const { options, slicedProps, renderHookEl } = lane
   const { layout: { eventBands, moreLinkBand }, printHeights } = useTimelinePrintBands(
     slicedProps.fgEventSegs,
     props.tDateProfile,
@@ -90,8 +57,8 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
     nowMs: props.nowMs,
     todayRange: props.todayRange,
     eventSelection: slicedProps.eventSelection,
-    dateSpanProps,
-    renderProps: eventRenderProps,
+    dateSpanProps: lane.dateSpanProps,
+    renderProps: lane.eventRenderProps,
     timeCanvasClipStart: props.timeCanvasClipStart,
   }
 
@@ -137,10 +104,11 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
         className={joinClassNames(options.resourceColumnDividerClass)}
       />
 
-      <ResourcePrintLaneCell
-        resourceId={resource.id}
+      <td
+        data-resource-id={resource.id}
+        ref={renderHookEl.ref}
         className={joinClassNames(
-          resourceLaneClassName,
+          renderHookEl.className,
           options.resourceRowClass,
           classNames.noMargin,
           classNames.noPadding,
@@ -149,89 +117,32 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
           classNames.borderlessTop,
           !props.isNotLast && classNames.borderlessBottom,
         )}
-        renderProps={renderProps}
       >
-        <div className={classNames.rel}>
-          <div className={joinClassNames(classNames.fill, classNames.crop)}>
-            <TimelineBg
-              tDateProfile={props.tDateProfile}
-              nowDate={props.nowDate}
-              nowMs={props.nowMs}
-              todayRange={props.todayRange}
-              bgEventSegs={slicedProps.bgEventSegs}
-              businessHourSegs={slicedProps.businessHourSegs}
-              dateSelectionSegs={null}
-              eventResizeSegs={null}
-              renderProps={eventRenderProps}
-              slotWidth={props.slotWidth}
-              clipStart={props.timeCanvasClipStart}
-            />
-          </div>
-          <CustomContent
-            tag="div"
-            className={joinClassNames(
-              classNames.noMargin,
-              classNames.noShrink,
-              generateClassName(options.resourceLaneTopClass, renderProps),
+        {renderResourceLaneInner(
+          lane,
+          props,
+          props.timeCanvasClipStart,
+          undefined,
+          <>
+            {eventBands.map((band) => (
+              <TimelinePrintEventBand
+                {...timelineBandProps}
+                key={band.levelIndex}
+                band={band}
+                heightRefMap={printHeights.segHeightRefMap}
+              />
+            ))}
+            {moreLinkBand && (
+              <TimelinePrintMoreLinkBand
+                {...timelineBandProps}
+                band={moreLinkBand}
+                heightRefMap={printHeights.moreLinkHeightRefMap}
+              />
             )}
-            renderProps={renderProps}
-            generatorName="resourceLaneTopContent"
-            generator={options.resourceLaneTopContent}
-          />
-          {eventBands.map((band) => (
-            <TimelinePrintEventBand
-              {...timelineBandProps}
-              key={band.levelIndex}
-              band={band}
-              heightRefMap={printHeights.segHeightRefMap}
-            />
-          ))}
-          {moreLinkBand && (
-            <TimelinePrintMoreLinkBand
-              {...timelineBandProps}
-              band={moreLinkBand}
-              heightRefMap={printHeights.moreLinkHeightRefMap}
-            />
-          )}
-          <CustomContent
-            tag="div"
-            className={joinClassNames(
-              classNames.noMargin,
-              classNames.noShrink,
-              generateClassName(options.resourceLaneBottomClass, renderProps),
-            )}
-            renderProps={renderProps}
-            generatorName="resourceLaneBottomContent"
-            generator={options.resourceLaneBottomContent}
-          />
-        </div>
-      </ResourcePrintLaneCell>
+          </>,
+          true,
+        )}
+      </td>
     </tr>
   )
 })
-
-interface ResourcePrintLaneCellProps {
-  resourceId: string
-  className: string
-  renderProps: ReturnType<typeof refineResourceLaneRenderProps>
-  children: ReactNode
-}
-
-// the lane's cell, with its resourceLane* mount hooks. its class is generated by the row
-function ResourcePrintLaneCell({ resourceId, className, renderProps, children }: ResourcePrintLaneCellProps) {
-  const options = useViewOptions()
-  const renderHookEl = useRenderHookEl({
-    classGenerator: undefined,
-    didMount: options.resourceLaneDidMount,
-    willUnmount: options.resourceLaneWillUnmount,
-    renderProps,
-  })
-
-  return (
-    <td
-      data-resource-id={resourceId}
-      ref={renderHookEl.ref}
-      className={joinClassNames(renderHookEl.className, className)}
-    >{children}</td>
-  )
-}
