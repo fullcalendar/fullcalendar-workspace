@@ -130,9 +130,11 @@ export class PointerDragging {
   }
 
   handleMouseUp = (ev: MouseEvent) => {
-    this.emitter.trigger('pointerup', this.createEventFromMouse(ev))
-
-    this.cleanup() // call last so that pointerup has access to props
+    try {
+      this.emitter.trigger('pointerup', this.createEventFromMouse(ev))
+    } finally {
+      this.cleanup() // call last so that pointerup has access to props. even if a callback throws
+    }
   }
 
   shouldIgnoreMouse() {

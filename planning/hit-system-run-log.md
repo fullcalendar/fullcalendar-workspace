@@ -26,7 +26,8 @@ are min+gzip of `all/global.js`, against the step before.
   calendar" timed out once (step 2, React; passed 3 reruns). Standard's touch spec "doesn't drag when
   the press is shorter than longPressDelay" failed in step 2 (React) and step 3 (Preact); it's the
   known flake in `follow-ups.md` (real time against a 1 s delay, also on `main`), and passed every
-  rerun alone (10 times). Premium's "goes to the day view when a day navLink is clicked" (timeline)
+  rerun alone (10 times; it failed again in React after `7cf368c52`'s review fixes, then passed 5
+  reruns). Premium's "goes to the day view when a day navLink is clicked" (timeline)
   timed out once (React, after `b69b49eb7`'s review fixes; passed 4 reruns).
 - **Behavior change (step 3), a fix: the selected event comes from the calendar, not each target.**
   The more-popover and a timeline without resources never passed it, so touch resizing there was
@@ -84,4 +85,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 1: a hit's identity includes its target (#8126, #4740) | `09b0102dc` | −5 | 0 | the two notes above |
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
-| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | pending |
+| 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `STEP4R` (+13, −2). Shadow-root clipping: above |

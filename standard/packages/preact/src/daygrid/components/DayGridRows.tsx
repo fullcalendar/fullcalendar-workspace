@@ -117,9 +117,9 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
         props.cellRows,
         rowHeightRefMap.current,
       )
-      const cell = props.cellRows[row][col]
+      const cell = props.cellRows[row]?.[col] // none below the rows' measured heights, until a grown row is measured
 
-      if (cell.isInert) {
+      if (!cell || cell.isInert) {
         return null
       }
 

@@ -148,6 +148,11 @@ export class HitDragging {
 
     for (let id in this.droppableStore) {
       let target = this.droppableStore[id]
+
+      if (bestTarget && target.layer <= bestTarget.layer) {
+        continue // can't beat the hit found already
+      }
+
       let rect = computeRect(target.el)
       let positionLeft = offsetLeft - rect.left
       let positionTop = offsetTop - rect.top
@@ -155,7 +160,6 @@ export class HitDragging {
       let height = rect.bottom - rect.top
 
       if (
-        (!bestTarget || target.layer > bestTarget.layer) &&
         // must be within the element's bounds, and visible within its scrolling containers
         positionLeft >= 0 && positionLeft < width &&
         positionTop >= 0 && positionTop < height &&
