@@ -9,7 +9,7 @@ import { BgEvent, renderFill } from '../../events/components/BgEvent'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { RefMap } from '../../util/RefMap'
 import { createFormatter } from '../../datelib/formatting'
-import { afterSize } from '../../layout/resize-observer'
+import { useAfterSize } from '../../layout/useAfterSize'
 import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
 import { joinClassNames } from '../../util/html'
 import { CustomContent } from '../../render-hook/CustomContent'
@@ -107,47 +107,38 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
 
   const [, setRenderCount] = useState(0) // to re-render after measuring
   const propsRef = useLatest(props)
-  const isActiveRef = useRef(false)
   // grows only. see updateAutoPlacementRatchets
   const levelCapacityRef = useRef(DEFAULT_LEVEL_CAPACITY)
 
+  const scheduleSegPositioning = useAfterSize(() => {
+    if (!props.forPrint) {
+      updateAutoPlacementRatchets(props, measures, levelCapacityRef)
+      setRenderCount(incrementCounter)
+    }
+  })
+
+  // print-only. band thickness is row-wide while slots render per-cell, so this lives here
+  const schedulePrintSegHeights = useAfterSize(() => {
+    if (props.forPrint) {
+      setRenderCount(incrementCounter)
+    }
+  })
+
   const [measures] = useState(() => {
-    const handleSegPositioning = () => {
-      const props = propsRef.current
-
-      if (isActiveRef.current && !props.forPrint) {
-        updateAutoPlacementRatchets(props, measures, levelCapacityRef)
-        setRenderCount(incrementCounter)
-      }
-    }
-
-    // print-only. band thickness is row-wide while slots render per-cell, so this lives here
-    const handlePrintSegHeights = () => {
-      if (isActiveRef.current && propsRef.current.forPrint) {
-        setRenderCount(incrementCounter)
-      }
-    }
-
     const measures: RowMeasures = {
-      headerHeightRefMap: new RefMap<string, number>(() => {
-        afterSize(handleSegPositioning)
-      }),
+      headerHeightRefMap: new RefMap<string, number>(scheduleSegPositioning),
       mainHeightRefMap: new RefMap<string, number>(() => {
         // Recorded in every screen mode so a row that becomes liquid already knows its
         // ceiling, but only a liquid row's placement depends on it.
         const { dayMaxEvents, dayMaxEventRows } = propsRef.current
         const fgLiquidHeight = dayMaxEvents === true || dayMaxEventRows === true
         if (fgLiquidHeight) {
-          afterSize(handleSegPositioning)
+          scheduleSegPositioning()
         }
       }),
       // Every screen slice (whole or partial) reports its occupied height here.
-      sliceHeightRefMap: new RefMap<string, number>(() => {
-        afterSize(handleSegPositioning)
-      }),
-      createPrintSegHeightRefMap: () => new RefMap<string, number>(() => {
-        afterSize(handlePrintSegHeights)
-      }),
+      sliceHeightRefMap: new RefMap<string, number>(scheduleSegPositioning),
+      createPrintSegHeightRefMap: () => new RefMap<string, number>(schedulePrintSegHeights),
       printSegHeightRefMap: undefined,
     }
     measures.printSegHeightRefMap = measures.createPrintSegHeightRefMap()
@@ -155,14 +146,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
     return measures
   })
   const { headerHeightRefMap, mainHeightRefMap } = measures
-
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-    }
-  }, [])
 
   // print heights start over on each print
   useLayoutEffect(() => {

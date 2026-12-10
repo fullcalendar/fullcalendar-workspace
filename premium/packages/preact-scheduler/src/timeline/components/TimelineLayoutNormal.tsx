@@ -1,6 +1,6 @@
 import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  afterSize,
+  
   computeViewBorderless,
   DateMarker,
   DateProfile,
@@ -22,6 +22,7 @@ import {
   useLatest,
   useMeasuredState,
   useViewContext,
+  useAfterSize,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
@@ -71,32 +72,14 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const bodyElRef = useRef<HTMLDivElement | null>(null)
 
   // the innermost header row's slot label width
-  const isActiveRef = useRef(false)
-  const propsRef = useLatest(props)
-  const [headerRowInnerWidthMap] = useState(() => {
-    const handleSlotInnerWidths = () => {
-      if (isActiveRef.current) {
-        const props = propsRef.current
-        const headerSlotInnerWidth = headerRowInnerWidthMap.current.get(props.tDateProfile.cellRows.length - 1)
+  const scheduleSlotInnerWidth = useAfterSize(() => {
+    const headerSlotInnerWidth = headerRowInnerWidthMap.current.get(props.tDateProfile.cellRows.length - 1)
 
-        if (headerSlotInnerWidth != null) {
-          setRef(props.slotInnerWidthRef, headerSlotInnerWidth)
-        }
-      }
+    if (headerSlotInnerWidth != null) {
+      setRef(props.slotInnerWidthRef, headerSlotInnerWidth)
     }
-    const headerRowInnerWidthMap = new RefMap<number, number>(() => {
-      afterSize(handleSlotInnerWidths)
-    })
-    return headerRowInnerWidthMap
   })
-
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-    }
-  }, [])
+  const [headerRowInnerWidthMap] = useState(() => new RefMap<number, number>(scheduleSlotInnerWidth))
 
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const { tDateProfile, nowDate, todayRange, slicedProps, slotWidth, canvasWidth } = props

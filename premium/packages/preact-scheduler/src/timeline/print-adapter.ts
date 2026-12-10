@@ -4,7 +4,7 @@ import {
   type PrintEventBand,
   type PrintMoreLinkBand,
   RefMap,
-  afterSize,
+  
   buildPrintEventBands,
   buildPrintMoreLinkBand,
   groupLaterallyIntersecting,
@@ -69,13 +69,10 @@ export class TimelinePrintHeights {
   readonly segHeightRefMap: RefMap<string, number>
   readonly moreLinkHeightRefMap: RefMap<string, number>
 
-  /** `onSettled` must be a stable reference, since `afterSize` dedupes by it. */
-  constructor(onSettled: () => void) {
-    const handleChange = () => {
-      afterSize(onSettled)
-    }
-    this.segHeightRefMap = new RefMap<string, number>(handleChange, true)
-    this.moreLinkHeightRefMap = new RefMap<string, number>(handleChange)
+  // `onChange` runs on every change. batch it, as with useAfterSize
+  constructor(onChange: () => void) {
+    this.segHeightRefMap = new RefMap<string, number>(onChange, true)
+    this.moreLinkHeightRefMap = new RefMap<string, number>(onChange)
   }
 
   buildLayout(plan: PrintCandidatePlan<TimelineSourceSeg>): TimelinePrintLayout {

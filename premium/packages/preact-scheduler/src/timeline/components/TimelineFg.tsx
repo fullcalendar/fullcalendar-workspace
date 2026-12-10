@@ -3,13 +3,14 @@ import {
   useLatest, useDateEnv, useViewOptions,
   getEventRangeMeta, DateEnv, DateMarker, DateRange, DateProfile, Dictionary, sortEventSegs,
   RefMap,
-  afterSize,
+  
   EventRangeProps,
   setRef,
   SlicedEventInteraction,
   MeasuredHeightHarness,
   type Slice,
   getSliceKey,
+  useAfterSize,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -63,24 +64,15 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
   // measurements. a new rev re-renders
   const [, setSegHeightRev] = useState<string | undefined>(undefined)
   const [, setMoreLinkHeightRev] = useState<string | undefined>(undefined)
-  const isActiveRef = useRef(false)
-  const [refMaps] = useState(() => {
-    // one handler each, so afterSize runs it once however many heights changed
-    const handleSliceHeights = () => {
-      if (isActiveRef.current) {
-        setSegHeightRev(sliceHeightRefMap.rev)
-      }
-    }
-    const handleMoreLinkHeights = () => {
-      if (isActiveRef.current) {
-        setMoreLinkHeightRev(moreLinkHeightRefMap.rev) // will trigger rerender
-      }
-    }
-    const sliceHeightRefMap = new RefMap<string, number>(() => afterSize(handleSliceHeights)) // keyed by slice part key
-    const moreLinkHeightRefMap = new RefMap<string, number>(() => afterSize(handleMoreLinkHeights)) // keyed by stable more-link key
-    return { sliceHeightRefMap, moreLinkHeightRefMap }
+  // one handler each, so it runs once however many heights changed
+  const scheduleSliceHeights = useAfterSize(() => {
+    setSegHeightRev(sliceHeightRefMap.rev)
   })
-  const { sliceHeightRefMap, moreLinkHeightRefMap } = refMaps
+  const scheduleMoreLinkHeights = useAfterSize(() => {
+    setMoreLinkHeightRev(moreLinkHeightRefMap.rev)
+  })
+  const [sliceHeightRefMap] = useState(() => new RefMap<string, number>(scheduleSliceHeights)) // keyed by slice part key
+  const [moreLinkHeightRefMap] = useState(() => new RefMap<string, number>(scheduleMoreLinkHeights)) // keyed by stable more-link key
 
   let mirrorSegs =
     (props.eventDrag ? props.eventDrag.segs : null) ||
@@ -141,14 +133,9 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
       setRef(props.heightRef, totalHeight)
     }
   })
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-      firedTotalHeightRef.current = undefined
-      setRef(heightRefRef.current, null)
-    }
+  useLayoutEffect(() => () => {
+    firedTotalHeightRef.current = undefined
+    setRef(heightRefRef.current, null)
   }, [])
 
   const hasListItems = Boolean(

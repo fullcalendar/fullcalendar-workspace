@@ -1,6 +1,6 @@
-import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { memo, useLayoutEffect, useState, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { afterSize, DateMarker, DateProfile, DateRange, RefMap, setRef, useLatest, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { DateMarker, DateProfile, DateRange, RefMap, setRef, useLatest, useViewOptions, useAfterSize } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
 import { TimelineHeaderCell } from './TimelineHeaderCell'
@@ -34,67 +34,48 @@ export interface TimelineHeaderRowProps {
 export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: TimelineHeaderRowProps) {
   const options = useViewOptions()
   const [innerHeight, setInnerHeight] = useState<number | null | undefined>(undefined)
-  const isActiveRef = useRef(false)
   const propsRef = useLatest(props)
 
-  const [refMaps] = useState(() => {
-    const handleInnerWidths = () => {
-      if (isActiveRef.current) {
-        const innerWidthMap = innerWidthRefMap.current
-        let max: number | null = null
+  const scheduleInnerWidths = useAfterSize(() => {
+    const innerWidthMap = innerWidthRefMap.current
+    let max: number | null = null
 
-        // Not all of the map's values. See innerWidthRefMap: it also retains labels of prior date ranges
-        for (const cell of propsRef.current.cells) {
-          const innerWidth = innerWidthMap.get(cell.key)
-          if (innerWidth != null) {
-            max = Math.max(max || 0, innerWidth)
-          }
-        }
-
-        // TODO: ensure not equal?
-        setRef(propsRef.current.innerWidthRef, max)
+    // Not all of the map's values. See innerWidthRefMap: it also retains labels of prior date ranges
+    for (const cell of props.cells) {
+      const innerWidth = innerWidthMap.get(cell.key)
+      if (innerWidth != null) {
+        max = Math.max(max || 0, innerWidth)
       }
     }
 
-    const handleInnerHeights = () => {
-      if (isActiveRef.current) {
-        let max: number | null = null
-
-        for (const innerHeight of innerHeightRefMap.current.values()) {
-          max = Math.max(max || 0, innerHeight)
-        }
-
-        // TODO: ensure not equal?
-        setRef(propsRef.current.innerHeighRef, max)
-        setInnerHeight(max)
-      }
-    }
-
-    // Remembers the widths of labels that virtualization has unmounted, so they still count toward
-    // the slot width. Otherwise, slot width would depend on which labels are mounted, while which
-    // labels are mounted depends on slot width. A widest label that only fits within the virtualized
-    // window at narrower slots would widen the slots, unmount, narrow them, and mount again, forever.
-    // A remembered width goes stale if the label's content changes while it's unmounted, such as with
-    // a locale change, and slots stay too wide until it scrolls back into view.
-    const innerWidthRefMap = new RefMap<string, number>(() => {
-      afterSize(handleInnerWidths)
-    }, /* ignoreDeletes = */ true)
-    const innerHeightRefMap = new RefMap<string, number>(() => {
-      afterSize(handleInnerHeights)
-    })
-
-    return { innerWidthRefMap, innerHeightRefMap }
+    // TODO: ensure not equal?
+    setRef(props.innerWidthRef, max)
   })
-  const { innerWidthRefMap, innerHeightRefMap } = refMaps
 
-  useLayoutEffect(() => {
-    isActiveRef.current = true
+  const scheduleInnerHeights = useAfterSize(() => {
+    let max: number | null = null
 
-    return () => {
-      isActiveRef.current = false
-      setRef(propsRef.current.innerWidthRef, null)
-      setRef(propsRef.current.innerHeighRef, null)
+    for (const innerHeight of innerHeightRefMap.current.values()) {
+      max = Math.max(max || 0, innerHeight)
     }
+
+    // TODO: ensure not equal?
+    setRef(props.innerHeighRef, max)
+    setInnerHeight(max)
+  })
+
+  // Remembers the widths of labels that virtualization has unmounted, so they still count toward
+  // the slot width. Otherwise, slot width would depend on which labels are mounted, while which
+  // labels are mounted depends on slot width. A widest label that only fits within the virtualized
+  // window at narrower slots would widen the slots, unmount, narrow them, and mount again, forever.
+  // A remembered width goes stale if the label's content changes while it's unmounted, such as with
+  // a locale change, and slots stay too wide until it scrolls back into view.
+  const [innerWidthRefMap] = useState(() => new RefMap<string, number>(scheduleInnerWidths, /* ignoreDeletes = */ true))
+  const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
+
+  useLayoutEffect(() => () => {
+    setRef(propsRef.current.innerWidthRef, null)
+    setRef(propsRef.current.innerHeighRef, null)
   }, [])
 
   let { cells, cellStartIndex, cellCount } = props

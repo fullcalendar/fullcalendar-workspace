@@ -1,5 +1,5 @@
-import { sortEventSegs, useDateEnv, useViewOptions } from '@fullcalendar/preact/protected-api'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { sortEventSegs, useAfterSize, useDateEnv, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { useMemo, useState } from 'react'
 import { type TimelineDateProfile } from './timeline-date-profile'
 import { type TimelineEventSeg } from './seg-placement-adapter'
 import { resolveTimelineEventProjectionSizing } from './slot-estimate'
@@ -18,20 +18,10 @@ export function useTimelinePrintBands(
   const dateEnv = useDateEnv()
   const options = useViewOptions()
   const [, setRenderCount] = useState(0)
-  const isActiveRef = useRef(false)
-  const [printHeights] = useState(() => new TimelinePrintHeights(() => {
-    if (isActiveRef.current) {
-      setRenderCount(incrementCounter)
-    }
-  }))
-
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-    }
-  }, [])
+  const scheduleRerender = useAfterSize(() => {
+    setRenderCount(incrementCounter)
+  })
+  const [printHeights] = useState(() => new TimelinePrintHeights(scheduleRerender))
 
   const fgSegs = useMemo(
     () => sortEventSegs(fgEventSegs, options.eventOrder),

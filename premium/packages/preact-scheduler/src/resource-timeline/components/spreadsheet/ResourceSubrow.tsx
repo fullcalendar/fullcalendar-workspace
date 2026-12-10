@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { afterSize, isArraysEqual, memoWithEquality, RefMap, setRef, useLatest, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { isArraysEqual, memoWithEquality, RefMap, setRef, useViewOptions, useAfterSize } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useRef, useState, type Ref } from 'react'
 import { Resource, getPublicId } from '../../../resource/resource'
 import { ResourceCell } from './ResourceCell'
 import { ColSpec } from '../../col-options'
@@ -44,40 +44,22 @@ export const ResourceSubrow = memoWithEquality(function ResourceSubrow(props: Re
   const { resource, resourceFields, colSpecs } = props
 
   // reports the tallest cell's inner height
-  const isActiveRef = useRef(false)
-  const propsRef = useLatest(props)
-  const [innerHeightRefMap] = useState(() => {
-    let currentInnerHeight: number | null = null
+  const reportedInnerHeightRef = useRef<number | null>(null)
+  const scheduleInnerHeights = useAfterSize(() => {
+    let max: number | null = null
 
-    const handleInnerHeights = () => {
-      if (isActiveRef.current) {
-        let max: number | null = null
-
-        for (const innerHeight of innerHeightRefMap.current.values()) {
-          if (max == null || innerHeight > max) {
-            max = innerHeight
-          }
-        }
-
-        if (currentInnerHeight !== max) {
-          currentInnerHeight = max
-          setRef(propsRef.current.innerHeightRef, max)
-        }
+    for (const innerHeight of innerHeightRefMap.current.values()) {
+      if (max == null || innerHeight > max) {
+        max = innerHeight
       }
     }
-    const innerHeightRefMap = new RefMap<number, number>(() => {
-      afterSize(handleInnerHeights)
-    })
-    return innerHeightRefMap
-  })
 
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
+    if (reportedInnerHeightRef.current !== max) {
+      reportedInnerHeightRef.current = max
+      setRef(props.innerHeightRef, max)
     }
-  }, [])
+  })
+  const [innerHeightRefMap] = useState(() => new RefMap<number, number>(scheduleInnerHeights))
 
   const colWidths = props.colWidths || []
 

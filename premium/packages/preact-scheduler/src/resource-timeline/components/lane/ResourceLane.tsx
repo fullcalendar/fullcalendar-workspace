@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, useLatest, useRenderHookEl, useReportedSize, useViewContext, setRef, afterSize, DateProfile, DateMarker, DateRange, EventStore, EventUiBases, DateSpan, EventInteractionState, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, DateMarker, DateRange, EventStore, EventUiBases, DateSpan, EventInteractionState, useViewOptions, useAfterSize } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { memo, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
 import { TimelineDateProfile } from '../../../timeline/timeline-date-profile'
 import { TimelineFg } from '../../../timeline/components/TimelineFg'
@@ -78,25 +78,19 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
 
   /* height: the top and bottom content's, plus the events' */
 
-  // true until unmount, not just after mount: children report from their layout effects, which run
-  // before this one. Shown again in <Activity>, they report while it's still false (see the effect)
-  const isActiveRef = useRef(true)
-  const heightRefRef = useLatest(props.heightRef)
+  const scheduleHeight = useAfterSize(() => {
+    if (heights.top != null && heights.bottom != null && heights.events != null) {
+      setRef(props.heightRef, heights.top + heights.bottom + heights.events)
+    }
+  })
   const [heights] = useState(() => {
     const heights = {
       top: undefined as number | undefined,
       bottom: undefined as number | undefined,
       events: undefined as number | undefined,
-      handleHeight() {
-        if (isActiveRef.current && heights.top != null && heights.bottom != null && heights.events != null) {
-          setRef(heightRefRef.current, heights.top + heights.bottom + heights.events)
-        }
-      },
-      handleEventsHeight(eventsHeight: number) { // already executing "after size"
-        heights.events = eventsHeight // kept while inactive, for the effect to report
-        if (isActiveRef.current) {
-          afterSize(heights.handleHeight)
-        }
+      handleEventsHeight(eventsHeight: number) {
+        heights.events = eventsHeight
+        scheduleHeight()
       },
     }
     return heights
@@ -105,25 +99,20 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
     watchHeight: true,
     onSize(_width, height) {
       heights.top = height
-      afterSize(heights.handleHeight)
+      scheduleHeight()
     },
   })
   const handleBottomEl = useReportedSize({
     watchHeight: true,
     onSize(_width, height) {
       heights.bottom = height
-      afterSize(heights.handleHeight)
+      scheduleHeight()
     },
   })
 
+  // each mount: when shown again in <Activity>, the kept heights are reported again
   useLayoutEffect(() => {
-    isActiveRef.current = true
-    // heights the children reported before this ran, when shown again in <Activity>
-    afterSize(heights.handleHeight)
-
-    return () => {
-      isActiveRef.current = false
-    }
+    scheduleHeight()
   }, [])
 
   return (

@@ -1,6 +1,6 @@
 import { CssDimValue, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  afterSize,
+  
   DateMarker,
   DateProfile,
   DateRange,
@@ -13,9 +13,10 @@ import {
   useReportedSize,
   useViewContext,
   warn,
+  useAfterSize,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { createGroupId, GenericNode } from '../../resource/resource-hierarchy'
 import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
@@ -73,28 +74,12 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
   const [, setRenderCount] = useState(0)
   const [headerHeight, setHeaderHeight] = useState<number | undefined>(undefined)
   const [dividerWidth, setDividerWidth] = useState<number | undefined>(undefined)
-  // true until unmount, not just after mount: children report from their layout effects, which run
-  // before this one
-  const isActiveRef = useRef(true)
-
   // the header rows' heights. a change re-renders, after size
-  const [headerRowRefMaps] = useState(() => {
-    const rerender = () => {
-      if (isActiveRef.current) {
-        setRenderCount(incrementCounter)
-      }
-    }
-    const handleHeaderRowHeightChange = () => {
-      if (isActiveRef.current) {
-        afterSize(rerender)
-      }
-    }
-    return {
-      timelineHeaderRowInnerHeightMap: new RefMap<number, number>(handleHeaderRowHeightChange),
-      dataGridHeaderRowInnerHeightMap: new RefMap<boolean, number>(handleHeaderRowHeightChange),
-    }
+  const scheduleRerender = useAfterSize(() => {
+    setRenderCount(incrementCounter)
   })
-  const { timelineHeaderRowInnerHeightMap, dataGridHeaderRowInnerHeightMap } = headerRowRefMaps
+  const [timelineHeaderRowInnerHeightMap] = useState(() => new RefMap<number, number>(scheduleRerender))
+  const [dataGridHeaderRowInnerHeightMap] = useState(() => new RefMap<boolean, number>(scheduleRerender))
   const handleHeaderEl = useReportedSize({
     watchHeight: true,
     onSize(_width, height) {
@@ -107,14 +92,6 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
       setDividerWidth(width)
     },
   })
-
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-    }
-  }, [])
 
   let { dateProfile } = props
   let { options, viewSpec } = context

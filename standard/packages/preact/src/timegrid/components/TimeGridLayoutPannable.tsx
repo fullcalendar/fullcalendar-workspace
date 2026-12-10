@@ -11,11 +11,11 @@ import { Scroller } from '../../scrollgrid/Scroller'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { FooterScrollbar } from '../../scrollgrid/FooterScrollbar'
-import { afterSize } from '../../layout/resize-observer'
+import { useAfterSize } from '../../layout/useAfterSize'
 import { getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { isArraysEqual } from '../../util/array'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useScrollerSyncer } from '../../scrollgrid/useScrollerSyncer'
 import { useMeasuredState } from '../../layout/useMeasuredState'
@@ -104,42 +104,23 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
   const [headerTierHeights, setHeaderTierHeights] = useState<number[]>(EMPTY_HEIGHTS)
 
   // header tier heights: the taller of each tier's label and main row
-  const isActiveRef = useRef(false)
   const headerTierHeightsRef = useRef(headerTierHeights) // what was last set
-  const [headerHeightRefMaps] = useState(() => {
-    const handleHeaderHeights = () => {
-      if (isActiveRef.current) {
-        const headerLabelInnerHeightMap = headerLabelInnerHeightRefMap.current
-        const headerMainInnerHeightMap = headerMainInnerHeightRefMap.current
-        const heights = []
+  const scheduleHeaderHeights = useAfterSize(() => {
+    const headerLabelInnerHeightMap = headerLabelInnerHeightRefMap.current
+    const headerMainInnerHeightMap = headerMainInnerHeightRefMap.current
+    const heights = []
 
-        // important to loop using 'main' because 'label' might not be tracking height if empty
-        for (const [tierNum, mainHeight] of headerMainInnerHeightMap.entries()) {
-          heights[tierNum] = Math.max(headerLabelInnerHeightMap.get(tierNum) || 0, mainHeight)
-        }
-
-        if (!isArraysEqual(headerTierHeightsRef.current, heights)) {
-          setHeaderTierHeights(headerTierHeightsRef.current = heights)
-        }
-      }
+    // important to loop using 'main' because 'label' might not be tracking height if empty
+    for (const [tierNum, mainHeight] of headerMainInnerHeightMap.entries()) {
+      heights[tierNum] = Math.max(headerLabelInnerHeightMap.get(tierNum) || 0, mainHeight)
     }
-    const headerLabelInnerHeightRefMap = new RefMap<number, number>(() => { // keyed by tierNum
-      afterSize(handleHeaderHeights)
-    })
-    const headerMainInnerHeightRefMap = new RefMap<number, number>(() => { // keyed by tierNum
-      afterSize(handleHeaderHeights)
-    })
-    return { headerLabelInnerHeightRefMap, headerMainInnerHeightRefMap }
+
+    if (!isArraysEqual(headerTierHeightsRef.current, heights)) {
+      setHeaderTierHeights(headerTierHeightsRef.current = heights)
+    }
   })
-  const { headerLabelInnerHeightRefMap, headerMainInnerHeightRefMap } = headerHeightRefMaps
-
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-    }
-  }, [])
+  const [headerLabelInnerHeightRefMap] = useState(() => new RefMap<number, number>(scheduleHeaderHeights)) // keyed by tierNum
+  const [headerMainInnerHeightRefMap] = useState(() => new RefMap<number, number>(scheduleHeaderHeights)) // keyed by tierNum
 
   // scrollers
   const headerScrollerRef = useRef<Scroller>(null)

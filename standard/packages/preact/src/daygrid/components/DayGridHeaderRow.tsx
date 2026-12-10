@@ -1,4 +1,4 @@
-import { afterSize } from '../../layout/resize-observer'
+import { useAfterSize } from '../../layout/useAfterSize'
 import { setRef } from '../../util/vdom'
 import { joinClassNames } from '../../util/html'
 import { RefMap } from '../../util/RefMap'
@@ -32,38 +32,25 @@ function DayGridHeaderRowImpl<
   const options = useViewOptions()
 
   // reports the tallest cell's inner height to props.innerHeightRef
-  const isActiveRef = useRef(false)
   const reportedHeightRef = useRef<number | undefined>(undefined)
   const innerHeightRefRef = useLatest(props.innerHeightRef)
-  const [innerHeightRefMap] = useState(() => {
-    const handleInnerHeights = () => {
-      if (isActiveRef.current) {
-        let max = 0
+  const scheduleInnerHeights = useAfterSize(() => {
+    let max = 0
 
-        for (const innerHeight of innerHeightRefMap.current.values()) {
-          max = Math.max(max, innerHeight)
-        }
-
-        if (reportedHeightRef.current !== max) {
-          reportedHeightRef.current = max
-          setRef(innerHeightRefRef.current, max)
-        }
-      }
+    for (const innerHeight of innerHeightRefMap.current.values()) {
+      max = Math.max(max, innerHeight)
     }
-    const innerHeightRefMap = new RefMap<string, number>(() => {
-      afterSize(handleInnerHeights)
-    })
-    return innerHeightRefMap
+
+    if (reportedHeightRef.current !== max) {
+      reportedHeightRef.current = max
+      setRef(props.innerHeightRef, max)
+    }
   })
+  const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
 
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-      reportedHeightRef.current = undefined
-      setRef(innerHeightRefRef.current, null)
-    }
+  useLayoutEffect(() => () => {
+    reportedHeightRef.current = undefined
+    setRef(innerHeightRefRef.current, null)
   }, [])
 
   return createElement(

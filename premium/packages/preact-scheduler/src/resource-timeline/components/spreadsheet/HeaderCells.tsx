@@ -1,4 +1,4 @@
-import { afterSize, computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext } from '@fullcalendar/preact/protected-api'
+import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext, useAfterSize } from '@fullcalendar/preact/protected-api'
 import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { ColSpec } from '../../col-options'
 import { HeaderCell } from './HeaderCell'
@@ -21,27 +21,25 @@ export interface HeaderCellsProps {
 
 export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
   const { pluginHooks } = useViewContext()
-  const isActiveRef = useRef(false)
   const propsRef = useLatest(props)
 
-  const [refMaps] = useState(() => {
-    let currentInnerHeight: number | undefined
-    const colDraggings: { [index: string]: ElementDragging } = {}
+  // reports the tallest cell's inner height
+  const reportedInnerHeightRef = useRef<number | undefined>(undefined)
+  const scheduleInnerHeights = useAfterSize(() => {
+    let max = 0
 
-    const handleInnerHeights = () => {
-      if (isActiveRef.current) {
-        let max = 0
-
-        for (const innerHeight of innerHeightRefMap.current.values()) {
-          max = Math.max(max, innerHeight)
-        }
-
-        if (currentInnerHeight !== max) {
-          currentInnerHeight = max
-          setRef(propsRef.current.innerHeightRef, max)
-        }
-      }
+    for (const innerHeight of refMaps.innerHeightRefMap.current.values()) {
+      max = Math.max(max, innerHeight)
     }
+
+    if (reportedInnerHeightRef.current !== max) {
+      reportedInnerHeightRef.current = max
+      setRef(props.innerHeightRef, max)
+    }
+  })
+
+  const [refMaps] = useState(() => {
+    const colDraggings: { [index: string]: ElementDragging } = {}
 
     // dragging a column's resizer resizes the column
     const initColResizing = (resizerEl: HTMLElement, colIndex: number) => {
@@ -93,28 +91,16 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
         }
       }
     })
-    const innerHeightRefMap = new RefMap<number, number>(() => {
-      afterSize(handleInnerHeights)
-    })
-
     return {
       resizerElRefMap,
-      innerHeightRefMap,
-      clearInnerHeight() {
-        currentInnerHeight = undefined
-      },
+      innerHeightRefMap: new RefMap<number, number>(scheduleInnerHeights),
     }
   })
   const { resizerElRefMap, innerHeightRefMap } = refMaps
 
-  useLayoutEffect(() => {
-    isActiveRef.current = true
-
-    return () => {
-      isActiveRef.current = false
-      refMaps.clearInnerHeight()
-      setRef(propsRef.current.innerHeightRef, null)
-    }
+  useLayoutEffect(() => () => {
+    reportedInnerHeightRef.current = undefined
+    setRef(propsRef.current.innerHeightRef, null)
   }, [])
 
   const { colSpecs } = props
