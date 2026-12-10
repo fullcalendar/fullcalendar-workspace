@@ -84,6 +84,17 @@ are min+gzip of `all/global.js`, against the step before.
   `aeaf3c6fe`). That month's cells give no hits, so `HitDragging` never sees its `null` range; the
   crash Sol predicted is the render crash above.
 
+- **Paused before step 6 (interactions per calendar), for the owner.** After steps 2 to 4, an
+  interaction uses its target for three things only: its element, as the root it listens on; its
+  `context`, the same for every target in the calendar; and `useEventCenter` (`EventDragging`).
+  Per calendar, `PointerDragging`, `EventClicking` and `EventHovering` would each listen on several
+  roots (added and removed as targets register), the drag's auto-scroll root would be the pressed
+  one, and an interaction would learn its target at the press. What it buys: 6 instances instead of
+  72 in `multiMonthYear` (each with its own mirror and auto-scroller), a drag that survives its
+  target unmounting, and options read at the press (`dragScroll`, `selectMinDistance`; doable without
+  it). What it costs: multi-root listening, where today each instance has one root, so likely no
+  size saving, and readability is arguable. The `ListView` hack it was to remove went in step 3.
+
 ## Steps
 
 | Step | Commit | Standard | Scheduler | Sol review |
