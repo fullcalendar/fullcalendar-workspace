@@ -49,6 +49,10 @@ see `phase-1-dom-snapshot.md`).
   Karma, `day-table identity timeGridWeek an unrelated option change` flaked the same way once.
 - **`view-render/print-scroll.ts` failed under the two-lane verify:** a test-helper race, not the
   library. `wheelScroll` timed the scroll's end from before the wheel was sent (fixed in e16a8f1b5).
+- **The React package's `tests/lifecycle.tsx` depends on the clock:** "clears its long timers on
+  unmount" and #8112's spec count timers of 1000 ms or more, expecting the calendar's day timer and
+  the now-indicator's. In a minute's last second, the now-indicator's waits less than that, and the
+  count is 1 (seen once, 2026-12-10). Fix: count by what the timer is, or freeze the clock.
 - **main's `event-drag/touch.ts`, "doesn't drag when the press is shorter than longPressDelay", failed
   once on React under the two-lane verify:** it presses for real time against a 1000ms delay, which load
   can stretch. Passes alone.

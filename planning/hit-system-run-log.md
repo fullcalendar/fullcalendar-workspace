@@ -8,7 +8,7 @@ are min+gzip of `all/global.js`, against the step before.
 - **Decided (owner): #7776 waits for v8.** `droppable` keeps not gating external drops in v7; #4796
   and #7776 stay open. Ticket: `fullcalendar-architecture/planning/bugs/droppable-ignored-for-external-drops.md`.
   The spec is an `it.fails` in `event-drag/external.ts`.
-- **Open, pre-existing: dragging between calendars in different time zones keeps the event's instant,
+- **Filed for later (`drag-between-time-zones.md`), pre-existing: dragging between calendars in different time zones keeps the event's instant,
   not the slot it's dropped on** (Sol, on `09b0102dc`). From a UTC calendar's 15:00 onto a New York
   calendar's 15:00, the event lands at 10:00 New York: the mutation is the slot delta (zero) applied
   to the stored instant. Step 1 only makes the same-slot case reachable (before, it was ignored); any
@@ -61,27 +61,21 @@ are min+gzip of `all/global.js`, against the step before.
   got a spec, but it passes before step 4 too, so step 4 isn't credited with it. The resource timeline's `prepareHits` hack (it clears the
   queued vertical scroll) now runs when a drag starts, as its comment says, not on every press, so a
   press on the more-popover's close button no longer clears it (Sol, on `aeaf3c6fe`).
-- **Open, for the owner: what destroying an interaction mid-drag should do.** Destroying the calendar
-  (or anything that unregisters the drag's target, like `<Activity>` hiding it) runs
-  `FeaturefulElementDragging.destroy()`, which simulates a pointer-up: a held drag over a valid spot
-  commits, and the drag ends asynchronously, after `destroy()`, firing `eventDragStop` (with a
-  detached element) and possibly dropping into another calendar. This is released behavior, whenever
-  the revert animates; `d545ede5b`'s fallback only extends it to reverts CSS can't animate. Two
-  attempts went back out (`3e44f0c7f`, `8cdc0525b`, reverted in `2550dfcd6`; Sol, on each): cancelling
-  the revert left the drag state (the event hidden on a re-render) and the not-allowed cursor;
-  finishing it inside `destroy()` ran app callbacks and dispatches mid-teardown (a held drop
-  committed before release, `flushSync` from a React layout cleanup, re-entrancy). A proper fix
-  decides whether teardown cancels a drag (revert, no drop, no callbacks, cursor and state reset
-  directly) and does that in the interactions, not the mirror.
-- **Open, pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
+- **Decided (owner): destroying an interaction mid-drag keeps the released behavior,** the simplest
+  code: `FeaturefulElementDragging.destroy()` simulates a pointer-up, and the drag ends
+  asynchronously, after `destroy()`. Two attempts to change it went back out (`3e44f0c7f`,
+  `8cdc0525b`, reverted in `2550dfcd6`): cancelling the revert left the drag state and the
+  not-allowed cursor; finishing inside `destroy()` ran app callbacks mid-teardown.
+- **Filed for later (`shadow-root-third-party-drop-clipping.md`), pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
   its outer scroller has clipped** (Sol, on `7cf368c52`). `getClippingParents` stops at the shadow
   root, and `ThirdPartyDraggable` skips the browser's hit test (`disablePointCheck`). Step 4 only
   exposes it when an outer scroll moves the day out of view mid-drag.
-- **Open, pre-existing: removing a hovered event never reports `eventMouseLeave`** (Sol, on
+- **Filed for later (`event-mouse-leave-on-remove.md`), pre-existing: removing a hovered event never reports `eventMouseLeave`** (Sol, on
   `d545ede5b`). `EventHovering.handleEventElRemove` exists for it but nothing calls it.
 
-- **Open, pre-existing (on `main` too), not the hit system: multiMonth crashes when a month lies
-  entirely outside `validRange` and there's an event or a selection.** That month's date profile
+- **Filed for the next release (#8134), pre-existing (on `main` too), not the hit system: multiMonth
+  crashes when a month lies entirely outside `validRange` and there's an event or a selection**
+  (`fullcalendar-architecture/planning/bugs/multimonth-valid-range-crash.md`). That month's date profile
   has `activeRange: null` (`MultiMonthView.tsx`), and slicing events (`sliceEventStore`) or the
   selection (`intersectDateSpan`) intersects with it: `TypeError: Cannot read properties of null
   (reading 'start')`. Repro: `multiMonthYear`, `initialDate: '2023-04-01'`,
@@ -90,16 +84,10 @@ are min+gzip of `all/global.js`, against the step before.
   `aeaf3c6fe`). That month's cells give no hits, so `HitDragging` never sees its `null` range; the
   crash Sol predicted is the render crash above.
 
-- **Paused before step 6 (interactions per calendar), for the owner.** After steps 2 to 4, an
-  interaction uses its target for three things only: its element, as the root it listens on; its
-  `context`, the same for every target in the calendar; and `useEventCenter` (`EventDragging`).
-  Per calendar, `PointerDragging`, `EventClicking` and `EventHovering` would each listen on several
-  roots (added and removed as targets register), the drag's auto-scroll root would be the pressed
-  one, and an interaction would learn its target at the press. What it buys: 6 instances instead of
-  72 in `multiMonthYear` (each with its own mirror and auto-scroller), a drag that survives its
-  target unmounting, and options read at the press (`dragScroll`, `selectMinDistance`; doable without
-  it). What it costs: multi-root listening, where today each instance has one root, so likely no
-  size saving, and readability is arguable. The `ListView` hack it was to remove went in step 3.
+- **Decided (owner): step 6 (interactions per calendar) is skipped.** After steps 2 to 4, an
+  interaction uses its target for little more than the element it listens on. Per calendar, the
+  pointer, click and hover listeners would each manage several roots: likely no size saving and no
+  clearer code. The `ListView` hack it was to remove went in step 3.
 
 ## Steps
 
