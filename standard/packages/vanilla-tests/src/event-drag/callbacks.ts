@@ -72,22 +72,27 @@ describe('event dragging callbacks', () => {
     expect(dayGrid.getMirrorEls()).toEqual([])
   })
 
-  it('doesn\'t end a drag after the calendar is destroyed mid-revert', async () => {
+  // the revert can't animate, so it would take its duration, then 1s
+  it('ends a reverting drag when the calendar is destroyed, not after', async () => {
     appendTestElement(document.createElement('style')).textContent = '* { transition: none !important; }'
     const eventDragStop = vi.fn()
-    const calendar = initCalendar({ ...options, dragRevertDuration: 100, eventDragStop })
+    const calendar = initCalendar({ ...options, dragRevertDuration: 100, eventAllow: () => false, eventDragStop })
     await waitForSettle()
 
     const dayGrid = new DayGridModel(calendar.el)
     await pointer.press(dayGrid.pointForEventOnDate('1', '2014-06-11').point, async () => {
-      await pointer.move({ x: 5, y: 5 }) // the page margin, above the calendar
+      await pointer.move(dayGrid.pointForDate('2014-06-13')) // disallowed, so it reverts
       await waitForSettle()
     })
-    calendar.destroy()
-    // past when a revert whose transition never ends would finish (its duration, then 1s)
-    await new Promise((resolve) => setTimeout(resolve, 1300))
-
+    expect(getComputedStyle(document.body).cursor).toBe('not-allowed')
     expect(eventDragStop).not.toHaveBeenCalled()
+
+    calendar.destroy()
+    expect(eventDragStop).toHaveBeenCalledOnce()
+    expect(getComputedStyle(document.body).cursor).not.toBe('not-allowed')
+
+    await new Promise((resolve) => setTimeout(resolve, 1300)) // past when the revert would have ended
+    expect(eventDragStop).toHaveBeenCalledOnce()
   })
 
   describe('when the drag changes nothing', () => {

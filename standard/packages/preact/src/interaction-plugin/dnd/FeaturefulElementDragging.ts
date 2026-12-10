@@ -52,7 +52,7 @@ export class FeaturefulElementDragging extends ElementDragging {
     // TODO: fire 'dragend' directly and stop interaction. discourage use of pointerup event (b/c might not fire)
     this.onPointerUp({} as any)
 
-    this.mirror.cleanup() // a revert in progress ends here, without ending the drag after the calendar is gone
+    this.mirror.flush() // a drag that's stopping (ex: reverting) ends now, not after the calendar is gone
   }
 
   onPointerDown = (ev: PointerDragEvent) => {

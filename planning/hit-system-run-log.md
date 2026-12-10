@@ -57,9 +57,12 @@ are min+gzip of `all/global.js`, against the step before.
   got a spec, but it passes before step 4 too, so step 4 isn't credited with it. The resource timeline's `prepareHits` hack (it clears the
   queued vertical scroll) now runs when a drag starts, as its comment says, not on every press, so a
   press on the more-popover's close button no longer clears it (Sol, on `aeaf3c6fe`).
-- **Fixed: destroying the calendar during a revert no longer ends the drag afterwards** (Sol, on
-  `d545ede5b`). The revert's callback, from `transitionend` or the new fallback, fired
-  `eventDragStop` after `destroy()`. Destroying the interaction now cleans up its mirror. New spec.
+- **Fixed: destroying the calendar while a drag is ending ends it then, not after** (Sol, on
+  `d545ede5b` and `3e44f0c7f`). The revert's callback (`transitionend`, or the new fallback) or the
+  no-revert timer fired `eventDragStop`, and could commit a drop to another calendar, after
+  `destroy()`. `3e44f0c7f` cancelled the revert instead, which left the drag state (the event hidden
+  on a re-render) and the not-allowed cursor; `STEP5R` replaces it: `destroy()` finishes the
+  stopping drag at once (`ElementMirror.flush`), and a later callback finds it done. New spec.
 - **Open, pre-existing: a third-party drag into a calendar inside a shadow root can drop on a day
   its outer scroller has clipped** (Sol, on `7cf368c52`). `getClippingParents` stops at the shadow
   root, and `ThirdPartyDraggable` skips the browser's hit test (`disablePointCheck`). Step 4 only
@@ -86,4 +89,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
 | 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `36ddaa284` (+13, −2). Shadow-root clipping: above |
-| 5: a date click only if the pointer never left the first hit (#6405) | `STEP5` | +43 | 0 | pending |
+| 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | pending |

@@ -27,6 +27,7 @@ export class ElementMirror {
   zIndex: number = 9999
   revertDuration: number = 0
   private releaseRevertSettle: () => void = () => {}
+  private finishStop: (() => void) | null = null // the stop in progress, which flush() ends early
   colorScheme: string = ''
 
   start(sourceEl: HTMLElement, pageX: number, pageY: number) {
@@ -69,11 +70,16 @@ export class ElementMirror {
     }
   }
 
-  // always async
+  // always async, unless flushed
   stop(needsRevertAnimation: boolean, callback: () => void) {
-    let done = () => {
-      this.cleanup()
-      callback()
+    let isDone = false
+    let finish = this.finishStop = () => {
+      if (!isDone) { // once: by the revert's end or its fallback, the timer below, or flush()
+        isDone = true
+        this.finishStop = null
+        this.cleanup()
+        callback()
+      }
     }
 
     if (
@@ -83,10 +89,15 @@ export class ElementMirror {
       this.revertDuration && // if 0, transition won't work
       (this.deltaX || this.deltaY) // if same coords, transition won't work
     ) {
-      this.doRevertAnimation(done, this.revertDuration)
+      this.doRevertAnimation(finish, this.revertDuration)
     } else {
-      settleSetTimeout(done, 0)
+      settleSetTimeout(finish, 0)
     }
+  }
+
+  // ends the stop in progress now (ex: the calendar is being destroyed)
+  flush() {
+    this.finishStop?.()
   }
 
   doRevertAnimation(callback: () => void, revertDuration: number) {
@@ -105,25 +116,13 @@ export class ElementMirror {
     // Tests wait for the revert. The transition may never end (CSS can suppress it, ex: a
     // reduced-motion reset), so finish a while after it should have
     const releaseSettle = holdSettle() // safe to call more than once
-    let isDone = false
-    const finish = () => {
-      if (!isDone) {
-        isDone = true
-        mirrorEl.style.transition = ''
-        try {
-          callback()
-        } finally {
-          this.releaseRevertSettle()
-        }
-      }
-    }
-    const fallbackId = setTimeout(finish, revertDuration + REVERT_SLACK)
-    this.releaseRevertSettle = () => { // also when the mirror is removed first
+    const fallbackId = setTimeout(callback, revertDuration + REVERT_SLACK)
+    this.releaseRevertSettle = () => { // by cleanup
       clearTimeout(fallbackId)
       releaseSettle()
     }
 
-    whenTransitionDone(mirrorEl, finish)
+    whenTransitionDone(mirrorEl, callback)
   }
 
   cleanup() {
