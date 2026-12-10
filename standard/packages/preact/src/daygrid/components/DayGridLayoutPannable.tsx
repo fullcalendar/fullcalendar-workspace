@@ -1,14 +1,7 @@
 import { joinClassNames } from '../../util/html'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
-import { DateRange } from '@full-ui/headless-calendar'
-import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
-import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { Hit } from '../../interactions/hit'
 import { Scroller } from '../../scrollgrid/Scroller'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { getFooterScrollbarSticky, getTableHeaderSticky, getIsHeightAuto } from '../../scrollgrid/layout-options'
-import { RefMap } from '../../util/RefMap'
-import { EventRangeProps } from '../../event-segs/event-ranges'
 import { FooterScrollbar } from '../../scrollgrid/FooterScrollbar'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { useViewOptions } from '../../context/useGranularContexts'
@@ -17,41 +10,16 @@ import { memo, useRef, useState, type Ref } from 'react'
 import { setRef } from '../../util/vdom'
 import { DayGridRows } from './DayGridRows'
 import { DayGridHeader } from './DayGridHeader'
-import { RowConfig } from '../../day-table/header-tier'
 import classNames from '../../styles.module.css'
+import { DayGridScreenLayoutProps } from './daygrid-layout-props'
 import { computeViewBorderless } from '../../views/view-borderless'
 
-export interface DayGridLayoutPannableProps {
-  dateProfile: DateProfile
-  todayRange: DateRange
-  cellRows: DayTableCell[][]
-  isHitComboAllowed?: (hit0: Hit, hit1: Hit) => boolean
-
-  // header content
-  headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
-
-  // body content
-  fgEventSegs: (DayGridRange & EventRangeProps)[]
-  bgEventSegs: (DayGridRange & EventRangeProps)[]
-  businessHourSegs: (DayGridRange & EventRangeProps)[]
-  dateSelectionSegs: (DayGridRange & EventRangeProps)[]
-  eventDrag: SlicedEventInteraction<DayGridRange> | null
-  eventResize: SlicedEventInteraction<DayGridRange> | null
-  eventSelection: string
-
+export interface DayGridLayoutPannableProps extends DayGridScreenLayoutProps {
   // dimensions, measured by DayGridLayout (see DayGridColumns)
-  totalWidth: number | undefined
-  clientWidth: number | undefined
   canvasWidth: number | undefined
   appliedColWidth: number | undefined
-  cellIsNarrow: boolean
-  cellIsMicro: boolean
 
-  // refs
-  clientWidthRef: Ref<number>
-  scrollerRef: Ref<ScrollerInterface> // gets the body scroller, the only one that scrolls vertically
   xScrollerRef: Ref<ScrollerInterface> // gets the syncer of the header, body and footer scrollers
-  rowHeightRefMap: RefMap<string, number>
 }
 
 export const DayGridLayoutPannable = memo(function DayGridLayoutPannable(props: DayGridLayoutPannableProps) {

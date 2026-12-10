@@ -19,6 +19,7 @@ import { memo, useRef } from 'react'
 import { DayGridLayoutNormal } from './DayGridLayoutNormal'
 import { DayGridLayoutPannable } from './DayGridLayoutPannable'
 import { DayGridLayoutPrint } from './DayGridLayoutPrint'
+import { DayGridScreenLayoutProps } from './daygrid-layout-props'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { computeTopFromDate } from '../../day-table/grid-positions'
 import { RowConfig } from '../../day-table/header-tier'
@@ -157,7 +158,7 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
     )
   }
 
-  const screenLayoutProps = {
+  const screenLayoutProps: DayGridScreenLayoutProps = {
     dateProfile: props.dateProfile,
     todayRange: props.todayRange,
     cellRows: props.cellRows,
@@ -172,8 +173,6 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
     eventSelection: props.eventSelection,
     totalWidth,
     clientWidth,
-    canvasWidth: columns.canvasWidth,
-    appliedColWidth: columns.appliedColWidth,
     cellIsNarrow: columns.cellIsNarrow,
     cellIsMicro: columns.cellIsMicro,
     clientWidthRef: handleClientWidth,
@@ -184,7 +183,14 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
   return (
     <>
       {options.dayMinWidth
-        ? <DayGridLayoutPannable {...screenLayoutProps} xScrollerRef={xScrollerRef} />
+        ? (
+          <DayGridLayoutPannable
+            {...screenLayoutProps}
+            canvasWidth={columns.canvasWidth}
+            appliedColWidth={columns.appliedColWidth}
+            xScrollerRef={xScrollerRef}
+          />
+        )
         : <DayGridLayoutNormal {...screenLayoutProps} />}
       <Ruler widthRef={handleTotalWidth} />
     </>

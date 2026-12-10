@@ -1,32 +1,17 @@
-import { DateRange } from '@full-ui/headless-calendar'
 import { memo, type CSSProperties, type Ref } from 'react'
-import { EventRangeProps } from '../../event-segs/event-ranges'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { RefMap } from '../../util/RefMap'
 import { joinClassNames } from '../../util/html'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { DayGridRange, DayTableCell } from '../../day-table/day-grid-range'
-import { RowConfig } from '../../day-table/header-tier'
 import classNames from '../../styles.module.css'
+import { DayGridContentProps } from './daygrid-layout-props'
 import { DayGridHeaderRows } from './DayGridHeaderRows'
 import { DayGridRows } from './DayGridRows'
 
-export interface DayGridLayoutPrintProps {
-  dateProfile: DateProfile
-  todayRange: DateRange
-  cellRows: DayTableCell[][]
-
+export interface DayGridLayoutPrintProps extends DayGridContentProps {
   // header content
-  headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
   showHeader: boolean
   headerElRef?: Ref<HTMLTableSectionElement>
-
-  // body content
-  fgEventSegs: (DayGridRange & EventRangeProps)[]
-  bgEventSegs: (DayGridRange & EventRangeProps)[]
-  businessHourSegs: (DayGridRange & EventRangeProps)[]
-  eventSelection: string
   dayMaxEventRows?: number | boolean
 
   // display
@@ -35,8 +20,6 @@ export interface DayGridLayoutPrintProps {
   borderlessBottom: boolean
   multiMonthColumns: number
   visibleWidth?: number
-  cellIsNarrow: boolean
-  cellIsMicro: boolean
   style?: CSSProperties
 
   // refs
