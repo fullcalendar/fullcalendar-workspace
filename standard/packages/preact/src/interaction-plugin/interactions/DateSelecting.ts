@@ -10,7 +10,7 @@ import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
 import { triggerDateSelect } from '../../interactions/date-callbacks'
 import { isDateSelectionValid } from '../../validation/validation'
-import { HitDragging } from './HitDragging'
+import { HitDragging, isHitsEqual } from './HitDragging'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
 
 /*
@@ -67,6 +67,10 @@ export class DateSelecting extends Interaction {
     let { context } = this.target
     let dragSelection: DateSpan | null = null
     let isInvalid = false
+
+    if (!isFinal && !isHitsEqual(this.hitDragging.initialHit, hit)) {
+      context.emitter.trigger('_dateSelectMove') // so the gesture isn't a date click (#6405)
+    }
 
     if (hit) {
       let initialHit = this.hitDragging.initialHit!

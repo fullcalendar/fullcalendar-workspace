@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { initCalendar } from '../lib/calendar'
 import { TimeGridModel } from '../lib/models/time-grid'
-import { pointer } from '../lib/pointer'
+import { pointer, touchPointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 describe('dateClick in timeGrid', () => {
@@ -76,6 +76,34 @@ describe('dateClick in timeGrid', () => {
       await waitForSettle()
       await pointer.move(above, 1)
       await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(select).not.toHaveBeenCalled()
+    expect(dateClick).toHaveBeenCalledOnce()
+    expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-28T09:00:00Z')
+  })
+
+  // a touch selection needs a long press, so a quick tap that wobbles across a slot edge is a click
+  it('reports a click after a touch wobble shorter than the long press', async () => {
+    const dateClick = vi.fn()
+    const select = vi.fn()
+    const calendar = initCalendar({
+      ...options,
+      selectable: true,
+      selectLongPressDelay: 1000,
+      snapDuration: '00:05',
+      dateClick,
+      select,
+    })
+    await waitForSettle()
+
+    const timeGrid = new TimeGridModel(calendar.el)
+    const above = timeGrid.pointForDateTimeEnd('2014-05-28T09:05') // in 09:00's snap
+    const below = timeGrid.pointForDateTime('2014-05-28T09:05')
+    await touchPointer.press(above, 0, async () => {
+      await touchPointer.move(below, 1)
+      await touchPointer.move(above, 1)
     })
     await waitForSettle()
 

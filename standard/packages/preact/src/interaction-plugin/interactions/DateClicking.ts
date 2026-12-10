@@ -1,7 +1,6 @@
 import { ViewApi } from '../../api/ViewApi'
 import type { DatePointApi } from '../../events/date-span'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
-import type { Hit } from '../../interactions/hit'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
 import { FeaturefulElementDragging } from '../dnd/FeaturefulElementDragging'
@@ -33,12 +32,13 @@ export class DateClicking extends Interaction {
 
     let hitDragging = this.hitDragging = new HitDragging(this.dragging, target.context.hitTargets.targets)
     hitDragging.emitter.on('pointerdown', this.handlePointerDown)
-    hitDragging.emitter.on('hitupdate', this.handleHitUpdate)
     hitDragging.emitter.on('dragend', this.handleDragEnd)
+    target.context.emitter.on('_dateSelectMove', this.handleSelectMove)
   }
 
   destroy() {
     this.dragging.destroy()
+    this.target.context.emitter.off('_dateSelectMove', this.handleSelectMove)
   }
 
   handlePointerDown = (pev: PointerDragEvent) => {
@@ -57,20 +57,9 @@ export class DateClicking extends Interaction {
     }
   }
 
-  // leaving the first hit only counts as a selection when one is being dragged: selectable, and past
-  // selectMinDistance. otherwise, a slight wobble or a scroll under a still pointer would lose the click
-  handleHitUpdate = (hit: Hit | null, isFinal: boolean, ev: PointerDragEvent) => {
-    let { options } = this.target.context
-    let minDistance = options.selectMinDistance || 0
-
-    if (
-      !isFinal &&
-      options.selectable &&
-      ev.deltaX * ev.deltaX + ev.deltaY * ev.deltaY >= minDistance * minDistance &&
-      !isHitsEqual(this.hitDragging.initialHit, hit)
-    ) {
-      this.isSelectionMoved = true
-    }
+  // from DateSelecting, whose drag only starts once a selection would (selectMinDistance, a long press)
+  handleSelectMove = () => {
+    this.isSelectionMoved = true
   }
 
   // won't even fire if moving was ignored

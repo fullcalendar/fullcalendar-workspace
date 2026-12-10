@@ -67,7 +67,7 @@ are min+gzip of `all/global.js`, against the step before.
   commits, and the drag ends asynchronously, after `destroy()`, firing `eventDragStop` (with a
   detached element) and possibly dropping into another calendar. This is released behavior, whenever
   the revert animates; `d545ede5b`'s fallback only extends it to reverts CSS can't animate. Two
-  attempts went back out (`3e44f0c7f`, `8cdc0525b`, reverted in `REVERT`; Sol, on each): cancelling
+  attempts went back out (`3e44f0c7f`, `8cdc0525b`, reverted in `2550dfcd6`; Sol, on each): cancelling
   the revert left the drag state (the event hidden on a re-render) and the not-allowed cursor;
   finishing it inside `destroy()` ran app callbacks and dispatches mid-teardown (a held drop
   committed before release, `flushSync` from a React layout cleanup, re-entrancy). A proper fix
@@ -110,4 +110,4 @@ are min+gzip of `all/global.js`, against the step before.
 | 2: selecting and resizing query the whole calendar (#7183); `useHitComboRule` | `aeaf3c6fe` | +24 | −16 | a resize begun in the more-popover could leave it (fixed in `6c09e6710`); the rest above |
 | 3: targets carry geometry only; calendar state from the context; `hitTargetToStore` gone | `b69b49eb7` | −73 | −3 | two older bugs it widened (above), fixed in `d545ede5b` (+4) |
 | 4: live geometry; `layer` on the target; hits built whole; `PointerDragging` cancels cleanly | `7cf368c52` | −236 | −12 | a row lookup past a grown row could throw; a throwing `pointerup` callback left mouse listeners; layer check before reading rects: fixed in `36ddaa284` (+13, −2). Shadow-root clipping, and destroy mid-drag: above |
-| 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | too broad: a wobble across a slot edge, or a scroll under a still pointer, lost the click. Narrowed to a dragged selection in `fbc4f7d6b` (+39) |
+| 5: a date click only if the pointer never left the first hit (#6405) | `23947d120` | +43 | 0 | too broad: a wobble across a slot edge, or a scroll under a still pointer, lost the click. Narrowed to a dragged selection in `fbc4f7d6b` (+39), which still guessed (Sol): `DateSelecting` now says when its selection leaves the first hit, in `STEP5T` (−29) |

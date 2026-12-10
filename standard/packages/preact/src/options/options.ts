@@ -2270,6 +2270,7 @@ export const CALENDAR_LISTENER_REFINERS = {
   _beforeprint: identity as Identity<() => void>,
   _afterprint: identity as Identity<() => void>,
   _noDateSelect: identity as Identity<() => void>,
+  _dateSelectMove: identity as Identity<() => void>, // a selection drag left its first hit
   _noEventDrop: identity as Identity<() => void>,
   _noEventResize: identity as Identity<() => void>,
   _timeScrollRequest: identity as Identity<(time: Duration) => void>,
