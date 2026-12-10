@@ -37,13 +37,21 @@ Renders a calendar into a new element attached to the body. Teardown destroys it
 Options override the test defaults, except `plugins`, which are added to the default plugins.
 */
 export function initCalendar(options: CalendarOptions = {}, el?: HTMLElement): Calendar {
-  const calendar = new Calendar(el || createCalendarElement(), {
+  const calendar = new Calendar(el || createCalendarElement(), buildCalendarOptions(options))
+  calendar.render()
+  return calendar
+}
+
+/*
+The full options initCalendar gives a calendar, for passing to resetOptions the way the framework
+connectors do (all of them, each time)
+*/
+export function buildCalendarOptions(options: CalendarOptions = {}): CalendarOptions {
+  return {
     ...defaultOptions,
     ...options,
     plugins: [...defaultPlugins, ...(options.plugins || [])],
-  })
-  calendar.render()
-  return calendar
+  }
 }
 
 const calendarEls: HTMLElement[] = []

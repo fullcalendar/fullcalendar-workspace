@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest'
+import { Calendar, CalendarOptions } from 'fullcalendar'
+import frLocale from 'fullcalendar/locales/fr'
+import { buildCalendarOptions, initCalendar } from '../lib/calendar'
+import { getEventEls } from '../lib/models/events'
+import { ToolbarModel } from '../lib/models/toolbar'
+import { waitForSettle } from '../lib/settle'
+
+/*
+Which options count as changed when a calendar gets options again: all of them, as React, Vue and the
+web component pass them, some named as changed, as Angular and Vue's deep watchers do, or one with
+setOption.
+SEE ALSO: set-option.ts, views-specific-options.ts, toolbar/button-options-merging.ts
+*/
+describe('option changes', () => {
+  const options: CalendarOptions = {
+    initialView: 'dayGridMonth',
+    initialDate: '2024-01-10',
+    events: [{ id: 'a', title: 'a', start: '2024-01-11T10:00:00' }],
+  }
+
+  function getEventText(calendar: Calendar): string {
+    return getEventEls(calendar.el, 'a')[0].textContent!
+  }
+
+  async function getDefaultEventText(): Promise<string> {
+    const calendar = initCalendar(options)
+    await waitForSettle()
+    const text = getEventText(calendar)
+    calendar.destroy()
+    return text
+  }
+
+  // bugs/removed-option-stays.md (fullcalendar-architecture)
+  describe('an option left out goes back to its default', () => {
+    it.fails('from all the options', async () => {
+      const defaultText = await getDefaultEventText()
+      const calendar = initCalendar({ ...options, eventContent: () => 'custom' })
+      await waitForSettle()
+      expect(getEventText(calendar)).toBe('custom')
+
+      calendar.resetOptions(buildCalendarOptions(options))
+      await waitForSettle()
+
+      expect(getEventText(calendar)).toBe(defaultText)
+    })
+
+    it.fails('named as changed', async () => {
+      const defaultText = await getDefaultEventText()
+      const calendar = initCalendar({ ...options, eventContent: () => 'custom' })
+      await waitForSettle()
+
+      calendar.resetOptions(buildCalendarOptions(options), ['eventContent'])
+      await waitForSettle()
+
+      expect(getEventText(calendar)).toBe(defaultText)
+    })
+  })
+
+  describe('an equal value, given again as a new object, is no change', () => {
+    function expectNoChange(optionName: string, buildValue: () => any) {
+      return async () => {
+        let datesSetCnt = 0
+        const ownOptions = { ...options, [optionName]: buildValue(), datesSet: () => { datesSetCnt++ } }
+        const calendar = initCalendar(ownOptions)
+        await waitForSettle()
+        const { calendarOptions, options: viewOptions, dateEnv } = calendar.getCurrentData()
+        const datesSetCntBefore = datesSetCnt
+
+        calendar.resetOptions(buildCalendarOptions({ ...ownOptions, [optionName]: buildValue() }))
+        await waitForSettle()
+
+        const data = calendar.getCurrentData()
+        expect(data.calendarOptions).toBe(calendarOptions)
+        expect(data.options).toBe(viewOptions)
+        expect(data.dateEnv).toBe(dateEnv)
+        expect(datesSetCnt).toBe(datesSetCntBefore)
+      }
+    }
+
+    it('an object', expectNoChange('headerToolbar', () => ({ start: 'title', end: 'prev,next' })))
+    it('nested objects', expectNoChange('buttons', () => ({ today: { text: 'Now' } })))
+    it('an array', expectNoChange('hiddenDays', () => [0]))
+    it('a date range', expectNoChange('validRange', () => ({ start: new Date('2023-01-01'), end: '2025-01-01' })))
+    it.fails('a date format', expectNoChange('eventTimeFormat', () => ({ hour: 'numeric' })))
+    // https://github.com/fullcalendar/fullcalendar/issues/7701
+    it.fails('the locales array', expectNoChange('locales', () => [frLocale]))
+  })
+
+  describe('a changed value applies', () => {
+    it('inside nested objects', async () => {
+      const calendar = initCalendar({ ...options, headerToolbar: { start: 'today' }, buttons: { today: { text: 'Now' } } })
+      await waitForSettle()
+
+      calendar.resetOptions(buildCalendarOptions({
+        ...options, headerToolbar: { start: 'today' }, buttons: { today: { text: 'Today!' } },
+      }))
+      await waitForSettle()
+
+      expect(ToolbarModel.header(calendar.el)!.getButtons().map((el) => el.textContent)).toEqual(['Today!'])
+    })
+
+    it('in a date format', async () => {
+      const calendar = initCalendar({ ...options, eventTimeFormat: { hour: 'numeric' } })
+      await waitForSettle()
+      const textBefore = getEventText(calendar)
+
+      calendar.resetOptions(buildCalendarOptions({
+        ...options, eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
+      }))
+      await waitForSettle()
+
+      expect(getEventText(calendar)).not.toBe(textBefore)
+      expect(getEventText(calendar)).toContain('10:00')
+    })
+
+    // as Vue and Angular pass a deep change
+    it('when named as changed, though the object is the same', async () => {
+      const headerToolbar = { start: 'title', end: 'prev,next' }
+      const calendar = initCalendar({ ...options, headerToolbar })
+      await waitForSettle()
+
+      headerToolbar.end = 'today'
+      calendar.resetOptions({ headerToolbar }, ['headerToolbar'])
+      await waitForSettle()
+
+      expect(ToolbarModel.header(calendar.el)!.getButtons()).toHaveLength(1) // was prev and next
+    })
+  })
+
+  it('a locale change keeps the other options\' refined values', async () => {
+    const eventTimeFormat = { hour: 'numeric' as const }
+    const calendar = initCalendar({ ...options, eventTimeFormat })
+    await waitForSettle()
+    const formatter = calendar.getCurrentData().calendarOptions.eventTimeFormat
+
+    calendar.setOption('locale', frLocale)
+    await waitForSettle()
+
+    expect(calendar.getCurrentData().calendarOptions.eventTimeFormat).toBe(formatter)
+  })
+
+  describe('views', () => {
+    const viewOptions: CalendarOptions = {
+      ...options,
+      views: { dayGridMonth: { eventContent: () => 'from the view' } },
+    }
+
+    it('a calendar option change reaches a view with options of its own', async () => {
+      const calendar = initCalendar({ ...viewOptions, weekends: true })
+      await waitForSettle()
+
+      calendar.resetOptions(buildCalendarOptions({ ...viewOptions, weekends: false }))
+      await waitForSettle()
+
+      expect(calendar.getCurrentData().options.weekends).toBe(false)
+      expect(getEventText(calendar)).toBe('from the view')
+    })
+
+    it('a view\'s own value wins over a changed calendar value', async () => {
+      const calendar = initCalendar({ ...viewOptions, eventContent: () => 'from the calendar' })
+      await waitForSettle()
+      expect(getEventText(calendar)).toBe('from the view')
+
+      calendar.resetOptions(buildCalendarOptions({ ...viewOptions, eventContent: () => 'from the calendar, changed' }))
+      await waitForSettle()
+
+      expect(getEventText(calendar)).toBe('from the view')
+    })
+  })
+
+  // bugs/events-change-drops-event-sources.md (fullcalendar-architecture)
+  it.fails('a new events array keeps the eventSources', async () => {
+    const eventSources = [[{ id: 's', title: 'from a source', start: '2024-01-12' }]]
+    const calendar = initCalendar({ ...options, eventSources })
+    await waitForSettle()
+    expect(calendar.getEventSources()).toHaveLength(2)
+
+    calendar.resetOptions(buildCalendarOptions({
+      ...options, events: [{ id: 'a', title: 'a, changed', start: '2024-01-11T10:00:00' }], eventSources,
+    }))
+    await waitForSettle()
+
+    expect(calendar.getEventSources()).toHaveLength(2)
+    expect(calendar.getEvents().map((event) => event.title).sort()).toEqual(['a, changed', 'from a source'])
+  })
+})

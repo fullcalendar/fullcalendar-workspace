@@ -9,6 +9,7 @@ import FullCalendar, { sliceEvents } from '../dist/index'
 import classicThemePlugin from '../dist/themes/classic'
 import dayGridPlugin from '../dist/daygrid'
 import listPlugin from '../dist/list'
+import frLocale from '../dist/locales/fr'
 import { anyElsIntersect } from './utils'
 import type { HitTarget } from '../dist/.tsout/protected-api'
 
@@ -634,6 +635,66 @@ it('no unnecessary rerenders, using eventSources, when parent rerenders', async 
   })
 
   expect(customRenderCnt).toBe(1)
+})
+
+// https://github.com/fullcalendar/fullcalendar/issues/7701
+it.fails('no rerender, using an inline locales array, when parent rerenders', async () => {
+  let incrementCounter: () => void = () => {}
+  let datesSetCnt = 0
+
+  function TestApp() {
+    const [_counter, setCounter] = useState(0)
+
+    incrementCounter = () => {
+      setCounter((currentCounter) => currentCounter + 1)
+    }
+
+    return (
+      <FullCalendar
+        {...DEFAULT_OPTIONS}
+        initialDate='2022-04-01'
+        locales={[frLocale]}
+        locale='fr'
+        datesSet={() => {
+          datesSetCnt++
+        }}
+      />
+    )
+  }
+
+  render(<TestApp />)
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 100))
+  })
+  expect(datesSetCnt).toBe(1)
+
+  act(() => {
+    incrementCounter()
+  })
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 100))
+  })
+
+  expect(datesSetCnt).toBe(1)
+})
+
+// fullcalendar-architecture's bugs/removed-option-stays.md
+it.fails('a prop left out goes back to its default', () => {
+  const options = {
+    ...DEFAULT_OPTIONS,
+    initialDate: '2022-04-01',
+    events: [{ title: 'event 1', start: '2022-04-04' }],
+  }
+
+  let { container, rerender } = render(
+    <FullCalendar {...options} eventContent={() => 'custom'} />
+  )
+  expect(container.querySelector(`.${TEST_EVENT_CLASS}`)!.textContent).toBe('custom')
+
+  rerender(
+    <FullCalendar {...options} />
+  )
+  expect(container.querySelector(`.${TEST_EVENT_CLASS}`)!.textContent).toBe('event 1')
 })
 
 // https://github.com/fullcalendar/fullcalendar/issues/7107
