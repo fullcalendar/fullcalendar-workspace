@@ -1,5 +1,5 @@
 import { DateInput } from '../datelib/env'
-import { startOfDay } from '../datelib/marker'
+import { startOfDay, compareMarkers } from '../datelib/marker'
 import { EventRefiners, RefinedOptionsFromRefiners, RawOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { guid } from '../util/misc'
 import { parseRecurring } from './recurring-event'
@@ -214,7 +214,7 @@ function parseSingle(refined: EventRefined, defaultAllDay: boolean | null, conte
     if (!startMarker) { // open start (allowOpenRange)
       range = buildEventInstanceRange(startMarker, endMarker, undefined, allDay ? undefined : endMeta.instantMs)
     } else if (allDay) {
-      if (endMarker > startMarker) {
+      if (compareMarkers(endMarker, startMarker) > 0) {
         range = buildEventInstanceRange(startMarker, endMarker)
       }
     } else {

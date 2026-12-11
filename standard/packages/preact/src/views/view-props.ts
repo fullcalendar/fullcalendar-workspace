@@ -5,6 +5,8 @@ import { sliceEventStore, EventRenderRange } from '../event-segs/event-ranges'
 import { DateSpan } from '../events/date-span'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { Duration } from '../datelib/duration'
+import { DateRange } from '../datelib/date-range'
+import { markerToUtcDate } from '../datelib/marker'
 import { ViewDisplayInfo } from './ViewContainer'
 
 export interface ViewProps {
@@ -26,8 +28,66 @@ export interface ViewProps {
 
 // HELPERS
 
-export type ViewContentInfo = ViewProps & ViewDisplayInfo & {
+/*
+What a custom view's `content` gets. Its date profile, and the ranges sliceEvents gives, hold Dates
+whose UTC fields hold the reading in the calendar's time zone: what the calendar's markers were before
+they were Temporal records, and what custom views were written against
+*/
+export type ViewContentInfo = Omit<ViewProps, 'dateProfile' | 'dateSelection'> & ViewDisplayInfo & {
+  dateProfile: ViewContentDateProfile
+  dateSelection: ViewContentDateSpan | null
   nextDayThreshold: Duration
+}
+
+type UtcDateRange = { start: Date, end: Date }
+
+export interface ViewContentDateProfile extends Omit<
+  DateProfile, 'currentDate' | 'validRange' | 'renderRange' | 'activeRange' | 'currentRange'
+> {
+  currentDate: Date
+  validRange: { start: Date | null, end: Date | null }
+  renderRange: UtcDateRange
+  activeRange: UtcDateRange | null
+  currentRange: UtcDateRange
+}
+
+export type ViewContentEventRange = Omit<EventRenderRange, 'range'> & { range: UtcDateRange }
+
+export type ViewContentDateSpan = Omit<DateSpan, 'range'> & { range: UtcDateRange }
+
+export function buildViewContentDateSpan(dateSpan: DateSpan | null): ViewContentDateSpan | null {
+  return dateSpan && { ...dateSpan, range: rangeToUtcDates(dateSpan.range) }
+}
+
+// each content date profile's date profile, for sliceEvents
+const markerDateProfiles = new WeakMap<ViewContentDateProfile, DateProfile>()
+
+export function buildViewContentDateProfile(dateProfile: DateProfile): ViewContentDateProfile {
+  const contentDateProfile: ViewContentDateProfile = {
+    ...dateProfile,
+    currentDate: markerToUtcDate(dateProfile.currentDate),
+    validRange: {
+      start: dateProfile.validRange.start && markerToUtcDate(dateProfile.validRange.start),
+      end: dateProfile.validRange.end && markerToUtcDate(dateProfile.validRange.end),
+    },
+    renderRange: rangeToUtcDates(dateProfile.renderRange),
+    activeRange: dateProfile.activeRange && rangeToUtcDates(dateProfile.activeRange),
+    currentRange: rangeToUtcDates(dateProfile.currentRange),
+  }
+  markerDateProfiles.set(contentDateProfile, dateProfile)
+  return contentDateProfile
+}
+
+/*
+The date profile a custom view's content date profile was built from, with markers, for a custom view
+that uses the protected API (useHitTarget)
+*/
+export function toMarkerDateProfile(contentDateProfile: ViewContentDateProfile): DateProfile {
+  return markerDateProfiles.get(contentDateProfile)
+}
+
+function rangeToUtcDates(range: DateRange): UtcDateRange {
+  return { start: markerToUtcDate(range.start), end: markerToUtcDate(range.end) }
 }
 
 /*
@@ -37,11 +97,13 @@ you can get nextDayThreshold from context.nextDayThreshold
 export function sliceEvents(
   props: ViewContentInfo,
   allDay?: boolean,
-): EventRenderRange[] {
+): ViewContentEventRange[] {
+  const dateProfile = toMarkerDateProfile(props.dateProfile)
+
   return sliceEventStore(
     props.eventStore,
     props.eventUiBases,
-    props.dateProfile.activeRange,
+    dateProfile.activeRange,
     allDay ? props.nextDayThreshold : null,
-  ).fg
+  ).fg.map((eventRange) => ({ ...eventRange, range: rangeToUtcDates(eventRange.range) }))
 }

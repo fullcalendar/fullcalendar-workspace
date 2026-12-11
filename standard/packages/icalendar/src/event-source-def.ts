@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import type { DateRange } from '@fullcalendar/core/protected-api'
+import type { DateMarker, DateRange } from '@fullcalendar/core/protected-api'
 import { IcalExpander } from './ical-expander/IcalExpander'
 
 export interface ICalFeedMeta {
@@ -14,8 +14,6 @@ interface InternalState {
 }
 
 type EventInput = any // TODO
-
-const DAY_MS = 86400000 // the range's dates have no DST: UTC fields hold the wall-clock reading
 
 export const eventSourceDef = {
 
@@ -80,8 +78,8 @@ export const eventSourceDef = {
 function expandICalEvents(iCalExpander: IcalExpander, range: DateRange): EventInput[] {
   // expand the range. because our `range` is timeZone-agnostic UTC
   // or maybe because ical.js always produces dates in local time? i forget
-  let rangeStart = new Date(range.start.valueOf() - DAY_MS)
-  let rangeEnd = new Date(range.end.valueOf() + DAY_MS)
+  let rangeStart = markerToUtcDate(range.start, -1)
+  let rangeEnd = markerToUtcDate(range.end, 1)
 
   let iCalRes = iCalExpander.between(rangeStart, rangeEnd) // end inclusive. will give extra results
   let expanded: EventInput[] = []
@@ -135,4 +133,9 @@ function extractEventUrl(iCalEvent: ICAL.Event): string {
 function specifiesEnd(iCalEvent: ICAL.Event) {
   return Boolean(iCalEvent.component.getFirstProperty('dtend')) ||
     Boolean(iCalEvent.component.getFirstProperty('duration'))
+}
+
+// a marker's reading in a Date's UTC fields, moved by whole days
+function markerToUtcDate(m: DateMarker, days = 0): Date {
+  return new Date(Date.UTC(m.year, m.month - 1, m.day + days, m.hour, m.minute, m.second, m.millisecond))
 }

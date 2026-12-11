@@ -16,8 +16,6 @@ export interface EventRRuleData {
   dateEnv?: DateEnv
 }
 
-const DAY_MS = 86400000 // the range's dates have no DST: UTC fields hold the wall-clock reading
-
 export const recurringType = {
   parse(eventProps: any, dateEnv: DateEnv) {
     if (eventProps.rrule != null) {
@@ -47,15 +45,16 @@ export const recurringType = {
       // but the zoned variant of framingRange is not.
       // Also overcomes this rrule bug:
       // https://github.com/jakubroztocil/rrule/issues/84)
-      new Date(framingRange.start.valueOf() - DAY_MS),
-      new Date(framingRange.end.valueOf() + DAY_MS),
+      markerToUtcDate(framingRange.start, -1),
+      markerToUtcDate(framingRange.end, 1),
     ).map((date) => {
-      // convert to plain-datetime
+      let { dateEnv } = eventRRuleData
+
       return calendarDateEnv.createMarker(
-        // convert to epoch-milliseconds in original timezone
-        eventRRuleData.dateEnv
-          ? eventRRuleData.dateEnv.toDate(date)
-          : date, // assumed Z, which doesn't need massaging for rrule
+        dateEnv
+          // a floating rule's date holds the reading in the original time zone in its UTC fields
+          ? dateEnv.toDate(dateEnv.createMarker(utcDateToArray(date)))
+          : date, // an exact instant (the rule's dates gave a time zone)
       )
     })
   },
@@ -167,7 +166,24 @@ The date rrule works with: the exact instant when the input gave an offset, othe
 reading in UTC fields (the marker as parsed)
 */
 function metaToRRuleDate(meta: DateMarkerMeta): Date {
-  return new Date(meta.instantMs ?? meta.marker.valueOf())
+  return meta.instantMs != null ? new Date(meta.instantMs) : markerToUtcDate(meta.marker)
+}
+
+// a marker's reading in a Date's UTC fields, as rrule works with it, moved by whole days
+function markerToUtcDate(m: DateMarker, days = 0): Date {
+  return new Date(Date.UTC(m.year, m.month - 1, m.day + days, m.hour, m.minute, m.second, m.millisecond))
+}
+
+function utcDateToArray(date: Date): number[] {
+  return [
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+  ]
 }
 
 function convertConstants(input): number | null | number[] | null[] {

@@ -7,6 +7,7 @@ import {
   CalendarStore,
   CalendarStoreChange,
   createCalendarStore,
+  markerKey,
 } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 
@@ -47,7 +48,7 @@ describe('calendar store subscribe', () => {
     expect(changes[0].isUrgent).toBe(false)
     expect(changes[0].isInCommit).toBe(false)
     expect(data[0]).toBe(calendar.getCurrentData())
-    expect(data[0].currentDate.toISOString().slice(0, 10)).toBe('2024-02-01')
+    expect(markerKey(data[0].currentDate).slice(0, 10)).toBe('2024-02-01')
   })
 
   it('marks drags, resizes and merges as urgent', () => {

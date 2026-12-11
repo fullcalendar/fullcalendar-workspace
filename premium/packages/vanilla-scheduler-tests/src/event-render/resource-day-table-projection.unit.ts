@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildDaySeries, createDuration, sliceDayTableNowIndicator, DAY_GRID_LANE, TIME_GRID_TIMED_LANE,
+  addDays, markerFromWallClockMs,
 } from '@fullcalendar/preact/protected-api'
 import {
   computeResourceColRanges,
@@ -20,7 +21,7 @@ describe('resource day-table projection', () => {
   function buildPlain(rowCount = 1) {
     let dates = [utc('2024-01-01'), utc('2024-01-02'), utc('2024-01-03')]
     let dayCols = dates.map((date, dateI) => ({
-      key: String(dateI), date, range: { start: date, end: new Date(date.valueOf() + 864e5) },
+      key: String(dateI), date, range: { start: date, end: addDays(date, 1) },
       isMajor: false, isDisabled: false,
     }))
     let daySeries = buildDaySeries({ start: dates[0], end: utc('2024-01-04') }, { isHidden: () => false } as any)
@@ -220,7 +221,7 @@ describe('resource day-table projection', () => {
 
   describe('now indicator', () => {
     const DATE_PROFILE = { activeRange: { start: utc('2024-01-01'), end: utc('2024-01-04') } } as any
-    const NOW = new Date('2024-01-02T10:00:00Z')
+    const NOW = utc('2024-01-02', '10:00:00')
 
     function summarizeNow(segs) {
       return segs.map((seg) => [seg.col, Boolean(seg.showDot)])
@@ -244,6 +245,7 @@ describe('resource day-table projection', () => {
   })
 })
 
-function utc(str: string): Date {
-  return new Date(str + 'T00:00:00Z')
+// a marker for a date (and time)
+function utc(str: string, time = '00:00:00') {
+  return markerFromWallClockMs(new Date(str + 'T' + time + 'Z').valueOf())
 }

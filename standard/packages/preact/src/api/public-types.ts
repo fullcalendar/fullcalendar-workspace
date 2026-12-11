@@ -26,7 +26,9 @@ export type { EventHoveringInfo } from '../interactions/EventHovering'
 export type { DateSelectInfo, DateUnselectInfo } from '../interactions/date-callbacks'
 export type { ToolbarInput, ButtonInput, ButtonGroupInfo, ButtonInfo, ButtonDisplay, ToolbarElementInput, ToolbarSectionInfo, ToolbarInfo } from '../toolbar/toolbar-types'
 export type { EventDisplayInfo, EventTextInfo } from '../events/components/event-display-info'
-export type { ViewContentInfo } from '../views/view-props'
+export type {
+  ViewContentInfo, ViewContentDateProfile, ViewContentEventRange, ViewContentDateSpan,
+} from '../views/view-props'
 export type { DatesSetInfo } from '../date-profile/dates-set'
 export type { EventAddInfo, EventChangeInfo, EventDropInfo, EventRemoveInfo } from '../events/event-crud'
 export type { CustomRenderingHandler, CustomRenderingStore } from '../render-hook/CustomRenderingStore'

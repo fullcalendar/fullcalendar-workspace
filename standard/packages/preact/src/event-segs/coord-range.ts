@@ -1,5 +1,5 @@
 import { EventRangeProps } from './event-ranges'
-import { DateMarker } from '../datelib/marker'
+import { DateMarker, compareMarkers } from '../datelib/marker'
 
 /*
 TODO: try to move everything to CoordRange
@@ -38,12 +38,12 @@ function pickEarliestStart(
   r0: EventRangeProps,
   r1: EventRangeProps,
 ): EventRangeProps {
-  return r0.eventRange.range.start < r1.eventRange.range.start ? r0 : r1
+  return compareMarkers(r0.eventRange.range.start, r1.eventRange.range.start) < 0 ? r0 : r1
 }
 
 function pickLatestEnd(
   r0: EventRangeProps,
   r1: EventRangeProps,
 ): EventRangeProps {
-  return r0.eventRange.range.end > r1.eventRange.range.end ? r0 : r1
+  return compareMarkers(r0.eventRange.range.end, r1.eventRange.range.end) > 0 ? r0 : r1
 }

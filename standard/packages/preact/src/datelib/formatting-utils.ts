@@ -1,9 +1,9 @@
-import { DateMarker } from './marker'
+import { DateMarker, markerKey } from './marker'
 import { padStart } from './utils'
 
 // timeZoneOffset is in minutes
 export function buildIsoString(marker: DateMarker, timeZoneOffset?: number, stripZeroTime: boolean = false) {
-  let s = marker.toISOString()
+  let s = markerKey(marker) // the ISO string of the reading, as if UTC
 
   s = s.replace('.000', '')
 
@@ -23,17 +23,17 @@ export function buildIsoString(marker: DateMarker, timeZoneOffset?: number, stri
 }
 
 export function formatDayString(marker: DateMarker) {
-  return marker.toISOString().replace(/T.*$/, '')
+  return markerKey(marker).replace(/T.*$/, '')
 }
 
 export function formatIsoMonthStr(marker: DateMarker) {
-  return marker.toISOString().match(/^\d{4}-\d{2}/)[0]
+  return markerKey(marker).match(/^\d{4}-\d{2}/)[0]
 }
 
 export function formatIsoTimeString(marker: DateMarker) {
-  return padStart(marker.getUTCHours(), 2) + ':' +
-    padStart(marker.getUTCMinutes(), 2) + ':' +
-    padStart(marker.getUTCSeconds(), 2)
+  return padStart(marker.hour, 2) + ':' +
+    padStart(marker.minute, 2) + ':' +
+    padStart(marker.second, 2)
 }
 
 export function formatTimeZoneOffset(minutes: number, doIso = false) {

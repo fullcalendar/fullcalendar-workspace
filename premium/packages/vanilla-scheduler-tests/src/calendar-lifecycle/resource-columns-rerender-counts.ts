@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Calendar, CalendarOptions } from 'fullcalendar'
-import { strictModeFactor } from 'fullcalendar/protected-api'
+import { strictModeFactor, markerKey } from 'fullcalendar/protected-api'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { isForceReact } from '@fullcalendar-tests/standard/src/lib/env'
 import { DayGridModel } from '@fullcalendar-tests/standard/src/lib/models/day-grid'
@@ -178,7 +178,7 @@ describe('rerender counts in resource columns', () => {
         vi.advanceTimersByTime(60 * 1000)
         await waitForSettle()
 
-        expect(calendar.getCurrentData().nowDate.toISOString().slice(0, 10)).toBe('2016-12-05')
+        expect(markerKey(calendar.getCurrentData().nowDate).slice(0, 10)).toBe('2016-12-05')
         expect(counts.dayCellClass || 0, 'the probe reached the view body').toBeGreaterThan(0)
         expectCountsAtMost(counts, recorded['day-tick'])
       })

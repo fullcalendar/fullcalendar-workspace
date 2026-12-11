@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { config, isValidDate, addDays, CalendarContext } from '@fullcalendar/preact/protected-api'
+import { config, isValidDate, CalendarContext } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 
 const UPGRADE_WINDOW = 365 + 7 // days. 1 week leeway, for tz shift reasons too
@@ -85,7 +85,7 @@ function processLicenseKey(key, premiumReleaseDate: Date) {
     const releaseDate = config.mockSchedulerReleaseDate || premiumReleaseDate
 
     if (isValidDate(releaseDate)) { // token won't be replaced in dev mode
-      const minPurchaseDate = addDays(releaseDate, -UPGRADE_WINDOW)
+      const minPurchaseDate = new Date(releaseDate.valueOf() - UPGRADE_WINDOW * 86400000) // UTC days
 
       if (minPurchaseDate < purchaseDate) {
         return 'valid'

@@ -8,7 +8,7 @@ import type { Hit } from '../../interactions/hit'
 import { computeHitDelta } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
 import { applyMutationToEventStore, rebaseInteractionEvents } from '../../events/event-mutation'
-import { startOfDay } from '../../datelib/marker'
+import { startOfDay, DateMarker } from '../../datelib/marker'
 import type { EventStore } from '../../events/event-store'
 import { getRelevantEvents, createEmptyEventStore } from '../../events/event-store'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
@@ -440,7 +440,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 function computeEventMutation(
   hit0: Hit,
   hit1: Hit,
-  eventInstanceStart: Date,
+  eventInstanceStart: DateMarker,
   massagers: EventDragMutationMassager[],
 ): EventMutation {
   let dateSpan0 = hit0.dateSpan

@@ -1,4 +1,3 @@
-
 export interface BaseOptions {
 }
 
@@ -84,8 +83,21 @@ export function identity<T>(raw: T): T {
 // -------------------------------------------------------------------------------------------------
 // The date types plugins see. @fullcalendar/preact implements them; this package holds no date code.
 
-// A Date whose UTC fields hold the wall-clock reading in the calendar's time zone
-export type DateMarker = Date
+/*
+The wall-clock reading in the calendar's time zone: a Temporal PlainDateTime record (from
+temporal-polyfill's function API, in the ISO calendar). Declared by its fields, not by
+temporal-polyfill's type, whose declarations don't check without skipLibCheck
+*/
+export interface DateMarker {
+  readonly year: number
+  readonly month: number // 1-based
+  readonly monthCode: string
+  readonly day: number
+  readonly hour: number
+  readonly minute: number
+  readonly second: number
+  readonly millisecond: number
+}
 
 export type DateInput = Date | string | number | number[]
 

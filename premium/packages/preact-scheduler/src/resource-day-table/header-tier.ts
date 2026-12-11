@@ -1,5 +1,5 @@
 import { DayHeaderInfo } from '@fullcalendar/preact/public-api'
-import { DateFormatter, DateMarker, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange } from '@fullcalendar/preact/protected-api'
+import { DateFormatter, DateMarker, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
 import { buildDateDataConfigs, buildDateRenderConfig, buildDateRowConfig, CellDataConfig, CellRenderConfig, RowConfig } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
 import { ResourceHeaderInput } from './model'
@@ -216,7 +216,7 @@ function buildResourceDataConfigs(
     const resourceApiId = resourceApi.id
 
     return {
-      key: (dateMarker ? dateMarker.toUTCString() + ':' : '') + resource.id,
+      key: (dateMarker ? markerKey(dateMarker) + ':' : '') + resource.id,
       dateMarker,
       renderProps: {
         isDisabled: false,

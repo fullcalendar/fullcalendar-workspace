@@ -1,3 +1,4 @@
+import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
 import { Duration } from './duration'
 
 import type { DateMarker } from '@fullcalendar/core/protected-api'
@@ -5,15 +6,21 @@ import type { DateMarker } from '@fullcalendar/core/protected-api'
 export type { DateMarker }
 
 /*
-The two kinds of marker, each still a DateMarker (a Date whose UTC fields hold the wall-clock
-reading). A plain DateMarker is either, where a value can be both (an event's range, a date span).
-- DayMarker: a whole day, at its midnight. A Temporal PlainDate once the markers are records
-- DateTimeMarker: a date and a time of day. A PlainDateTime once the markers are records
+A marker is the wall-clock reading in the calendar's time zone: a Temporal PlainDateTime record, in
+the ISO calendar (the calendar system gives its fields in other calendars). Two kinds:
+- DayMarker: a whole day, at its midnight
+- DateTimeMarker: a date and a time of day
+A plain DateMarker is either, where a value can be both (an event's range, a date span).
 */
 declare const dayBrand: unique symbol
 declare const dateTimeBrand: unique symbol
 export type DayMarker = DateMarker & { readonly [dayBrand]: true }
 export type DateTimeMarker = DateMarker & { readonly [dateTimeBrand]: true }
+
+// a marker as the record it is, for temporal-polyfill's functions (DateMarker is declared by fields)
+export function toRecord(m: DateMarker): PlainDateTimeFns.Record {
+  return m as PlainDateTimeFns.Record
+}
 
 // a marker known to be at a day's start, as a DayMarker. startOfDay finds the day of any marker
 export function asDayMarker(m: DateMarker): DayMarker {
@@ -25,81 +32,124 @@ export function dayToDateTime(day: DayMarker): DateTimeMarker {
   return day as DateMarker as DateTimeMarker
 }
 
-// Comparing
+// Creating
 
-// negative if m0 is before m1, positive if after, zero if equal (as Temporal's compare)
-export function compareMarkers(m0: DateMarker, m1: DateMarker): number {
-  return m0.valueOf() - m1.valueOf()
+/*
+A marker from fields, with a 0-based month: [year, month, day, hours, minutes, seconds, ms]. Fields
+left out are their unit's start, and values past their unit roll over into the next (month 12 is
+the next year's first, day 0 the previous month's last). Null when a field isn't a number.
+*/
+export function arrayToMarker(a: number[]): DateMarker | null {
+  return markerFromWallClockMs(utcMsFromArray(a))
 }
 
-export function markersEqual(m0: DateMarker, m1: DateMarker): boolean {
-  return m0.valueOf() === m1.valueOf()
+export function markerToArray(m: DateMarker): number[] {
+  return [m.year, m.month - 1, m.day, m.hour, m.minute, m.second, m.millisecond]
+}
+
+// the marker for a wall-clock reading given as milliseconds since 1970, as if it were UTC
+export function markerFromWallClockMs(ms: number): DateMarker | null {
+  if (isNaN(ms)) {
+    return null
+  }
+
+  let date = new Date(ms)
+
+  return PlainDateTimeFns.create(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+  )
 }
 
 // the wall-clock reading as milliseconds since 1970, as if it were UTC. for wall-clock arithmetic
 export function wallClockMs(m: DateMarker): number {
-  return m.valueOf()
+  return utcMsFromArray(markerToArray(m))
 }
 
-export function markerFromWallClockMs(ms: number): DateMarker {
-  return new Date(ms)
+// with setUTCFullYear, not Date.UTC, which reads years 0 to 99 as 1900s
+function utcMsFromArray(a: number[]): number {
+  let date = new Date(0)
+  date.setUTCFullYear(a[0], a[1] || 0, a[2] ?? 1)
+  date.setUTCHours(a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0)
+  return date.valueOf()
+}
+
+// Comparing
+
+// negative if m0 is before m1, positive if after, zero if equal (as Temporal's compare)
+export function compareMarkers(m0: DateMarker, m1: DateMarker): number {
+  return PlainDateTimeFns.compare(toRecord(m0), toRecord(m1))
+}
+
+export function markersEqual(m0: DateMarker, m1: DateMarker): boolean {
+  return PlainDateTimeFns.compare(toRecord(m0), toRecord(m1)) === 0
 }
 
 // 0 for Sunday to 6 for Saturday
 export function dayOfWeek(m: DateMarker): number {
-  return m.getUTCDay()
+  return PlainDateTimeFns.dayOfWeek(toRecord(m)) % 7 // Temporal's Sunday is 7
 }
 
-// a string for keys and ids, one per date and time
+// a string for keys and ids, one per date and time. as Date's toISOString always gave
 export function markerKey(m: DateMarker): string {
-  return m.toISOString()
+  return new Date(wallClockMs(m)).toISOString()
+}
+
+/*
+A Date whose UTC fields hold the reading, as markers were before they were records. Custom views get
+these (ViewContentInfo), and zoomTo takes one
+*/
+export function markerToUtcDate(m: DateMarker): Date {
+  return new Date(wallClockMs(m))
+}
+
+export function markerFromUtcDate(date: Date): DateMarker | null {
+  return markerFromWallClockMs(date.valueOf())
 }
 
 export function isMarker(input: unknown): input is DateMarker {
-  return input instanceof Date
+  return PlainDateTimeFns.isRecord(input)
 }
 
 // Adding
 
 export function addWeeks<M extends DateMarker>(m: M, n: number): M {
-  let a = dateToUtcArray(m)
-  a[2] += n * 7
-  return arrayToUtcDate(a) as M
+  return PlainDateTimeFns.addWeeks(toRecord(m), n) as DateMarker as M
 }
 
 export function addDays<M extends DateMarker>(m: M, n: number): M {
-  let a = dateToUtcArray(m)
-  a[2] += n
-  return arrayToUtcDate(a) as M
+  return PlainDateTimeFns.addDays(toRecord(m), n) as DateMarker as M
 }
 
 export function addMs(m: DateMarker, n: number): DateMarker {
-  let a = dateToUtcArray(m)
-  a[6] += n
-  return arrayToUtcDate(a)
+  return PlainDateTimeFns.addMilliseconds(toRecord(m), n)
 }
 
 // Diffing (all return floats)
-// TODO: why not use ranges?
 
-export function diffWeeks(m0, m1) {
+export function diffWeeks(m0: DateMarker, m1: DateMarker) {
   return diffDays(m0, m1) / 7
 }
 
-export function diffDays(m0, m1) {
-  return (m1.valueOf() - m0.valueOf()) / (1000 * 60 * 60 * 24)
+export function diffDays(m0: DateMarker, m1: DateMarker) {
+  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60 * 60 * 24)
 }
 
-export function diffHours(m0, m1) {
-  return (m1.valueOf() - m0.valueOf()) / (1000 * 60 * 60)
+export function diffHours(m0: DateMarker, m1: DateMarker) {
+  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60 * 60)
 }
 
-export function diffMinutes(m0, m1) {
-  return (m1.valueOf() - m0.valueOf()) / (1000 * 60)
+export function diffMinutes(m0: DateMarker, m1: DateMarker) {
+  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60)
 }
 
-export function diffSeconds(m0, m1) {
-  return (m1.valueOf() - m0.valueOf()) / 1000
+export function diffSeconds(m0: DateMarker, m1: DateMarker) {
+  return (wallClockMs(m1) - wallClockMs(m0)) / 1000
 }
 
 export function diffDayAndTime(m0: DateMarker, m1: DateMarker): Duration {
@@ -110,7 +160,7 @@ export function diffDayAndTime(m0: DateMarker, m1: DateMarker): Duration {
     years: 0,
     months: 0,
     days: Math.round(diffDays(m0day, m1day)),
-    milliseconds: (m1.valueOf() - m1day.valueOf()) - (m0.valueOf() - m0day.valueOf()),
+    milliseconds: timeAsMs(m1) - timeAsMs(m0),
   }
 }
 
@@ -136,47 +186,25 @@ export function diffWholeDays(m0: DateMarker, m1: DateMarker): number {
 // Start-Of
 
 export function startOfDay(m: DateMarker): DayMarker {
-  return asDayMarker(arrayToUtcDate([
-    m.getUTCFullYear(),
-    m.getUTCMonth(),
-    m.getUTCDate(),
-  ]))
+  return asDayMarker(PlainDateTimeFns.startOfDay(toRecord(m)))
 }
 
-export function startOfHour(m: DateMarker) {
-  return arrayToUtcDate([
-    m.getUTCFullYear(),
-    m.getUTCMonth(),
-    m.getUTCDate(),
-    m.getUTCHours(),
-  ])
+export function startOfHour(m: DateMarker): DateMarker {
+  return PlainDateTimeFns.startOfHour(toRecord(m))
 }
 
-export function startOfMinute(m: DateMarker) {
-  return arrayToUtcDate([
-    m.getUTCFullYear(),
-    m.getUTCMonth(),
-    m.getUTCDate(),
-    m.getUTCHours(),
-    m.getUTCMinutes(),
-  ])
+export function startOfMinute(m: DateMarker): DateMarker {
+  return PlainDateTimeFns.startOfMinute(toRecord(m))
 }
 
-export function startOfSecond(m: DateMarker) {
-  return arrayToUtcDate([
-    m.getUTCFullYear(),
-    m.getUTCMonth(),
-    m.getUTCDate(),
-    m.getUTCHours(),
-    m.getUTCMinutes(),
-    m.getUTCSeconds(),
-  ])
+export function startOfSecond(m: DateMarker): DateMarker {
+  return PlainDateTimeFns.startOfSecond(toRecord(m))
 }
 
 // Week Computation
 
-export function weekOfYear(marker, dow, doy) {
-  let y = marker.getUTCFullYear()
+export function weekOfYear(marker: DateMarker, dow: number, doy: number) {
+  let y = marker.year
   let w = weekOfGivenYear(marker, y, dow, doy)
 
   if (w < 1) {
@@ -191,8 +219,8 @@ export function weekOfYear(marker, dow, doy) {
   return w
 }
 
-function weekOfGivenYear(marker, year, dow, doy) {
-  let firstWeekStart = arrayToUtcDate([year, 0, 1 + firstWeekOffset(year, dow, doy)])
+function weekOfGivenYear(marker: DateMarker, year: number, dow: number, doy: number) {
+  let firstWeekStart = arrayToMarker([year, 0, 1 + firstWeekOffset(year, dow, doy)])
   let dayStart = startOfDay(marker)
   let days = Math.round(diffDays(firstWeekStart, dayStart))
 
@@ -200,19 +228,19 @@ function weekOfGivenYear(marker, year, dow, doy) {
 }
 
 // start-of-first-week - start-of-year
-function firstWeekOffset(year, dow, doy) {
+function firstWeekOffset(year: number, dow: number, doy: number) {
   // first-week day -- which january is always in the first week (4 for iso, 1 for other)
   let fwd = 7 + dow - doy
 
   // first-week day local weekday -- which local weekday is fwd
-  let fwdlw = (7 + arrayToUtcDate([year, 0, fwd]).getUTCDay() - dow) % 7
+  let fwdlw = (7 + dayOfWeek(arrayToMarker([year, 0, fwd])) - dow) % 7
 
   return -fwdlw + fwd - 1
 }
 
-// Array Conversion
+// Local Dates (real Dates, in the system's time zone)
 
-export function dateToLocalArray(date) {
+export function dateToLocalArray(date: Date): number[] {
   return [
     date.getFullYear(),
     date.getMonth(),
@@ -224,7 +252,7 @@ export function dateToLocalArray(date) {
   ]
 }
 
-export function arrayToLocalDate(a) {
+export function arrayToLocalDate(a: number[]): Date {
   return new Date(
     a[0],
     a[1] || 0,
@@ -235,37 +263,16 @@ export function arrayToLocalDate(a) {
   )
 }
 
-export function dateToUtcArray(date) {
-  return [
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-    date.getUTCMilliseconds(),
-  ]
-}
-
-export function arrayToUtcDate(a) {
-  // according to web standards (and Safari), a month index is required.
-  // massage if only given a year.
-  if (a.length === 1) {
-    a = a.concat([0])
-  }
-
-  return new Date(Date.UTC(...(a as [any, any])))
-}
-
 // Other Utils
 
-export function isValidDate(m: DateMarker) {
-  return !isNaN(m.valueOf())
+// a real Date (not a marker) that isn't Invalid Date
+export function isValidDate(date: Date) {
+  return !isNaN(date.valueOf())
 }
 
 export function timeAsMs(m: DateMarker) {
-  return m.getUTCHours() * 1000 * 60 * 60 +
-    m.getUTCMinutes() * 1000 * 60 +
-    m.getUTCSeconds() * 1000 +
-    m.getUTCMilliseconds()
+  return m.hour * 1000 * 60 * 60 +
+    m.minute * 1000 * 60 +
+    m.second * 1000 +
+    m.millisecond
 }

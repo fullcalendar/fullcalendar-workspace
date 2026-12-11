@@ -48,7 +48,7 @@ export function buildNavLinkAttrs(
       if (typeof customAction === 'string') {
         viewType = customAction
       }
-      calendarApi.zoomTo(dateMarker, viewType)
+      calendarApi.zoomToMarker(dateMarker, viewType)
     }
   }
 

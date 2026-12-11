@@ -142,7 +142,7 @@ export class NativeDateFormatter implements DateFormatter {
     }
 
     const { normalFormat, zeroFormat } = this.getFormats(context)
-    const format = (zeroFormat && !date.marker.getUTCMinutes())
+    const format = (zeroFormat && !date.marker.minute)
       ? zeroFormat
       : normalFormat
     const parts = format.formatToParts(date.instantMs)
@@ -166,7 +166,7 @@ export class NativeDateFormatter implements DateFormatter {
     }
 
     const { normalFormat, zeroFormat } = this.getFormats(context)
-    const format = (zeroFormat && !start.marker.getUTCMinutes() && !end.marker.getUTCMinutes())
+    const format = (zeroFormat && !start.marker.minute && !end.marker.minute)
       ? zeroFormat
       : normalFormat
     // the instants are real and ordered, so Intl's rendering is authoritative. ICU's

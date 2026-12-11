@@ -1,3 +1,4 @@
+import { markerFromUtcDate, DateMarker } from '../datelib/marker'
 import { FormatterInput, createFormatter } from '../datelib/formatting'
 import { createDuration } from '../datelib/duration'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
@@ -125,10 +126,14 @@ export class CalendarApiImpl implements CalendarApi {
     })
   }
 
-  // Forces navigation to a view for the given date.
-  // `viewType` can be a specific view name or a generic one like "week" or "day".
+  // Forces navigation to a view for the given date: a Date whose UTC fields hold the date, as markers
+  // were. `viewType` can be a specific view name or a generic one like "week" or "day".
   // needs to change
-  zoomTo(dateMarker: Date, viewType?: string): void {
+  zoomTo(date: Date, viewType?: string): void {
+    this.zoomToMarker(markerFromUtcDate(date), viewType)
+  }
+
+  zoomToMarker(dateMarker: DateMarker, viewType?: string): void {
     let state = this.getCurrentData()
     let spec
 

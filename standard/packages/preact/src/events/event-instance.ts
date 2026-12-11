@@ -30,8 +30,8 @@ instant when the input didn't express one or the edge's marker was derived civil
 the property is omitted entirely (never stored as an undefined-valued key).
 */
 export function buildEventInstanceRange(
-  start: Date,
-  end: Date,
+  start: DateMarker,
+  end: DateMarker,
   instantStartMs?: number,
   instantEndMs?: number,
 ): EventInstanceRange {
@@ -49,7 +49,7 @@ export function buildEventInstanceRange(
 
 // one edge of an EventInstanceRange, for building/transforming ranges edge-by-edge
 export interface EventRangeEdge {
-  marker: Date
+  marker: DateMarker
   instantMs?: number
 }
 
@@ -111,7 +111,7 @@ export function getRangeInstantEndMs(range: EventInstanceRange, dateEnv: DateEnv
 }
 
 // The canonical civil end: recomputed from the exact instant for fold-compressed ranges.
-export function canonicalRangeEndMarker(range: EventInstanceRange, dateEnv: DateEnv): Date {
+export function canonicalRangeEndMarker(range: EventInstanceRange, dateEnv: DateEnv): DateMarker {
   return range.instantEndMs != null ? dateEnv.timestampToMarker(range.instantEndMs) : range.end
 }
 
@@ -198,7 +198,7 @@ export function buildValidInstanceRange(
   dateEnv: DateEnv,
 ): EventInstanceRange | null {
   if (start.instantMs == null && end.instantMs == null) {
-    return end.marker > start.marker
+    return compareMarkers(end.marker, start.marker) > 0
       ? buildEventInstanceRange(start.marker, end.marker)
       : null
   }
@@ -212,7 +212,7 @@ export function buildValidInstanceRange(
 
   return buildEventInstanceRange(
     start.marker,
-    end.marker > start.marker
+    compareMarkers(end.marker, start.marker) > 0
       ? end.marker
       : addMs(start.marker, endMs - startMs), // fold-compressed: start's offset reading
     start.instantMs,

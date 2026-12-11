@@ -181,7 +181,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
     if (!moreLinkClick || moreLinkClick === 'popover') {
       setIsPopoverOpen(true)
     } else if (typeof moreLinkClick === 'string') { // a view name
-      context.calendarApi.zoomTo(date, moreLinkClick)
+      context.calendarApi.zoomToMarker(date, moreLinkClick)
     }
   }
 

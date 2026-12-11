@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
-import { DateProfileGenerator, addDays, strictModeFactor } from 'fullcalendar/protected-api'
+import { DateProfileGenerator, addDays, strictModeFactor, markerKey, startOfDay, markerFromWallClockMs, dayOfWeek } from 'fullcalendar/protected-api'
 import { initCalendar as initCalendarWithDefaults } from '../lib/calendar'
 import { waitForSettle } from '../lib/settle'
 import { getDayHeaderDates } from '../lib/view-dates'
@@ -21,7 +21,7 @@ describe('date profile rendered locks', () => {
   }
 
   function day(date) {
-    return date.toISOString().slice(0, 10)
+    return markerKey(date).slice(0, 10)
   }
 
   it('calls datesSet as before over a navigation sequence', async () => {
@@ -148,13 +148,13 @@ describe('date profile rendered locks', () => {
     class TwoDaysUntilThe20th extends DateProfileGenerator {
       buildCurrentRangeInfo(date, direction) {
         record(this, 'buildCurrentRangeInfo')
-        let start = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+        let start = startOfDay(date)
         return { duration: { years: 0, months: 0, days: 2, milliseconds: 0 }, unit: 'day', range: { start, end: addDays(start, 2) } }
       }
 
       buildValidRange(nowDate) {
         record(this, 'buildValidRange')
-        return { start: null, end: new Date(Date.UTC(2024, 2, 20)) }
+        return { start: null, end: markerFromWallClockMs(Date.UTC(2024, 2, 20)) }
       }
     }
 
@@ -258,7 +258,7 @@ describe('date profile rendered locks', () => {
     class HideThursdaysForConsumers extends DateProfileGenerator {
       isHiddenDay(dayOrDate) {
         record(this, 'isHiddenDay')
-        let dow = dayOrDate instanceof Date ? dayOrDate.getUTCDay() : dayOrDate
+        let dow = typeof dayOrDate === 'number' ? dayOrDate : dayOfWeek(dayOrDate)
         return dow === 4 || super.isHiddenDay(dayOrDate)
       }
     }

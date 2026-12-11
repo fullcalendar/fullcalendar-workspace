@@ -3,6 +3,7 @@ import {
   createEventRangeReuse, buildDaySeries, buildDayGridRanges, buildDayGridModel,
   sliceDayTableEvents, sliceEventStore, sliceRangeToCoords, sliceDayTableNowIndicator,
   DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE, createDuration, buildSectionEventUiBases,
+  dayOfWeek, markerKey, addMs, addDays, markerFromWallClockMs,
 } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 
@@ -92,7 +93,7 @@ describe('day-table units', () => {
     // Mon Jan 1 2024 .. Mon Jan 8, Thursday (4) hidden
     const RANGE = { start: utc('2024-01-01'), end: utc('2024-01-08') }
     const HIDE_THURSDAYS = {
-      isHidden: (dayOrDate) => (typeof dayOrDate === 'number' ? dayOrDate : dayOrDate.getUTCDay()) === 4,
+      isHidden: (dayOrDate) => (typeof dayOrDate === 'number' ? dayOrDate : dayOfWeek(dayOrDate)) === 4,
       skip: (date) => date,
       trim: (range) => range,
     }
@@ -101,7 +102,7 @@ describe('day-table units', () => {
       let series = buildDaySeries(RANGE, HIDE_THURSDAYS)
 
       expect(series.cnt).toBe(6)
-      expect(series.dates.map((date) => date.getUTCDate())).toEqual([1, 2, 3, 5, 6, 7])
+      expect(series.dates.map((date) => date.day)).toEqual([1, 2, 3, 5, 6, 7])
     })
 
     it('slices ranges, clamping endpoints on hidden days inward', () => {
@@ -140,8 +141,8 @@ describe('day-table units', () => {
       return ranges.map((range) => [
         range.def.publicId || range.def.title,
         range.instance ? range.instance.instanceId : null,
-        range.range.start.valueOf(),
-        range.range.end.valueOf(),
+        markerKey(range.range.start),
+        markerKey(range.range.end),
         range.isStart,
         range.isEnd,
       ])
@@ -213,8 +214,8 @@ describe('day-table units', () => {
         )
         let framing = laneName === 'timed'
           ? {
-            start: new Date(dateProfile.activeRange.start.valueOf() + dateProfile.slotMinTime.milliseconds),
-            end: new Date(dateProfile.activeRange.end.valueOf() + dateProfile.slotMaxTime.milliseconds - 864e5),
+            start: addMs(dateProfile.activeRange.start, dateProfile.slotMinTime.milliseconds),
+            end: addMs(dateProfile.activeRange.end, dateProfile.slotMaxTime.milliseconds - 864e5),
           }
           : dateProfile.activeRange
         let oracle = sliceEventStore(laneStore(eventStore, laneName), data.eventUiBases, framing, nextDayThreshold)
@@ -293,10 +294,10 @@ describe('day-table units', () => {
     let dates = [utc('2024-01-01'), utc('2024-01-02'), utc('2024-01-03')]
     let model = {
       daySeries: buildDaySeries({ start: dates[0], end: utc('2024-01-04') }, { isHidden: () => false } as any),
-      dayCols: dates.map((date) => ({ date, range: { start: date, end: new Date(date.valueOf() + 864e5) } })),
+      dayCols: dates.map((date) => ({ date, range: { start: date, end: addDays(date, 1) } })),
     }
     let segs = sliceDayTableNowIndicator(
-      new Date('2024-01-02T10:00:00Z'),
+      utc('2024-01-02', '10:00:00'),
       model as any,
       { activeRange: { start: dates[0], end: utc('2024-01-04') } } as any,
       createDuration(0),
@@ -306,8 +307,9 @@ describe('day-table units', () => {
   })
 })
 
-function utc(str: string): Date {
-  return new Date(str + 'T00:00:00Z')
+// a marker for a date (and time)
+function utc(str: string, time = '00:00:00') {
+  return markerFromWallClockMs(new Date(str + 'T' + time + 'Z').valueOf())
 }
 
 function ui(props) {

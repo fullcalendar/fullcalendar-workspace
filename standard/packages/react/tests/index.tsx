@@ -12,6 +12,7 @@ import listPlugin from '../dist/list'
 import frLocale from '../dist/locales/fr'
 import { anyElsIntersect } from './utils'
 import type { HitTarget } from '../dist/.tsout/protected-api'
+import { markerKey } from '../dist/protected-api'
 
 const NOW_DATE = new Date()
 const TEST_TOOLBAR_CLASS = 'test-toolbar'
@@ -189,8 +190,8 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
 
     const firstHit = dayGrid.queryHit(false, 50, 50, 700, 600)!
     const secondHit = dayGrid.queryHit(false, 150, 150, 700, 600)!
-    expect(firstHit.dateSpan.range.start.toISOString().slice(0, 10)).toBe('2026-09-27')
-    expect(secondHit.dateSpan.range.start.toISOString().slice(0, 10)).toBe('2026-10-05')
+    expect(markerKey(firstHit.dateSpan.range.start).slice(0, 10)).toBe('2026-09-27')
+    expect(markerKey(secondHit.dateSpan.range.start).slice(0, 10)).toBe('2026-10-05')
     expect(findComponentProps(rowEl, 'moreLinkHeight').moreLinkHeight).toBe(100) // a DayGridRow's prop
 
     unmount()

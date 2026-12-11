@@ -1,4 +1,3 @@
-import { DateMarker } from '../datelib/marker'
 import { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { Duration } from '../datelib/duration'
 import { ViewApi } from '../api/ViewApi'
@@ -36,7 +35,7 @@ export interface AllDayHeaderInfo {
 }
 
 export interface DayLaneInfo extends DateMeta {
-  date: DateMarker // localized
+  date: Date
   isNarrow: boolean
   isStack: boolean
   isMajor: boolean

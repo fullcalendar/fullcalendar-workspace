@@ -87,8 +87,7 @@ describe('Hebrew calendar', () => {
 
   // the calendar's own math. Gregorian markers still read years 0 to 99 as 1900s (Date.UTC)
   it('keeps ISO years before 100', () => {
-    const marker = new Date(Date.UTC(2000, 2, 22))
-    marker.setUTCFullYear(56) // 0056-03-22
+    const marker = env.createMarker([56, 2, 22]) // 0056-03-22
     expect(toIsoDay(env, env.addMonths(marker, 0))).toBe('0056-03-22')
     expect(toIsoDay(env, env.startOfMonth(marker)).startsWith('0056-')).toBe(true)
   })

@@ -4,7 +4,7 @@ reaches its siblings as `gen.step(...)`, so a custom dateProfileGeneratorClass's
 wherever it's reached (open recursion). DateProfileGenerator's methods delegate here.
 See planning/phase-10-date-profile.md
 */
-import { DateMarker, startOfDay, addDays, dayOfWeek } from '../datelib/marker'
+import { DateMarker, startOfDay, addDays, dayOfWeek, compareMarkers, isMarker } from '../datelib/marker'
 import {
   Duration, createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
 } from '../datelib/duration'
@@ -402,7 +402,7 @@ export function trimHiddenDays(gen: DateProfileGenerator, range: DateRange): Dat
     end = gen.skipHiddenDays(end, -1, true)
   }
 
-  if (start == null || end == null || start < end) {
+  if (start == null || end == null || compareMarkers(start, end) < 0) {
     return { start, end }
   }
 
@@ -412,7 +412,7 @@ export function trimHiddenDays(gen: DateProfileGenerator, range: DateRange): Dat
 // Is the current day hidden?
 // `day` is a day-of-week index (0-6), or a Date (used for UTC)
 export function isHiddenDay(gen: DateProfileGenerator, day) {
-  if (typeof day !== 'number') {
+  if (isMarker(day)) {
     day = dayOfWeek(day)
   }
   return gen.isHiddenDayHash[day]

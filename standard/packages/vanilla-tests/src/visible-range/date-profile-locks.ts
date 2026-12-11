@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Calendar, PluginInput } from 'fullcalendar'
-import { DateProfileGenerator } from 'fullcalendar/protected-api'
+import { DateProfileGenerator, markerKey, addDays } from 'fullcalendar/protected-api'
 import classicThemePlugin from 'fullcalendar/themes/classic'
 import interactionPlugin from 'fullcalendar/interaction'
 import dayGridPlugin from 'fullcalendar/daygrid'
@@ -44,8 +44,9 @@ describe('date profile behavior locks', () => {
     })
   }
 
-  function day(marker) {
-    return marker.toISOString().slice(0, 10)
+  // the day of a marker, or of a Date from a callback
+  function day(date) {
+    return (date instanceof Date ? date.toISOString() : markerKey(date)).slice(0, 10)
   }
 
   describe('validRange as a function', () => {
@@ -325,7 +326,7 @@ describe('date profile behavior locks', () => {
   describe('a custom dateProfileGeneratorClass', () => {
     class PaddedGenerator extends DateProfileGenerator {
       buildRenderRange(currentRange) {
-        return { start: new Date(currentRange.start.valueOf() - 864e5), end: new Date(currentRange.end.valueOf() + 864e5) }
+        return { start: addDays(currentRange.start, -1), end: addDays(currentRange.end, 1) }
       }
     }
 
@@ -429,7 +430,7 @@ describe('date profile behavior locks', () => {
       let calendar = buildCalendar({ initialView: 'timeGridWeek', initialDate: '2024-03-08T15:30:00' })
       calendar.setOption('timeZone', 'America/New_York')
       let data = calendar.getCurrentData()
-      expect(JSON.stringify([data.currentDate.toISOString(), day(data.dateProfile.currentRange.start)])).toBe(JSON.stringify(EXPECTED.afterTimeZoneChange))
+      expect(JSON.stringify([markerKey(data.currentDate), day(data.dateProfile.currentRange.start)])).toBe(JSON.stringify(EXPECTED.afterTimeZoneChange))
       calendar.destroy()
     })
   })

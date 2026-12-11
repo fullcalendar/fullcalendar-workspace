@@ -185,6 +185,7 @@ export { fracToCssDim } from './util/html'
 
 export { setRef, memoWithEquality } from './util/vdom'
 export { createViewComponent } from './views/view-config' // a view's component from its body
+export { toMarkerDateProfile } from './views/view-props' // a custom view's date profile, with markers
 export { createDelayedRunner, type DelayedRunner } from './util/DelayedRunner'
 
 export {
@@ -243,7 +244,7 @@ export type { DateFormatter } from './datelib/formatting-interface'
 export { rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect } from './datelib/date-range'
 export {
   addDays, startOfDay, addMs, diffWholeDays, isValidDate,
-  compareMarkers, markersEqual, wallClockMs, markerFromWallClockMs, markerKey,
+  compareMarkers, markersEqual, wallClockMs, markerFromWallClockMs, markerKey, dayOfWeek,
 } from './datelib/marker'
 export {
   createDuration, asCleanDays, multiplyDuration, asRoughMinutes, asRoughSeconds, asRoughMs,

@@ -1,3 +1,4 @@
+import { compareMarkers } from '../../datelib/marker'
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
 import { arrayToHash, filterHash } from '../../util/object'
@@ -156,8 +157,8 @@ function isSourceDirty(eventSource: EventSource<any>, fetchRange: DateRange, con
   return !context.options.lazyFetching ||
       !eventSource.fetchRange ||
       eventSource.isFetching || // always cancel outdated in-progress fetches
-      fetchRange.start < eventSource.fetchRange.start ||
-      fetchRange.end > eventSource.fetchRange.end
+      compareMarkers(fetchRange.start, eventSource.fetchRange.start) < 0 ||
+      compareMarkers(fetchRange.end, eventSource.fetchRange.end) > 0
 }
 
 function fetchSourcesByIds(

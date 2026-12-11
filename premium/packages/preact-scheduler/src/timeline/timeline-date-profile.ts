@@ -196,7 +196,7 @@ export function buildTimelineDateProfile(
   } else {
     let date = normalizedStart
 
-    while (date < normalizedEnd) {
+    while (compareMarkers(date, normalizedEnd) < 0) {
       if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
         slotDates.push(date)
       }
@@ -221,7 +221,7 @@ export function buildTimelineDateProfile(
     const snapDiffToIndex = []
     let date = normalizedStart
 
-    while (date < normalizedEnd) {
+    while (compareMarkers(date, normalizedEnd) < 0) {
       if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
         snapIndex += 1
         snapDiffToIndex.push(snapIndex)

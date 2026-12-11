@@ -43,6 +43,7 @@ describe('custom views', () => {
     expect(content).toHaveBeenCalledTimes(1 * strictModeFactor)
     expect(willUnmount).toHaveBeenCalledTimes(strictModeFactor - 1)
 
+    // Dates whose UTC fields hold the reading, as custom views have always had
     const props = content.mock.calls[0][0]
     expect(props.dateProfile.activeRange.start.toISOString()).toBe('2014-12-25T00:00:00.000Z')
     expect(props.dateProfile.activeRange.end.toISOString()).toBe('2014-12-26T00:00:00.000Z')

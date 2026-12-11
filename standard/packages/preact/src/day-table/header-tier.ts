@@ -3,7 +3,7 @@ import { DayHeaderInfo } from './info-types'
 import { buildDateStr, buildNavLinkAttrs } from '../views/nav-link'
 import { computeMajorUnit, isMajorUnit } from '../date-profile/DateProfileGenerator'
 import { DateFormatter } from '../datelib/formatting-interface'
-import { DateMarker, addDays, dayOfWeek, markerFromWallClockMs } from '../datelib/marker'
+import { DateMarker, addDays, dayOfWeek, markerFromWallClockMs, markerKey } from '../datelib/marker'
 import { DayRange } from '../datelib/date-range'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateMeta, getDateMeta } from '../date-profile/date-meta'
@@ -196,7 +196,7 @@ export function buildDateDataConfigs(
 
         // for DayGridHeaderCell
         return {
-          key: keyPrefix + dateMarker.toUTCString(),
+          key: keyPrefix + markerKey(dateMarker),
           dateMarker,
           renderProps,
           attrs: {

@@ -1,4 +1,4 @@
-import { ViewContentInfo, ViewProps } from './view-props'
+import { ViewContentInfo, ViewProps, buildViewContentDateProfile, buildViewContentDateSpan } from './view-props'
 import { mapHash } from '../util/object'
 import { type ComponentType, type FunctionComponent, Component, useMemo } from 'react'
 import { ViewOptions } from '../options/options'
@@ -84,9 +84,19 @@ function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentI
     const { options, viewSpec } = context
     const { headerToolbar, footerToolbar } = options
     const toolbarOptions = useMemo(() => ({ headerToolbar, footerToolbar }), [headerToolbar, footerToolbar])
+    const contentDateProfile = useMemo(
+      () => buildViewContentDateProfile(viewProps.dateProfile),
+      [viewProps.dateProfile],
+    )
+    const contentDateSelection = useMemo(
+      () => buildViewContentDateSpan(viewProps.dateSelection),
+      [viewProps.dateSelection],
+    )
     const renderProps: ViewContentInfo = {
       // the "extra" props, for sliceEvents...
       ...viewProps,
+      dateProfile: contentDateProfile,
+      dateSelection: contentDateSelection,
       nextDayThreshold: options.nextDayThreshold as Duration,
       // ViewDisplayInfo...
       ...computeViewBorderless(options),

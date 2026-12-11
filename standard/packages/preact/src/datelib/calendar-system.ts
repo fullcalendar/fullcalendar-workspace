@@ -1,4 +1,4 @@
-import { DateMarker, arrayToUtcDate, dateToUtcArray } from './marker'
+import { DateMarker, arrayToMarker, markerToArray } from './marker'
 
 /*
 A calendar's fields for markers (which hold the ISO date in their UTC fields). Months are 0-based
@@ -38,35 +38,34 @@ class GregorianCalendarSystem implements CalendarSystem {
   id = 'gregory'
 
   getMarkerYear(d: DateMarker) {
-    return d.getUTCFullYear()
+    return d.year
   }
 
   getMarkerMonth(d: DateMarker) {
-    return d.getUTCMonth()
+    return d.month - 1
   }
 
   getMarkerMonthCode(d: DateMarker) {
-    return 'M' + String(d.getUTCMonth() + 1).padStart(2, '0')
+    return d.monthCode
   }
 
   getMarkerDay(d: DateMarker) {
-    return d.getUTCDate()
+    return d.day
   }
 
-  arrayToMarker(arr) {
-    return arrayToUtcDate(arr)
+  arrayToMarker(arr: number[]) {
+    return arrayToMarker(arr)
   }
 
   monthsBetween(d0: DateMarker, d1: DateMarker) {
-    return (d1.getUTCMonth() - d0.getUTCMonth()) +
-      (d1.getUTCFullYear() - d0.getUTCFullYear()) * 12
+    return (d1.month - d0.month) + (d1.year - d0.year) * 12
   }
 
   addYearsMonths(d: DateMarker, years: number, months: number) {
-    let a = dateToUtcArray(d)
+    let a = markerToArray(d)
     a[0] += years
     a[1] += months
-    return arrayToUtcDate(a)
+    return arrayToMarker(a)
   }
 }
 

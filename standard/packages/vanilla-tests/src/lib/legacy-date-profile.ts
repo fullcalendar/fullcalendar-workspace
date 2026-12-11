@@ -2,10 +2,12 @@
 A frozen copy of DateProfileGenerator and TableDateProfileGenerator as of phase 9 (commit 0258f6fdd),
 the oracle for phase 10's rewrite (planning/phase-10-date-profile.md). Don't change it to match new
 behavior: the oracle spec compares the calendar against it.
+Its marker operations go through the datelib helpers (compareMarkers, dayOfWeek) since the markers
+became Temporal records (date library step 4c): the representation, not the logic.
 */
 import type { DateEnv } from '../../../preact/src/datelib/env'
 import {
-  type DateMarker, startOfDay, addDays, addWeeks, diffWeeks,
+  type DateMarker, startOfDay, addDays, addWeeks, diffWeeks, compareMarkers, markersEqual, dayOfWeek,
 } from '../../../preact/src/datelib/marker'
 import {
   createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
@@ -417,7 +419,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
       end = this.skipHiddenDays(end, -1, true)
     }
 
-    if (start == null || end == null || start < end) {
+    if (start == null || end == null || compareMarkers(start, end) < 0) {
       return { start, end }
     }
 
@@ -427,8 +429,8 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // Is the current day hidden?
   // `day` is a day-of-week index (0-6), or a Date (used for UTC)
   isHiddenDay(day) {
-    if (day instanceof Date) {
-      day = day.getUTCDay()
+    if (typeof day !== 'number') {
+      day = dayOfWeek(day)
     }
     return this.isHiddenDayHash[day]
   }
@@ -440,7 +442,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // `inc` defaults to `1` (increment one day forward each time)
   skipHiddenDays(date: DateMarker, inc = 1, isExclusive = false) {
     while (
-      this.isHiddenDayHash[(date.getUTCDay() + (isExclusive ? inc : 0) + 7) % 7]
+      this.isHiddenDayHash[(dayOfWeek(date) + (isExclusive ? inc : 0) + 7) % 7]
     ) {
       date = addDays(date, inc)
     }
@@ -479,7 +481,7 @@ function buildDayTableRenderRange(props: {
 
     // make end-of-week if not already
     endOfWeek = dateEnv.startOfWeek(end)
-    if (endOfWeek.valueOf() !== end.valueOf()) {
+    if (!markersEqual(endOfWeek, end)) {
       end = addWeeks(endOfWeek, 1)
     }
   }

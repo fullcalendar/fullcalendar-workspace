@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
+import { markerFromWallClockMs } from '../../../preact/src/datelib/marker'
 import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
 import type { CmdDateFormatterFunc } from '../../../preact/src/datelib/formatting-interface'
@@ -15,6 +16,11 @@ function makeLocale(code: string): Locale {
     simpleNumberFormat: new Intl.NumberFormat(code),
     options: {},
   }
+}
+
+// a marker for a wall-clock reading
+function markerFromIso(isoString: string) {
+  return markerFromWallClockMs(new Date(isoString + 'Z').valueOf())
 }
 
 describe('DateEnv formatting', () => {
@@ -36,7 +42,7 @@ describe('DateEnv formatting', () => {
   it('formatToParts returns formatter parts directly', () => {
     const env = makeEnv()
     const formatter = new FuncDateFormatter(({ start }) => `day-${start.day}`)
-    const marker = new Date('2024-01-15T00:00:00Z')
+    const marker = markerFromIso('2024-01-15T00:00:00')
 
     expect(env.formatToParts(marker, formatter)).toEqual([
       { type: 'literal', value: 'day-15' },
@@ -49,8 +55,8 @@ describe('DateEnv formatting', () => {
 
     expect(
       env.formatRangeToParts(
-        new Date('2024-01-15T00:00:00Z'),
-        new Date('2024-01-16T00:00:00Z'),
+        markerFromIso('2024-01-15T00:00:00'),
+        markerFromIso('2024-01-16T00:00:00'),
         formatter,
       ),
     ).toEqual([{ source: 'shared', type: 'literal', value: 'joined-range' }])
@@ -60,8 +66,8 @@ describe('DateEnv formatting', () => {
     const env = makeEnv((_cmd, data) => `${data.start.day}/${data.end!.day}`)
     const formatter = new CmdDateFormatter('range')
     const parts = env.formatRangeToParts(
-      new Date('2024-01-15T00:00:00Z'),
-      new Date('2024-01-16T00:00:00Z'),
+      markerFromIso('2024-01-15T00:00:00'),
+      markerFromIso('2024-01-16T00:00:00'),
       formatter,
     )
 
@@ -71,18 +77,18 @@ describe('DateEnv formatting', () => {
 
   it('formatIso keeps existing omitTime behavior', () => {
     const env = makeEnv()
-    expect(env.formatIso(new Date('2024-01-15T00:00:00Z'), { omitTime: true })).toBe('2024-01-15')
+    expect(env.formatIso(markerFromIso('2024-01-15T00:00:00'), { omitTime: true })).toBe('2024-01-15')
   })
 
   it('formatIso preserves the UTC suffix when timeZone is UTC', () => {
     const env = makeEnv()
-    expect(env.formatIso(new Date('2024-01-15T00:00:00Z'))).toBe('2024-01-15T00:00:00Z')
+    expect(env.formatIso(markerFromIso('2024-01-15T00:00:00'))).toBe('2024-01-15T00:00:00Z')
   })
 
   it('formatIso preserves the local offset when timeZone is local', () => {
     const env = makeEnv(undefined, 'local')
-    const marker = new Date(Date.UTC(2018, 5, 8, 0, 0, 0))
-    const expectedOffset = formatTimeZoneOffset(-marker.getTimezoneOffset(), true)
+    const marker = markerFromIso('2018-06-08T00:00:00')
+    const expectedOffset = formatTimeZoneOffset(-new Date(2018, 5, 8).getTimezoneOffset(), true)
     expect(env.formatIso(marker)).toBe('2018-06-08T00:00:00' + expectedOffset)
   })
 })

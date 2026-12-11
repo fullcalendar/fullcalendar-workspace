@@ -185,9 +185,9 @@ which other items may share: a kept item must not hold an equal copy of an objec
 export const PARSED_ITEM_DEPTH = 2
 
 function isItemInputEqual(input0: any, input1: any): boolean {
-  return input0 === input1 || (
-    isMarker(input0) && isMarker(input1) && markersEqual(input0, input1)
-  )
+  return input0 === input1 ||
+    (isMarker(input0) && isMarker(input1) && markersEqual(input0, input1)) ||
+    (input0 instanceof Date && input1 instanceof Date && input0.valueOf() === input1.valueOf())
 }
 
 function isPlainObject(input: any): boolean {

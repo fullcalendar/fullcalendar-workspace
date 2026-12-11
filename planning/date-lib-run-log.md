@@ -63,6 +63,36 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - **Upstream (step 4b): Persian months far ahead disagree between the polyfill and ICU.** In 1503 AP
   (2124), temporal-polyfill starts Farvardin a day before Intl does, so a month's first day would be
   labeled its second. Not a concern while calendars aren't public; worth reporting upstream.
+- **Changed (4c phase 2): the protected API's markers are records.** Code that subclasses
+  `DateProfileGenerator` (`dateProfileGeneratorClass`) or reads `calendar.getCurrentData()` gets and
+  must return markers as Temporal `PlainDateTime` records, not Dates: `new Date(Date.UTC(...))` in a
+  custom `buildCurrentRangeInfo` now has to be `markerFromWallClockMs(...)`, `startOfDay(...)` or
+  `addDays(...)` (all protected exports), and `marker.toISOString()` is `markerKey(marker)`. The test
+  suites' own custom generators needed exactly that. Public callbacks and info objects still get Dates.
+- **Kept (4c phase 2): custom views still get Dates.** A custom view's `content` receives the view's
+  internal props, and FullCalendar's own docs read `props.dateProfile.currentRange.start` as a Date
+  (`.toUTCString()`); the React package's tests caught the break. The content's `dateProfile` and
+  `dateSelection`, and the ranges `sliceEvents` gives, are now copies holding Dates whose UTC fields
+  hold the reading, as the markers were (`ViewContentDateProfile`, `ViewContentDateSpan`,
+  `ViewContentEventRange`, now public types). Not converted, for cost: `eventStore`,
+  `businessHours`, `eventDrag` and `eventResize`, whose ranges are records now. Custom views pass these
+  to `sliceEvents` rather than reading them, but code that reads them would break.
+  A custom view that uses the protected API with its date profile (`useHitTarget`, which needs
+  markers) gets it back with the new protected `toMarkerDateProfile(info.dateProfile)`.
+- **Changed (4c phase 2): `calendar.zoomTo(date)` reads the Date's UTC fields**, as it did (it took a
+  marker). The views call a new `zoomToMarker` instead.
+- **Fixed in passing (4c phase 2): dates in years 0 to 99 no longer become 1900s.** Parsing
+  `'0056-03-22'` gave 1956 (`Date.UTC`); markers are now built from fields with `setUTCFullYear`.
+- **Decided (4c phase 2): every marker is a `PlainDateTime`, including days.** The plan had
+  `PlainDate` for days, but the day series and day-table cells carry a time with `dateAlignment` less
+  than a day (4a's review), so whole-day values aren't a separate type yet. `DayMarker` is a
+  `PlainDateTime` at midnight. Splitting out `PlainDate` is a follow-up.
+- **Decided (4c phase 2): core declares `DateMarker` by its fields, not as temporal-polyfill's type.**
+  temporal-polyfill's `fns` declarations import `temporal-utils`, whose declarations need a global
+  `Temporal`, so a project that checks library types (no `skipLibCheck`) fails on them; the Angular
+  package's build did. With core's `DateMarker` an interface of the fields (`year` to
+  `millisecond`, `monthCode`), no public declaration mentions temporal-polyfill. Inside `datelib`,
+  `toRecord(m)` casts a marker for the `fns` functions.
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -82,7 +112,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 4a, review fixes: day ends back to 1 ms | `deefee960` | | | |
 | 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | `9e2835731` | +21 (with 4a's fixes) | 0 | Sol (high): 3 bugs, fixed in the follow-up; 1 upstream |
 | 4b, review fixes | `a181fdc0a` | +79 (−151 minified) | +2 | Neon (high), on 4b: the same 3, and negative years in the month key (kept: the old key threw on them) |
-| 4c phase 1: marker operations through `datelib` helpers | | +104 | +75 | |
+| 4c phase 1: marker operations through `datelib` helpers | `4b03bb6d4` | +104 | +75 | Sol (high), Neon (high): no behavior change; both listed the sites phase 1 missed, all fixed in phase 2 |
+| 4c phase 2: markers are Temporal `PlainDateTime` records | | +464 | +10 | |
 
 ### Step 1
 
@@ -212,4 +243,35 @@ in about 150 places outside `datelib`, many of them untyped. So 4c goes in two p
 
 Exact instants (`dateEnv.toDate(m).valueOf()`, the `instantMs` fields) stay as they are: real Dates
 and numbers, for 4f.
+- Phase 1's verify: the suites passed except the standard React run's 90 `date-profile-oracle.ts`
+  specs. That spec imports `datelib`'s source, and phase 2's source edits had started; the same
+  commit passed it in the Preact run, and phase 2's verify runs it again. The DOM snapshots were
+  unchanged.
+
+Phase 2:
+- `marker.ts`: markers are `PlainDateTime` records; the helpers use `temporal-polyfill/fns/PlainDateTime`
+  (`compare`, `addDays`, `addMilliseconds`, `startOfDay`...). `dateToUtcArray`/`arrayToUtcDate` are
+  `markerToArray`/`arrayToMarker` (0-based months, values roll over, null for non-numbers).
+  `markerKey` gives the same string as `toISOString` did, so DOM ids don't change. `isValidDate` is
+  only for real Dates now (the license check's release date).
+- `env.ts`: time-zone conversion goes straight between records (`toZonedDateTime`, `toPlainDateTime`),
+  without rebuilding a record from a Date's fields.
+- The calendar systems read the record's fields; formatting builds ISO strings through `markerKey`.
+- Missed by phase 1, found by the types or Sol's review: comparisons in `event-instance.ts`,
+  `event-mutation.ts`, `EventResizing.ts`, `event-parse.ts`, `steps.ts`, `coord-range.ts`, the
+  lazy-fetching check, two timeline loops; header keys built with `toUTCString`; the license check's
+  `addDays` on a real Date. `DayCellInfo.date` and `DayLaneInfo.date` were typed as markers but are
+  Dates (from `DateMeta`).
+- Plugins: rrule and icalendar read the record's fields to make the UTC-field Dates their libraries
+  take; a floating rrule date becomes a marker through `dateEnv.createMarker([y, m, d, ...])`.
+- Tests: specs that built markers with `new Date` or read them as Dates use the helpers (the oracle's
+  frozen generator too: its representation, not its logic).
+- Verified (phase 2): full suites in both runtimes pass (standard 2,206 and 2,219; scheduler 939 and
+  951; React 71), and the DOM snapshots are unchanged. Render-hook calls went down in 108 places
+  (TimeGrid's add-event and drag fixtures: event class hooks 22 calls to 1), probably because ranges
+  now keep their marker objects (`intersectRanges` no longer copies them), so memoized segs hit.
+- Three overnight verify runs stalled (a suite making no progress for over an hour, and random simple
+  specs timing out at 10 s) while running two suites side by side. Each suite passed alone, and both
+  pairs passed side by side at 06:52, in normal time. The machine, idle overnight, looks to be the cause;
+  worth watching.
 

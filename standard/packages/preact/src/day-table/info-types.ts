@@ -1,4 +1,3 @@
-import { DateMarker } from '../datelib/marker'
 import { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { ViewApi } from '../api/ViewApi'
 import { DateMeta } from '../date-profile/date-meta'
@@ -31,7 +30,7 @@ export interface DayHeaderDividerInfo {
 }
 
 export interface DayCellInfo extends DateMeta {
-  date: DateMarker // localized
+  date: Date
   isMajor: boolean
   isNarrow: boolean
   inPopover: boolean

@@ -3,7 +3,9 @@ import { DateEnv, type DateEnvSettings } from '../../../preact/src/datelib/env'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
-import { diffDayAndTime, diffWholeDays, diffWholeWeeks, startOfDay } from '../../../preact/src/datelib/marker'
+import {
+  diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay,
+} from '../../../preact/src/datelib/marker'
 
 /*
 DateEnv date math and parsing. The Node project runs in America/New_York (see vitest.config.base.ts),
@@ -186,7 +188,7 @@ describe('DateEnv', () => {
         expect(new Date(gapTime).getHours()).toBe(3) // proves it's in the gap
 
         const marker = env.createMarker(gapTime)
-        expect(marker.toISOString()).toBe(gapTime + '.000Z') // markers hold wall-clock time as UTC
+        expect(markerKey(marker)).toBe(gapTime + '.000Z') // markers hold the wall-clock time
       })
     })
 

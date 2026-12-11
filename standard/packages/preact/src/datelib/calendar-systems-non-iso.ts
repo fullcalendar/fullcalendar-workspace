@@ -1,4 +1,5 @@
 import * as PlainDateFns from 'temporal-polyfill/fns/PlainDate'
+import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
 import * as CalendarFns from 'temporal-polyfill/fns/Calendar'
 import { CalendarSystem } from './calendar-system'
 import { DateMarker } from './marker'
@@ -68,26 +69,16 @@ class TemporalCalendarSystem implements CalendarSystem {
     let date = this.toPlainDate(d)
     let monthStart = PlainDateFns.startOfMonth(date)
     monthStart = PlainDateFns.addMonths(PlainDateFns.addYears(monthStart, years), months)
-    return toMarker(
-      PlainDateFns.addDays(monthStart, date.day - 1),
-      d.getUTCHours(),
-      d.getUTCMinutes(),
-      d.getUTCSeconds(),
-      d.getUTCMilliseconds(),
-    )
+    return toMarker(PlainDateFns.addDays(monthStart, date.day - 1), d.hour, d.minute, d.second, d.millisecond)
   }
 
   private toPlainDate(d: DateMarker): PlainDateFns.Record {
-    return PlainDateFns.create(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), this.calendar)
+    return PlainDateFns.create(d.year, d.month, d.day, this.calendar)
   }
 }
 
-// a marker for a date and a time. setUTCFullYear, not Date.UTC, which reads years 0 to 99 as 1900s
+// a marker for a date (in any calendar) and a time
 function toMarker(date: PlainDateFns.Record, hours: number, minutes: number, seconds: number, ms: number) {
   let isoDate = PlainDateFns.withCalendar(date, CalendarFns.getISO())
-  let marker = new Date(0)
-  marker.setUTCFullYear(isoDate.year, isoDate.month - 1, isoDate.day)
-  marker.setUTCHours(hours, minutes, seconds, ms)
-  return marker
+  return PlainDateTimeFns.create(isoDate.year, isoDate.month, isoDate.day, hours, minutes, seconds, ms)
 }
-
