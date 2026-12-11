@@ -42,26 +42,6 @@ describe('calendar title', () => {
     expect(await getTitleText(calendar)).toBe(expected)
   })
 
-  // the week's last column runs into Sunday morning, which isn't a day of its own
-  it('names the last column\'s day when slotMaxTime is past 24 hours', async () => {
-    const calendar = initCalendar({
-      initialView: 'timeGridWeek',
-      initialDate: '2017-05-03', // the week of April 30 to May 6
-      slotMaxTime: '26:00',
-      titleFormat: { month: 'short', day: 'numeric', year: 'numeric' },
-    })
-    expect(await getTitleText(calendar)).toBe(`Apr 30${enUsSep}May 6, 2017`)
-  })
-
-  it('names the last day of a one-day view when slotMaxTime is past 24 hours', async () => {
-    const calendar = initCalendar({
-      initialView: 'timeGridDay',
-      initialDate: '2017-05-03',
-      slotMaxTime: '26:00',
-    })
-    expect(await getTitleText(calendar)).toBe('May 3, 2017')
-  })
-
   it('is available as view.title, including in viewDidMount', async () => {
     const titlesInViewDidMount: string[] = [] // read during the callback, not afterward
     const viewDidMount = vi.fn((info) => {

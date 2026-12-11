@@ -1,5 +1,5 @@
 import { DateEnv } from '../datelib/env'
-import { DayMarker, addDays } from '../datelib/marker'
+import { DateMarker, addDays } from '../datelib/marker'
 import { DateRange, rangeContainsMarker } from '../datelib/date-range'
 import { Duration } from '../datelib/duration'
 import { DateProfile, isMajorUnit } from '../date-profile/DateProfileGenerator'
@@ -17,7 +17,7 @@ weeks or one row. Plain objects, built by pure functions. The resource views bui
 // a date column: one date of the table's first row, with its range (slot-widened in TimeGrid)
 export interface DayCol {
   key: string
-  date: DayMarker
+  date: DateMarker
   range: DateRange
   isMajor: boolean
   isDisabled: boolean
@@ -42,7 +42,7 @@ export interface DayTableModel {
   // the view columns (the resource views have more than dayCols)
   colCount: number // view columns per row
   cellRows: DayTableCell[][] // rowCount × colCount. the layouts, hits and scrolling read these
-  headerDates: DayMarker[] // cellRows[0] dates
+  headerDates: DateMarker[] // cellRows[0] dates
 }
 
 export interface DayTableModelConfig {

@@ -33,16 +33,19 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   `timeZone` inherited through the prototype is honored (it wasn't); and a custom `cmdFormatter`
   called with `this` now gets the `DateFormatting`, not the `DateEnv`. Neither is documented or used
   by the bundled format plugins.
-- **Kept (step 4a): `constrainMarkerToRange` still clamps to 1 ms before the range's end.** The plan
-  listed it among the day ends to compute by day. But its one caller clamps `currentDate` into
-  `validRange`, and `currentDate` is a date-time: views shorter than a day (a 6-hour timeline) build
-  their range from its time, so clamping to the last day's midnight would show that day's first
-  hours instead of its last. `validRange` can also have a time.
-- **Moved (step 4a): the title's day end is computed in `title.ts`, not by `formatRangeToParts`.**
-  `formatRangeToParts` keeps `isEndExclusive` (1 ms before the end) for the public `formatRange`,
-  whose dates may have times. The title knows its range is whole days (`isRangeAllDay`) and names the
-  day before the end. This fixed a bug: with `slotMaxTime` past 24 hours the title named an extra day
-  (changelog entry added).
+- **Not done (step 4a): day ends by day math.** The plan had day-kind exclusive ends (the title,
+  `DayGridCell`'s month check, `constrainMarkerToRange`) find the previous day instead of subtracting
+  1 ms. The first 4a commit did that for the title and `DayGridCell`; Sol's review showed those
+  ranges aren't whole days. The title formats `activeRange`, which has times (slot times, and
+  `dateAlignment: 'hour'`), so a timed `titleFormat` lost its end time. A day view aligned to the hour
+  starts its day series and cells at noon, and `DayGridCell`'s month label then went missing. Both are
+  back to 1 ms. `constrainMarkerToRange` clamps `currentDate`, a date-time that sub-day views build
+  their range from, so it keeps 1 ms too.
+  - For 4c: the day series and day-table cells aren't always days. With `dateAlignment` less than a
+    day they carry a time of day, so they can't simply become `PlainDate`s.
+  - Pre-existing, not fixed: with `slotMaxTime` past 24 hours, the title names the day the last
+    column runs into ("May 3 – 4, 2017" for a one-day view; at `'50:00'`, two days). A fix would
+    title the view's day columns, not its time range.
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -58,7 +61,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 2, review fixes | `dd06c9bff` | 0 | 0 | |
 | 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept. Neon (high): the same 2, and a weak spec, strengthened |
 | 3, review fixes: formats stored per formatter | `a010c8263`, `8521da06c` | −13 | 0 | |
-| 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | | −2 | −2 | |
+| 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | `0a880d934` | −2 | −2 | Sol (high): 4 bugs, all in the day ends; reverted in the follow-up |
+| 4a, review fixes: day ends back to 1 ms | | | | |
 
 ### Step 1
 
@@ -137,12 +141,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   known to be a day's start) and `dayToDateTime`. A plain `DateMarker` is either, where a value can
   be both. `addDays`/`addWeeks` keep the kind; `startOfDay` and `DateEnv`'s `startOfWeek`,
   `startOfMonth` and `startOfYear` give a `DayMarker`; `timestampToMarker` and `createNowMarker` give a
-  `DateTimeMarker`.
-- Typed as days: the day series' dates, the day table's columns and cells (`DayCol`, `DayTableCell`,
-  `headerDates`), and today's range (`DayRange`, a `DateRange<DayMarker>`; core's `DateRange` is now
-  generic, defaulting to any marker). The rest stays `DateMarker` until 4c gives each structure its
-  record type.
-- Day ends by day math: the title (above), and `DayGridCell`'s check for a range spanning months.
-  `startOfWeek` is day math (it took the calendar's year and month with the Gregorian day).
-- Timed ends keep 1 ms, as the plan says (`event-display-info.ts`, `TimelineLaneSlicer.ts`).
-
+  `DateTimeMarker`. Today's range is a `DayRange` (`DateRange<DayMarker>`; core's `DateRange` is now
+  generic, defaulting to any marker).
+- `startOfWeek` is day math (it took the calendar's year and month with the Gregorian day).
+- Review fixes: the day ends by day math reverted, and the day series and day-table cells are plain
+  `DateMarker`s again (above).

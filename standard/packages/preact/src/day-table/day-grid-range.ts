@@ -1,4 +1,4 @@
-import { DayMarker } from '../datelib/marker'
+import { DateMarker } from '../datelib/marker'
 import { Dictionary } from '../util/object'
 import { SlicedCoordRange } from '../event-segs/coord-range'
 
@@ -13,7 +13,7 @@ TODO: DRY-up these types and utils with header-tier
 */
 export interface DayTableCell {
   key: string // probably just the serialized date, but could be other metadata if this col is specific to another entity
-  date: DayMarker
+  date: DateMarker
   isMajor: boolean
   isDisabled: boolean
   isInert?: boolean // structural cells that cannot be interaction targets

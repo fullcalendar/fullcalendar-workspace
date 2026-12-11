@@ -19,7 +19,6 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Views
 
-- FIX: TimeGrid: with `slotMaxTime` past 24 hours, the title named the day after the last column ("May 3 – 4, 2017" for a one-day view)
 - FIX: DayGrid: after printing, the scroll position reset to the current date instead of staying where the user had scrolled
 - FIX: TimeGrid: when the slot height changed before the user scrolled (resizing with `expandRows`, for example), the scroll stayed at its old offset instead of following `scrollTime`
 - FIX: TimeGrid: a week-number header label taller than it is wide (a custom `weekNumberHeaderContent`, for example) widened the time axis to the label's height

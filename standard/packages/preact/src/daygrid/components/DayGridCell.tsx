@@ -1,7 +1,7 @@
 import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
-import { DateMarker, addDays } from '../../datelib/marker'
+import { DateMarker, addMs } from '../../datelib/marker'
 import { DateRange, DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { DateFormatter } from '../../datelib/formatting-interface'
@@ -402,11 +402,11 @@ function renderTopInner(props: DayCellInfo): ReactNode {
 
 function shouldDisplayMonthStart(date: DateMarker, currentRange: DateRange, dateEnv: DateEnv): boolean {
   const { start: currentStart, end: currentEnd } = currentRange
-  const currentLastDay = addDays(currentEnd, -1)
+  const currentEndIncl = addMs(currentEnd, -1)
   const currentFirstYear = dateEnv.getYear(currentStart)
   const currentFirstMonth = dateEnv.getMonth(currentStart)
-  const currentLastYear = dateEnv.getYear(currentLastDay)
-  const currentLastMonth = dateEnv.getMonth(currentLastDay)
+  const currentLastYear = dateEnv.getYear(currentEndIncl)
+  const currentLastMonth = dateEnv.getMonth(currentEndIncl)
 
   // spans more than one month?
   return !(currentFirstYear === currentLastYear && currentFirstMonth === currentLastMonth) &&
