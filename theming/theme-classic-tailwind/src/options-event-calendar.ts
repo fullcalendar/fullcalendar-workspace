@@ -137,7 +137,7 @@ export function createEventCalendarOptions(
   const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
   const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-  const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean}) => joinClassNames(
+  const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean }) => joinClassNames(
     'border',
     info.isMajor ? params.strongBorderColorClass : params.borderColorClass,
     info.isDisabled ? params.faintBgClass :

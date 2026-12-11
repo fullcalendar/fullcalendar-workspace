@@ -13,7 +13,7 @@ const blockTouchResizerClass = 'absolute size-2 border border-(--fc-event-color)
 const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean}) => cn(
+const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean }) => cn(
   'border',
   info.isMajor && 'border-foreground/20',
   info.isDisabled ? 'bg-foreground/3' :
