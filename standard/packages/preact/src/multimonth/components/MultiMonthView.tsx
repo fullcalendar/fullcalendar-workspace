@@ -13,7 +13,6 @@ import { DateMarker } from '../../datelib/marker'
 import { DateEnv } from '../../datelib/env'
 import { createDuration } from '../../datelib/duration'
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { formatIsoMonthStr } from '../../datelib/formatting-utils'
 import { createFormatter } from '../../datelib/formatting'
 import { getIsHeightAuto } from '../../scrollgrid/layout-options'
 import { Scroller } from '../../scrollgrid/Scroller'
@@ -47,8 +46,8 @@ function MultiMonthViewBody(props: ViewProps) {
   )
 
   const monthTitleFormat = useMemo(
-    () => buildMonthFormat(options.singleMonthTitleFormat, monthDateProfiles),
-    [options.singleMonthTitleFormat, monthDateProfiles],
+    () => buildMonthFormat(options.singleMonthTitleFormat, monthDateProfiles, context.dateEnv),
+    [options.singleMonthTitleFormat, monthDateProfiles, context.dateEnv],
   )
 
   // scrolls to the current date's month, or where the user scrolled to
@@ -63,7 +62,7 @@ function MultiMonthViewBody(props: ViewProps) {
     isResetOnChange: options.scrollTimeReset,
     project(date) {
       const tilesEl = tilesElRef.current
-      const monthEl = tilesEl?.querySelector<HTMLElement>(`[data-date="${formatIsoMonthStr(date)}"]`)
+      const monthEl = tilesEl?.querySelector<HTMLElement>(`[data-date="${buildMonthStr(date, context.dateEnv)}"]`)
       const monthWrapEl = monthEl?.parentElement as HTMLElement | null
 
       // not before the months are sized, which needs the inner width
@@ -138,7 +137,7 @@ function MultiMonthViewBody(props: ViewProps) {
           className={classNames.safeTiles}
         >
           {monthDateProfiles.map((monthDateProfile, i) => {
-            const monthStr = formatIsoMonthStr(monthDateProfile.currentRange.start)
+            const monthStr = buildMonthStr(monthDateProfile.currentRange.start, context.dateEnv)
 
             return (
               <SingleMonth
@@ -233,10 +232,20 @@ const YEAR_FORMATTER = createFormatter({ month: 'long' })
 function buildMonthFormat(
   formatOverride: DateFormatter | undefined,
   monthDateProfiles: DateProfile[],
+  dateEnv: DateEnv,
 ): DateFormatter {
   return formatOverride ||
-    ((monthDateProfiles[0].currentRange.start.getUTCFullYear() !==
-      monthDateProfiles[monthDateProfiles.length - 1].currentRange.start.getUTCFullYear())
+    ((dateEnv.getYear(monthDateProfiles[0].currentRange.start) !==
+      dateEnv.getYear(monthDateProfiles[monthDateProfiles.length - 1].currentRange.start))
       ? YEAR_MONTH_FORMATTER
       : YEAR_FORMATTER)
+}
+
+/*
+A month tile's key and data-date: its year and month in the calendar ('2024-03'). Not the ISO month,
+which in a lunar calendar can start two months
+*/
+function buildMonthStr(date: DateMarker, dateEnv: DateEnv): string {
+  return String(dateEnv.getYear(date)).padStart(4, '0') + '-' +
+    String(dateEnv.getMonth(date) + 1).padStart(2, '0')
 }

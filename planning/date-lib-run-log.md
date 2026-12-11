@@ -46,6 +46,17 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   - Pre-existing, not fixed: with `slotMaxTime` past 24 hours, the title names the day the last
     column runs into ("May 3 – 4, 2017" for a one-day view; at `'50:00'`, two days). A fix would
     title the view's day columns, not its time range.
+- **Decided (step 4b): the Gregorian calendar formats in the locale's default calendar, as now.**
+  The plan asked whether Gregorian formatters should pass `calendar: 'gregory'` to `Intl`. Locales
+  like `th`, `fa` and `ar-SA` format Gregorian dates in their own calendar today (a Gregorian month
+  titled with Persian month names). Passing `'gregory'` would change what those users see, so it's
+  left for you. The other calendars pass their own id.
+- **Decided (step 4b): week numbers stay Gregorian in every calendar** (the locale's or ISO weeks,
+  counted by the Gregorian year). Counting by the calendar's own year needs a rule per calendar for
+  its first week; left for when calendars are public.
+- **Decided (step 4b): in other calendars, months past a year's end roll over and days past a month's
+  end roll into the next**, as `Date.UTC` does in the Gregorian (Jan 31 plus a month is Mar 2 or 3).
+  Temporal clamps (Feb 29); that choice comes in 4c, for every calendar at once.
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -62,7 +73,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept. Neon (high): the same 2, and a weak spec, strengthened |
 | 3, review fixes: formats stored per formatter | `a010c8263`, `8521da06c` | −13 | 0 | |
 | 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | `0a880d934` | −2 | −2 | Sol (high): 4 bugs, all in the day ends; reverted in the follow-up |
-| 4a, review fixes: day ends back to 1 ms | | | | |
+| 4a, review fixes: day ends back to 1 ms | `deefee960` | | | |
+| 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | | +21 (with 4a's fixes) | 0 | |
 
 ### Step 1
 
@@ -146,3 +158,26 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - `startOfWeek` is day math (it took the calendar's year and month with the Gregorian day).
 - Review fixes: the day ends by day math reverted, and the day series and day-table cells are plain
   `DateMarker`s again (above).
+
+### Step 4b
+
+- `CalendarSystem` (`datelib/calendar-system.ts`) gains `id` (Intl's), `getMarkerMonthCode` and
+  `monthsBetween`, and the registry takes factories. Months stay 0-based ordinals within their year,
+  so `isMajorUnit` needed no change.
+- `datelib/calendar-systems-non-iso.ts`: Hebrew, Islamic (Umm al-Qura and civil) and Persian, by
+  `temporal-polyfill/fns/PlainDate` and the calendars' getters. Nothing in the bundles imports it
+  (`calendarSystem` isn't an option yet), so the size is unchanged; tests register the calendars.
+- `diffWholeYears` compares month codes (Adar II of a leap year and the next year's Adar are one year
+  apart); `diffWholeMonths` counts by the calendar.
+- `MultiMonthView`: the year check uses the calendar's year, and the month tiles' key and `data-date`
+  are the calendar's year and month (unchanged for the Gregorian), so two lunar months starting in one
+  ISO month don't collide. The scroll to the current month uses the same key.
+- Formatters pass the calendar to `Intl` (above). `VerboseFormattingData`, which formatting plugins
+  receive, keeps Gregorian fields in every calendar (it took the calendar system's before).
+- Rough durations (`countDurationsBetween`, the alignment choice in `steps.ts`) needed no change:
+  they divide whole-unit calendar diffs, or only compare durations' sizes.
+- No import map change: the bundles import no new `temporal-polyfill/fns` module.
+- Tests: `vanilla-tests/src/datelib/calendar-systems.unit.ts` (month and year starts, adding months
+  across a leap month, whole-month and whole-year diffs in a Hebrew leap year, a 13-month year,
+  formatting). The expected dates agree with ICU's calendars.
+

@@ -184,10 +184,14 @@ export class NativeDateFormatter implements DateFormatter {
   private buildFormats(formatting: DateFormatting): CachedFormats {
     const { extendedOptions } = this
     const { codes } = formatting.locale
+    const calendarId = formatting.calendarSystem.id
     const standardOptions: Intl.DateTimeFormatOptions = {
       ...this.standardOptions,
       // 'local' means the system zone, which is Intl's default
       timeZone: formatting.timeZone === 'local' ? undefined : formatting.timeZone,
+      // the Gregorian system formats in the locale's default calendar ('th' and 'fa' have their own),
+      // as it did before there were other systems
+      calendar: calendarId === 'gregory' ? undefined : calendarId,
     }
     const normalFormat = new Intl.DateTimeFormat(codes, standardOptions)
     let zeroFormat: Intl.DateTimeFormat | undefined

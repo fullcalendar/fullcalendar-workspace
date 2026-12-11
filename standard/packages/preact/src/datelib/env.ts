@@ -180,10 +180,11 @@ export class DateEnv implements PluginDateEnv {
   diffWholeYears(m0: DateMarker, m1: DateMarker): number {
     let { calendarSystem } = this
 
+    // the same month by its code: a leap month shifts the ordinals after it (Hebrew)
     if (
       timeAsMs(m0) === timeAsMs(m1) &&
       calendarSystem.getMarkerDay(m0) === calendarSystem.getMarkerDay(m1) &&
-      calendarSystem.getMarkerMonth(m0) === calendarSystem.getMarkerMonth(m1)
+      calendarSystem.getMarkerMonthCode(m0) === calendarSystem.getMarkerMonthCode(m1)
     ) {
       return calendarSystem.getMarkerYear(m1) - calendarSystem.getMarkerYear(m0)
     }
@@ -197,8 +198,7 @@ export class DateEnv implements PluginDateEnv {
       timeAsMs(m0) === timeAsMs(m1) &&
       calendarSystem.getMarkerDay(m0) === calendarSystem.getMarkerDay(m1)
     ) {
-      return (calendarSystem.getMarkerMonth(m1) - calendarSystem.getMarkerMonth(m0)) +
-          (calendarSystem.getMarkerYear(m1) - calendarSystem.getMarkerYear(m0)) * 12
+      return calendarSystem.monthsBetween(m0, m1)
     }
     return null
   }

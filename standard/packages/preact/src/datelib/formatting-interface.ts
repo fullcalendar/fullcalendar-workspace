@@ -1,16 +1,14 @@
 import type {
   DateMarker, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
 } from '@fullcalendar/core/protected-api'
-import { CalendarSystem } from './calendar-system'
+import { dateToUtcArray } from './marker'
 import type { DateFormatting } from './date-formatting'
 
 export type { ZonedInstant, ExpandedZonedInstant, VerboseFormattingData }
 
-export function expandZonedInstant(
-  dateInfo: ZonedInstant,
-  calendarSystem: CalendarSystem,
-): ExpandedZonedInstant {
-  let a = calendarSystem.markerToArray(dateInfo.marker)
+// the fields are Gregorian (the month 0-based) whatever the calendar: what formatting plugins expect
+export function expandZonedInstant(dateInfo: ZonedInstant): ExpandedZonedInstant {
+  let a = dateToUtcArray(dateInfo.marker)
 
   return {
     marker: dateInfo.marker,
@@ -42,8 +40,8 @@ export function createVerboseFormattingArg(
   context: DateFormattingContext,
 ): VerboseFormattingData {
   let { formatting } = context
-  let startInfo = expandZonedInstant(start, formatting.calendarSystem)
-  let endInfo = end ? expandZonedInstant(end, formatting.calendarSystem) : null
+  let startInfo = expandZonedInstant(start)
+  let endInfo = end ? expandZonedInstant(end) : null
 
   return {
     date: startInfo,
