@@ -1,7 +1,7 @@
 import { EventStore, eventStoreToRanges, filterEventStoreDefs, parseEvents } from '../events/event-store'
 import { anyRangesContainRange, EventInstanceRange } from '../events/event-instance'
 import { expandRecurring } from '../events/recurring-event'
-import { OpenDateRange } from '@full-ui/headless-calendar'
+import { OpenDateRange } from '../datelib/date-range'
 import { EventInput } from '../events/event-parse'
 import { DateSpanApi } from '../events/date-span'
 import { EventImpl } from '../api/EventImpl'

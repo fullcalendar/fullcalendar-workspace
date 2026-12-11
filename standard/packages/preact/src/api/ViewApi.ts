@@ -1,4 +1,4 @@
-import { DateTimeRangeFormatPartWithWeek } from '@full-ui/headless-calendar'
+import { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { CalendarApi } from './CalendarApi'
 
 export interface ViewApi {

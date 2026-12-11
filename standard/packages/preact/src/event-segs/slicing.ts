@@ -1,4 +1,6 @@
-import { DateRange, intersectRanges, Duration, addMs, addDays } from '@full-ui/headless-calendar'
+import { DateRange, intersectRanges } from '../datelib/date-range'
+import { Duration } from '../datelib/duration'
+import { addMs, addDays } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange, EventRangeProps } from './event-ranges'

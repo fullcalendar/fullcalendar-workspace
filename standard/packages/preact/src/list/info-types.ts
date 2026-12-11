@@ -1,5 +1,5 @@
 import { ViewApi } from '../api/ViewApi'
-import type { DateTimeFormatPartWithWeek } from '@full-ui/headless-calendar'
+import type { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 import type { DateMeta } from '../date-profile/date-meta'
 export interface ListDayInfo extends DateMeta {
   isFirst: boolean

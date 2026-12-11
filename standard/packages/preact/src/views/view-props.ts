@@ -4,7 +4,7 @@ import { EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange } from '../event-segs/event-ranges'
 import { DateSpan } from '../events/date-span'
 import { EventInteractionState } from '../interactions/event-interaction-state'
-import { Duration } from '@full-ui/headless-calendar'
+import { Duration } from '../datelib/duration'
 import { ViewDisplayInfo } from './ViewContainer'
 
 export interface ViewProps {

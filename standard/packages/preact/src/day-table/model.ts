@@ -1,4 +1,7 @@
-import { DateEnv, DateMarker, DateRange, Duration, addDays, rangeContainsMarker } from '@full-ui/headless-calendar'
+import { DateEnv } from '../datelib/env'
+import { DateMarker, addDays } from '../datelib/marker'
+import { DateRange, rangeContainsMarker } from '../datelib/date-range'
+import { Duration } from '../datelib/duration'
 import { DateProfile, isMajorUnit } from '../date-profile/DateProfileGenerator'
 import { HiddenDays } from '../date-profile/hidden-days'
 import { DayTableCell } from './day-grid-range'

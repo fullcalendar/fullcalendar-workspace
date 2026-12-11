@@ -1,4 +1,5 @@
-import { DateMarker, DateRange } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
+import { DateRange } from '../datelib/date-range'
 
 // the days of the week a view hides (hiddenDays, weekends), as a value. see DateProfileGenerator.hiddenDays
 export interface HiddenDays {

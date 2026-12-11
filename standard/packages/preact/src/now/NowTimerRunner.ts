@@ -1,4 +1,7 @@
-import { DateMarker, startOfDay, addDays, createDuration, DateRange, DateEnv } from '@full-ui/headless-calendar'
+import { DateMarker, startOfDay, addDays } from '../datelib/marker'
+import { createDuration } from '../datelib/duration'
+import { DateRange } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
 import { CalendarNowManager } from './CalendarNowManager'
 
 export interface NowTimerRunnerInput {

@@ -1,6 +1,6 @@
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { ViewImpl } from '../api/ViewImpl'
-import { DateEnv } from '@full-ui/headless-calendar'
+import { DateEnv } from '../datelib/env'
 import { PluginHooks } from '../plugins/plugin-types'
 import { createContext, type Context } from 'react'
 import { DateProfileGenerator } from '../date-profile/DateProfileGenerator'

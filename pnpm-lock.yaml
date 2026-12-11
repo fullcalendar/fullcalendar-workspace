@@ -1701,9 +1701,6 @@ importers:
 
   premium/packages/preact-scheduler:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -1724,9 +1721,6 @@ importers:
 
   premium/packages/react-scheduler:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -1765,9 +1759,6 @@ importers:
 
   premium/packages/vanilla-scheduler:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -1837,9 +1828,6 @@ importers:
 
   premium/packages/vanilla-scheduler-w-react:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -1872,9 +1860,6 @@ importers:
 
   premium/packages/vue3-scheduler:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -1901,9 +1886,6 @@ importers:
 
   premium/packages/web-component-scheduler:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../../../standard/packages/headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../../../standard/packages/core-types/dist
@@ -2050,9 +2032,6 @@ importers:
 
   standard/packages/core-types:
     devDependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
@@ -2063,9 +2042,6 @@ importers:
 
   standard/packages/format-luxon3:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2086,9 +2062,6 @@ importers:
 
   standard/packages/format-moment:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2106,9 +2079,6 @@ importers:
 
   standard/packages/google-calendar:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2121,27 +2091,8 @@ importers:
         version: 1.0.7
     publishDirectory: ./dist
 
-  standard/packages/headless-calendar:
-    devDependencies:
-      '@fullcalendar-scripts/standard':
-        specifier: workspace:*
-        version: link:../../scripts
-      temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-      typescript:
-        specifier: ^4.8.2
-        version: 4.9.5
-      vitest:
-        specifier: ^4.0.16
-        version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
-    publishDirectory: ./dist
-
   standard/packages/icalendar:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2184,9 +2135,6 @@ importers:
 
   standard/packages/preact:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2210,9 +2158,6 @@ importers:
 
   standard/packages/react:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2299,9 +2244,6 @@ importers:
 
   standard/packages/rrule:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2319,9 +2261,6 @@ importers:
 
   standard/packages/vanilla:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2367,9 +2306,6 @@ importers:
         specifier: ^10.29.8
         version: 10.29.8
     devDependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:*
-        version: link:../headless-calendar/dist
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
@@ -2424,9 +2360,6 @@ importers:
 
   standard/packages/vanilla-w-react:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2462,9 +2395,6 @@ importers:
 
   standard/packages/vue3:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -2515,9 +2445,6 @@ importers:
 
   standard/packages/web-component:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -28622,7 +28549,6 @@ snapshots:
 
   '@fullcalendar/preact-scheduler@file:premium/packages/preact-scheduler/dist(@fullcalendar/preact@file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7))(preact@10.29.8)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       '@fullcalendar/preact': file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)
       preact: 10.29.8
@@ -28630,14 +28556,12 @@ snapshots:
 
   '@fullcalendar/preact@file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       preact: 10.29.8
       temporal-polyfill: 1.0.7
 
   '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       '@fullcalendar/react': file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
       react: 18.3.1
@@ -28646,7 +28570,6 @@ snapshots:
 
   '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       '@fullcalendar/react': file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)
       react: 19.2.5
@@ -28655,7 +28578,6 @@ snapshots:
 
   '@fullcalendar/react@file:standard/packages/react/dist(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
@@ -28663,7 +28585,6 @@ snapshots:
 
   '@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
@@ -28671,7 +28592,6 @@ snapshots:
 
   '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
@@ -28679,7 +28599,6 @@ snapshots:
 
   '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
@@ -28687,7 +28606,6 @@ snapshots:
 
   '@fullcalendar/vue3-scheduler@file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       '@fullcalendar/vue3': file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
       preact: 10.29.8
@@ -28698,7 +28616,6 @@ snapshots:
 
   '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       preact: 10.29.8
       temporal-polyfill: 1.0.7
@@ -28708,7 +28625,6 @@ snapshots:
 
   '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@5.9.3))':
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       preact: 10.29.8
       temporal-polyfill: 1.0.7
@@ -39046,7 +38962,6 @@ snapshots:
 
   fullcalendar-scheduler@file:premium/packages/vanilla-scheduler/dist(fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7))(temporal-polyfill@1.0.7):
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       fullcalendar: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7)
       preact: 10.29.8
@@ -39056,7 +38971,6 @@ snapshots:
 
   fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7):
     dependencies:
-      '@full-ui/headless-calendar': link:standard/packages/headless-calendar/dist
       '@fullcalendar/core': link:standard/packages/core-types/dist
       preact: 10.29.8
       temporal-polyfill: 1.0.7

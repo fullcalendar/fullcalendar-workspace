@@ -1,6 +1,8 @@
 import { Duration } from './duration'
 
-export type DateMarker = Date
+import type { DateMarker } from '@fullcalendar/core/protected-api'
+
+export type { DateMarker }
 
 // Adding
 

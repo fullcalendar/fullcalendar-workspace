@@ -2,12 +2,8 @@ import { EventDef, EventDefHash } from '../events/event-def'
 import { buildEventInstanceRange, EventInstanceRange } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
 import { EventStore } from '../events/event-store'
-import {
-  DateRange,
-  invertRanges,
-  intersectRanges,
-  Duration,
-} from '@full-ui/headless-calendar'
+import { DateRange, invertRanges, intersectRanges } from '../datelib/date-range'
+import { Duration } from '../datelib/duration'
 import { compareByFieldSpecs, OrderSpec } from '../util/field-specs'
 import { computeVisibleDayRange } from '../util/date'
 import { EventImpl } from '../api/EventImpl'

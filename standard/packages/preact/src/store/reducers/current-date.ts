@@ -1,4 +1,5 @@
-import { DateEnv, DateMarker } from '@full-ui/headless-calendar'
+import { DateEnv } from '../../datelib/env'
+import { DateMarker } from '../../datelib/marker'
 import { Action } from '../actions'
 import { CalendarOptionsRefined } from '../../options/options'
 import { CalendarNowManager } from '../../now/CalendarNowManager'

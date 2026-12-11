@@ -1,4 +1,6 @@
-import { DateRange, rangesEqual, OpenDateRange, DateInput, DateEnv, Duration } from '@full-ui/headless-calendar'
+import { DateRange, rangesEqual, OpenDateRange } from '../datelib/date-range'
+import { DateInput, DateEnv } from '../datelib/env'
+import { Duration } from '../datelib/duration'
 import {
   addDurationToEdge, buildRangeEdgeOutput, buildValidInstanceRange, createEventInstance,
   EventInstanceRange, resolveEdgeInstantMs,

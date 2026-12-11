@@ -1,4 +1,4 @@
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
 import { type EventRangeProps } from '../event-segs/event-ranges'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import {

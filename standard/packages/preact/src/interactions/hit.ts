@@ -1,4 +1,5 @@
-import { createDuration, DateMarker, Duration } from '@full-ui/headless-calendar'
+import { createDuration, Duration } from '../datelib/duration'
+import { DateMarker } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { DateSpan } from '../events/date-span'
 import { diffDates } from '../util/date'

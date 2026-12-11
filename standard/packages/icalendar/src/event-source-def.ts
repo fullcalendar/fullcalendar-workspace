@@ -1,5 +1,5 @@
-import { DateRange, addDays } from '@full-ui/headless-calendar'
 import ICAL from 'ical.js'
+import type { DateRange } from '@fullcalendar/core/protected-api'
 import { IcalExpander } from './ical-expander/IcalExpander'
 
 export interface ICalFeedMeta {
@@ -14,6 +14,8 @@ interface InternalState {
 }
 
 type EventInput = any // TODO
+
+const DAY_MS = 86400000 // the range's dates have no DST: UTC fields hold the wall-clock reading
 
 export const eventSourceDef = {
 
@@ -78,8 +80,8 @@ export const eventSourceDef = {
 function expandICalEvents(iCalExpander: IcalExpander, range: DateRange): EventInput[] {
   // expand the range. because our `range` is timeZone-agnostic UTC
   // or maybe because ical.js always produces dates in local time? i forget
-  let rangeStart = addDays(range.start, -1)
-  let rangeEnd = addDays(range.end, 1)
+  let rangeStart = new Date(range.start.valueOf() - DAY_MS)
+  let rangeEnd = new Date(range.end.valueOf() + DAY_MS)
 
   let iCalRes = iCalExpander.between(rangeStart, rangeEnd) // end inclusive. will give extra results
   let expanded: EventInput[] = []

@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { DateFormatter } from '@full-ui/headless-calendar'
+import { DateFormatter } from '../../datelib/formatting-interface'
 import { createFormatter } from '../../datelib/formatting'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { MinimalEventProps } from '../../events/components/event-display-info'

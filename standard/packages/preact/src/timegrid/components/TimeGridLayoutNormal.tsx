@@ -1,5 +1,6 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker, DateRange } from '@full-ui/headless-calendar'
+import { DateMarker } from '../../datelib/marker'
+import { DateRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'

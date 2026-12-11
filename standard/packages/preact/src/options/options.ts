@@ -59,7 +59,7 @@ import {
 import { TableDisplayInfo, TableHeaderInfo, TableBodyInfo } from '../views/table-info-types'
 import { refineClassName, refineClassNameGenerator } from '../render-hook/render-hook-types'
 import { CalendarDisplayInfo } from '../calendar/CalendarMediaRoot'
-import { createDuration, Duration } from '@full-ui/headless-calendar'
+import { createDuration, Duration } from '../datelib/duration'
 import { createFormatter } from '../datelib/formatting'
 import { parseFieldSpecs } from '../util/field-specs'
 import { createFalsableFormatter, Identity, identity } from './refine'

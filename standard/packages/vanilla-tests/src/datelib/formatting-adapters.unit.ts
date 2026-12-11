@@ -1,10 +1,9 @@
-/// <reference types="vitest/globals" />
-
-import { FuncDateFormatter } from '../src/formatting-func'
-import { CmdDateFormatter } from '../src/formatting-cmd'
-import type { DateFormattingContext, ZonedInstant } from '../src/formatting-interface'
-import { createCalendarSystem } from '../src/calendar-system'
-import type { Locale } from '../src/locale'
+import { describe, it, expect } from 'vitest'
+import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
+import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
+import type { DateFormattingContext, ZonedInstant } from '../../../preact/src/datelib/formatting-interface'
+import { createCalendarSystem } from '../../../preact/src/datelib/calendar-system'
+import type { Locale } from '../../../preact/src/datelib/locale'
 
 function makeLocale(code: string): Locale {
   return {

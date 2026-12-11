@@ -6,7 +6,7 @@ import { computeElIsRtl } from '../../util/dom-manip'
 import {
   constrainPoint, intersectRects, getRectCenter, diffPoints, pointInsideRect, translateRect, type Point,
 } from '../../util/geom'
-import { rangeContainsRange } from '@full-ui/headless-calendar'
+import { rangeContainsRange } from '../../datelib/date-range'
 import type { Hit } from '../../interactions/hit'
 import type { HitTarget, HitTargetStore } from '../../interactions/hit-target'
 import type { ElementDragging } from '../../interactions/ElementDragging'

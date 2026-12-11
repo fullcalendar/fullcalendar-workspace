@@ -1,4 +1,6 @@
-import { DateRange, rangeContainsMarker, DateEnv, DateMarker } from '@full-ui/headless-calendar'
+import { DateRange, rangeContainsMarker } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
+import { DateMarker } from '../datelib/marker'
 import { DateProfile } from './DateProfileGenerator'
 
 export interface DateMeta {

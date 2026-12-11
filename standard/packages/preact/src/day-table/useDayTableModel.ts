@@ -1,4 +1,4 @@
-import { DateEnv } from '@full-ui/headless-calendar'
+import { DateEnv } from '../datelib/env'
 import { useMemo } from 'react'
 import { DateProfile, computeMajorUnit } from '../date-profile/DateProfileGenerator'
 import { HiddenDays } from '../date-profile/hidden-days'

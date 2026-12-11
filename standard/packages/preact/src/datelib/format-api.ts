@@ -1,4 +1,6 @@
-import { DateEnv, NativeDateFormatterOptions, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { DateEnv } from './env'
+import { NativeDateFormatterOptions } from './formatting-native'
+import { joinDateTimeFormatParts } from './formatting-utils'
 import { createFormatter } from './formatting'
 import { organizeRawLocales, buildLocale } from './locale'
 import { BASE_OPTION_DEFAULTS } from '../options/options'

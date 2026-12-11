@@ -1,4 +1,5 @@
-import { DateEnv, DateMarker, DateInput } from '@full-ui/headless-calendar'
+import { DateEnv, DateInput } from '../datelib/env'
+import { DateMarker } from '../datelib/marker'
 
 /*
 The calendar's source of "now": the `now` option (a fixed date that then advances with the clock, or a

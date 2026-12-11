@@ -119,10 +119,7 @@ export async function writeDistPkgJson(
     ...pkgJson, // hack to prefer key order of original file
     ...basePkgJson,
     ...pkgJson, // overrides base
-    keywords:
-      pkgJson.name.startsWith('@full-ui/') // HACK
-        ? (pkgJson.keywords || basePkgJson.keywords || []) // don't merge
-        : (basePkgJson.keywords || []).concat(pkgJson.keywords || []),
+    keywords: (basePkgJson.keywords || []).concat(pkgJson.keywords || []),
     types: `${typesRoot}/index.d.ts`,
     main: './index' + esmExtension,
     ...(primaryStylePath ? { style: primaryStylePath } : {}),

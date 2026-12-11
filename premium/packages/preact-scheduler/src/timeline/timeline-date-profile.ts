@@ -1,6 +1,5 @@
-import { DateTimeFormatPartWithWeek, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
 import { BaseOptionsRefined } from '@fullcalendar/core/protected-api'
-import { Duration } from '@fullcalendar/preact/public-api'
+import { Duration, DateTimeFormatPartWithWeek } from '@fullcalendar/preact/public-api'
 import {
   config, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, DateMarker,
   startOfDay, createDuration, DateEnv, diffWholeDays, asRoughMs, createFormatter, greatestDurationDenominator,
@@ -9,6 +8,7 @@ import {
   isMajorUnit,
   warn,
   rangeContainsMarker,
+  joinDateTimeFormatParts,
 } from '@fullcalendar/preact/protected-api'
 import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'
 

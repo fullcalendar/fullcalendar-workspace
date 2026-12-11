@@ -1,4 +1,5 @@
-import { Duration, startOfDay } from '@full-ui/headless-calendar'
+import { Duration } from '../datelib/duration'
+import { startOfDay } from '../datelib/marker'
 import { EventStore, createEmptyEventStore, getRelevantEvents } from './event-store'
 import { EventDef } from './event-def'
 import {

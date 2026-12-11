@@ -1,6 +1,5 @@
 import { Options as RRuleOptions } from 'rrule'
-import { DateInput, createDuration } from '@full-ui/headless-calendar'
-import { identity, Identity } from '@fullcalendar/core/protected-api'
+import { identity, Identity, DateInput } from '@fullcalendar/core/protected-api'
 
 export type RRuleInputObjectFull = Omit<RRuleOptions, 'dtstart' | 'until' | 'freq' | 'wkst' | 'byweekday'> & {
   dtstart: RRuleOptions['dtstart'] | DateInput
@@ -17,5 +16,5 @@ export const RRULE_EVENT_REFINERS = {
   rrule: identity as Identity<RRuleInput>,
   exrule: identity as Identity<RRuleInputObject | RRuleInputObject[]>,
   exdate: identity as Identity<DateInput | DateInput[]>,
-  duration: createDuration,
+  // duration: the simple recurrence refiner, which every calendar has
 }

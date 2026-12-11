@@ -1,12 +1,11 @@
 import * as rruleLib from 'rrule' // see https://github.com/jakubroztocil/rrule/issues/548
-import {
+import type {
   DateInput,
   DateEnv,
   DateRange,
   DateMarker,
-  parseMarker,
-  addDays,
-} from '@full-ui/headless-calendar'
+  DateMarkerMeta,
+} from '@fullcalendar/core/protected-api'
 import { RRuleInputObject } from './event-refiners'
 
 export interface EventRRuleData {
@@ -16,6 +15,8 @@ export interface EventRRuleData {
   // if NOT, we need to record the original timezone here
   dateEnv?: DateEnv
 }
+
+const DAY_MS = 86400000 // the range's dates have no DST: UTC fields hold the wall-clock reading
 
 export const recurringType = {
   parse(eventProps: any, dateEnv: DateEnv) {
@@ -46,8 +47,8 @@ export const recurringType = {
       // but the zoned variant of framingRange is not.
       // Also overcomes this rrule bug:
       // https://github.com/jakubroztocil/rrule/issues/84)
-      addDays(framingRange.start, -1),
-      addDays(framingRange.end, 1),
+      new Date(framingRange.start.valueOf() - DAY_MS),
+      new Date(framingRange.end.valueOf() + DAY_MS),
     ).map((date) => {
       // convert to plain-datetime
       return calendarDateEnv.createMarker(
@@ -66,7 +67,7 @@ function parseEventRRule(eventProps: any, dateEnv: DateEnv) {
   let isTimeZoneSpecified = false
 
   if (typeof eventProps.rrule === 'string') {
-    let res = parseRRuleString(eventProps.rrule)
+    let res = parseRRuleString(eventProps.rrule, dateEnv)
     rruleSet = res.rruleSet
     isTimeSpecified = res.isTimeSpecified
     isTimeZoneSpecified = res.isTimeZoneSpecified
@@ -85,12 +86,10 @@ function parseEventRRule(eventProps: any, dateEnv: DateEnv) {
   let exruleInputs: RRuleInputObject[] = [].concat(eventProps.exrule || [])
 
   for (let exdateInput of exdateInputs) {
-    let res = parseMarker(exdateInput)
+    let res = dateEnv.createMarkerMeta(exdateInput)
     isTimeSpecified = isTimeSpecified || !res.isTimeUnspecified
-    isTimeZoneSpecified = isTimeZoneSpecified || res.timeZoneOffset !== null
-    rruleSet.exdate(
-      new Date(res.marker.valueOf() - (res.timeZoneOffset || 0) * 60 * 1000), // NOT DRY
-    )
+    isTimeZoneSpecified = isTimeZoneSpecified || res.instantMs !== undefined
+    rruleSet.exdate(metaToRRuleDate(res))
   }
 
   // TODO: exrule is deprecated. what to do? (https://icalendar.org/iCalendar-RFC-5545/a-3-deprecated-features.html)
@@ -110,11 +109,11 @@ function parseRRuleObject(rruleInput: RRuleInputObject, dateEnv: DateEnv) {
 
   function processDateInput(dateInput: DateInput) {
     if (typeof dateInput === 'string') {
-      let markerData = parseMarker(dateInput)
+      let markerData = dateEnv.createMarkerMeta(dateInput)
       if (markerData) {
         isTimeSpecified = isTimeSpecified || !markerData.isTimeUnspecified
-        isTimeZoneSpecified = isTimeZoneSpecified || markerData.timeZoneOffset !== null
-        return new Date(markerData.marker.valueOf() - (markerData.timeZoneOffset || 0) * 60 * 1000) // NOT DRY
+        isTimeZoneSpecified = isTimeZoneSpecified || markerData.instantMs !== undefined
+        return metaToRRuleDate(markerData)
       }
       return null
     }
@@ -135,21 +134,21 @@ function parseRRuleObject(rruleInput: RRuleInputObject, dateEnv: DateEnv) {
   return { rrule: new rruleLib.RRule(rruleOptions), isTimeSpecified, isTimeZoneSpecified }
 }
 
-function parseRRuleString(str) {
+function parseRRuleString(str, dateEnv: DateEnv) {
   let rruleSet = rruleLib.rrulestr(str, { forceset: true }) as rruleLib.RRuleSet
-  let analysis = analyzeRRuleString(str)
+  let analysis = analyzeRRuleString(str, dateEnv)
 
   return { rruleSet, ...analysis }
 }
 
-function analyzeRRuleString(str) {
+function analyzeRRuleString(str, dateEnv: DateEnv) {
   let isTimeSpecified = false
   let isTimeZoneSpecified = false
 
   function processMatch(whole: string, introPart: string, datePart: string) {
-    let result = parseMarker(datePart)
+    let result = dateEnv.createMarkerMeta(datePart)
     isTimeSpecified = isTimeSpecified || !result.isTimeUnspecified
-    isTimeZoneSpecified = isTimeZoneSpecified || result.timeZoneOffset !== null
+    isTimeZoneSpecified = isTimeZoneSpecified || result.instantMs !== undefined
   }
 
   str.replace(/\b(DTSTART:)([^\n]*)/, processMatch)
@@ -157,6 +156,14 @@ function analyzeRRuleString(str) {
   str.replace(/\b(UNTIL=)([^;\n]*)/, processMatch)
 
   return { isTimeSpecified, isTimeZoneSpecified }
+}
+
+/*
+The date rrule works with: the exact instant when the input gave an offset, otherwise the wall-clock
+reading in UTC fields (the marker as parsed)
+*/
+function metaToRRuleDate(meta: DateMarkerMeta): Date {
+  return new Date(meta.instantMs ?? meta.marker.valueOf())
 }
 
 function convertConstants(input): number | null | number[] | null[] {

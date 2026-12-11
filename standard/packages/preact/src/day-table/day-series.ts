@@ -1,4 +1,5 @@
-import { DateMarker, addDays, diffDays, DateRange } from '@full-ui/headless-calendar'
+import { DateMarker, addDays, diffDays } from '../datelib/marker'
+import { DateRange } from '../datelib/date-range'
 import { SlicedCoordRange } from '../event-segs/coord-range'
 import { HiddenDays } from '../date-profile/hidden-days'
 

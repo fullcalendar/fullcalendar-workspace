@@ -1,5 +1,6 @@
 import { EventInput } from '../events/event-parse'
-import { DateRange, DateMarker } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
+import { DateMarker } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EventSource } from '../event-sources/event-source'
 import { EventInteractionState } from '../interactions/event-interaction-state'

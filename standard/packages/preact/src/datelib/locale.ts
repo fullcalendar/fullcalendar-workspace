@@ -2,7 +2,15 @@ import { globalLocales } from './global-locales'; // weird to be importing this
 import { CalendarOptions } from '../options/options'
 import { mergeCalendarOptions } from '../options/merge'
 
-import { LocaleCodeArg, Locale } from '@full-ui/headless-calendar'
+export type LocaleCodeArg = string | string[]
+
+export interface Locale {
+  codeArg: LocaleCodeArg
+  codes: string[]
+  week: { dow: number, doy: number }
+  simpleNumberFormat: Intl.NumberFormat
+  options: any // was CalendarOptionsRefined
+}
 
 export type LocaleSingularArg = LocaleCodeArg | LocaleInput
 

@@ -8,7 +8,6 @@
     "google-calendar"
   ],
   "dependencies": {
-    "@full-ui/headless-calendar": "workspace:7.1.5",
     "@fullcalendar/core": "workspace:7.1.5"
   },
   "peerDependencies": {

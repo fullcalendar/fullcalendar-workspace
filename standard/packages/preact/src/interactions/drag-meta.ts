@@ -1,4 +1,4 @@
-import { createDuration, Duration } from '@full-ui/headless-calendar'
+import { createDuration, Duration } from '../datelib/duration'
 import { RawOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { refineProps } from '../options/refine'
 import { Dictionary } from '../util/object'

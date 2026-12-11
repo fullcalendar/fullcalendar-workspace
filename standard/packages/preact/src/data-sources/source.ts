@@ -1,4 +1,4 @@
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
 import { guid } from '../util/misc'
 
 /*

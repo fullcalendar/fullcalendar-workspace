@@ -10,7 +10,9 @@ import { createElement, memo, useState, type CSSProperties, type Ref } from 'rea
 import { BaseDayHeaderData, CellDataConfig, CellRenderConfig } from '../../day-table/header-tier'
 import { dayHeaderMicroFormat } from '../../day-table/day-header-format'
 import classNames from '../../styles.module.css'
-import { DateFormatter, DateMarker, DateTimeFormatPartWithWeek, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { DateFormatter, DateTimeFormatPartWithWeek } from '../../datelib/formatting-interface'
+import { DateMarker } from '../../datelib/marker'
+import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 
 export interface DayGridHeaderCellProps<BaseRenderProps, RenderProps> {

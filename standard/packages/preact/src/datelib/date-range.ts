@@ -1,5 +1,6 @@
 import { DateMarker } from './marker'
 import { DateEnv, DateInput } from './env'
+import type { DateRange } from '@fullcalendar/core/protected-api'
 
 export interface DateRangeInput {
   start?: DateInput
@@ -11,10 +12,7 @@ export interface OpenDateRange {
   end: DateMarker | null
 }
 
-export interface DateRange {
-  start: DateMarker
-  end: DateMarker
-}
+export type { DateRange }
 
 export function parseRange(input: DateRangeInput, dateEnv: DateEnv): OpenDateRange {
   let start = null

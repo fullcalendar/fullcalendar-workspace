@@ -1,7 +1,8 @@
-import {
-  DateRange, OpenDateRange, DateEnv, DateMarker, Duration,
-  asRoughMs, addMs, buildIsoString, rangesIntersect, rangeContainsRange,
-} from '@full-ui/headless-calendar'
+import { DateRange, OpenDateRange, rangesIntersect, rangeContainsRange } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
+import { DateMarker, addMs } from '../datelib/marker'
+import { Duration, asRoughMs } from '../datelib/duration'
+import { buildIsoString } from '../datelib/formatting-utils'
 import { guid } from '../util/misc'
 
 /*

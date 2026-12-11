@@ -1,4 +1,6 @@
-import { DateRange, DateMarker, formatDayString, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
+import { DateMarker } from '../datelib/marker'
+import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Hit } from '../interactions/hit'
 import { Dictionary } from '../util/object'

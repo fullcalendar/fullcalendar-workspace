@@ -1,7 +1,7 @@
 import { EventStore } from './event-store'
 import { CalendarData } from '../store/data-types'
 import { EventImpl, buildEventApis } from '../api/EventImpl'
-import { Duration } from '@full-ui/headless-calendar'
+import { Duration } from '../datelib/duration'
 import { ViewApi } from '../index'
 
 export interface EventAddInfo {

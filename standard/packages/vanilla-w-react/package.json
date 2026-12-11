@@ -3,7 +3,6 @@
   "name": "fullcalendar-w-react",
   "version": "7.1.5",
   "dependencies": {
-    "@full-ui/headless-calendar": "workspace:7.1.5",
     "@fullcalendar/core": "workspace:7.1.5",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"

@@ -1,4 +1,4 @@
-import { VerboseFormattingData } from '@full-ui/headless-calendar'
+import type { VerboseFormattingData } from '@fullcalendar/core/protected-api'
 import { instantToLuxon } from './convert'
 
 // what Intl.DateTimeFormat::formatRangeToParts produces for en-US

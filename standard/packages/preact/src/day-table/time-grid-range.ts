@@ -1,5 +1,5 @@
 import { CoordRange } from '../event-segs/coord-range'
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
 import { SlicedEventInteraction } from '../interactions/event-interaction-state'
 
 // JUST A DATA STRUCTURE, not a component

@@ -1,4 +1,4 @@
-import { DateEnv } from '@full-ui/headless-calendar'
+import { DateEnv } from '../datelib/env'
 import { createContext, type Context } from 'react'
 import { ViewOptionsRefined } from '../options/options'
 

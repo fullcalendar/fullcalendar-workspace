@@ -1,5 +1,8 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
-import { diffWholeDays, DateRange, DateEnv, DateTimeRangeFormatPartWithWeek } from '@full-ui/headless-calendar'
+import { diffWholeDays } from '../datelib/marker'
+import { DateRange } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
+import { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { createFormatter, FormatterInput } from '../datelib/formatting'
 import { ViewOptionsRefined } from '../options/options'
 

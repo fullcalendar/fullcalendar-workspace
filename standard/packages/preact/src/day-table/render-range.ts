@@ -1,5 +1,7 @@
 import { RenderRangeBuilder } from '../date-profile/DateProfileGenerator'
-import { DateRange, DateEnv, addWeeks, diffWeeks, addDays } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
+import { addWeeks, diffWeeks, addDays } from '../datelib/marker'
 
 /*
 The table views' render range (the daygrid and multimonth plugins' dateProfileRenderRange view option):

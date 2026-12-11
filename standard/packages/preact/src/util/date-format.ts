@@ -1,4 +1,4 @@
-import type { DateTimeFormatPartWithWeek } from '@full-ui/headless-calendar'
+import type { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { createFormatter } from '../datelib/formatting'
 
 export const FULL_DATE_FORMAT = createFormatter({ year: 'numeric', month: 'long', day: 'numeric' })

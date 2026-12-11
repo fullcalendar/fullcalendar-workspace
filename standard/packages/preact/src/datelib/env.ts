@@ -8,7 +8,7 @@ import {
   weekOfYear, arrayToUtcDate, dateToUtcArray, dateToLocalArray, arrayToLocalDate, timeAsMs, isValidDate,
 } from './marker'
 import { CalendarSystem, createCalendarSystem } from './calendar-system'
-import { Locale } from './locale'
+import type { Locale } from './locale'
 import { Duration, asRoughYears, asRoughMonths, asRoughDays, asRoughMs } from './duration'
 import {
   DateFormatter,
@@ -20,6 +20,9 @@ import {
 import { buildIsoString } from './formatting-utils'
 import { parse } from './parsing'
 import { isInt } from './utils'
+import type {
+  DateInput, DateMarkerMeta, DateEnv as PluginDateEnv,
+} from '@fullcalendar/core/protected-api'
 
 export type WeekNumberCalculation = 'local' | 'ISO' | ((m: Date) => number)
 
@@ -34,18 +37,9 @@ export interface DateEnvSettings {
   cmdFormatter?: CmdDateFormatterFunc
 }
 
-export type DateInput = Date | string | number | number[]
+export type { DateInput, DateMarkerMeta }
 
-export interface DateMarkerMeta {
-  marker: DateMarker
-  isTimeUnspecified: boolean
-  // the exact epoch instant, present only when the input unambiguously expressed one
-  // (ISO string with offset, Date object, epoch ms). Civil strings/arrays leave it undefined.
-  // when present, always agrees with marker: timestampToMarker(instantMs) === marker
-  instantMs?: number
-}
-
-export class DateEnv {
+export class DateEnv implements PluginDateEnv {
   timeZone: string
   calendarSystem: CalendarSystem
   locale: Locale

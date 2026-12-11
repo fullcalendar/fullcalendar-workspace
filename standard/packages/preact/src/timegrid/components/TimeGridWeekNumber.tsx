@@ -8,7 +8,8 @@ import { renderText, generateClassName } from '../../render-hook/render-hook-typ
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
 import { createFormatter } from '../../datelib/formatting'
-import { diffDays, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { diffDays } from '../../datelib/marker'
+import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import classNames from '../../styles.module.css'
 import { memo, type Ref } from 'react'
 

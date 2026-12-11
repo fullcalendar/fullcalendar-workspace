@@ -1,16 +1,7 @@
-import {
-  DateMarker,
-  startOfDay,
-  addDays,
-  diffDays,
-  diffDayAndTime,
-  Duration,
-  asRoughMs,
-  createDuration,
-  DateEnv,
-  DateRange,
-  OpenDateRange,
-} from '@full-ui/headless-calendar'
+import { DateMarker, startOfDay, addDays, diffDays, diffDayAndTime } from '../datelib/marker'
+import { Duration, asRoughMs, createDuration } from '../datelib/duration'
+import { DateEnv } from '../datelib/env'
+import { DateRange, OpenDateRange } from '../datelib/date-range'
 
 /* Date stuff that doesn't belong in datelib core
 ----------------------------------------------------------------------------------------------------------------------*/

@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay } from '@full-ui/headless-calendar'
+import { DateMarker, startOfDay } from '../datelib/marker'
 import { CalendarContext } from '../context/CalendarContext'
 import { addDurationToEdge, EventRangeEdge } from './event-instance'
 

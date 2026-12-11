@@ -1,4 +1,7 @@
-import { Duration, createDuration, asRoughMs, formatIsoTimeString, addDurations, wholeDivideDurations, DateMarker, DateEnv } from '@full-ui/headless-calendar'
+import { Duration, createDuration, asRoughMs, addDurations, wholeDivideDurations } from '../datelib/duration'
+import { formatIsoTimeString } from '../datelib/formatting-utils'
+import { DateMarker } from '../datelib/marker'
+import { DateEnv } from '../datelib/env'
 
 export interface TimeSlatMeta {
   date: DateMarker

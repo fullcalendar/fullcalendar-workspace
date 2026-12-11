@@ -17,9 +17,5 @@
     "./src/styles.module.css",
     "./src/**/*"
   ],
-  "references": [
-    {
-      "path": "../headless-calendar"
-    }
-  ]
+  "references": []
 }

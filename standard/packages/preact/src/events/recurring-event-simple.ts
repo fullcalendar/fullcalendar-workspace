@@ -1,4 +1,7 @@
-import { startOfDay, addDays, DateMarker, Duration, subtractDurations, DateRange, intersectRanges, DateEnv } from '@full-ui/headless-calendar'
+import { startOfDay, addDays, DateMarker } from '../datelib/marker'
+import { Duration, subtractDurations } from '../datelib/duration'
+import { DateRange, intersectRanges } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
 import { arrayToHash } from '../util/object'
 import { RecurringType } from './recurring-event'
 import { EventRefined } from './event-parse'

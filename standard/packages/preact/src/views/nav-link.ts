@@ -1,4 +1,5 @@
-import { DateMarker, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
+import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { joinClassNames } from '../util/html'
 import { createAriaClickAttrs } from '../util/dom-event'
 import { formatWithOrdinals } from '../util/misc'

@@ -4,7 +4,7 @@ import type { DatePointApi } from '../events/date-span'
 import type { DateSpan } from '../events/date-span'
 import { buildRangeEdgeOutput } from '../events/event-instance'
 import type { CalendarContext } from '../context/CalendarContext'
-import type { DateEnv } from '@full-ui/headless-calendar'
+import type { DateEnv } from '../datelib/env'
 
 export interface DropInfo extends DatePointApi {
   draggedEl: HTMLElement

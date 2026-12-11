@@ -1,4 +1,5 @@
-import { DateMarker, Duration } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
+import { Duration } from '../datelib/duration'
 import { useMemo, useState } from 'react'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { CalendarContext } from '../context/CalendarContext'

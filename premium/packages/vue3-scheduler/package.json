@@ -4,7 +4,6 @@
   "title": "FullCalendar Vue 3",
   "description": "FullCalendar Vue 3 Scheduler package",
   "dependencies": {
-    "@full-ui/headless-calendar": "workspace:7.1.5",
     "@fullcalendar/core": "workspace:7.1.5",
     "preact": "^10.29.8"
   },

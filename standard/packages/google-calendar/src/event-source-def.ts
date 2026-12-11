@@ -1,5 +1,5 @@
 import { BaseOptions, JsonRequestError, requestJson } from '@fullcalendar/core/protected-api'
-import { DateEnv, DateRange } from '@full-ui/headless-calendar'
+import type { DateEnv, DateRange } from '@fullcalendar/core/protected-api'
 
 // TODO: expose somehow
 const API_BASE = 'https://www.googleapis.com/calendar/v3/calendars'

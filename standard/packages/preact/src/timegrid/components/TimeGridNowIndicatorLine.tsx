@@ -1,5 +1,5 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { NowIndicatorDot } from '../../now-indicator/NowIndicatorDot'
 import { NowIndicatorLineContainer } from '../../now-indicator/NowIndicatorLineContainer'

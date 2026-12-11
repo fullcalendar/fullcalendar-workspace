@@ -1,30 +1,10 @@
-import { DateMarker } from './marker'
+import type {
+  DateMarker, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
+} from '@fullcalendar/core/protected-api'
 import { CalendarSystem } from './calendar-system'
-import { Locale } from './locale'
+import type { Locale } from './locale'
 
-/*
-One point in time, expressed both ways formatters need it:
-- instantMs: the real epoch instant, suitable for Intl formatters constructed with the
-  calendar's actual time zone
-- marker: the wall-clock reading of that instant in the calendar's zone (UTC-field
-  encoding), for wall-clock-derived output like week numbers and calendar-system arrays
-*/
-export interface ZonedInstant {
-  marker: DateMarker
-  instantMs: number
-}
-
-export interface ExpandedZonedInstant extends ZonedInstant {
-  timeZoneOffset: number
-  array: number[]
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-  millisecond: number
-}
+export type { ZonedInstant, ExpandedZonedInstant, VerboseFormattingData }
 
 export function expandZonedInstant(
   dateInfo: ZonedInstant,
@@ -45,14 +25,6 @@ export function expandZonedInstant(
     second: a[5],
     millisecond: a[6],
   }
-}
-
-export interface VerboseFormattingData {
-  date: ExpandedZonedInstant
-  start: ExpandedZonedInstant
-  end?: ExpandedZonedInstant | null
-  timeZone: string
-  localeCodes: string[]
 }
 
 export interface DateFormattingContext {

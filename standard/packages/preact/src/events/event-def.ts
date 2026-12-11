@@ -1,4 +1,4 @@
-import { Duration } from '@full-ui/headless-calendar'
+import { Duration } from '../datelib/duration'
 import { EventUi } from './event-ui'
 import { Dictionary } from '../util/object'
 

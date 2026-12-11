@@ -1,7 +1,7 @@
 import { requestJson } from '../util/requestJson'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventSourceDef } from './event-source-def'
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
 import { JSON_FEED_EVENT_SOURCE_REFINERS } from './json-feed-event-source-refiners'
 import { EventInput, PluginInput } from '../api/public-types'
 

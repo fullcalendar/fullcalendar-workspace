@@ -12,7 +12,7 @@ export type { ClassNameInput, ClassNameGenerator, ContentGenerator, DidMountHand
 export type { NowIndicatorHeaderInfo } from '../now-indicator/NowIndicatorHeaderContainer'
 export type { NowIndicatorLineInfo } from '../now-indicator/NowIndicatorLineContainer'
 export type { InlineWeekNumberInfo, WeekNumberHeaderInfo } from '../day-table/info-types'
-export type { DateTimeFormatPartWithWeek } from '@full-ui/headless-calendar'
+export type { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 export type { MoreLinkInfo } from '../more-link/MoreLinkContainer'
 export * from '../more-link/more-link-types'
 export type { SlotLaneInfo, SlotHeaderInfo, AllDayHeaderInfo } from '../timegrid/info-types'
@@ -39,9 +39,10 @@ export type { ButtonState, NavButtonState, ButtonStateMap } from '../toolbar/but
 export type { FormatterInput } from '../datelib/formatting'
 export type { LocaleSingularArg, LocaleInput } from '../datelib/locale'
 
-export type { DateInput, WeekNumberCalculation, DateTimeRangeFormatPartWithWeek } from '@full-ui/headless-calendar'
-export type { DurationInput, Duration } from '@full-ui/headless-calendar'
-export type { DateRangeInput } from '@full-ui/headless-calendar'
+export type { DateInput, WeekNumberCalculation } from '../datelib/env'
+export type { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
+export type { DurationInput, Duration } from '../datelib/duration'
+export type { DateRangeInput } from '../datelib/date-range'
 
 export { NoEventsInfo } from '../list/components/ListView'
 export { ListDayHeaderInfo, ListDayHeaderInnerInfo, ListDayInfo } from '../list/info-types'

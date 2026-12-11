@@ -1,7 +1,8 @@
 import { CalendarApi } from '../api/CalendarApi'
 import { ViewApi} from '../api/ViewApi'
 import { ButtonStateMap, NavButtonState } from '../toolbar/button-state'
-import { DateInput, DurationInput } from '@full-ui/headless-calendar'
+import { DateInput } from '../datelib/env'
+import { DurationInput } from '../datelib/duration'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 
 const blankButtonState: NavButtonState = {

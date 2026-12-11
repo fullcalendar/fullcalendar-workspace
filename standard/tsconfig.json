@@ -20,9 +20,6 @@
       "path": "packages/google-calendar"
     },
     {
-      "path": "packages/headless-calendar"
-    },
-    {
       "path": "packages/icalendar"
     },
     {

@@ -19,7 +19,7 @@ const res = await esbuild.build({
   entryPoints: [join(src, entry)], bundle: true, minifySyntax: true, minifyIdentifiers: true, write: false, outdir: join(tmpdir(), 'fc-marginal'), format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact', target: 'es2020', legalComments: 'none',
   alias: { 'react': 'preact/compat', 'react-dom': 'preact/compat', 'react-dom/client': 'preact/compat/client', 'react/jsx-runtime': 'preact/jsx-runtime' },
-  external: ['preact', 'preact/*', '@full-ui/*', '@fullcalendar/core', '@fullcalendar/core/*', 'temporal-polyfill', 'temporal-polyfill/*', '@fullcalendar/preact', '@fullcalendar/preact/*'],
+  external: ['preact', 'preact/*', '@fullcalendar/core', '@fullcalendar/core/*', 'temporal-polyfill', 'temporal-polyfill/*', '@fullcalendar/preact', '@fullcalendar/preact/*'],
   loader: { '.module.css': 'local-css', '.css': 'empty' },
   logLevel: 'error',
 })

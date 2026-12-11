@@ -1,6 +1,6 @@
 import { DayGridRow, DayGridRowProps } from '../../daygrid/components/DayGridRow'
 import { computeColFromPosition, getCellEl } from '../../day-table/grid-positions'
-import { addDays } from '@full-ui/headless-calendar'
+import { addDays } from '../../datelib/marker'
 import { Hit } from '../../interactions/hit'
 import { memo, useRef, useState } from 'react'
 import { useHitTarget } from '../../interactions/useHitTarget'

@@ -4,24 +4,14 @@ reaches its siblings as `gen.step(...)`, so a custom dateProfileGeneratorClass's
 wherever it's reached (open recursion). DateProfileGenerator's methods delegate here.
 See planning/phase-10-date-profile.md
 */
+import { DateMarker, startOfDay, addDays } from '../datelib/marker'
 import {
-  DateMarker,
-  startOfDay,
-  addDays,
-  Duration,
-  createDuration,
-  asRoughDays,
-  asRoughMs,
-  greatestDurationDenominator,
-  DateRange,
-  OpenDateRange,
-  constrainMarkerToRange,
-  intersectRanges,
-  rangeContainsMarker,
-  rangesIntersect,
-  parseRange,
-  DateRangeInput,
-} from '@full-ui/headless-calendar'
+  Duration, createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
+} from '../datelib/duration'
+import {
+  DateRange, OpenDateRange, constrainMarkerToRange, intersectRanges, rangeContainsMarker,
+  rangesIntersect, parseRange, DateRangeInput,
+} from '../datelib/date-range'
 import { computeVisibleDayRange } from '../util/date'
 import type { DateProfile, DateProfileGenerator } from './DateProfileGenerator'
 

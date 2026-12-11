@@ -1,4 +1,4 @@
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../../datelib/date-range'
 import { type Ref } from 'react'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'

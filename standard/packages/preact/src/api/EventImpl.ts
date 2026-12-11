@@ -7,9 +7,9 @@ import {
 import { EVENT_UI_REFINERS, EventUiBases } from '../events/event-ui'
 import { EventMutation, applyMutationToEventStore } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
-import {
-  createDuration, durationsEqual, DateMarkerMeta, joinDateTimeFormatParts,
-} from '@full-ui/headless-calendar'
+import { createDuration, durationsEqual } from '../datelib/duration'
+import { DateMarkerMeta } from '../datelib/env'
+import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventStore, getRelevantEvents } from '../events/event-store'

@@ -1,4 +1,4 @@
-import { DateEnv } from '@full-ui/headless-calendar'
+import { DateEnv } from '../datelib/env'
 import { BaseOptionsRefined } from '@fullcalendar/core/protected-api'
 import { CalendarListeners } from '../options/options'
 import { PluginHooks } from '../plugins/plugin-types'

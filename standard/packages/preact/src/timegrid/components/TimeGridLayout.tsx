@@ -1,4 +1,6 @@
-import { Duration, DateMarker, DateRange } from '@full-ui/headless-calendar'
+import { Duration } from '../../datelib/duration'
+import { DateMarker } from '../../datelib/marker'
+import { DateRange } from '../../datelib/date-range'
 import { ViewOptions } from '../../options/options'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'

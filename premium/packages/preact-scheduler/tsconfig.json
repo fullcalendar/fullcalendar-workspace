@@ -17,9 +17,6 @@
   ],
   "references": [
     {
-      "path": "../../../standard/packages/headless-calendar"
-    },
-    {
       "path": "../../../standard/packages/preact"
     }
   ]

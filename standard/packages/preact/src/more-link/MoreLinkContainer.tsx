@@ -1,5 +1,6 @@
 import { EventImpl } from '../api/EventImpl'
-import { DateRange, addDays, DateMarker } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
+import { addDays, DateMarker } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
 

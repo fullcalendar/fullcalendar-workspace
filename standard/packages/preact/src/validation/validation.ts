@@ -1,6 +1,6 @@
 import { DateSpan } from '../events/date-span'
 import { buildEventInstanceRange, instanceRangesIntersect } from '../events/event-instance'
-import { rangeContainsRange } from '@full-ui/headless-calendar'
+import { rangeContainsRange } from '../datelib/date-range'
 import { EventImpl } from '../api/EventImpl'
 import { compileEventUis } from '../event-segs/event-ranges'
 import { excludeInstances } from '../store/reducers/event-store'

@@ -1,12 +1,11 @@
-/// <reference types="vitest/globals" />
-
-import type { Locale } from '../src/locale'
+import { describe, it, expect } from 'vitest'
+import type { Locale } from '../../../preact/src/datelib/locale'
 import type {
   DateFormattingContext as FormattingContextNew,
   ZonedInstant,
-} from '../src/formatting-interface'
-import { NativeDateFormatter as NativeDateFormatterNew } from '../src/formatting-native'
-import { joinDateTimeFormatParts } from '../src/formatting-utils'
+} from '../../../preact/src/datelib/formatting-interface'
+import { NativeDateFormatter as NativeDateFormatterNew } from '../../../preact/src/datelib/formatting-native'
+import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
 
 // ---------------------------------------------------------------------------
 // Helpers

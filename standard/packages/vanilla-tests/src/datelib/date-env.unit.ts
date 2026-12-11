@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import {
-  DateEnv,
-  type DateEnvSettings,
-  type Locale,
-  createDuration,
-  diffDayAndTime,
-  diffWholeDays,
-  diffWholeWeeks,
-  startOfDay,
-} from '../../../headless-calendar/src/index'
+import { DateEnv, type DateEnvSettings } from '../../../preact/src/datelib/env'
+import type { Locale } from '../../../preact/src/datelib/locale'
+import { createDuration } from '../../../preact/src/datelib/duration'
+import { diffDayAndTime, diffWholeDays, diffWholeWeeks, startOfDay } from '../../../preact/src/datelib/marker'
 
 /*
 DateEnv date math and parsing. The Node project runs in America/New_York (see vitest.config.base.ts),

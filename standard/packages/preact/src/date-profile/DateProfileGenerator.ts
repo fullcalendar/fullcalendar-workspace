@@ -1,14 +1,7 @@
-import {
-  DateMarker,
-  startOfDay,
-  diffWholeWeeks,
-  diffWholeDays,
-  Duration,
-  DateRange,
-  OpenDateRange,
-  DateRangeInput,
-  DateEnv,
-} from '@full-ui/headless-calendar'
+import { DateMarker, startOfDay, diffWholeWeeks, diffWholeDays } from '../datelib/marker'
+import { Duration } from '../datelib/duration'
+import { DateRange, OpenDateRange, DateRangeInput } from '../datelib/date-range'
+import { DateEnv } from '../datelib/env'
 import * as dp from './steps'
 import { HiddenDays } from './hidden-days'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'

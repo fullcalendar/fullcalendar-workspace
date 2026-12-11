@@ -1,5 +1,5 @@
 /*
-Per-source-file minified bytes of a package's own code (Preact and the headless packages excluded),
+Per-source-file minified bytes of a package's own code (Preact excluded),
 bundled with esbuild from src. usage:
   node breakdown.mjs <repoDir> standard/packages/preact/src all.tsx <out.json>
   node breakdown.mjs <repoDir> premium/packages/preact-scheduler/src all.tsx <out.json>
@@ -18,7 +18,7 @@ const res = await esbuild.build({
   entryPoints: [join(src, entry)], bundle: true, minify: true, write: false, outdir: join(tmpdir(), 'fc-breakdown'), metafile: true, format: 'esm',
   jsx: 'automatic', jsxImportSource: 'preact', target: 'es2020',
   alias: { 'react': 'preact/compat', 'react-dom': 'preact/compat', 'react-dom/client': 'preact/compat/client', 'react/jsx-runtime': 'preact/jsx-runtime' },
-  external: ['preact', 'preact/*', '@full-ui/*', '@fullcalendar/core', '@fullcalendar/core/*', 'temporal-polyfill', 'temporal-polyfill/*', '@fullcalendar/preact', '@fullcalendar/preact/*'],
+  external: ['preact', 'preact/*', '@fullcalendar/core', '@fullcalendar/core/*', 'temporal-polyfill', 'temporal-polyfill/*', '@fullcalendar/preact', '@fullcalendar/preact/*'],
   loader: { '.module.css': 'local-css', '.css': 'empty' },
   logLevel: 'error',
 })

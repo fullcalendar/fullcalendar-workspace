@@ -1,4 +1,5 @@
-import { DateMarker, DateTimeFormatPartWithWeek } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
+import { DateTimeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { ViewApi } from '../api/ViewApi'
 import { DateMeta } from '../date-profile/date-meta'
 

@@ -237,15 +237,18 @@ export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
 
 export { createFormatter } from './datelib/formatting'
 
-export type { DateRange, DateMarker, DateFormatter } from '@full-ui/headless-calendar'
+export type { DateRange } from './datelib/date-range'
+export type { DateMarker } from './datelib/marker'
+export type { DateFormatter } from './datelib/formatting-interface'
+export { rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect } from './datelib/date-range'
+export { addDays, startOfDay, addMs, diffWholeDays, isValidDate } from './datelib/marker'
 export {
-  rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect,
-  addDays, startOfDay, addMs, diffWholeDays, isValidDate,
-  createDuration, asCleanDays, multiplyDuration, asRoughMinutes, asRoughSeconds, asRoughMs, wholeDivideDurations, greatestDurationDenominator,
-  DateEnv,
-  formatDayString,
-  padStart, isInt,
-} from '@full-ui/headless-calendar'
+  createDuration, asCleanDays, multiplyDuration, asRoughMinutes, asRoughSeconds, asRoughMs,
+  wholeDivideDurations, greatestDurationDenominator,
+} from './datelib/duration'
+export { DateEnv } from './datelib/env'
+export { formatDayString, joinDateTimeFormatParts } from './datelib/formatting-utils'
+export { padStart, isInt } from './datelib/utils'
 
 export { TimeGridRange, organizeSegsByCol } from './day-table/time-grid-range'
 export { TimeGridLayout } from './timegrid/components/TimeGridLayout'

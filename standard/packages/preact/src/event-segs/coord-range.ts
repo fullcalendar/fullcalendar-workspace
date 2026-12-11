@@ -1,5 +1,5 @@
 import { EventRangeProps } from './event-ranges'
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
 
 /*
 TODO: try to move everything to CoordRange

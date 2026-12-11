@@ -1,4 +1,5 @@
-import { DateFormatter, DateRange } from '@full-ui/headless-calendar'
+import { DateFormatter } from '../../datelib/formatting-interface'
+import { DateRange } from '../../datelib/date-range'
 import { useMemo } from 'react'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { useViewOptions } from '../../context/useGranularContexts'

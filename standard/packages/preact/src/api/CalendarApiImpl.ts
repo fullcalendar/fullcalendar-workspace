@@ -1,5 +1,6 @@
 import { FormatterInput, createFormatter } from '../datelib/formatting'
-import { createDuration, joinDateTimeFormatParts } from '@full-ui/headless-calendar'
+import { createDuration } from '../datelib/duration'
+import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { PointerDragEvent } from '../interactions/pointer-types'
 import type { CalendarStore } from '../store/CalendarStore'
 import { Action } from '../store/actions'

@@ -1,4 +1,5 @@
-import { Duration, asRoughMs, createDuration, DateMarker, startOfDay } from '@full-ui/headless-calendar'
+import { Duration, asRoughMs, createDuration } from '../../datelib/duration'
+import { DateMarker, startOfDay } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 
 export function computeSlatHeight(

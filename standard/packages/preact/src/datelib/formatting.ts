@@ -1,11 +1,7 @@
-import {
-  NativeDateFormatter,
-  NativeDateFormatterOptions,
-  CmdDateFormatter,
-  FuncDateFormatter,
-  FuncDateFormatterFunc,
-  DateFormatter,
-} from '@full-ui/headless-calendar'
+import { NativeDateFormatter, NativeDateFormatterOptions } from './formatting-native'
+import { CmdDateFormatter } from './formatting-cmd'
+import { FuncDateFormatter, FuncDateFormatterFunc } from './formatting-func'
+import { DateFormatter } from './formatting-interface'
 
 export type FormatterInput = NativeDateFormatterOptions | string | FuncDateFormatterFunc
 

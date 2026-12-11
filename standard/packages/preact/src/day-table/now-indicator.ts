@@ -1,4 +1,6 @@
-import { DateMarker, Duration, addMs, intersectRanges } from '@full-ui/headless-calendar'
+import { DateMarker, addMs } from '../datelib/marker'
+import { Duration } from '../datelib/duration'
+import { intersectRanges } from '../datelib/date-range'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { TimeGridRange } from './time-grid-range'
 import { computeActiveRange } from '../event-segs/slicing'

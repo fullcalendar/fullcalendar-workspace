@@ -1,4 +1,4 @@
-import { rangesEqual } from '@full-ui/headless-calendar'
+import { rangesEqual } from '../datelib/date-range'
 import { EventRenderRange, buildEventRangeKey } from '../event-segs/event-ranges'
 import { EventUi, EventUiBases } from '../events/event-ui'
 import { DayTableEventSegs } from './slice-ranges'

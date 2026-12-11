@@ -15,7 +15,6 @@ mkdir -p premium/packages/web-component-scheduler/dist
 mkdir -p standard/packages/angular/dist/lib
 mkdir -p standard/packages/bootstrap5/dist
 mkdir -p standard/packages/google-calendar/dist
-mkdir -p standard/packages/headless-calendar/dist
 mkdir -p standard/packages/icalendar/dist
 mkdir -p standard/packages/luxon3/dist
 mkdir -p standard/packages/moment/dist

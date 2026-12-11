@@ -1,5 +1,6 @@
 import { MoreLinkContainer } from '../../more-link/MoreLinkContainer'
-import { DateMarker, DateRange } from '@full-ui/headless-calendar'
+import { DateMarker } from '../../datelib/marker'
+import { DateRange } from '../../datelib/date-range'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'

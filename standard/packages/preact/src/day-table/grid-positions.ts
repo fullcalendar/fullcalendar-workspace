@@ -1,4 +1,4 @@
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
 import { DayTableCell } from './day-grid-range'
 
 /*

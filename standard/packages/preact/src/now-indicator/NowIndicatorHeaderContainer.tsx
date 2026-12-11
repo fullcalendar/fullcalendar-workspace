@@ -1,4 +1,4 @@
-import { DateMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
 import { ViewApi } from '../api/ViewApi'
 import { ElProps } from '../render-hook/el-props'
 import { CustomContent } from '../render-hook/CustomContent'

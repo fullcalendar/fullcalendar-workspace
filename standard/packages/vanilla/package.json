@@ -4,7 +4,6 @@
   "title": "FullCalendar (Vanilla JS)",
   "description": "FullCalendar Vanilla JS package for rendering a calendar",
   "dependencies": {
-    "@full-ui/headless-calendar": "workspace:7.1.5",
     "@fullcalendar/core": "workspace:7.1.5",
     "preact": "^10.29.8"
   },

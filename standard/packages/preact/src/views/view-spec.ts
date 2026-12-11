@@ -1,5 +1,5 @@
 import { ViewDef, compileViewDefs } from './view-def'
-import { Duration, createDuration, greatestDurationDenominator, DurationInput } from '@full-ui/headless-calendar'
+import { Duration, createDuration, greatestDurationDenominator, DurationInput } from '../datelib/duration'
 import { mapHash } from '../util/object'
 import { ViewOptions } from '../options/options'
 import { ViewConfigInputHash, parseViewConfigs, ViewConfigHash, ViewComponentType } from './view-config'

@@ -1,4 +1,5 @@
-import { createDuration, DateInput } from '@full-ui/headless-calendar'
+import { createDuration } from '../datelib/duration'
+import { DateInput } from '../datelib/env'
 import { identity, Identity } from '../options/refine'
 
 export const SIMPLE_RECURRING_REFINERS = {

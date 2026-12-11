@@ -1,6 +1,7 @@
 import { EventDisplay, EventLayer, buildLayerClassName, useEventDisplay } from './useEventDisplay'
 import { memo } from 'react'
-import { DateFormatter, DateMarker } from '@full-ui/headless-calendar'
+import { DateFormatter } from '../../datelib/formatting-interface'
+import { DateMarker } from '../../datelib/marker'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { ElRef } from '../../render-hook/el-props'
 import { useViewContext } from '../../context/useViewContext'

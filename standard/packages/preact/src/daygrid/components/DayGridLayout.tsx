@@ -1,5 +1,5 @@
 import { afterSize } from '../../layout/resize-observer'
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'

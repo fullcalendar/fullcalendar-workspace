@@ -1,4 +1,5 @@
-import { DateInput, startOfDay } from '@full-ui/headless-calendar'
+import { DateInput } from '../datelib/env'
+import { startOfDay } from '../datelib/marker'
 import { EventRefiners, RefinedOptionsFromRefiners, RawOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { guid } from '../util/misc'
 import { parseRecurring } from './recurring-event'

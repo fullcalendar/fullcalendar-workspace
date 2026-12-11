@@ -1,4 +1,4 @@
-import { DateFormatter } from '@full-ui/headless-calendar'
+import { DateFormatter } from '../datelib/formatting-interface'
 import type { RawOptionsFromRefiners, RefinedOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { CalendarApi } from '../api/CalendarApi'
 import { createFormatter, FormatterInput } from '../datelib/formatting'

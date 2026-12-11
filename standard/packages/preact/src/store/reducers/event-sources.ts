@@ -1,7 +1,7 @@
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
 import { arrayToHash, filterHash } from '../../util/object'
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Action } from '../actions'
 import { guid } from '../../util/misc'

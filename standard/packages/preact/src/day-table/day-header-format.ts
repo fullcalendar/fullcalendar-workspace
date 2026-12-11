@@ -1,5 +1,5 @@
 import { createFormatter } from '../datelib/formatting'
-import { DateFormatter } from '@full-ui/headless-calendar'
+import { DateFormatter } from '../datelib/formatting-interface'
 
 /*
 The day header's date format: the option, or a default for how many days and how narrow

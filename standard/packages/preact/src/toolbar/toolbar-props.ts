@@ -1,4 +1,5 @@
-import { DateMarker, rangeContainsMarker } from '@full-ui/headless-calendar'
+import { DateMarker } from '../datelib/marker'
+import { rangeContainsMarker } from '../datelib/date-range'
 import { DateProfile, DateProfileGenerator } from '../date-profile/DateProfileGenerator'
 import { ViewSpec } from '../views/view-spec'
 import { CalendarToolbarProps } from '../store/data-types'

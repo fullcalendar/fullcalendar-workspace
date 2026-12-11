@@ -48,7 +48,8 @@ the review draft the restructure started from.
 | `interactions/` | Hits, hit targets, date callbacks, the interaction state shared with views (`interaction-plugin/` holds the plugin itself) |
 | `validation/` | Constraint parsing and evaluation, selection/drop validity |
 | `api/` | The public API classes, their `Impl`s, the public types |
-| `datelib/`, `hooks/`, `util/` | Date formatting and locales; generic hooks; domain-free helpers |
+| `datelib/` | The date library: `DateEnv` (time zones, parsing, math), date markers, durations, ranges, the formatter classes, the calendar-system registry, locales (once `@full-ui/headless-calendar`) |
+| `hooks/`, `util/` | Generic hooks; domain-free helpers |
 | `daygrid/`, `timegrid/`, `list/`, `multimonth/`, `interaction-plugin/` | The plugins |
 
 ## Premium (`premium/packages/preact-scheduler/src`)

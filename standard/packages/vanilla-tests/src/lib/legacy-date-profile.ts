@@ -3,12 +3,17 @@ A frozen copy of DateProfileGenerator and TableDateProfileGenerator as of phase 
 the oracle for phase 10's rewrite (planning/phase-10-date-profile.md). Don't change it to match new
 behavior: the oracle spec compares the calendar against it.
 */
+import type { DateEnv } from '../../../preact/src/datelib/env'
 import {
-  DateMarker, DateRange, DateEnv,
-  startOfDay, addDays, createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
+  type DateMarker, startOfDay, addDays, addWeeks, diffWeeks,
+} from '../../../preact/src/datelib/marker'
+import {
+  createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
+} from '../../../preact/src/datelib/duration'
+import {
+  type DateRange,
   constrainMarkerToRange, intersectRanges, rangeContainsMarker, rangesIntersect, parseRange,
-  addWeeks, diffWeeks,
-} from '@full-ui/headless-calendar'
+} from '../../../preact/src/datelib/date-range'
 import { computeVisibleDayRange } from 'fullcalendar/protected-api'
 
 type Duration = any

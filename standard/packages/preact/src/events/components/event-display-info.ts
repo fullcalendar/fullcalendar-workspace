@@ -1,15 +1,9 @@
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { buildRangeEdgeOutput } from '../../events/event-instance'
-import {
-  DateRange,
-  rangeContainsMarker,
-  DateFormatter,
-  addMs,
-  DateMarker,
-  startOfDay,
-  joinDateTimeFormatParts,
-  DateTimeRangeFormatPartWithWeek,
-} from '@full-ui/headless-calendar'
+import { DateRange, rangeContainsMarker } from '../../datelib/date-range'
+import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
+import { addMs, DateMarker, startOfDay } from '../../datelib/marker'
+import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { EventImpl } from '../../api/EventImpl'
 import { EventApi } from '../../api/EventApi'
 import { ViewContext } from '../../context/ViewContext'
@@ -137,7 +131,6 @@ export function buildEventRangeTimeText(
 
   if (displayEventTime && !def.allDay) {
     if (displayEventEnd && (isStart || isEnd) && def.hasEnd) {
-      // TODO: put this functionality in @full-ui/headless-calendar ?
       const rangeParts = dateEnv.formatRangeToParts(startDate, endDate, timeFormat, {
         startInstantMs,
         endInstantMs,

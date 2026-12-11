@@ -1,5 +1,5 @@
 import { EventInput, EventInputTransformer } from '../events/event-parse'
-import { DateRange } from '@full-ui/headless-calendar'
+import { DateRange } from '../datelib/date-range'
 import { EventUi } from '../events/event-ui'
 import { CalendarContext } from '../context/CalendarContext'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
