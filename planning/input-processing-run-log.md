@@ -80,7 +80,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | Sol (medium): 5 bugs, fixed in the follow-up |
 | 4, review fixes | `e18d26d96` | +63 | +20 | |
 | 5: fetched events keep their ids (by public id) and unchanged objects | `94d17d0da` | +7 | 0 | Sol (medium): 4 bugs, fixed in the follow-up |
-| 5, review fixes | (this commit) | +187 | 0 | |
+| 5, review fixes | `46fbf5c81` | +187 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
