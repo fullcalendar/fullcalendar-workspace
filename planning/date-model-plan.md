@@ -1,8 +1,8 @@
 # Date model: plain and zoned numbers
 
 Replace the date library's Temporal records with two kinds of millisecond number, plain and zoned.
-Every stored value is one kind, with a rule for which. Time axes (the timeline's, later the time
-grid's) are a plain grid resolved into zoned slots, built by one shared builder. `DateEnv`'s parts
+Every stored value is one kind, with a rule for which. The timeline's time axis is a plain grid
+resolved into zoned slots; the time grid keeps its plain wall-clock axis. `DateEnv`'s parts
 become independent.
 
 Follows `date-lib-plan.md` (steps 1 to 4c done, see `date-lib-run-log.md`). This plan reverses 4c's
@@ -21,11 +21,12 @@ found and where it went.
 - **Records leave the core.** Temporal stays only for named-zone offsets (temporal-polyfill's
   `fns`) and in the non-ISO calendar module.
 - **Backtracking on 4c is fine**, including changing the protected API's marker type again.
-- **A time axis is a plain grid resolved into zoned slots.** The wall-clock grid keeps every day's
-  slots on round times. Resolving each grid time to its real instants skips spring-forward gaps
-  and doubles fall-back folds.
-- **The time grid** gets zoned slots through a union of the days' rows. It's a behavior change, so
-  it's the last step, and its look comes to the owner first.
+- **The timeline's time axis is a plain grid resolved into zoned slots,** as since v7.1.0
+  (#7620). The wall-clock grid keeps every day's slots on round times. Resolving each grid time to
+  its real instants skips spring-forward gaps and doubles fall-back folds.
+- **The time grid keeps its plain wall-clock axis** (formerly default 5): 24 hours every day, no
+  repeated or removed rows, like every product checked (`dst-time-grid/README.md`). The union-axis
+  step is dropped. Slot headers keep getting today's 1970 reference date and `time`.
 - **`DateEnv`'s parts become independent:** time zone, calendar system, week rules and locale don't
   reference each other. Anything needing two of them is derived from both. No signals yet.
 - **`arrayToMarker` stays on `Date.UTC`.** It's faster than Temporal's add path (1.7 µs against
@@ -76,15 +77,11 @@ something looks.
    plugin hands core only the wall-clock `01:30`, which resolves to the first one (EDT), so that
    day's occurrence draws an hour early, overlapping the previous hour's events. Rules without an
    offset are wall-clock input and resolve like any other.
-5. **Time grid (step 8):** open. What other products do is in `dst-time-grid/README.md`: all draw a
-   plain 24-hour axis.
-   - on days without the transition, events are drawn continuously across rows that only the
-     transition day owns;
-   - the fold's two rows are told apart by the formatter's offset ("1 AM GMT-4", "1 AM GMT-5");
-     `NativeDateFormatter` already turns `timeZoneName` into `'shortOffset'`.
+5. Decided: the time grid keeps its plain axis (see above).
 6. **Sorting in a fold.** Events sort by real start. Today `01:00 EST` sorts before `01:30 EDT`,
    which starts 30 minutes earlier.
-7. **Dropping an all-day event onto a fold's second occurrence** on a zoned axis lands there. Today
+7. **Dropping an all-day event onto a fold's second occurrence** on a zoned axis (the time-scale
+   timeline; the time grid has no second-occurrence row) lands there. Today
    the drop is a civil delta and lands in the first occurrence.
 
 ## The two kinds
@@ -122,26 +119,26 @@ Comparisons are `<` and `===`.
 |---|---|
 | All-day event instances and spans | `EventInstance.range`, `DateSpan.range` (`allDay`) |
 | Timed event instances from wall-clock input | `EventInstance.range` without `instantStartMs`/`instantEndMs` |
-| Spans from hits on a plain axis (day grid; the time grid until step 8) | `DateSpan` from `TimeGridCols`, `DayGridLayout` |
+| Spans from hits on a plain axis (day grid, time grid) | `DateSpan` from `TimeGridCols`, `DayGridLayout` |
 | The view's ranges | `DateProfile`: `currentRange`, `activeRange`, `renderRange`, `validRange`, `currentDate` |
 | Fetch ranges | event and resource sources' `fetchRange`, `range` |
 | Days, day series, day-table cells, header dates | `day-table/*`, `DayGridCell`, header tiers, `ListDay` |
 | Today | `todayRange` |
 | Wall-clock templates | business hours; simple recurrence (`startRecur`, `endRecur`, `startTime`, `endTime`) |
-| The time grid's row times (until step 8) | `buildSlatMetas` (1970-01-01) |
+| The time grid's row times | `buildSlatMetas` (1970-01-01) |
 
 **Zoned** when the value means one real moment:
 
 | Value | Where it's stored today |
 |---|---|
 | Timed event instances from exact input | `EventInstance.range` plus `instantStartMs`/`instantEndMs` |
-| Spans from hits on a zoned axis (time-scale timeline; time grid after step 8) | `DateSpan` plus `instantStartMs`/`instantEndMs` |
+| Spans from hits on a zoned axis (time-scale timeline) | `DateSpan` plus `instantStartMs`/`instantEndMs` |
 | Timed constraint ranges with an offset (open edges allowed) | `constraint.ts` instances, `allowOpenRange` |
 | Now | `nowDate` plus `nowMs` |
 | Time-axis slots | `TimelineTimeSlot` (`date`, `startMs`, `endMs`) |
 
 **A hit's kind is its axis's kind.** A click or drag on the time grid's wall-clock axis yields a
-plain span until step 8, because two rows can resolve to the same instant (`02:30` and `03:30` on a
+plain span, because two rows can resolve to the same instant (`02:30` and `03:30` on a
 spring-forward day). The plain span derives a moment only where one is needed, such as the
 `select` callback's `Date`s.
 
@@ -205,7 +202,7 @@ These replace the hand-written forms:
 
 ## Projecting zoned ranges onto plain axes
 
-A plain axis (day grid, list, day-scale timeline, the time grid until step 8, custom views'
+A plain axis (day grid, list, day-scale timeline, the time grid, custom views'
 `Date`s) sees a zoned range as `toPlain` of each edge. A range that crosses a fold can project to
 an end at or before its start. New York `01:30 EDT`–`01:00 EST` is 30 real minutes, but projects
 to `01:30`–`01:00`. In that case:
@@ -377,7 +374,7 @@ clock, and an exact rule keeps its moments.
 ## Now
 
 - `nowMs` (zoned) is the only stored "now". `todayRange` is plain, derived by projecting `nowMs`.
-- **On the time grid until step 8:** the now indicator's position and its snapping are computed
+- **On the time grid:** the now indicator's position and its snapping are computed
   from raw now, then `toPlain`, then the snap rule, as today.
   - The civil snap isn't derived from a stored snapped instant. On Lord Howe's spring-forward day,
     hourly snapping at `02:45` gives civil `02:00` but the instant `02:30`.
@@ -399,7 +396,7 @@ zone.
 
 ## Time axes
 
-### One builder, with the caller's windows
+### The timeline's builder, with the caller's windows
 
 `buildTimeAxis(windows, slotDuration, timeZone, isVisible)` takes the caller's windows. A window is
 a plain anchor (a day start) plus plain offsets from it (`slotMinTime`, `slotMaxTime`), and an
@@ -409,8 +406,6 @@ optional zoned clip. The caller decides windowing:
   that includes the final next-day `01:00`–`02:00` window, as today. It caps each window at 24
   hours, clips to the normalized range and filters slot visibility, as `buildTimelineTimeAxis`
   does now (`timeline-time-axis.ts:44`).
-- **The time grid** (step 8) gives each column its own window, overlapping when `slotMaxTime` is
-  past 24 hours.
 
 For each window the builder:
 
@@ -444,46 +439,21 @@ what it renders today.
   - The day check keeps today's answer when a slot runs into a hidden day. With `22:00`–`26:00`,
     3-hour slots and Wednesday hidden, an event ending Wednesday `00:30` stays `isEnd: false`.
 
-### Time grid (step 8, behavior change)
+### Time grid: a plain axis, as today
 
-The time grid's days are columns side by side, so a row means the same wall-clock time in every
-column.
-
-**Two paths.**
-- **No transition in the range:** today's axis and geometry, unchanged. That covers equal-height
-  rows with linear placement, a partial last slot (`09:00`–`10:10` with 30-minute slots: hits by
-  row, `scrollTime` linear), and slot labels formatted from the 1970 reference date. This is the
-  parity guarantee.
-- **A transition in the range:** the union axis below.
-
-**The union axis:**
-- **Order:** each column's slots are in time order. The union is a merge of the columns' sequences
-  that keeps every column's order. With 30-minute New York slots, the fold day's sequence is
-  `01:00`, `01:30`, `01:00′`, `01:30′`, `02:00`, and the union keeps exactly that.
-  - Where no column orders two rows (a leading-boundary row against another column's grid row),
-    the tie-break is wall-clock offset, then grid before boundary.
-  - If the columns' orders conflict, the **whole view** uses the plain axis instead, because all
-    columns share one row layout.
-- **Cells:** a column with no slot for a row shows that cell disabled. That's the other days in a
-  fold's extra rows, and the gap day in its missing rows.
-- **Placing events:** each zoned edge maps to its column's slot by a half-open lookup:
-  - a start uses `slot.start <= z < slot.end`;
-  - an end uses `slot.start < z <= slot.end`.
-
-  So on a day without the fold, `01:30`–`02:00` ends at the bottom of its `01:30` row, while
-  `01:30`–`02:30` runs continuously across the fold's extra rows (default 5).
-  - The same mapping serves hit testing, snapping, `scrollTime`, the now indicator and its arrow.
-    `ResourceTimeGrid` shares it.
-- **Labels:** each row's label is formatted from the zoned start of the first column that has the
-  row.
-  - The fold's rows add the formatter's offset ("GMT-4", "GMT-5").
-  - `slotHeaderInterval` counts wall-clock time, not rows.
-  - Custom `slotHeaderFormat` functions get that column's zoned date on this path, and the 1970
-    reference date on the other path, as today.
+Owner's decision, after the competitive analysis in `dst-time-grid/README.md`: every day has the
+same wall-clock rows, as in Schedule-X, Bryntum, Mobiscroll and Google Calendar.
+- Rows come from `buildSlatMetas` (1970-01-01), unchanged. `slotHeaderContent`, `slotHeaderClass`
+  and the other slot-header hooks keep getting that reference date as `date`, plus `time`.
+- Events are placed by the projection above. A one-hour event from a fold's first `01:30` to its
+  second draws as `01:30`–`02:30` instead of a sliver, which is better than the competitors.
+- An event across a spring-forward gap draws through the gap's rows, an hour taller than its real
+  length, as today and as everyone else.
+- Hits are plain spans. A drop or selection in the repeated hour means its first occurrence.
 
 ## Slicing
 
-- **Zoned axes** (time-scale timeline, the time grid after step 8): zoned event ranges against
+- **Zoned axes** (the time-scale timeline): zoned event ranges against
   zoned slots, as integer comparisons. Clipped edges keep their exact instants for the render
   props, so a clipped edge in a fold's second occurrence isn't formatted as the first.
 - **Plain axes:** the projection above, then slicing by days or wall-clock time.
@@ -608,8 +578,8 @@ change in the same step as the type: step 1, step 3, step 4, step 7.
      zone-change rule; ends as today.
    - `core-types`: `RecurringType`. rrule changes with it.
    - Default 4 with specs.
-5. **The shared builder; the timeline on zoned slots.**
-   - `buildTimeAxis` with caller windows moves to `preact`, and the timeline uses it.
+5. **The timeline's builder.**
+   - `buildTimeAxis` with caller windows replaces `buildTimelineTimeAxis`'s internals.
    - `applyExactSlotMeta` goes; `isEnd` by containment plus the day check.
    - No behavior change.
 6. **The two 1 ms comparisons.** The month boundary comes from `CalendarSystem`, with a Hebrew
@@ -618,23 +588,15 @@ change in the same step as the type: step 1, step 3, step 4, step 7.
    - The facade's contract goes into `core-types` first.
    - google-calendar keeps its zoned ISO request bounds.
    - The connectors are checked: rrule, icalendar, google-calendar, format-moment, format-luxon3.
-8. **The time grid's union axis (behavior change).** Shown to the owner before landing, with:
-   - specs for fold and gap days, alone and in a week, with 30-minute slots, with `'26:00'`, and
-     with a `slotMinTime` in a gap;
-   - labels, hits, snapping, `scrollTime`, the now indicator and arrow, and the resource time
-     grid;
-   - the parity path's geometry compared against today;
-   - screenshots of a fold week and a gap week.
-
 Steps 1 and 2 give back the size and the speed and can ship alone. Steps 3 and 4 carry the behavior
-fixes. Steps 5 to 7 are cleanups. Step 8 is a feature.
+fixes. Steps 5 to 7 are cleanups.
 
 ## Size and speed
 
 - **Size:** step 1 should give back most of 4c's +716 B (`fullcalendar`; scheduler +85 B).
   `PlainDateTimeFns` and its validation leave the bundle once `toDate` no longer uses them, which
   is part of step 1. Steps 3 and 5 remove the pair, the fold exception and `applyExactSlotMeta`.
-  Steps 3, 4 and 8 add the tags, the projection, the recurrence contract and the union axis. Each
+  Steps 3 and 4 add the tags, the projection and the recurrence contract. Each
   step is measured, not estimated.
 - **Speed:** comparisons become number comparisons, and creating a value allocates nothing.
   - The browser profile's native `compare` took 549 ns. Comparing two numbers is a few ns. The run
@@ -652,7 +614,6 @@ fixes. Steps 5 to 7 are cleanups. Step 8 is a feature.
 - **Step 3's size:** it touches events, spans, mutations, validation, slicing and memo inputs
   together. If the review finds it too large, it splits at instances and spans versus mutations
   and validation, with the pair kept for the not-yet-converted half.
-- **The union axis's look and interactions:** owner sign-off first.
 
 ## Review changes
 
@@ -683,7 +644,7 @@ What Sol (S) and Neon (N) found in the first draft, and where each went:
   calendar's zone. "Formatting" keeps that.
 - **`isEnd` and the month boundary (S13):** containment plus the day check; `CalendarSystem`
   boundaries.
-- **Union-axis parity and coverage (S14, N5):** the two paths, step 8's specs.
+- **Union-axis parity and coverage (S14, N5):** the two paths, step 8's specs. Step 8 was later dropped: the time grid keeps its plain axis.
 - **Bundle and benchmark claims (S15, N12):** `toDate` moves in step 1; baseline `a181fdc0a`; the
   35 ns figure corrected.
 - **Plugins can't take a method-less `DateEnv` (N9):** "The plugin facade".
