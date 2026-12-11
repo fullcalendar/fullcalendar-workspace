@@ -341,6 +341,34 @@ describe('option changes', () => {
       expect(getEventTitles(calendar)).toEqual(['a, changed'])
     })
 
+    // asserts the current behavior: bugs/addevent-events-on-events-change.md (fullcalendar-architecture)
+    describe('events added with addEvent(), when events changes', () => {
+      const newEvents = [{ id: 'a', title: 'a, changed', start: '2024-01-11T10:00:00' }]
+
+      it('are removed when events is the only source', async () => {
+        const calendar = initCalendar(options)
+        await waitForSettle()
+        calendar.addEvent({ id: 'added', title: 'added', start: '2024-01-12' })
+
+        calendar.resetOptions(buildCalendarOptions({ ...options, events: newEvents }))
+        await waitForSettle()
+
+        expect(getEventTitles(calendar)).toEqual(['a, changed'])
+      })
+
+      it('stay when there are other sources', async () => {
+        const eventSources = [[{ id: 's', title: 'from a source', start: '2024-01-12' }]]
+        const calendar = initCalendar({ ...options, eventSources })
+        await waitForSettle()
+        calendar.addEvent({ id: 'added', title: 'added', start: '2024-01-12' })
+
+        calendar.resetOptions(buildCalendarOptions({ ...options, events: newEvents, eventSources }))
+        await waitForSettle()
+
+        expect(getEventTitles(calendar)).toEqual(['a, changed', 'added', 'from a source'])
+      })
+    })
+
     // `events={props.events}` in React, say
     it('events given as undefined, then left out, is no change', async () => {
       const { events, ...optionsWithoutEvents } = options

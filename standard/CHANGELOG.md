@@ -45,6 +45,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 React, Vue and the web component give all the options again on each re-render, and `resetOptions` does the same.
 
 - FIX: An option given again as an equal value in a new object or array is no change. Before, some options were compared this way and others weren't. Now nested objects, arrays and dates are compared for every option. For example, an inline `locales` array rebuilt the calendar's dates and called `datesSet` on every re-render (#7701)
+- CHANGE: Since arrays are compared by their items, a new array of the same objects is no change, even if one of those objects was changed in place. To show a changed event or resource, give a new object for it: `events.map((event) => event.id === id ? { ...event, title } : event)`
 - FIX: An option left out (a React prop removed, say) kept its old value. Now it goes back to its default. Events, event sources and resources left out are removed
 - FIX: A change to `events` removed the sources given in `eventSources`, and a change to `eventSources` removed the `events`
 - FIX: In Vue and Angular, an `events` array changed in place wasn't shown when `eventSources` was given too

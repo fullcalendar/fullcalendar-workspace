@@ -27,34 +27,36 @@ Sizes are min+gzip of `all/global.js`, against the step before.
   source in the handler (by reading the code: not reproduced separately). The handler now skips a
   missing source (the reducer makes one from the options whenever there's none), and resetting to no
   source empties the resources. Specs: premium `resource-data/option-changes.ts`.
-- **Behavior change (step 1), worth a look: a new array of the same objects is no change, even if an
-  object in it changed in place.** `setEvents([...events])` after `events[0].title = 'x'`: `main`
+- **Decided (owner, 2026-12-10): keep it, with a short changelog note (added, a CHANGE entry).**
+  Behavior change (step 1): a new array of the same objects is no change, even if an
+  object in it changed in place. `setEvents([...events])` after `events[0].title = 'x'`: `main`
   compares `events` by identity, so it reparsed; the one rule compares an array's items by identity,
   so it doesn't. Same for `resources`, and for any option. Immutable updates (a new object for the
   changed event) work, as do Vue's and Angular's deep watchers, which name the option as changed. This
   follows from the rule you approved; I flag it because the mutate-then-spread pattern is common in
   React code. An option would be to compare only a top-level array's identity for the collection
-  options (`events`, `eventSources`, `resources`), at the cost of a second rule. Not in the changelog
-  yet; it should be if it stays.
+  options (`events`, `eventSources`, `resources`), at the cost of a second rule.
 - **Kept as on `main` (step 2): an array swap doesn't call `eventSourceSuccess` or the source's
   `success`.** The reset reparses the new array directly, with only `eventDataTransform`, as the lone
   `events` swap always did. Fetching it would call them, but drops the id reuse by public id. Step 2
   extends the swap to an array among other sources, where before the source was removed and added
   (and so fetched, calling them).
-- **Known limit (step 2), not fixed: sources are matched to inputs by identity, and don't record
-  which option they came from.** So an array given in two places, or switched from one option to the
+- **Decided (owner, 2026-12-10): fine as edge cases.** Known limit (step 2), not fixed: sources
+  are matched to inputs by identity, and don't record which option they came from. So an array given in two places, or switched from one option to the
   other, can match the wrong source: `events: arr1, eventSources: [arr2]`, then
   `resetOptions({ events: arr2 }, ['events'])` reparses the `eventSources` source of `arr2` (dropping
   changes made there with the API) and pairs the other `arr2` with `arr1`'s source. And an array swap
   can pair the new `events` array with a source added by `addEventSource()` (when it's the only array
   source left unmatched; on `main` too, when it's the only source), so that source's `EventSourceApi`
-  then controls `events`. Tracking each source's option would fix both; say if it's worth it.
+  then controls `events`. Tracking each source's option would fix both.
 - **Kept as on `main`: an extended source object changed in place isn't seen, even named as
   changed** (`{ events: arr, color }`, `{ url, extraParams }`). Only a plain array is reparsed.
-- **Behavior change (step 2): events added with `addEvent()`, with no source, now stay when `events`
-  changes.** Changing a lone `events` array reset the whole event store, so they were dropped, but
-  with any other source given they stayed (sources are removed one by one). Now an array swap resets
-  only that source's events, so they always stay. Not in the changelog; say if it should be.
+- **Decided (owner, 2026-12-10): restored as on `main`; ticketed.** Step 2 had made events added
+  with `addEvent()` (no source) always stay when `events` changes. On `main` they're removed when
+  `events` is the calendar's only source (an array, given one array), and stay otherwise. The owner
+  held the change back as breaking, so the branch keeps `main`'s rule (`replacesAll` on
+  `RESET_RAW_EVENTS`), pinned by a spec. A consistent rule is to be decided:
+  `fullcalendar-architecture/planning/bugs/addevent-events-on-events-change.md` (arguable).
 - **Fixed, found in step 2 (on `main` too): `refetch()` of the `events` source after `events` changed
   brought back the first array.** An array swap reparsed the events but left the source's `_raw` and
   `meta` (what an array source fetches) on the old array. `refetchEvents()` skips array sources, so
@@ -74,6 +76,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | Neon (high; Sol out of quota), with the step 2 fixes: clean; 1 bug next to it, fixed in the follow-up |
 | 2, review fixes | `77cdcf459` | +23 | +8 | |
 | 3, review fixes | `e8cebfa0b` | 0 | +20 | |
+| owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | (this commit) | +26 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 

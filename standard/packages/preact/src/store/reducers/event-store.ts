@@ -43,6 +43,7 @@ export function reduceEventStore(
         eventStore,
         eventSources[action.sourceId],
         action.rawEvents,
+        action.replacesAll,
         dateProfile.activeRange,
         context,
       )
@@ -125,6 +126,7 @@ function resetRawEvents(
   existingEventStore: EventStore,
   eventSource: EventSource<any>,
   rawEvents: EventInput[],
+  replacesAll: boolean | undefined, // the events of other sources and of none (addEvent's) too
   activeRange: DateRange,
   context: CalendarContext,
 ): EventStore {
@@ -148,7 +150,7 @@ function resetRawEvents(
   )
 
   return mergeEventStores(
-    excludeEventsBySourceId(existingEventStore, sourceId), // other sources' events stay
+    replacesAll ? createEmptyEventStore() : excludeEventsBySourceId(existingEventStore, sourceId),
     expandRecurring(newEventStore, activeRange, context),
   )
 }
