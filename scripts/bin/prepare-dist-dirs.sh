@@ -23,6 +23,7 @@ mkdir -p standard/packages/moment/dist
 mkdir -p standard/packages/preact/dist
 mkdir -p standard/packages/react/dist
 mkdir -p standard/packages/rrule/dist
+mkdir -p standard/packages/theme-fork/dist
 mkdir -p standard/packages/vanilla/dist
 mkdir -p standard/packages/vanilla-w-react/dist
 mkdir -p standard/packages/vue3/dist

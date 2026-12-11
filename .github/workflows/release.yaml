@@ -96,11 +96,15 @@ jobs:
           git diff --cached --quiet || \
             git commit -m 'sync versions'
 
+      # the theme fork first, whose fork CLIs the framework packages' builds copy in. A recursive build
+      # would order it after them, since its tests devDepend on them
       - name: Build
         run: |
+          pnpm --filter '@fullcalendar/theme-fork' run build && \
           pnpm \
             --filter '!./examples/**' \
             --filter '!@fullcalendar-tests/*' \
+            --filter '!@fullcalendar/theme-fork' \
             run build && \
           pnpm run archive
 
@@ -144,6 +148,14 @@ jobs:
             --filter '@fullcalendar-tests/*' \
             --workspace-concurrency=1 \
             run test
+
+      # The theme fork (standard/packages/theme-fork): its tests, and every theme, framework and
+      # styling rendered next to the stock theme. scripts/bin/release-prep.sh also renders them from
+      # the packed packages (test:release)
+      - name: Test theme fork
+        run: |
+          pnpm --filter '@fullcalendar/theme-fork' run test
+          pnpm --filter '@fullcalendar/theme-fork' run test:render:full
 
       # Must happen before tag-and-release. Would prefer to do it after as a
       # `continue-on-error:true` optional task, in case pushing back to main fails,
