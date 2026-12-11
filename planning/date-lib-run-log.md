@@ -12,7 +12,7 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | Step | Commit | Standard | Scheduler | Review |
 |---|---|---|---|---|
 | baseline (`3950c6466`) | | 92,054 | 35,646 | |
-| 1: headless-grid into `preact-scheduler` | | +14 | +5 | |
+| 1: headless-grid into `preact-scheduler` | `a1d788b70` | +14 | +5 | Sol (high), Neon (high): clean |
 
 ### Step 1
 
@@ -25,3 +25,5 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   `pnpm install --frozen-lockfile`. A plain `pnpm install` also re-resolved an unrelated vite peer
   (7.3.0 to 7.3.2).
 - The perf scripts' `@full-ui/*` external stays until step 2 (headless-calendar is still a package).
+- Verified: full suites in both runtimes pass (standard 2,106 and 2,119; scheduler 939 and 951; the
+  React package's 71), and the DOM snapshots are unchanged in both runtimes.
