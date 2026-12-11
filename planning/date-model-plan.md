@@ -76,7 +76,8 @@ something looks.
    plugin hands core only the wall-clock `01:30`, which resolves to the first one (EDT), so that
    day's occurrence draws an hour early, overlapping the previous hour's events. Rules without an
    offset are wall-clock input and resolve like any other.
-5. **Time grid (step 8):**
+5. **Time grid (step 8):** open. What other products do is in `dst-time-grid/README.md`: all draw a
+   plain 24-hour axis.
    - on days without the transition, events are drawn continuously across rows that only the
      transition day owns;
    - the fold's two rows are told apart by the formatter's offset ("1 AM GMT-4", "1 AM GMT-5");
