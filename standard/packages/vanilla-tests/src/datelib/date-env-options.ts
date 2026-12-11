@@ -34,7 +34,10 @@ describe('date environment', () => {
     calendar.setOption('weekNumberCalculation', 'ISO')
     await waitForSettle()
 
-    expect(calendar.getCurrentData().dateEnv.formatting).toBe(dateEnv.formatting)
+    const newDateEnv = calendar.getCurrentData().dateEnv
+    expect(newDateEnv).not.toBe(dateEnv)
+    expect(newDateEnv.weekDow).toBe(1) // ISO weeks start on Monday
+    expect(newDateEnv.formatting).toBe(dateEnv.formatting)
   })
 
   it('rebuilds both when the time zone changes', async () => {

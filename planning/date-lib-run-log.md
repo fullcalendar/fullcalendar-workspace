@@ -46,7 +46,7 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 1: headless-grid into `preact-scheduler` | `a1d788b70` | +14 | +5 | Sol (high), Neon (high): clean |
 | 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed in the follow-up; 1 kept as on `main`. Neon (high): the same 2 |
 | 2, review fixes | `dd06c9bff` | 0 | 0 | |
-| 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept |
+| 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept. Neon (high): the same 2, and a weak spec, strengthened |
 | 3, review fixes: formats stored per formatter | | −13 | 0 | |
 
 ### Step 1
