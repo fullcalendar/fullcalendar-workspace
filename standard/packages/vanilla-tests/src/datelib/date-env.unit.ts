@@ -4,7 +4,7 @@ import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import {
-  diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay,
+  addMs, diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay,
 } from '../../../preact/src/datelib/marker'
 
 /*
@@ -207,5 +207,31 @@ describe('DateEnv', () => {
     ])('parses %s', (_desc, input, days, milliseconds) => {
       expect(createDuration(input)).toEqual({ years: 0, months: 0, days, milliseconds })
     })
+  })
+})
+
+describe('markers from fields', () => {
+  const env = createEnv()
+
+  it('keeps years 0 to 99', () => {
+    expect(env.formatIso(env.createMarker('0056-03-22'), { omitTime: true })).toBe('0056-03-22')
+    expect(env.toDate(env.createMarker([56, 1, 29])).toISOString()).toBe('0056-02-29T00:00:00.000Z')
+  })
+
+  it('rejects fields that aren\'t numbers, as Date.UTC did', () => {
+    expect(env.createMarker([2026, 0, 1, NaN])).toBe(null)
+  })
+
+  it('rejects numbers that aren\'t finite', () => {
+    expect(env.createMarker(Infinity)).toBe(null)
+  })
+
+  it('lets time roll a date back into range, as Date.UTC did', () => {
+    expect(env.createMarker([275760, 8, 14, -24])).not.toBe(null)
+  })
+
+  it('truncates fractional milliseconds', () => {
+    const marker = env.createMarker('2024-01-01')
+    expect(env.formatIso(addMs(marker, 0.5))).toBe('2024-01-01T00:00:00Z')
   })
 })

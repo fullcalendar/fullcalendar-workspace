@@ -55,6 +55,10 @@ describe('custom views', () => {
     // sliced as all-day, the timed event covers its whole day
     expect(eventRange.range.start.toISOString()).toBe('2014-12-25T00:00:00.000Z')
     expect(eventRange.range.end.toISOString()).toBe('2014-12-26T00:00:00.000Z')
+    expect(eventRange.instance.range.start.toISOString()).toBe('2014-12-25T09:00:00.000Z')
+
+    // a copied date profile slices the same
+    expect(sliceEvents({ ...props, dateProfile: { ...props.dateProfile } }, true)).toHaveLength(1)
 
     // selecting rerenders the content, with the selection
     content.mockClear()

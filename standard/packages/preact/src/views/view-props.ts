@@ -1,12 +1,13 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { EventStore } from '../events/event-store'
+import { EventInstance } from '../events/event-instance'
 import { EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange } from '../event-segs/event-ranges'
 import { DateSpan } from '../events/date-span'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { Duration } from '../datelib/duration'
 import { DateRange } from '../datelib/date-range'
-import { markerToUtcDate } from '../datelib/marker'
+import { markerFromUtcDate, markerToUtcDate } from '../datelib/marker'
 import { ViewDisplayInfo } from './ViewContainer'
 
 export interface ViewProps {
@@ -51,7 +52,10 @@ export interface ViewContentDateProfile extends Omit<
   currentRange: UtcDateRange
 }
 
-export type ViewContentEventRange = Omit<EventRenderRange, 'range'> & { range: UtcDateRange }
+export type ViewContentEventRange = Omit<EventRenderRange, 'range' | 'instance'> & {
+  range: UtcDateRange
+  instance: Omit<EventInstance, 'range'> & { range: UtcDateRange }
+}
 
 export type ViewContentDateSpan = Omit<DateSpan, 'range'> & { range: UtcDateRange }
 
@@ -98,12 +102,23 @@ export function sliceEvents(
   props: ViewContentInfo,
   allDay?: boolean,
 ): ViewContentEventRange[] {
-  const dateProfile = toMarkerDateProfile(props.dateProfile)
+  // from the given date profile, which a custom view may have copied or changed
+  const { activeRange } = props.dateProfile
 
   return sliceEventStore(
     props.eventStore,
     props.eventUiBases,
-    dateProfile.activeRange,
+    activeRange && {
+      start: markerFromUtcDate(activeRange.start),
+      end: markerFromUtcDate(activeRange.end),
+    },
     allDay ? props.nextDayThreshold : null,
-  ).fg.map((eventRange) => ({ ...eventRange, range: rangeToUtcDates(eventRange.range) }))
+  ).fg.map((eventRange) => ({
+    ...eventRange,
+    range: rangeToUtcDates(eventRange.range),
+    instance: eventRange.instance && {
+      ...eventRange.instance,
+      range: rangeToUtcDates(eventRange.instance.range),
+    },
+  }))
 }

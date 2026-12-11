@@ -1,7 +1,7 @@
 import type {
   DateMarker, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
 } from '@fullcalendar/core/protected-api'
-import { markerToArray, wallClockMs } from './marker'
+import { markerToArray, markerToUtcDate, wallClockMs } from './marker'
 import type { DateFormatting } from './date-formatting'
 
 export type { ZonedInstant, ExpandedZonedInstant, VerboseFormattingData }
@@ -11,7 +11,7 @@ export function expandZonedInstant(dateInfo: ZonedInstant): ExpandedZonedInstant
   let a = markerToArray(dateInfo.marker)
 
   return {
-    marker: dateInfo.marker,
+    marker: markerToUtcDate(dateInfo.marker),
     instantMs: dateInfo.instantMs,
     timeZoneOffset: (wallClockMs(dateInfo.marker) - dateInfo.instantMs) / 60000,
     array: a,

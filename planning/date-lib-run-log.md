@@ -74,9 +74,12 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   (`.toUTCString()`); the React package's tests caught the break. The content's `dateProfile` and
   `dateSelection`, and the ranges `sliceEvents` gives, are now copies holding Dates whose UTC fields
   hold the reading, as the markers were (`ViewContentDateProfile`, `ViewContentDateSpan`,
-  `ViewContentEventRange`, now public types). Not converted, for cost: `eventStore`,
-  `businessHours`, `eventDrag` and `eventResize`, whose ranges are records now. Custom views pass these
-  to `sliceEvents` rather than reading them, but code that reads them would break.
+  `ViewContentEventRange`, now public types; the ranges' `instance.range` too). `sliceEvents` reads the
+  range from the date profile it's given, so a copied or changed one works. Not converted, for cost:
+  `eventStore`, `businessHours`, `eventDrag` and `eventResize`, whose ranges are records now. Custom
+  views pass these to `sliceEvents` rather than reading them, but code that reads them would break.
+- **Kept (4c phase 2): formatting functions get `date.marker` as a Date** (UTC fields holding the
+  reading), as before; `VerboseFormattingData` converts it.
   A custom view that uses the protected API with its date profile (`useHitTarget`, which needs
   markers) gets it back with the new protected `toMarkerDateProfile(info.dateProfile)`.
 - **Changed (4c phase 2): `calendar.zoomTo(date)` reads the Date's UTC fields**, as it did (it took a
@@ -113,7 +116,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | `9e2835731` | +21 (with 4a's fixes) | 0 | Sol (high): 3 bugs, fixed in the follow-up; 1 upstream |
 | 4b, review fixes | `a181fdc0a` | +79 (−151 minified) | +2 | Neon (high), on 4b: the same 3, and negative years in the month key (kept: the old key threw on them) |
 | 4c phase 1: marker operations through `datelib` helpers | `4b03bb6d4` | +104 | +75 | Sol (high), Neon (high): no behavior change; both listed the sites phase 1 missed, all fixed in phase 2 |
-| 4c phase 2: markers are Temporal `PlainDateTime` records | | +464 | +10 | |
+| 4c phase 2: markers are Temporal `PlainDateTime` records | `e4d518c00` | +464 | +10 | Sol (high): 6 bugs, fixed in the follow-up |
+| 4c phase 2, review fixes | | +148 | 0 | |
 
 ### Step 1
 
@@ -274,4 +278,12 @@ Phase 2:
   specs timing out at 10 s) while running two suites side by side. Each suite passed alone, and both
   pairs passed side by side at 06:52, in normal time. The machine, idle overnight, looks to be the cause;
   worth watching.
+- Review fixes (Sol): custom views' slices convert `instance.range`, and slice by the date profile
+  they're given; formatting functions get `date.marker` as a Date; fractions of a day or millisecond
+  are truncated, as Date arithmetic did (Temporal throws on them; a `slotMinTime: 0.5` crashed);
+  markers from fields follow `Date.UTC` exactly (a field that isn't a number is rejected; time can
+  roll a date back into range), with years 0 to 99 computed 400 years later and taken back off; the
+  local time zone and the rrule and iCalendar plugins do the same for years 0 to 99; `Infinity` is
+  rejected rather than thrown on. Specs in `date-env.unit.ts`, `custom-views.ts`,
+  `date-env-options.ts`.
 

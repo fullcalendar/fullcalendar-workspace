@@ -169,10 +169,16 @@ function metaToRRuleDate(meta: DateMarkerMeta): Date {
   return meta.instantMs != null ? new Date(meta.instantMs) : markerToUtcDate(meta.marker)
 }
 
-// a marker's reading in a Date's UTC fields, as rrule works with it, moved by whole days
+// a marker's reading in a Date's UTC fields, as rrule works with it, moved by whole days. Years 0 to 99, which Date.UTC
+// reads as 1900s, go 400 years later and back: the Gregorian calendar repeats every 400 years
 function markerToUtcDate(m: DateMarker, days = 0): Date {
-  return new Date(Date.UTC(m.year, m.month - 1, m.day + days, m.hour, m.minute, m.second, m.millisecond))
+  let isShifted = m.year >= 0 && m.year < 100
+  let year = m.year + (isShifted ? 400 : 0)
+  let ms = Date.UTC(year, m.month - 1, m.day + days, m.hour, m.minute, m.second, m.millisecond)
+  return new Date(isShifted ? ms - MS_PER_400_YEARS : ms)
 }
+
+const MS_PER_400_YEARS = 146097 * 86400000
 
 function utcDateToArray(date: Date): number[] {
   return [

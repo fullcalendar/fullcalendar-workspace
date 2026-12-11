@@ -137,7 +137,13 @@ export interface ZonedInstant {
   instantMs: number
 }
 
-export interface ExpandedZonedInstant extends ZonedInstant {
+/*
+What formatting functions and plugins get for a date. `marker` is a Date whose UTC fields hold the
+reading, as markers were before they were records; the fields are Gregorian, the month 0-based
+*/
+export interface ExpandedZonedInstant {
+  marker: Date
+  instantMs: number
   timeZoneOffset: number
   array: number[]
   year: number

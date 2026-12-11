@@ -49,11 +49,11 @@ export function markerToArray(m: DateMarker): number[] {
 
 // the marker for a wall-clock reading given as milliseconds since 1970, as if it were UTC
 export function markerFromWallClockMs(ms: number): DateMarker | null {
-  if (isNaN(ms)) {
+  let date = new Date(ms)
+
+  if (isNaN(date.valueOf())) { // not a number, or past the range Dates can hold
     return null
   }
-
-  let date = new Date(ms)
 
   return PlainDateTimeFns.create(
     date.getUTCFullYear(),
@@ -71,12 +71,22 @@ export function wallClockMs(m: DateMarker): number {
   return utcMsFromArray(markerToArray(m))
 }
 
-// with setUTCFullYear, not Date.UTC, which reads years 0 to 99 as 1900s
+// as Date.UTC gives them (a field that isn't a number gives NaN), but years 0 to 99 as themselves
 function utcMsFromArray(a: number[]): number {
-  let date = new Date(0)
-  date.setUTCFullYear(a[0], a[1] || 0, a[2] ?? 1)
-  date.setUTCHours(a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0)
-  return date.valueOf()
+  let [year, ...rest] = a.length === 1 ? [a[0], 0] : a // Date.UTC needs a month
+  let isShifted = isShiftedYear(year)
+  let ms = Date.UTC(isShifted ? year + 400 : year, ...(rest as [number]))
+  return isShifted ? ms - MS_PER_400_YEARS : ms
+}
+
+/*
+Date.UTC and the Date constructor read years 0 to 99 as 1900 to 1999. Computing 400 years later and
+taking those back off gives the same fields: the Gregorian calendar repeats every 400 years
+*/
+const MS_PER_400_YEARS = 146097 * 86400000
+
+function isShiftedYear(year: number): boolean {
+  return year >= 0 && year < 100
 }
 
 // Comparing
@@ -118,16 +128,18 @@ export function isMarker(input: unknown): input is DateMarker {
 
 // Adding
 
+// whole units: Temporal rejects fractions, which Date arithmetic truncated
+
 export function addWeeks<M extends DateMarker>(m: M, n: number): M {
-  return PlainDateTimeFns.addWeeks(toRecord(m), n) as DateMarker as M
+  return PlainDateTimeFns.addWeeks(toRecord(m), Math.trunc(n)) as DateMarker as M
 }
 
 export function addDays<M extends DateMarker>(m: M, n: number): M {
-  return PlainDateTimeFns.addDays(toRecord(m), n) as DateMarker as M
+  return PlainDateTimeFns.addDays(toRecord(m), Math.trunc(n)) as DateMarker as M
 }
 
 export function addMs(m: DateMarker, n: number): DateMarker {
-  return PlainDateTimeFns.addMilliseconds(toRecord(m), n)
+  return PlainDateTimeFns.addMilliseconds(toRecord(m), Math.trunc(n))
 }
 
 // Diffing (all return floats)
@@ -253,14 +265,21 @@ export function dateToLocalArray(date: Date): number[] {
 }
 
 export function arrayToLocalDate(a: number[]): Date {
-  return new Date(
-    a[0],
+  let isShifted = isShiftedYear(a[0])
+  let date = new Date(
+    isShifted ? a[0] + 400 : a[0], // see isShiftedYear
     a[1] || 0,
     a[2] == null ? 1 : a[2], // day of month
     a[3] || 0,
     a[4] || 0,
     a[5] || 0,
   )
+
+  if (isShifted) {
+    date.setFullYear(date.getFullYear() - 400)
+  }
+
+  return date
 }
 
 // Other Utils

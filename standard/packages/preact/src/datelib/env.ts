@@ -93,7 +93,7 @@ export class DateEnv implements PluginDateEnv {
     let instantMs: number | undefined
 
     if (typeof input === 'number') {
-      if (!isNaN(input)) {
+      if (isFinite(input)) {
         marker = this.timestampToMarker(input)
         instantMs = input
       }

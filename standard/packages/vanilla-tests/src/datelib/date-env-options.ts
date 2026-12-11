@@ -81,4 +81,12 @@ describe('date environment', () => {
 
     expect(calendar.getCurrentData().dateEnv.formatting).toBe(dateEnv.formatting)
   })
+
+  // what formatting functions get: a Date whose UTC fields hold the reading, as before markers were records
+  it('gives a formatting function its date as a Date', async () => {
+    const calendar = await initDayGridCalendar()
+    const str = calendar.formatDate('2024-01-15T10:00:00', (info) => info.date.marker.toISOString())
+    expect(str).toBe('2024-01-15T10:00:00.000Z')
+  })
 })
+
