@@ -21,9 +21,17 @@ Open for you, in order of weight:
 3. **`calendar: 'gregory'` for `Intl`** (4b): kept the locale's default calendar (`th`, `fa`).
 4. **Custom views' `eventStore`, `businessHours`, `eventDrag`, `eventResize`** hold records now
    (4c); converting them per render was left out for cost.
-5. **4e and 4f** are each about as large as 4c (60 duration uses, 95 `instantMs` uses), and 4f
-   touches the DST-fold handling. Worth deciding whether they're still wanted before the codemod, or
-   whether markers as records is enough.
+5. **Speed (4c):** with records, the calendar's synchronous work is 20 to 60% slower in the
+   benchmark (`scripts/bin/perf/bench.spec.ts`; table under "Benchmark"). Initial renders of the
+   month view and the resource timeline now cross one more frame before settling (32 to 48 ms, 96 to
+   113 ms); navigation and updates mostly settle in the same frame. The plan put speed after the rest,
+   but this is the one place it showed. Hot spots would be the day loops and comparisons, if wanted.
+6. **4e and 4f weren't done; decided against for now** (details below). Durations can't be
+   Temporal `Duration`s as they are: FullCalendar's mix signs (a drag delta of "1 day, -1 hour", from
+   `diffDayAndTime`), which Temporal rejects, and balancing them into "23 hours" changes what a
+   delta does across a DST change. Instants as `Instant` records (4f) would change only the
+   representation of numbers that native Temporal takes as they are (`fromEpochMilliseconds`), in
+   the DST-fold code. Worth deciding whether either is still wanted.
 
 ## For your review
 
@@ -313,3 +321,48 @@ Phase 2:
   as its contract says, instead of throwing (only day fields reach it today). Unit-tested; the module
   isn't in any bundle.
 
+### Steps 4d, 4e and 4f
+
+- **4d, decided: parsing stays as it is.** The regex reads the fields and markers are built from them
+  with today's roll-over (`'2018-02-30'` is March 2). Temporal's `create` would reject it, which drops
+  events a non-breaking release shows today. A v8 change if wanted (open question 2).
+- **4e, not done.** FullCalendar's durations hold years, months, days and milliseconds, each with its
+  own sign: `diffDayAndTime` gives "1 day, -1 hour" for 10:00 to 09:00 the next day, and drags apply
+  it as a day then an hour, so the event keeps its wall-clock time across a DST change. A Temporal
+  `Duration` must have one sign; balancing to "23 hours" moves the event by real time instead. Making
+  them records would need either that behavior change or a pair of durations per delta. Their math
+  already goes through `duration.ts` (only 18 field reads outside it), so a later switch stays small.
+- **4f, not done.** The exact instants are epoch-millisecond numbers next to the markers, used in the
+  DST-fold handling (95 places). `Instant` records would change only their representation; native
+  Temporal takes the numbers as they are.
+
+### Benchmark
+
+`scripts/bin/perf/bench.spec.ts`, Preact, in the scheduler test package; median ms. Before is
+`3950c6466` (the plan), after is `63df3c78f`, both built the same way and run on the same machine minutes
+apart. INIT is the calendar's first render.
+
+| Scenario | Sync before | Sync after | Settled before | Settled after |
+|---|---|---|---|---|
+| dayGridMonth 300ev next/prev INIT | 14.8 | 19.2 | 31.8 | 48.1 |
+| dayGridMonth 300ev next/prev | 16.0 | 20.5 | 33.3 | 33.4 |
+| dayGridMonth 300ev setProp INIT | 11.1 | 18.2 | 31.7 | 48.4 |
+| dayGridMonth 300ev setProp | 7.2 | 8.8 | 33.3 | 33.3 |
+| timeGridWeek 150ev next/prev INIT | 11.6 | 15.1 | 48.9 | 48.9 |
+| timeGridWeek 150ev next/prev | 12.4 | 14.0 | 33.3 | 33.3 |
+| timeGridWeek 150ev setProp INIT | 11.3 | 14.9 | 49.0 | 49.0 |
+| timeGridWeek 150ev setProp | 7.9 | 5.8 | 33.3 | 33.3 |
+| resourceTimelineWeek 60res 400ev next/prev INIT | 31.5 | 48.5 | 96.4 | 113.1 |
+| resourceTimelineWeek 60res 400ev next/prev | 24.9 | 32.5 | 66.6 | 62.6 |
+| resourceTimelineWeek 60res 400ev setProp INIT | 30.4 | 47.9 | 96.5 | 113.0 |
+| resourceTimelineWeek 60res 400ev setProp | 10.8 | 16.3 | 33.4 | 33.4 |
+| dayGridMonth 300ev events, one changed INIT | 11.6 | 18.0 | 31.7 | 48.4 |
+| dayGridMonth 300ev events, one changed | 8.6 | 12.0 | 33.3 | 33.3 |
+| resourceTimelineWeek 60res 400ev events, one changed INIT | 29.9 | 49.5 | 96.4 | 113.1 |
+| resourceTimelineWeek 60res 400ev events, one changed | 12.5 | 19.5 | 33.3 | 33.3 |
+| resourceTimelineWeek 60res 400ev resources, one changed INIT | 31.0 | 50.5 | 96.4 | 113.0 |
+| resourceTimelineWeek 60res 400ev resources, one changed | 5.0 | 5.2 | 33.3 | 33.4 |
+| timeGridWeek 150ev refetchEvents, unchanged INIT | 10.8 | 15.8 | 48.9 | 49.0 |
+| timeGridWeek 150ev refetchEvents, unchanged | 4.1 | 6.2 | 33.4 | 33.3 |
+| resourceTimelineWeek 60res 400ev refetchEvents, unchanged INIT | 29.1 | 41.5 | 96.6 | 113.0 |
+| resourceTimelineWeek 60res 400ev refetchEvents, unchanged | 7.6 | 9.6 | 33.3 | 33.3 |
