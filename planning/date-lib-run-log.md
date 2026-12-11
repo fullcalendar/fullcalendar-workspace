@@ -13,8 +13,8 @@ Open for you, in order of weight:
 
 1. **Protected-API change (4c):** markers in `calendar.getCurrentData()` and in custom
    `DateProfileGenerator` subclasses are Temporal records now, not Dates (details below). Public
-   callbacks, info objects, custom views and formatting functions still get Dates. OK for this
-   release, or hold it back?
+   callbacks, info objects, custom views and formatting functions still get Dates. **Approved by
+   Adam (2026-12-11).**
 2. **4d: should `'2018-02-30'` be rejected?** Not done: parsing still rolls it over to March 2, as
    today. Temporal's `create` rejects it; the plan meant to switch. Rejecting drops events that show
    today, which a non-breaking release shouldn't do; I'd make it a v8 change.
