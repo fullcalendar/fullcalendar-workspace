@@ -32,14 +32,22 @@ found and where it went.
   4.7 µs in Node) and needs no polyfill code. The roll-over (`'2018-02-30'` is March 2) stays.
 - **The two avoidable 1 ms subtractions become comparisons:** `DayGridCell`'s month-label check and
   `event-display-info`'s end-day check.
+- **A mutation that changes no time keeps the event's exact moment** (formerly default 2). Moving an
+  event to another resource, for example, leaves it completely unchanged. Today an event in a
+  fold's second `01:30` falls into the first. The changelog lists this as a bug fix.
+
+**Wording.** Every event displays in the calendar's `timeZone`. "Wall-clock input" below means a
+date given without an offset (`'2026-03-08T02:15:00'`): it names a time on the calendar's clock,
+not a moment. "Exact input" means a string with `Z` or an offset, a `Date`, or epoch milliseconds:
+it names a moment, which the calendar then shows on its clock.
 
 ## Proposed defaults needing the owner's OK
 
 The reviews found places where storing one kind changes behavior today's pair hides. Each is
-listed with the default this plan takes. Defaults 2, 3, 4, 6 and 7 fix existing DST bugs; 1 and 5
+listed with the default this plan takes. Defaults 3, 4, 6 and 7 fix existing DST bugs; 1 and 5
 change how something looks.
 
-1. **A zoneless timed event whose start falls in a spring-forward gap.**
+1. **A timed event from wall-clock input whose start falls in a spring-forward gap.**
    - Today it's validated in wall-clock time and draws at its wall-clock times on the time grid. A
      New York `02:15`–`04:00` on the gap day draws from `02:15`.
    - After, its start resolves forward, so it draws from `03:15`.
@@ -48,12 +56,11 @@ change how something looks.
      (`03:30`–`04:00`) and keeps `hasEnd`.
    - This applies only when the wall-clock range was valid and resolution broke it. Every other
      invalid range gets the default end, as today.
-2. **A civil mutation of zero** (for example moving an event to another resource only) keeps the
-   stored instant. Today an event in the second `01:30` of a fold drops its instant and falls into
-   the first.
-3. **Time-zone change for an event in a fold.** Stored instants don't move. Today a zoneless event
-   parsed in UTC at `06:30Z` maps to New York's second `01:30`, is re-projected without its instant,
-   and resolves to `05:30Z`.
+2. Decided: see "A mutation that changes no time" above.
+3. **Time-zone change for an event in a fold.** Stored moments don't move. Today an event given as
+   `'2026-11-01T06:30:00'` while `timeZone` is `'UTC'` means 06:30 UTC. Switching to New York turns
+   it into the wall-clock `01:30` without remembering it was the second one (EST), so it resolves to
+   the first (EDT) and moves an hour earlier, to 05:30 UTC.
 4. **rrule results in a fold's second occurrence** keep it. Today they collapse into the first.
 5. **Time grid (step 8):**
    - on days without the transition, events are drawn continuously across rows that only the
@@ -194,7 +201,7 @@ Each comparison names its domain:
 
 - **Both sides plain:** compare plain. This keeps today's wall-clock containment for plain-axis
   hits against `validRange`, `activeRange` and wall-clock constraints. A 15-minute selection
-  inside `02:00`–`03:00` on New York's spring-forward day still passes a zoneless constraint over
+  inside `02:00`–`03:00` on New York's spring-forward day still passes a wall-clock constraint over
   those wall times.
 - **Both sides zoned:** compare zoned.
 - **Plain against zoned:** promote the plain side with `plainRangeToZoned`, then compare zoned.
@@ -298,7 +305,7 @@ Parsing keeps where each value came from until it's stored:
   - two edges without an exact instant are validated in wall-clock time, then resolved, with
     default 1 for a range that resolution breaks;
   - a pair with an exact edge is validated in real time, and an invalid one discards the explicit
-    end for the default end. For example, a zoneless `02:30` start with an exact `03:00-04:00` end
+    end for the default end. For example, a wall-clock `02:30` start with an exact `03:00-04:00` end
     on New York's spring-forward day.
 - **Default ends** follow today's `addDurationToEdge`:
   - from an exact start, a clock-only duration is added as elapsed time;
