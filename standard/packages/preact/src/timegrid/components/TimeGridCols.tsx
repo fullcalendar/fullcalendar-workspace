@@ -1,6 +1,6 @@
 import { Duration, addDurations, multiplyDuration, wholeDivideDurations } from '../../datelib/duration'
 import { DateMarker } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { joinClassNames } from '../../util/html'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -19,7 +19,7 @@ export interface TimeGridColsProps {
   dateProfile: DateProfile
   nowDate: DateMarker
   nowMs?: number
-  todayRange: DateRange
+  todayRange: DayRange
   cells: DayTableCell[]
   slatCnt: number
   isStack: boolean // print stacks the events in flow, instead of positioning them (eventPrintLayout)

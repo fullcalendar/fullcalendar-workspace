@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import {
-  DateMarker, DateProfile, DateRange, Dictionary, EventRangeProps, SlicedEventInteraction, getEventRangeMeta, MoreLinkContainer
+  DateMarker, DateProfile, Dictionary, EventRangeProps, SlicedEventInteraction, getEventRangeMeta, MoreLinkContainer,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import { TimelineRange } from '../TimelineLaneSlicer'
 import { TimelineEvent } from './TimelineEvent'
@@ -10,7 +11,7 @@ export interface TimelineLaneMoreLinkProps {
   isTimeScale: boolean
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   // content
   hiddenSegs: (TimelineRange & EventRangeProps)[]

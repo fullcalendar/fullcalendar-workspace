@@ -1,5 +1,5 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
-import { diffWholeDays } from '../datelib/marker'
+import { addDays, diffWholeDays } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
@@ -22,29 +22,28 @@ export function buildTitleParts(
   }
 
   let parts: DateTimeRangeFormatPartWithWeek[]
-  const options = { isEndExclusive: dateProfile.isRangeAllDay }
+  let { start } = range
+  // a range of whole days ends at the next day's start. the title names the last day itself
+  let end = dateProfile.isRangeAllDay ? addDays(range.end, -1) : range.end
 
   if (viewOptions.titleFormat) {
     parts = dateEnv.formatRangeToParts(
-      range.start,
-      range.end,
+      start,
+      end,
       createFormatter(viewOptions.titleFormat),
-      options,
     )
   } else {
     parts = dateEnv.formatRangeToParts(
-      range.start,
-      range.end,
+      start,
+      end,
       getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'long'),
-      options,
     )
 
     if (hasTwoMonths(parts)) {
       parts = dateEnv.formatRangeToParts(
-        range.start,
-        range.end,
+        start,
+        end,
         getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'short'),
-        options,
       )
     }
   }

@@ -5,13 +5,13 @@ import {
   DateEnv,
   ViewOptionsRefined,
   getEventRangeMeta,
-  DateRange,
   DateMarker,
   Dictionary,
   buildEventRangeKey,
   EventRangeProps,
   useDateEnv,
   useViewOptions,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { computeSegHorizontals } from '../timeline-positioning'
@@ -23,7 +23,7 @@ export interface TimelineBgProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   // content
   bgEventSegs: (TimelineRange & EventRangeProps)[] | null // can be null :(

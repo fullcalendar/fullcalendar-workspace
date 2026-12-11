@@ -1,4 +1,4 @@
-import { DateRange } from '../datelib/date-range'
+import { DayRange } from '../datelib/date-range'
 import { DateMarker } from '../datelib/marker'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -31,7 +31,7 @@ export interface MorePopoverProps {
   alignEl: HTMLElement
   alignParentTop?: string
   forceTimed?: boolean
-  todayRange: DateRange
+  todayRange: DayRange
   dateSpanProps: Dictionary
   renderProps?: Dictionary // so can include a resource
   children: ReactNode

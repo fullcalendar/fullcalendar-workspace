@@ -1,6 +1,6 @@
 import { InlineWeekNumberInfo } from '../../day-table/info-types'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { DateMarker } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { buildEventRangeKey, sortEventSegs, EventRangeProps } from '../../event-segs/event-ranges'
@@ -63,7 +63,7 @@ import {
 
 export interface DayGridRowProps {
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   cells: DayTableCell[]
   cellIsNarrow: boolean
   cellIsMicro: boolean

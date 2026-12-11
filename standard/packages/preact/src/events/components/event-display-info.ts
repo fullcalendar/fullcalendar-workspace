@@ -1,6 +1,6 @@
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { buildRangeEdgeOutput } from '../../events/event-instance'
-import { DateRange, rangeContainsMarker } from '../../datelib/date-range'
+import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
 import { addMs, DateMarker, startOfDay } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
@@ -180,7 +180,7 @@ function detectMultiDayTimes(parts: DateTimeRangeFormatPartWithWeek[]): string |
 
 export function getEventRangeMeta(
   eventRange: EventRenderRange,
-  todayRange: DateRange,
+  todayRange: DayRange,
   nowDate?: DateMarker,
   nowMs?: number,
 ) {

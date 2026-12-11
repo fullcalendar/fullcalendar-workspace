@@ -3,7 +3,7 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   DateMarker,
   DateProfile,
-  DateRange
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
@@ -14,7 +14,7 @@ export interface TimelineSlatsProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   // virtualization (optional)
   slatStartIndex?: number

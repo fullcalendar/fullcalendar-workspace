@@ -6,7 +6,7 @@ import { useLatest } from '../../hooks/useLatest'
 import { useHitTarget } from '../../interactions/useHitTarget'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { addDays } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Hit } from '../../interactions/hit'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
@@ -23,7 +23,7 @@ import { resolveDayGridPlacementMode } from '../seg-placement-adapter'
 
 export interface DayGridRowsProps {
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   cellRows: DayTableCell[][]
   forPrint: boolean
   tableMode?: boolean // real table markup, unlike print-rendered TimeGrid all-day rows

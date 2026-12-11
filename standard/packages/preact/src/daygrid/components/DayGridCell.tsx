@@ -1,8 +1,8 @@
 import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
-import { DateMarker, addMs } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DateMarker, addDays } from '../../datelib/marker'
+import { DateRange, DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { DateFormatter } from '../../datelib/formatting-interface'
 import { formatDayString, joinDateTimeFormatParts } from '../../datelib/formatting-utils'
@@ -40,7 +40,7 @@ import { DAY_GRID_CELL_CONTENT_Z_CLASS } from './z-index'
 
 export interface DayGridCellProps {
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   date: DateMarker
   isMajor: boolean
   isDisabled: boolean
@@ -387,7 +387,7 @@ function getDayGridCellDateMeta(
   date: DateMarker,
   dateEnv: DateEnv,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   isDisabled: boolean,
 ): DateMeta {
   return {
@@ -402,11 +402,11 @@ function renderTopInner(props: DayCellInfo): ReactNode {
 
 function shouldDisplayMonthStart(date: DateMarker, currentRange: DateRange, dateEnv: DateEnv): boolean {
   const { start: currentStart, end: currentEnd } = currentRange
-  const currentEndIncl = addMs(currentEnd, -1)
+  const currentLastDay = addDays(currentEnd, -1)
   const currentFirstYear = dateEnv.getYear(currentStart)
   const currentFirstMonth = dateEnv.getMonth(currentStart)
-  const currentLastYear = dateEnv.getYear(currentEndIncl)
-  const currentLastMonth = dateEnv.getMonth(currentEndIncl)
+  const currentLastYear = dateEnv.getYear(currentLastDay)
+  const currentLastMonth = dateEnv.getMonth(currentLastDay)
 
   // spans more than one month?
   return !(currentFirstYear === currentLastYear && currentFirstMonth === currentLastMonth) &&

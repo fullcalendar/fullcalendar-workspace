@@ -1,5 +1,5 @@
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { useMemo } from 'react'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { useViewOptions } from '../../context/useGranularContexts'
@@ -11,7 +11,7 @@ import { createDayHeaderFormatter } from '../../day-table/day-header-format'
 export interface DayGridViewData {
   dayTableModel: DayTableModel
   datesRepDistinctDays: boolean // one row, so each column is one date
-  todayRange: DateRange
+  todayRange: DayRange
 }
 
 /*

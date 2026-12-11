@@ -2,7 +2,7 @@ import * as ZonedDateTimeFns from 'temporal-polyfill/fns/ZonedDateTime'
 import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
 import * as InstantFns from 'temporal-polyfill/fns/Instant'
 import {
-  DateMarker, addMs,
+  DateMarker, DayMarker, DateTimeMarker, asDayMarker, addDays, addMs,
   diffHours, diffMinutes, diffSeconds, diffWholeWeeks, diffWholeDays,
   startOfDay, startOfHour, startOfMinute, startOfSecond,
   weekOfYear, arrayToUtcDate, dateToUtcArray, dateToLocalArray, arrayToLocalDate, timeAsMs, isValidDate,
@@ -79,7 +79,7 @@ export class DateEnv implements PluginDateEnv {
     return meta.marker
   }
 
-  createNowMarker(): DateMarker {
+  createNowMarker(): DateTimeMarker {
     return this.timestampToMarker(new Date().valueOf())
   }
 
@@ -307,25 +307,23 @@ export class DateEnv implements PluginDateEnv {
     return null
   }
 
-  startOfYear(m: DateMarker): DateMarker {
-    return this.calendarSystem.arrayToMarker([
+  startOfYear(m: DateMarker): DayMarker {
+    return asDayMarker(this.calendarSystem.arrayToMarker([
       this.calendarSystem.getMarkerYear(m),
-    ])
+    ]))
   }
 
-  startOfMonth(m: DateMarker): DateMarker {
-    return this.calendarSystem.arrayToMarker([
+  startOfMonth(m: DateMarker): DayMarker {
+    return asDayMarker(this.calendarSystem.arrayToMarker([
       this.calendarSystem.getMarkerYear(m),
       this.calendarSystem.getMarkerMonth(m),
-    ])
+    ]))
   }
 
-  startOfWeek(m: DateMarker): DateMarker {
-    return this.calendarSystem.arrayToMarker([
-      this.calendarSystem.getMarkerYear(m),
-      this.calendarSystem.getMarkerMonth(m),
-      m.getUTCDate() - ((m.getUTCDay() - this.weekDow + 7) % 7),
-    ])
+  // pure day math: a week's days are the same in every calendar
+  startOfWeek(m: DateMarker): DayMarker {
+    let day = startOfDay(m)
+    return addDays(day, -((day.getUTCDay() - this.weekDow + 7) % 7))
   }
 
   // Week Number
@@ -401,12 +399,12 @@ export class DateEnv implements PluginDateEnv {
 
   // TimeZone
 
-  timestampToMarker(ms: number) {
+  timestampToMarker(ms: number): DateTimeMarker {
     if (this.timeZone === 'local') {
-      return arrayToUtcDate(dateToLocalArray(new Date(ms)))
+      return arrayToUtcDate(dateToLocalArray(new Date(ms))) as DateTimeMarker
     }
     if (this.timeZone === 'UTC') {
-      return new Date(ms)
+      return new Date(ms) as DateTimeMarker
     }
 
     const zdt = InstantFns.toZonedDateTimeISO(
@@ -424,7 +422,7 @@ export class DateEnv implements PluginDateEnv {
         zdt.second,
         zdt.millisecond,
       ),
-    )
+    ) as DateTimeMarker
   }
 
   offsetForMarker(m: DateMarker) {

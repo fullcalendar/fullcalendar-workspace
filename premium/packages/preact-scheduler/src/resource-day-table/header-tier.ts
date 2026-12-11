@@ -1,5 +1,5 @@
 import { DayHeaderInfo } from '@fullcalendar/preact/public-api'
-import { DateFormatter, DateMarker, DateProfile, DateRange, formatDayString, getDateMeta, Dictionary, ViewContext } from '@fullcalendar/preact/protected-api'
+import { DateFormatter, DateMarker, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange } from '@fullcalendar/preact/protected-api'
 import { buildDateDataConfigs, buildDateRenderConfig, buildDateRowConfig, CellDataConfig, CellRenderConfig, RowConfig } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
 import { ResourceHeaderInput } from './model'
@@ -10,7 +10,7 @@ export function buildResourceRowConfigs(
   resourceDayTableModel: ResourceHeaderInput,
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
   blankClassNameGenerator: CellRenderConfig<any>['classNameGenerator'],
@@ -163,7 +163,7 @@ function buildResourceRowConfig(
   resources: Resource[],
   dateMarker: DateMarker | undefined,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   context: ViewContext,
   colSpan?: number,
   isMajorMod?: number,
@@ -202,7 +202,7 @@ function buildResourceDataConfigs(
   resources: Resource[],
   dateMarker: DateMarker | undefined,
   dateProfile: DateProfile | undefined,
-  todayRange: DateRange | undefined,
+  todayRange: DayRange | undefined,
   context: ViewContext,
   colSpan = 1,
   isMajorMod?: number,

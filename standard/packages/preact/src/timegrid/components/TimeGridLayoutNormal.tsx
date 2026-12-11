@@ -1,6 +1,6 @@
 import { joinClassNames } from '../../util/html'
 import { DateMarker } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'
@@ -38,7 +38,7 @@ export interface TimeGridLayoutNormalProps {
   dateProfile: DateProfile
   nowDate: DateMarker
   nowMs?: number
-  todayRange: DateRange
+  todayRange: DayRange
   cells: DayTableCell[]
   slatMetas: TimeSlatMeta[],
   forPrint: boolean

@@ -1,4 +1,4 @@
-import { DateMarker, DateProfile, DateRange, SlicedProps, SplittableProps } from '@fullcalendar/preact/protected-api'
+import { DateMarker, DateProfile, SlicedProps, SplittableProps, DayRange } from '@fullcalendar/preact/protected-api'
 import { GenericNode } from '../../resource/resource-hierarchy'
 import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
@@ -20,7 +20,7 @@ export interface ResourceTimelineLayoutProps {
 
   nowDate: DateMarker
   nowMs: number // exact instant of nowDate
-  todayRange: DateRange
+  todayRange: DayRange
 
   colSpecs: ColSpec[]
   groupColCnt: number

@@ -1,4 +1,4 @@
-import { DateMarker } from './marker'
+import { DateMarker, DayMarker } from './marker'
 import { DateEnv, DateInput } from './env'
 import type { DateRange } from '@fullcalendar/core/protected-api'
 
@@ -13,6 +13,9 @@ export interface OpenDateRange {
 }
 
 export type { DateRange }
+
+// a range of whole days: from a day's start to another's (exclusive)
+export type DayRange = DateRange<DayMarker>
 
 export function parseRange(input: DateRangeInput, dateEnv: DateEnv): OpenDateRange {
   let start = null

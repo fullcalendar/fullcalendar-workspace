@@ -2,11 +2,11 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   DateMarker,
   DateProfile,
-  DateRange,
   SplittableProps,
   generateClassName,
   useRenderHookEl,
   useViewOptions,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import { memo, type ReactNode } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -34,7 +34,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   colSpecs: ColSpec[]
   groupColCnt: number

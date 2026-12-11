@@ -4,7 +4,7 @@ import { buildDateStr, buildNavLinkAttrs } from '../views/nav-link'
 import { computeMajorUnit, isMajorUnit } from '../date-profile/DateProfileGenerator'
 import { DateFormatter } from '../datelib/formatting-interface'
 import { DateMarker, addDays } from '../datelib/marker'
-import { DateRange } from '../datelib/date-range'
+import { DayRange } from '../datelib/date-range'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateMeta, getDateMeta } from '../date-profile/date-meta'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -81,7 +81,7 @@ export function buildDateRowConfigs(
   dates: DateMarker[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
 ): RowConfig<BaseDayHeaderData, DayHeaderInfo>[] {
@@ -112,7 +112,7 @@ export function buildDateRowConfig(
   dateMarkers: DateMarker[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   dayHeaderFormat: DateFormatter, // TODO: rename to dateHeaderFormat?
   context: ViewContext,
   dataOptions?: DateDataConfigOptions,
@@ -163,7 +163,7 @@ export function buildDateDataConfigs(
   dateMarkers: DateMarker[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
-  todayRange: DateRange,
+  todayRange: DayRange,
   context: ViewContext,
   {
     colSpan = 1,

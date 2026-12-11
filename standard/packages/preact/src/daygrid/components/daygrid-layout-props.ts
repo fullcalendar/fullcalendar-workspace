@@ -1,4 +1,4 @@
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { type Ref } from 'react'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
@@ -14,7 +14,7 @@ SingleMonth renders too
 */
 export interface DayGridContentProps {
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   cellRows: DayTableCell[][]
 
   // header content

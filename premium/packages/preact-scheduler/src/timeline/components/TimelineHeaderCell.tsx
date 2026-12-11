@@ -8,13 +8,13 @@ import {
   CustomContent,
   DateMarker,
   DateProfile,
-  DateRange,
   generateClassName,
   getDateMeta,
   useLatest,
   useRenderHookEl,
   useReportedSize,
   useViewContext,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import { memo, useMemo, useRef, useState, type Ref } from 'react'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
@@ -26,7 +26,7 @@ export interface TimelineHeaderCellProps {
   tDateProfile: TimelineDateProfile
   rowLevel: number // 0 is closest to divider (like "ground floor")
   cell: TimelineHeaderCellData
-  todayRange: DateRange
+  todayRange: DayRange
   nowDate: DateMarker
   nowMs: number
   isFirst: boolean

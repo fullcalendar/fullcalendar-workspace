@@ -1,6 +1,6 @@
 import { DateMarker, startOfDay, addDays } from '../datelib/marker'
 import { createDuration } from '../datelib/duration'
-import { DateRange } from '../datelib/date-range'
+import { DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
 import { CalendarNowManager } from './CalendarNowManager'
 
@@ -15,7 +15,7 @@ export interface NowTimerRunnerInput {
 export interface NowTimerRunnerOutput {
   nowDate: DateMarker
   nowMs: number // exact instant of nowDate. unambiguous during DST transitions
-  todayRange: DateRange
+  todayRange: DayRange
 }
 
 export interface NowTimerRunner {
@@ -49,7 +49,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
   // output
   let nowDate: DateMarker
   let nowMs: number
-  let todayRange: DateRange
+  let todayRange: DayRange
 
   // internal
   let timeoutId: any
@@ -318,7 +318,7 @@ function isLiveEnvironment(): boolean {
   return typeof document !== 'undefined'
 }
 
-function buildDayRange(date: DateMarker): DateRange { // TODO: make this a general util
+function buildDayRange(date: DateMarker): DayRange { // TODO: make this a general util
   let start = startOfDay(date)
   let end = addDays(start, 1)
 

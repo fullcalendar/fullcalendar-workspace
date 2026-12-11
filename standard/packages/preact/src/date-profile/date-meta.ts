@@ -1,4 +1,4 @@
-import { DateRange, rangeContainsMarker } from '../datelib/date-range'
+import { rangeContainsMarker, DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
 import { DateMarker } from '../datelib/marker'
 import { DateProfile } from './DateProfileGenerator'
@@ -17,7 +17,7 @@ export function getDateMeta(
   dateMarker: DateMarker,
   dateEnv: DateEnv,
   dateProfile?: DateProfile,
-  todayRange?: DateRange,
+  todayRange?: DayRange,
   nowDate?: DateMarker,
 ): DateMeta {
   const isDisabled = Boolean(dateProfile && (!dateProfile.activeRange || !rangeContainsMarker(dateProfile.activeRange, dateMarker)))

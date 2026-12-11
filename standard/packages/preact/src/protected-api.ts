@@ -237,8 +237,8 @@ export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
 
 export { createFormatter } from './datelib/formatting'
 
-export type { DateRange } from './datelib/date-range'
-export type { DateMarker } from './datelib/marker'
+export type { DateRange, DayRange } from './datelib/date-range'
+export type { DateMarker, DayMarker, DateTimeMarker } from './datelib/marker'
 export type { DateFormatter } from './datelib/formatting-interface'
 export { rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect } from './datelib/date-range'
 export { addDays, startOfDay, addMs, diffWholeDays, isValidDate } from './datelib/marker'

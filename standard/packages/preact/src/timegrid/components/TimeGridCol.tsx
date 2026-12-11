@@ -9,7 +9,7 @@ import { useViewOptions } from '../../context/useGranularContexts'
 import { memo, useMemo, type ReactNode } from 'react'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { DateMarker } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { formatDayString } from '../../datelib/formatting-utils'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Dictionary } from '../../util/object'
@@ -35,7 +35,7 @@ export interface TimeGridColProps {
   dateProfile: DateProfile
   nowDate: DateMarker
   nowMs?: number
-  todayRange: DateRange
+  todayRange: DayRange
   date: DateMarker
   isMajor: boolean
   slatCnt: number
@@ -477,7 +477,7 @@ function TimeGridColLane({ attrs, className, style, renderProps, children }: Tim
 export function renderPlainFgSegs(
   sortedFgSegs: (TimeGridRange & EventRangeProps)[],
   { todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, renderProps }: {
-    todayRange: DateRange
+    todayRange: DayRange
     nowDate: DateMarker
     nowMs?: number
     eventSelection: string

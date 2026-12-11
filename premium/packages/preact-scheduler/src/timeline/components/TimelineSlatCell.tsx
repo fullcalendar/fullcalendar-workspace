@@ -2,10 +2,11 @@ import { SlotLaneInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   DateMarker,
   DateProfile,
-  DateRange, getDateMeta,
+  getDateMeta,
   isInt,
   useRenderHookEl,
   useViewContext,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import { memo, useMemo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -19,7 +20,7 @@ export interface TimelineSlatCellProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
   isMajor: boolean
   borderStart: boolean
 

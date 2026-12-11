@@ -33,6 +33,16 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   `timeZone` inherited through the prototype is honored (it wasn't); and a custom `cmdFormatter`
   called with `this` now gets the `DateFormatting`, not the `DateEnv`. Neither is documented or used
   by the bundled format plugins.
+- **Kept (step 4a): `constrainMarkerToRange` still clamps to 1 ms before the range's end.** The plan
+  listed it among the day ends to compute by day. But its one caller clamps `currentDate` into
+  `validRange`, and `currentDate` is a date-time: views shorter than a day (a 6-hour timeline) build
+  their range from its time, so clamping to the last day's midnight would show that day's first
+  hours instead of its last. `validRange` can also have a time.
+- **Moved (step 4a): the title's day end is computed in `title.ts`, not by `formatRangeToParts`.**
+  `formatRangeToParts` keeps `isEndExclusive` (1 ms before the end) for the public `formatRange`,
+  whose dates may have times. The title knows its range is whole days (`isRangeAllDay`) and names the
+  day before the end. This fixed a bug: with `slotMaxTime` past 24 hours the title named an extra day
+  (changelog entry added).
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -47,7 +57,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed in the follow-up; 1 kept as on `main`. Neon (high): the same 2 |
 | 2, review fixes | `dd06c9bff` | 0 | 0 | |
 | 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept. Neon (high): the same 2, and a weak spec, strengthened |
-| 3, review fixes: formats stored per formatter | | −13 | 0 | |
+| 3, review fixes: formats stored per formatter | `a010c8263`, `8521da06c` | −13 | 0 | |
+| 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | | −2 | −2 | |
 
 ### Step 1
 
@@ -119,4 +130,19 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   on any option change (Sol). Spec in `date-env-options.ts`.
 - Verified (step 3 commit): full suites in both runtimes pass (standard 2,188 and 2,201; scheduler 939
   and 951; React 71), and the DOM snapshots are unchanged.
+
+### Step 4a
+
+- `marker.ts`: `DayMarker` and `DateTimeMarker`, branded `DateMarker`s, with `asDayMarker` (a marker
+  known to be a day's start) and `dayToDateTime`. A plain `DateMarker` is either, where a value can
+  be both. `addDays`/`addWeeks` keep the kind; `startOfDay` and `DateEnv`'s `startOfWeek`,
+  `startOfMonth` and `startOfYear` give a `DayMarker`; `timestampToMarker` and `createNowMarker` give a
+  `DateTimeMarker`.
+- Typed as days: the day series' dates, the day table's columns and cells (`DayCol`, `DayTableCell`,
+  `headerDates`), and today's range (`DayRange`, a `DateRange<DayMarker>`; core's `DateRange` is now
+  generic, defaulting to any marker). The rest stays `DateMarker` until 4c gives each structure its
+  record type.
+- Day ends by day math: the title (above), and `DayGridCell`'s check for a range spanning months.
+  `startOfWeek` is day math (it took the calendar's year and month with the Gregorian day).
+- Timed ends keep 1 ms, as the plan says (`event-display-info.ts`, `TimelineLaneSlicer.ts`).
 

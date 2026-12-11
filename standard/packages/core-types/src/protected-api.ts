@@ -89,9 +89,9 @@ export type DateMarker = Date
 
 export type DateInput = Date | string | number | number[]
 
-export interface DateRange {
-  start: DateMarker
-  end: DateMarker
+export interface DateRange<Marker extends DateMarker = DateMarker> {
+  start: Marker
+  end: Marker
 }
 
 export interface DateMarkerMeta {

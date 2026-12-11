@@ -1,4 +1,4 @@
-import { DateMarker, addDays, diffDays } from '../datelib/marker'
+import { DateMarker, DayMarker, addDays, asDayMarker, diffDays } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
 import { SlicedCoordRange } from '../event-segs/coord-range'
 import { HiddenDays } from '../date-profile/hidden-days'
@@ -8,7 +8,7 @@ The dates of a range minus its hidden days: one per rendered column, left to rig
 */
 export interface DaySeries {
   cnt: number
-  dates: DateMarker[] // whole-day dates for each column. left to right
+  dates: DayMarker[] // for each column, left to right
   // the columns a range covers, its endpoints clamped inward off hidden days. null if it covers none
   sliceRange(range: DateRange): SlicedCoordRange | null
 }
@@ -30,10 +30,10 @@ type DayIndexResult =
 
 // `hiddenDays` is the generator's (DateProfileGenerator.hiddenDays), so a subclass's isHiddenDay applies
 export function buildDaySeries(range: DateRange, hiddenDays: HiddenDays): DaySeries {
-  let date: DateMarker = range.start
+  let date = asDayMarker(range.start) // the range is whole days
   let { end } = range
   let entries: DaySeriesEntry[] = []
-  let dates: DateMarker[] = []
+  let dates: DayMarker[] = []
   let dayIndex = -1
 
   while (date < end) { // loop each day from start to end

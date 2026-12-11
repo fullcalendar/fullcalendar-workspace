@@ -2,7 +2,6 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   DateMarker,
   DateProfile,
-  DateRange,
   Dictionary,
   EventRangeProps,
   getEventRangeMeta,
@@ -10,6 +9,7 @@ import {
   PrintMoreLinkBand,
   RefMap,
   MeasuredHeightHarness,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type TimelineDateProfile } from '../timeline-date-profile'
@@ -25,7 +25,7 @@ export interface TimelinePrintFgProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   // content
   fgEventSegs: (TimelineRange & EventRangeProps)[]
@@ -87,7 +87,7 @@ interface TimelinePrintBandBaseProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
   eventSelection: string
   dateSpanProps?: Dictionary
   renderProps?: Dictionary

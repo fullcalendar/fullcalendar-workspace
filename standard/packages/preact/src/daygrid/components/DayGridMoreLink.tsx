@@ -1,6 +1,6 @@
 import { MoreLinkContainer } from '../../more-link/MoreLinkContainer'
 import { DateMarker } from '../../datelib/marker'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
@@ -22,7 +22,7 @@ export interface DayGridMoreLinkProps {
   dateSpanProps?: Dictionary
   renderProps?: Dictionary // so can include a resource
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   eventSelection: string
   eventDrag: SlicedEventInteraction<SlicedCoordRange> | null
   eventResize: SlicedEventInteraction<SlicedCoordRange> | null

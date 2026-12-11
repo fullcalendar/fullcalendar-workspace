@@ -4,21 +4,42 @@ import type { DateMarker } from '@fullcalendar/core/protected-api'
 
 export type { DateMarker }
 
+/*
+The two kinds of marker, each still a DateMarker (a Date whose UTC fields hold the wall-clock
+reading). A plain DateMarker is either, where a value can be both (an event's range, a date span).
+- DayMarker: a whole day, at its midnight. A Temporal PlainDate once the markers are records
+- DateTimeMarker: a date and a time of day. A PlainDateTime once the markers are records
+*/
+declare const dayBrand: unique symbol
+declare const dateTimeBrand: unique symbol
+export type DayMarker = DateMarker & { readonly [dayBrand]: true }
+export type DateTimeMarker = DateMarker & { readonly [dateTimeBrand]: true }
+
+// a marker known to be at a day's start, as a DayMarker. startOfDay finds the day of any marker
+export function asDayMarker(m: DateMarker): DayMarker {
+  return m as DayMarker
+}
+
+// a day as a date-time: its midnight
+export function dayToDateTime(day: DayMarker): DateTimeMarker {
+  return day as DateMarker as DateTimeMarker
+}
+
 // Adding
 
-export function addWeeks(m: DateMarker, n: number) {
+export function addWeeks<M extends DateMarker>(m: M, n: number): M {
   let a = dateToUtcArray(m)
   a[2] += n * 7
-  return arrayToUtcDate(a)
+  return arrayToUtcDate(a) as M
 }
 
-export function addDays(m: DateMarker, n: number) {
+export function addDays<M extends DateMarker>(m: M, n: number): M {
   let a = dateToUtcArray(m)
   a[2] += n
-  return arrayToUtcDate(a)
+  return arrayToUtcDate(a) as M
 }
 
-export function addMs(m: DateMarker, n: number) {
+export function addMs(m: DateMarker, n: number): DateMarker {
   let a = dateToUtcArray(m)
   a[6] += n
   return arrayToUtcDate(a)
@@ -80,12 +101,12 @@ export function diffWholeDays(m0: DateMarker, m1: DateMarker): number {
 
 // Start-Of
 
-export function startOfDay(m: DateMarker): DateMarker {
-  return arrayToUtcDate([
+export function startOfDay(m: DateMarker): DayMarker {
+  return asDayMarker(arrayToUtcDate([
     m.getUTCFullYear(),
     m.getUTCMonth(),
     m.getUTCDate(),
-  ])
+  ]))
 }
 
 export function startOfHour(m: DateMarker) {

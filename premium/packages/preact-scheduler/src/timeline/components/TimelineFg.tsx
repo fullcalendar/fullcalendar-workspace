@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   useLatest, useDateEnv, useViewOptions,
-  getEventRangeMeta, DateEnv, DateMarker, DateRange, DateProfile, Dictionary, sortEventSegs,
+  getEventRangeMeta, DateEnv, DateMarker, DateProfile, Dictionary, sortEventSegs,
   RefMap,
   EventRangeProps,
   setRef,
@@ -10,6 +10,7 @@ import {
   type Slice,
   getSliceKey,
   useAfterSize,
+  DayRange,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -31,7 +32,7 @@ export interface TimelineFgProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
 
   // content
   fgEventSegs: (TimelineRange & EventRangeProps)[]

@@ -2,7 +2,7 @@ import { CssDimValue } from '../../scrollgrid/layout-options'
 import { joinClassNames } from '../../util/html'
 import { buildNavLinkAttrs } from '../../views/nav-link'
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { RefMap } from '../../util/RefMap'
@@ -28,7 +28,7 @@ import { SingleMonthInfo, SingleMonthHeaderInfo } from '../info-types'
 import { DayGridLayoutPrint } from '../../daygrid/components/DayGridLayoutPrint'
 
 export interface SingleMonthProps extends ViewProps {
-  todayRange: DateRange
+  todayRange: DayRange
   isoDateStr?: string
   titleFormat: DateFormatter
   width?: CssDimValue

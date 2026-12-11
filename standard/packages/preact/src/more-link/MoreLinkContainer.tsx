@@ -1,5 +1,5 @@
 import { EventImpl } from '../api/EventImpl'
-import { DateRange } from '../datelib/date-range'
+import { DateRange, DayRange } from '../datelib/date-range'
 import { addDays, DateMarker } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
@@ -28,7 +28,7 @@ TODO: simplify this interface. don't need all el attrs
 */
 export interface MoreLinkContainerProps extends Partial<ElAttrsProps> {
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   allDayDate: DateMarker | null
   segs: EventRangeProps[]
   hiddenSegs: EventRangeProps[]

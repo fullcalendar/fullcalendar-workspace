@@ -1,5 +1,5 @@
 import { afterSize } from '../../layout/resize-observer'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
@@ -30,7 +30,7 @@ export interface DayGridLayoutProps {
   labelStr: string | undefined
 
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   cellRows: DayTableCell[][]
   forPrint: boolean
   className: string

@@ -4,7 +4,7 @@ import { MoreLinkContainer } from '../../more-link/MoreLinkContainer'
 import { memo } from 'react'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
-import { DateRange } from '../../datelib/date-range'
+import { DayRange } from '../../datelib/date-range'
 import { DateMarker } from '../../datelib/marker'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { EventRangeProps } from '../../event-segs/event-ranges'
@@ -19,7 +19,7 @@ export interface TimeGridMoreLinkProps {
   dateSpanProps?: Dictionary
   renderProps?: Dictionary // so can include a resource
   dateProfile: DateProfile
-  todayRange: DateRange
+  todayRange: DayRange
   nowDate: DateMarker
   nowMs?: number
   eventSelection: string

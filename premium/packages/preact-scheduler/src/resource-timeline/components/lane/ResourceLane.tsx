@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, DateMarker, DateRange, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, DateMarker, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -16,7 +16,7 @@ export interface ResourceLaneProps extends AriaCellInput {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
   borderBottom: boolean
   role?: string // aria
   className?: string
@@ -219,7 +219,7 @@ interface ResourceLaneAxisProps {
   tDateProfile: TimelineDateProfile
   nowDate: DateMarker
   nowMs: number
-  todayRange: DateRange
+  todayRange: DayRange
   slotWidth: number | undefined
 }
 
