@@ -79,7 +79,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
 | 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | Sol (medium): 5 bugs, fixed in the follow-up |
 | 4, review fixes | `e18d26d96` | +63 | +20 | |
-| 5: fetched events keep their ids (by public id) and unchanged objects | (this commit) | +7 | 0 | |
+| 5: fetched events keep their ids (by public id) and unchanged objects | `94d17d0da` | +7 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
