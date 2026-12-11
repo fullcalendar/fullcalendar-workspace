@@ -66,6 +66,7 @@ export interface PluginInput {
   // derive its redispatched DOM events. Restructuring silently breaks it.
   listenerRefiners?: GenericListenerRefiners
   optionRefiners?: GenericRefiners
+  dataOptionRefiners?: GenericRefiners // as CALENDAR_DATA_OPTION_REFINERS: not in the refined options
   optionDefaults?: CalendarOptions
   propSetHandlers?: { [propName: string]: (val: any, context: CalendarData) => void } // TODO: make better types
 }
@@ -101,6 +102,7 @@ export interface PluginHooks {
   scrollerSyncerClass: ScrollerSyncerClass | null
   listenerRefiners: GenericListenerRefiners
   optionRefiners: GenericRefiners
+  dataOptionRefiners: GenericRefiners
   optionDefaults: CalendarOptions[]
   propSetHandlers: { [propName: string]: (val: any, context: CalendarData) => void }
 }

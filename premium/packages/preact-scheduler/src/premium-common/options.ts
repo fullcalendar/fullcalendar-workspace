@@ -46,21 +46,6 @@ export const OPTION_REFINERS = {
   // --------
 
   /**
-   * Resources to load when the calendar initializes, in any form `resources` accepts. Unlike
-   * `resources`, later changes to this value are ignored, so resources can then be managed through
-   * the API.
-   * @see https://fullcalendar.io/docs/initialResources
-   */
-  initialResources: identity as Identity<ResourceSourceInput>,
-
-  /**
-   * The calendar's resources: an array of resource objects, a JSON feed URL, a function that supplies
-   * resources, or a resource source object.
-   * @see https://fullcalendar.io/docs/resource-data
-   */
-  resources: identity as Identity<ResourceSourceInput>,
-
-  /**
    * Whether the user can drag events from one resource to another. Defaults to the value of
    * `editable`; requires the interaction plugin.
    * @see https://fullcalendar.io/docs/eventResourceEditable
@@ -430,7 +415,30 @@ export const OPTION_REFINERS = {
   timelineBottomClass: refineClassName,
 }
 
-export type PremiumOptions = RawOptionsFromRefiners<typeof OPTION_REFINERS>
+/*
+The options that give the calendar its resources: not in the refined options (core's
+CALENDAR_DATA_OPTION_REFINERS)
+*/
+export const DATA_OPTION_REFINERS = {
+  /**
+   * Resources to load when the calendar initializes, in any form `resources` accepts. Unlike
+   * `resources`, later changes to this value are ignored, so resources can then be managed through
+   * the API.
+   * @see https://fullcalendar.io/docs/initialResources
+   */
+  initialResources: identity as Identity<ResourceSourceInput>,
+
+  /**
+   * The calendar's resources: an array of resource objects, a JSON feed URL, a function that supplies
+   * resources, or a resource source object.
+   * @see https://fullcalendar.io/docs/resource-data
+   */
+  resources: identity as Identity<ResourceSourceInput>,
+}
+
+export type PremiumOptions =
+  RawOptionsFromRefiners<typeof OPTION_REFINERS> &
+  RawOptionsFromRefiners<typeof DATA_OPTION_REFINERS>
 export type PremiumOptionsRefined = RefinedOptionsFromRefiners<typeof OPTION_REFINERS>
 
 export const OPTION_DEFAULTS = {

@@ -1,5 +1,5 @@
 import { it } from 'vitest'
-import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { initCalendar, buildCalendarOptions } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 
 /*
@@ -31,7 +31,21 @@ function events(n: number, days: number, resources = 0) {
   }))
 }
 
+// gives all the options again with a new array, one item in it changed, as React does
+function changeOneOf(options: any, name: 'events' | 'resources') {
+  let items = options[name]
+  return (c: any, i: number) => {
+    items = items.map((item: any, j: number) => (j === (i * 7) % items.length ? { ...item, title: 'changed ' + i } : item))
+    c.resetOptions(buildCalendarOptions({ ...options, [name]: items }))
+  }
+}
+
 it('bench', { timeout: 300000 }, async () => {
+  const monthOptions = { initialView: 'dayGridMonth', initialDate: '2024-01-10', events: events(300, 28), dayMaxEvents: true }
+  const timelineOptions = {
+    initialView: 'resourceTimelineWeek', initialDate: '2024-01-01',
+    resources: Array.from({ length: 60 }, (_, i) => ({ id: 'r' + i, title: 'Resource ' + i })), events: events(400, 7, 60),
+  }
   const scenarios: Array<[string, any, (c: any, i: number) => void]> = [
     ['dayGridMonth 300ev next/prev', { initialView: 'dayGridMonth', initialDate: '2024-01-10', events: events(300, 28), dayMaxEvents: true },
       (c, i) => (i % 2 ? c.prev() : c.next())],
@@ -49,6 +63,9 @@ it('bench', { timeout: 300000 }, async () => {
       initialView: 'resourceTimelineWeek', initialDate: '2024-01-01',
       resources: Array.from({ length: 60 }, (_, i) => ({ id: 'r' + i, title: 'Resource ' + i })), events: events(400, 7, 60),
     }, (c, i) => c.getEventById(String(i * 9)).setProp('title', 'changed ' + i)],
+    ['dayGridMonth 300ev events, one changed', monthOptions, changeOneOf(monthOptions, 'events')],
+    ['resourceTimelineWeek 60res 400ev events, one changed', timelineOptions, changeOneOf(timelineOptions, 'events')],
+    ['resourceTimelineWeek 60res 400ev resources, one changed', timelineOptions, changeOneOf(timelineOptions, 'resources')],
   ]
   for (const [label, options, action] of scenarios) {
     // initial render

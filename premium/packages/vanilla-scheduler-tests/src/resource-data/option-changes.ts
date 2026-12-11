@@ -110,6 +110,29 @@ describe('resources option changes', () => {
     expect(getTimelineResourceIds(calendar.el)).toEqual(['a', 'b'])
   })
 
+  it('a new array with one resource changed re-renders only its events', async () => {
+    let contentTitles: string[] = []
+    const ownOptions = {
+      ...options,
+      resources,
+      events: [
+        { title: 'in a', start: '2015-11-17T10:00:00', resourceId: 'a' },
+        { title: 'in b', start: '2015-11-17T10:00:00', resourceId: 'b' },
+      ],
+      eventContent: (arg) => { contentTitles.push(arg.event.title); return arg.event.title },
+    }
+    const calendar = initCalendar(ownOptions)
+    await waitForSettle()
+    contentTitles = []
+
+    calendar.resetOptions(buildCalendarOptions({
+      ...ownOptions, resources: resources.map((resource) => resource.id === 'b' ? { ...resource, title: 'room b, changed' } : resource),
+    }))
+    await waitForSettle()
+
+    expect(contentTitles).toEqual(['in b'])
+  })
+
   it('resources given as undefined, then left out, is no change', async () => {
     const calendar = initCalendar({ ...options, initialResources: resources, resources: undefined })
     await waitForSettle()

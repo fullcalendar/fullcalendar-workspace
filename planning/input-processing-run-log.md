@@ -77,6 +77,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 2, review fixes | `77cdcf459` | +23 | +8 | |
 | 3, review fixes | `e8cebfa0b` | 0 | +20 | |
 | owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
+| 4: unchanged events and resources keep their parsed objects; data options not refined | (this commit) | +152 | +31 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -128,3 +129,24 @@ Step 3's and the step 2 fixes' review (Neon, high; Sol out of quota): step 3 cle
 The full verify of the step 3 review fixes had 4 failures in the React runs, all passing when rerun
 alone: the clock-dependent lifecycle pair (see the hit system run log), a touch `longPressDelay`
 test, and a timeline drag between calendars that timed out under load.
+
+Step 4 (approved by the owner after the run): unchanged events and resources keep their parsed
+objects, and the data options stay out of the refined options. Measured with
+`scripts/bin/perf/bench.spec.ts`'s new "one changed" cases, sync ms before → after:
+
+| Case | Preact | React |
+|---|---|---|
+| Month, 300 events, one changed | 10.9 → 8.4 | 26.4 → 11.5 |
+| Timeline, 400 events, one changed | 18.1 → 12.8 | 161.8 → 21.9 |
+| Timeline, one of 60 resources changed | 16.8 → 3.6 | 152.8 → 7.1 |
+
+`eventContent` calls for one changed event went from every visible event (224 in the month, 343 in
+the timeline) to 1, as with `setProp`; for one changed resource, from 343 to its own 6.
+
+- Kept: an event changed with the API is still replaced by its input on the next array swap, since
+  what's compared is the fresh parse. Spec.
+- Not covered: fetched events (each fetch makes new ids, so nothing matches), recurring instances
+  (new ids on each expansion; their defs are kept), resources with business hours or without an id.
+- Internal change: `getCurrentData().calendarOptions` and `.options` no longer hold the data
+  options. `view.getOption('events')` falls back to the options as given, so it's unchanged.
+

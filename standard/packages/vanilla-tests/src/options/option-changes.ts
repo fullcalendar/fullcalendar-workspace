@@ -369,6 +369,71 @@ describe('option changes', () => {
       })
     })
 
+    describe('a new events array with one event changed', () => {
+      const twoEvents = [
+        { id: 'a', title: 'a', start: '2024-01-11' },
+        { id: 'b', title: 'b', start: '2024-01-12' },
+      ]
+
+      it('re-renders only that event', async () => {
+        let contentTitles: string[] = []
+        const ownOptions = {
+          ...options,
+          events: twoEvents,
+          eventContent: (arg) => { contentTitles.push(arg.event.title); return arg.event.title },
+        }
+        const calendar = initCalendar(ownOptions)
+        await waitForSettle()
+        contentTitles = []
+
+        calendar.resetOptions(buildCalendarOptions({
+          ...ownOptions, events: twoEvents.map((event) => event.id === 'b' ? { ...event, title: 'b, changed' } : event),
+        }))
+        await waitForSettle()
+
+        expect(contentTitles).toEqual(['b, changed'])
+      })
+
+      it('keeps the options objects', async () => {
+        const calendar = initCalendar({ ...options, events: twoEvents })
+        await waitForSettle()
+        const { calendarOptions, options: viewOptions } = calendar.getCurrentData()
+
+        calendar.resetOptions(buildCalendarOptions({ ...options, events: [twoEvents[0]] }))
+        await waitForSettle()
+
+        expect(calendar.getEvents()).toHaveLength(1)
+        expect(calendar.getCurrentData().calendarOptions).toBe(calendarOptions)
+        expect(calendar.getCurrentData().options).toBe(viewOptions)
+      })
+
+      it('is what getOption gives, from the calendar and the view', async () => {
+        const calendar = initCalendar({ ...options, events: twoEvents })
+        await waitForSettle()
+        const newEvents = [twoEvents[0]]
+
+        calendar.resetOptions(buildCalendarOptions({ ...options, events: newEvents }))
+        await waitForSettle()
+
+        expect(calendar.getOption('events')).toBe(newEvents)
+        expect(calendar.view.getOption('events')).toBe(newEvents)
+      })
+
+      // as when the whole array was parsed again
+      it('replaces an event changed with the API by its input', async () => {
+        const calendar = initCalendar({ ...options, events: twoEvents })
+        await waitForSettle()
+        calendar.getEventById('a')!.setProp('title', 'a, edited')
+
+        calendar.resetOptions(buildCalendarOptions({
+          ...options, events: twoEvents.map((event) => event.id === 'b' ? { ...event, title: 'b, changed' } : event),
+        }))
+        await waitForSettle()
+
+        expect(getEventTitles(calendar)).toEqual(['a', 'b, changed'])
+      })
+    })
+
     // `events={props.events}` in React, say
     it('events given as undefined, then left out, is no change', async () => {
       const { events, ...optionsWithoutEvents } = options

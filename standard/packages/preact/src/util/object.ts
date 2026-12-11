@@ -136,6 +136,32 @@ export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
   return false
 }
 
+/*
+The new values, where each value equal to the previous one under its key (`isInputEqual`) is that
+one. The previous object itself if nothing changed, so a change is a new object, at both levels.
+For the user's options, and the parsed events and resources, whose unchanged items then keep their
+identity (the views re-render only what's new)
+*/
+export function keepEqualValues<Values extends object>(prevValues: Values | undefined, values: Values): Values {
+  if (!prevValues) {
+    return values
+  }
+
+  let keptValues = {} as Values
+  let isSame = Object.keys(prevValues).length === Object.keys(values).length
+
+  for (let key in values) {
+    if (key in prevValues && isInputEqual(prevValues[key], values[key])) {
+      keptValues[key] = prevValues[key]
+    } else {
+      keptValues[key] = values[key]
+      isSame = false
+    }
+  }
+
+  return isSame ? prevValues : keptValues
+}
+
 function isItemInputEqual(input0: any, input1: any): boolean {
   return input0 === input1 || (
     input0 instanceof Date && input1 instanceof Date &&

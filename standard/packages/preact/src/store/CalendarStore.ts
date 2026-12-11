@@ -578,7 +578,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   ) {
     let eventSources = prevState
       ? reduceEventSources(prevState.eventSources, action, dateProfile, calendarContext)
-      : initEventSources(optionsData.calendarOptions, dateProfile, calendarContext)
+      : initEventSources(optionsRefiner.currentCalendarOptionsInput, dateProfile, calendarContext)
 
     let eventStore = prevState
       ? reduceEventStore(prevState.eventStore, action, eventSources, dateProfile, calendarContext)
@@ -712,11 +712,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     newData: CalendarData,
   ) {
     let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
-    let prevCalendarOptions = prevData && prevData.calendarOptions
-    let newCalendarOptions = optionsData.calendarOptions
 
-    if (prevCalendarOptions && prevCalendarOptions !== newCalendarOptions) {
-      if (prevCalendarOptions.timeZone !== newCalendarOptions.timeZone) {
+    if (prevData) {
+      if (prevData.calendarOptions.timeZone !== optionsData.calendarOptions.timeZone) {
         // HACK
         newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
         newState.eventStore = newData.eventStore = rezoneEventStoreDates(newData.eventStore, prevData!.dateEnv, newData.dateEnv)
@@ -730,7 +728,11 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
         if (changeHandler && calledHandlers.indexOf(changeHandler) === -1) {
           calledHandlers.push(changeHandler)
-          changeHandler(newCalendarOptions[optionName], newData, optionsRefiner.forcedCalendarOptionNames)
+          changeHandler( // the value as given: data options aren't refined
+            optionsRefiner.currentCalendarOptionsInput[optionName],
+            newData,
+            optionsRefiner.forcedCalendarOptionNames,
+          )
         }
       }
     }

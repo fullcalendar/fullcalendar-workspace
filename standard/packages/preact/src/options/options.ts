@@ -2408,7 +2408,18 @@ export const CALENDAR_ONLY_OPTION_REFINERS = { // does not include base nor cale
    * @see https://fullcalendar.io/docs/plugin-index
    */
   plugins: identity as Identity<PluginInput[]>,
+}
 
+type CalendarOnlyOptionRefiners = typeof CALENDAR_ONLY_OPTION_REFINERS
+type CalendarOnlyOptions = RawOptionsFromRefiners<CalendarOnlyOptionRefiners>
+type CalendarOnlyOptionsRefined = RefinedOptionsFromRefiners<CalendarOnlyOptionRefiners>
+
+/*
+The options that give the calendar its data. Their change handlers apply them to the store, and
+they're not in the refined options, the calendar's or a view's, so a change to them re-renders only
+what the data changed. Read them from the options as given (getOption)
+*/
+export const CALENDAR_DATA_OPTION_REFINERS = {
   /**
    * Events to load when the calendar initializes, in any form `events` accepts. Unlike `events`,
    * later changes to this value are ignored, so events can then be managed through the API.
@@ -2431,9 +2442,7 @@ export const CALENDAR_ONLY_OPTION_REFINERS = { // does not include base nor cale
   eventSources: identity as Identity<EventSourceInput[]>,
 }
 
-type CalendarOnlyOptionRefiners = typeof CALENDAR_ONLY_OPTION_REFINERS
-type CalendarOnlyOptions = RawOptionsFromRefiners<CalendarOnlyOptionRefiners>
-type CalendarOnlyOptionsRefined = RefinedOptionsFromRefiners<CalendarOnlyOptionRefiners>
+type CalendarDataOptions = RawOptionsFromRefiners<typeof CALENDAR_DATA_OPTION_REFINERS>
 
 // view-specific options
 // ---------------------
@@ -2514,7 +2523,8 @@ export type ViewOptionsRefined =
 export type CalendarOptions =
   BaseOptions &
   CalendarListeners &
-  CalendarOnlyOptions
+  CalendarOnlyOptions &
+  CalendarDataOptions
 
 export type CalendarOptionsRefined =
   BaseOptionsRefined &

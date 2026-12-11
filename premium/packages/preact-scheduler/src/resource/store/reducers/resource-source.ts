@@ -13,11 +13,11 @@ export function reduceResourceSource(
   action: ResourceAction | null,
   context: CalendarContext & { dateProfile: DateProfile },
 ): ResourceSource<any> | null {
-  let { options, dateProfile } = context
+  let { options, dateProfile, calendarApi } = context
 
   if (source === undefined || !action) {
     return createSource(
-      options.initialResources || options.resources,
+      calendarApi.getOption('initialResources') || calendarApi.getOption('resources'),
       dateProfile.activeRange,
       options.refetchResourcesOnNavigate,
       context,

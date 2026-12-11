@@ -23,7 +23,8 @@ addEvent() too, which otherwise stay. Inconsistent: fullcalendar-architecture's
 bugs/addevent-events-on-events-change.md
 */
 function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNames: string[]) {
-  let { events, eventSources } = data.calendarOptions
+  let events = data.calendarApi.getOption('events')
+  let eventSources = data.calendarApi.getOption('eventSources')
   let inputs = (events ? [events] : []).concat(eventSources || [])
   let forcedInputs = (forcedNames.indexOf('events') !== -1 && events ? [events] : [])
     .concat(forcedNames.indexOf('eventSources') !== -1 && eventSources || [])

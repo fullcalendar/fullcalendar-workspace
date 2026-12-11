@@ -137,18 +137,32 @@ DOM snapshots and a Sol review, as for the hit system.
   them a plugin hook is out of scope.
 - **Risk:** low. Scheduler likely gets smaller.
 
-### Step 4 (not now): reuse unchanged items in collections
+### Step 4 (approved 2026-12-10): reuse unchanged items in collections
 
-An event whose raw object is the same as last time could keep its parsed def, and a resource its
-object, so one changed event re-renders one event instead of all. Not now, because:
+Measured first: one event changed with `setProp` calls `eventContent` once, but the same change made
+with `events.map(...)` calls it for every visible event (224 in a 300-event month, 343 in a 400-event
+resource timeline, where React takes 167 ms to settle instead of 33). The views already re-render
+only events whose def or instance object changed; an array swap just never gives them unchanged ones.
+Changing one resource with `resources.map(...)` re-renders every event too.
 
-- It's speed, not readability, and the views re-render on any data change anyway: the view context
-  holds the whole options object, and the event store changes as a whole.
-- It changes behavior: today a re-parse drops changes made with the API (`setProp`), and
-  transforms (`eventDataTransform`, `success`) make new objects, so the reuse rule needs care.
-
-With signals, per-item reuse comes naturally (one signal per item). Worth a feature ticket if you
-want it tracked.
+- **Events, on an array swap:** parse as today, then keep the existing def or instance wherever the
+  new one is equal (`isInputEqual`, the options' rule), and the existing store if nothing changed.
+  Comparing what was parsed, not the raw input, keeps today's semantics: an event changed with the
+  API (`setProp`, a drop) differs from its fresh parse, so it's replaced, as today. Recurring
+  instances get new ids on each expansion, so only their defs are kept.
+- **Resources, on any response:** the same, by resource id. A resource with business hours, or
+  without an id, is always new (its parsed business hours and private id are new each time).
+- **Not fetched events:** a fetch makes new ids for every event, so nothing would match. Reusing ids
+  there is a behavior change (a selected event would stay selected across a refetch); a follow-up.
+- `keepEqualInputs`, the refiner's helper for this, moves to `util/object.ts` as `keepEqualValues`.
+- **Found while measuring: the options objects.** `events` is an option, so a new array made new
+  calendar and view options objects, and everything keyed on them (the context, the event UI
+  defaults, business hours, the toolbar) rebuilt, re-rendering every event anyway. So the options
+  that give the calendar its data (`initialEvents`, `events`, `eventSources`; the scheduler's
+  `initialResources`, `resources`, through a new `dataOptionRefiners` plugin hook) are merged and
+  compared like any option, and their change handlers run, but they aren't refined: the refined
+  options stay the same objects when only they change. Their readers use the options as given
+  (`getOption`).
 
 ### Not proposed
 

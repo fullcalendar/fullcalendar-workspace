@@ -41,6 +41,9 @@ export class ViewImpl implements ViewApi {
   }
 
   getOption(name: string): any {
-    return this.getCurrentData().options[name] // are the view-specific options
+    let { options, calendarApi } = this.getCurrentData() // the view-specific options
+
+    // the data options (`events`...) aren't refined into them: as given to the calendar
+    return name in options ? options[name] : calendarApi.getOption(name as any)
   }
 }

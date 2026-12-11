@@ -11,6 +11,7 @@ import {
   CalendarOptionsRefined,
   CalendarOptions,
   CALENDAR_ONLY_OPTION_REFINERS,
+  CALENDAR_DATA_OPTION_REFINERS,
   ViewOptionsRefined,
   BASE_OPTION_DEFAULTS,
   BASE_OPTION_REFINERS,
@@ -21,7 +22,7 @@ import { GenericRefiners } from './refine'
 import { mergeCalendarOptions, mergeUserOptions } from './merge'
 import { globalPlugins } from '../plugins/global-plugins'
 import { warn } from '../util/warn'
-import { Dictionary, isInputEqual } from '../util/object'
+import { Dictionary, isInputEqual, keepEqualValues } from '../util/object'
 import { CalendarOptionsData } from '../store/data-types'
 
 /*
@@ -48,8 +49,8 @@ export interface OptionsRefinerCache {
   readonly currentCalendarOptionsRefiners: any
   readonly currentCalendarOptionsInput: CalendarOptions
   /*
-  The calendar options that changed in the last refinement that changed any: a new raw value, one
-  removed, or one named by `invalidate`. For when the refined options object is new
+  The calendar options computeOptionsData's last call changed: a new raw value, one removed, or one
+  named by `invalidate`. Data options too, though the refined options object stays the same for them
   */
   readonly changedCalendarOptionNames: string[]
   // of those, the ones named by `invalidate`, which may have changed in place
@@ -77,6 +78,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   const buildPluginHooksMemo = memoize(buildPluginHooks)
   const buildCalendarRefinersMemo = memoize(buildCalendarRefiners)
   const buildViewRefinersMemo = memoize(buildViewRefiners)
+  const buildDataRefinersMemo = memoize(buildDataRefiners)
   const buildDateEnvMemo = memoize(buildDateEnv)
   const parseToolbarsMemo = memoize(parseToolbars)
   // also on how often `views` or `duration` was forced: either may have changed in place
@@ -97,7 +99,8 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
   let optionsForRefining: string[] = []
   let optionsForRefiningView: string[] = [] // the calendar pass's, for the view pass after it
-  let lastForcedNames: string[] = [] // the last calendar pass's
+  let lastChangedNames: string[] = [] // computeOptionsData's last call's
+  let lastForcedNames: string[] = []
   let viewSpecsForcedCnt = 0
 
   return {
@@ -117,7 +120,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       return calendarPass ? calendarPass.raw : {}
     },
     get changedCalendarOptionNames() {
-      return calendarPass ? calendarPass.changedNames : []
+      return lastChangedNames
     },
     get forcedCalendarOptionNames() {
       return lastForcedNames
@@ -131,8 +134,8 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   ): CalendarOptionsData {
     let prevOptionOverrides = optionOverrides
     let prevDynamicOptionOverrides = dynamicOptionOverrides
-    optionOverrides = keepEqualInputs(optionOverrides, newOptionOverrides)
-    dynamicOptionOverrides = keepEqualInputs(dynamicOptionOverrides, newDynamicOptionOverrides)
+    optionOverrides = keepEqualValues(optionOverrides, newOptionOverrides)
+    dynamicOptionOverrides = keepEqualValues(dynamicOptionOverrides, newDynamicOptionOverrides)
 
     if (
       optionsData &&
@@ -140,6 +143,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       optionOverrides === prevOptionOverrides &&
       dynamicOptionOverrides === prevDynamicOptionOverrides
     ) {
+      lastChangedNames = lastForcedNames = []
       return optionsData
     }
 
@@ -158,8 +162,10 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       [BASE_OPTION_DEFAULTS, ...pluginHooks.optionDefaults, localeDefaults],
       [optionOverrides, dynamicOptionOverrides],
       buildCalendarRefinersMemo(pluginHooks),
+      buildDataRefinersMemo(pluginHooks),
       optionsForRefiningView,
     )
+    lastChangedNames = calendarPass.changedNames
 
     let refinedOptions = calendarPass.refined as CalendarOptionsRefined
     let dateEnv = buildDateEnvMemo(
@@ -209,6 +215,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       [BASE_OPTION_DEFAULTS, ...pluginHooks.optionDefaults, viewSpec.optionDefaults, localeDefaults],
       [optionOverrides, viewSpec.optionOverrides, dynamicOptionOverrides],
       buildViewRefinersMemo(pluginHooks),
+      buildDataRefinersMemo(pluginHooks),
       optionsForRefiningView,
       calendarPass,
     )
@@ -219,30 +226,6 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 }
 
 /*
-The given inputs, where each value equal to the one given last time (`isInputEqual`) is that one.
-The previous object itself if nothing changed, so a change is a new object, at both levels
-*/
-function keepEqualInputs(prevInputs: Dictionary | undefined, inputs: Dictionary): Dictionary {
-  if (!prevInputs) {
-    return inputs
-  }
-
-  let keptInputs: Dictionary = {}
-  let isSame = Object.keys(prevInputs).length === Object.keys(inputs).length
-
-  for (let name in inputs) {
-    if (name in prevInputs && isInputEqual(prevInputs[name], inputs[name])) {
-      keptInputs[name] = prevInputs[name]
-    } else {
-      keptInputs[name] = inputs[name]
-      isSame = false
-    }
-  }
-
-  return isSame ? prevInputs : keptInputs
-}
-
-/*
 Merges the layers and refines the result, but only the options that changed and the forced ones. The
 rest keep their raw and refined values, and the refined object stays the same if nothing changed.
 
@@ -250,18 +233,20 @@ The user's layers are merged first. An option keeps its previous merged value if
 it (by identity, or added or removed), or if its new one is equal (`isInputEqual`), as when setOption
 gives the value the options gave. Then an option changed if that merged value did, or a default did.
 An option whose merged value is the same as in `shared` (the calendar's pass, for a view's) takes its
-refined value from there
+refined value from there. Data options are merged and compared, but not refined, so if only they
+changed, the refined object is the same
 */
 function refineOptionLayers(
   prev: OptionsPass | undefined,
   defaultLayers: Dictionary[],
   userLayers: Dictionary[],
   refiners: GenericRefiners,
+  dataRefiners: GenericRefiners, // known, and in `raw`, but not refined
   forcedNames: string[],
   shared?: OptionsPass,
 ): OptionsPass {
   let canReuse = prev && prev.refiners === refiners && prev.defaultLayers.length === defaultLayers.length
-  let userOptions = filterKnownOptions(mergeUserOptions(...userLayers), refiners)
+  let userOptions = filterKnownOptions(mergeUserOptions(...userLayers), refiners, dataRefiners)
 
   if (canReuse) {
     let changedNames = diffLayers(prev.userLayers, userLayers)
@@ -320,6 +305,10 @@ function refineOptionLayers(
     }
   }
 
+  if (changedNames && changedNames.every((name) => dataRefiners[name])) {
+    refined = prev.refined // only data options changed, which aren't refined
+  }
+
   return { defaultLayers, userLayers, userOptions, refiners, raw, refined, changedNames: changedRawNames }
 }
 
@@ -356,6 +345,10 @@ function buildCalendarRefiners(pluginHooks: PluginHooks): GenericRefiners {
     ...pluginHooks.listenerRefiners,
     ...pluginHooks.optionRefiners,
   }
+}
+
+function buildDataRefiners(pluginHooks: PluginHooks): GenericRefiners {
+  return { ...CALENDAR_DATA_OPTION_REFINERS, ...pluginHooks.dataOptionRefiners }
 }
 
 function buildViewRefiners(pluginHooks: PluginHooks): GenericRefiners {
@@ -395,11 +388,11 @@ function buildDateEnv(
 
 const warnedUnknownOptions: { [optionName: string]: true } = {}
 
-function filterKnownOptions(options: any, optionRefiners: any): any {
+function filterKnownOptions(options: any, optionRefiners: any, dataRefiners: any): any {
   const knownOptions: any = {}
 
   for (const optionName in options) {
-    if (optionRefiners[optionName]) {
+    if (optionRefiners[optionName] || dataRefiners[optionName]) {
       knownOptions[optionName] = options[optionName]
     } else if (!warnedUnknownOptions[optionName]) {
       warn(`Unknown option \`${optionName}\`.`)
