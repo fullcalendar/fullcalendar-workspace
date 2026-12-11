@@ -64,3 +64,13 @@ A `ResourceTimeGrid` component is also available for resource-based time-grid vi
 ### Custom Usage
 
 Want complete control over the toolbar, calendar views, or plugins? Future docs will explain how to do this.
+
+## Forking a Theme
+
+To restyle a theme as your own code, fork its components into your project:
+
+```sh
+npx @fullcalendar/mui theme-fork monarch --out src/calendar-theme
+```
+
+This writes the theme's `EventCalendar` and `Scheduler` components, and the files they're made of, as code you edit, with Tailwind 4 if your project has it and plain CSS otherwise (or CSS modules, with `--styling css-modules`), and prints how to wire them in. Unlike the stock components, the forked ones include no plugins: pass the plugins and the `availableViews` you use. `npx @fullcalendar/mui theme-fork --help` lists the options.
