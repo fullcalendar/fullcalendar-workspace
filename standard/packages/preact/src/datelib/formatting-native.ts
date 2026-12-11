@@ -73,15 +73,12 @@ interface CachedFormats {
 }
 
 export class NativeDateFormatter implements DateFormatter {
-  // what the built formats are stored under: formatters made from one options object share them
-  private formatsKey: object
   private standardOptions: Intl.DateTimeFormatOptions
   private extendedOptions: Partial<NativeDateFormatterOptions>
   private weekOnly: boolean
   private timeZoneOnly: boolean
 
   constructor(options?: NativeDateFormatterOptions) {
-    this.formatsKey = options || this
 
     const standardOptions: Intl.DateTimeFormatOptions = {}
     const extendedOptions: NativeDateFormatterOptions = {}
@@ -181,7 +178,7 @@ export class NativeDateFormatter implements DateFormatter {
 
   private getFormats(context: DateFormattingContext): CachedFormats {
     const { formatting } = context
-    return formatting.getBuilt(this.formatsKey, () => this.buildFormats(formatting))
+    return formatting.getBuilt(this, () => this.buildFormats(formatting))
   }
 
   private buildFormats(formatting: DateFormatting): CachedFormats {

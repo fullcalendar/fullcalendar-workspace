@@ -59,4 +59,23 @@ describe('date environment', () => {
 
     expect(calendar.getCurrentData().dateEnv).toBe(dateEnv)
   })
+
+  // a locale from a plugin's defaults, not the user's options
+  it('keeps both when an unrelated option changes, with a locale from a plugin', async () => {
+    const calendar = initCalendar({
+      plugins: [{ name: 'fr-default', optionDefaults: { locale: 'fr' } }],
+      initialView: 'dayGridMonth',
+      initialDate: '2024-01-10',
+    })
+    await waitForSettle()
+    const { dateEnv } = calendar.getCurrentData()
+    expect(dateEnv.formatting.locale.codes).toEqual(['fr'])
+
+    calendar.setOption('dayMaxEvents', 2)
+    await waitForSettle()
+    calendar.setOption('firstDay', 3)
+    await waitForSettle()
+
+    expect(calendar.getCurrentData().dateEnv.formatting).toBe(dateEnv.formatting)
+  })
 })

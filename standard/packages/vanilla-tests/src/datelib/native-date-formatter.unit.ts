@@ -778,47 +778,43 @@ describe('NativeDateFormatter', () => {
   describe('format caching', () => {
     // vi.spyOn on the native Intl.DateTimeFormat constructor breaks the returned
     // instance, so we inspect the formatting's private store directly.
-    function getBuiltFormats(ctx: FormattingContextNew, options: object) {
-      return (ctx.formatting as any).builtByOptions.get(options)
+    function getBuiltFormats(ctx: FormattingContextNew, fmt: NativeDateFormatterNew) {
+      return (ctx.formatting as any).builtByFormatter.get(fmt)
     }
 
     it('the same formatting reuses the built formats', () => {
-      const options = { hour: 'numeric' } as const
-      const fmt = new NativeDateFormatterNew(options)
+      const fmt = new NativeDateFormatterNew({ hour: 'numeric' })
       const ctx = makeContext('en-US')
       fmt.formatToParts(MON_NOON, ctx)
-      const builtFormats = getBuiltFormats(ctx, options)
+      const builtFormats = getBuiltFormats(ctx, fmt)
       expect(builtFormats).toBeDefined()
       fmt.formatToParts(MON_1430, ctx)
-      expect(getBuiltFormats(ctx, options)).toBe(builtFormats)
-    })
-
-    it('formatters made from one options object share the built formats', () => {
-      const options = { hour: 'numeric' } as const
-      const ctx = makeContext('en-US')
-      new NativeDateFormatterNew(options).formatToParts(MON_NOON, ctx)
-      const builtFormats = getBuiltFormats(ctx, options)
-      new NativeDateFormatterNew(options).formatToParts(MON_1430, ctx)
-      expect(getBuiltFormats(ctx, options)).toBe(builtFormats)
+      expect(getBuiltFormats(ctx, fmt)).toBe(builtFormats)
     })
 
     it('another formatting builds its own formats', () => {
-      const options = { hour: 'numeric' } as const
-      const fmt = new NativeDateFormatterNew(options)
+      const fmt = new NativeDateFormatterNew({ hour: 'numeric' })
       const ctx1 = makeContext('en-US')
       const ctx2 = makeContext('en-US', { timeZone: 'Asia/Karachi' })
       fmt.formatToParts(MON_NOON, ctx1)
       fmt.formatToParts(MON_NOON, ctx2)
-      expect(getBuiltFormats(ctx2, options)).not.toBe(getBuiltFormats(ctx1, options))
-      expect(getBuiltFormats(ctx2, options).normalFormat.resolvedOptions().timeZone).toBe('Asia/Karachi')
+      expect(getBuiltFormats(ctx2, fmt)).not.toBe(getBuiltFormats(ctx1, fmt))
+      expect(getBuiltFormats(ctx2, fmt).normalFormat.resolvedOptions().timeZone).toBe('Asia/Karachi')
+    })
+
+    it('a formatter from an options object changed in place formats by the new options', () => {
+      const options: { month: 'long' | '2-digit' } = { month: 'long' }
+      const ctx = makeContext('en-US')
+      expect(formatParts(new NativeDateFormatterNew(options), MON_NOON, ctx)).toBe('January')
+      options.month = '2-digit'
+      expect(formatParts(new NativeDateFormatterNew(options), MON_NOON, ctx)).toBe('01')
     })
 
     it('omitZeroMinute populates both normalFormat and zeroFormat', () => {
-      const options = { hour: 'numeric', minute: '2-digit', omitZeroMinute: true } as const
-      const fmt = new NativeDateFormatterNew(options)
+      const fmt = new NativeDateFormatterNew({ hour: 'numeric', minute: '2-digit', omitZeroMinute: true })
       const ctx = makeContext('en-US')
       fmt.formatToParts(MON_0700, ctx)
-      const { normalFormat, zeroFormat } = getBuiltFormats(ctx, options)
+      const { normalFormat, zeroFormat } = getBuiltFormats(ctx, fmt)
       expect(normalFormat).toBeDefined()
       expect(zeroFormat).toBeDefined()
       expect(normalFormat).not.toBe(zeroFormat)

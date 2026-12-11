@@ -78,6 +78,7 @@ const NO_PLUGINS = []
 export function createOptionsRefinerCache(): OptionsRefinerCache {
   const organizeRawLocalesMemo = memoize(organizeRawLocales)
   const buildLocaleMemo = memoize(buildLocale)
+  const buildDateLocaleMemo = memoize(buildLocale) // from the refined option, which plugin defaults may give
   const buildPluginHooksMemo = memoize(buildPluginHooks)
   const buildCalendarRefinersMemo = memoize(buildCalendarRefiners)
   const buildViewRefinersMemo = memoize(buildViewRefiners)
@@ -173,7 +174,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     lastChangedNames = calendarPass.changedNames
 
     let refinedOptions = calendarPass.refined as CalendarOptionsRefined
-    let locale = buildLocaleMemo(
+    let locale = buildDateLocaleMemo(
       refinedOptions.locale || availableLocaleData.defaultCode,
       availableLocaleData.map,
     )

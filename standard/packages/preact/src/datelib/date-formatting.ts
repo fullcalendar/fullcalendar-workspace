@@ -24,8 +24,11 @@ export class DateFormatting {
   weekTextShort: string
   cmdFormatter?: CmdDateFormatterFunc
 
-  // what each formatter built from its options object (its Intl.DateTimeFormats), for these settings
-  private builtByOptions = new WeakMap<object, unknown>()
+  /*
+  What each formatter built for these settings (its Intl.DateTimeFormats). Keyed by the formatter,
+  not its options object, which may change in place; a changed object makes a new formatter.
+  */
+  private builtByFormatter = new WeakMap<object, unknown>()
 
   constructor(settings: DateFormattingSettings) {
     this.timeZone = settings.timeZone
@@ -36,12 +39,12 @@ export class DateFormatting {
     this.cmdFormatter = settings.cmdFormatter
   }
 
-  getBuilt<T>(options: object, build: () => T): T {
-    let built = this.builtByOptions.get(options) as T | undefined
+  getBuilt<T>(formatter: object, build: () => T): T {
+    let built = this.builtByFormatter.get(formatter) as T | undefined
 
     if (built === undefined) {
       built = build()
-      this.builtByOptions.set(options, built)
+      this.builtByFormatter.set(formatter, built)
     }
 
     return built

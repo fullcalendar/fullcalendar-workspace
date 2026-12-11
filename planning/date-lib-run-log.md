@@ -22,6 +22,17 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   are memoized apart: a `firstDay` or `weekNumberCalculation` change rebuilds `DateEnv` and keeps the
   formatting and everything formatters built. A change to the locale, time zone, week text or
   command formatter rebuilds both, as before.
+- **Changed in review (step 3): formats are stored per formatter, not per options object.** The plan
+  keyed them by options object, so formatters made from one object would share them. But an object
+  changed in place (`calendar.formatDate(d, opts)` after `opts.month = '2-digit'`, or a forced
+  `resetOptions` of `dayHeaderFormat`) then kept its old formats (Sol). A changed object makes a new
+  formatter, so per-formatter storage stays correct. What's lost: a formatter made per call from a
+  stable object (`titleFormat` in `title.ts`, `slotHeaderFormat` in `TimeGridSlatHeader`) builds its
+  formats each time, as before this branch.
+- **Kept (step 3), found by Sol:** `formatDate`'s options are now read directly, not spread, so a
+  `timeZone` inherited through the prototype is honored (it wasn't); and a custom `cmdFormatter`
+  called with `this` now gets the `DateFormatting`, not the `DateEnv`. Neither is documented or used
+  by the bundled format plugins.
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -35,7 +46,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 1: headless-grid into `preact-scheduler` | `a1d788b70` | +14 | +5 | Sol (high), Neon (high): clean |
 | 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed in the follow-up; 1 kept as on `main`. Neon (high): the same 2 |
 | 2, review fixes | `dd06c9bff` | 0 | 0 | |
-| 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | | +296 | +69 | |
+| 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept |
+| 3, review fixes: formats stored per formatter | | −13 | 0 | |
 
 ### Step 1
 
@@ -101,4 +113,10 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   exceeds the timeline's cell limit), so no spec.
 - Specs: `vanilla-tests/src/datelib/date-env-options.ts` (which option changes rebuild which), and the
   formats-storage tests in `native-date-formatter.unit.ts`, rewritten for the new store.
+- Review fixes: formats stored per formatter (above). The date environment's locale has its own memo:
+  `buildLocaleMemo`, which holds one entry, was also called with the user's `locale`, so with a
+  locale from a plugin's defaults the two calls alternated and rebuilt the formatting and `DateEnv`
+  on any option change (Sol). Spec in `date-env-options.ts`.
+- Verified (step 3 commit): full suites in both runtimes pass (standard 2,188 and 2,201; scheduler 939
+  and 951; React 71), and the DOM snapshots are unchanged.
 
