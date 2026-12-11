@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - upgrade-skill-groundwork # TEMPORARY: to try CI on this branch. Drop this commit before merging
   pull_request:
     branches:
       - main
