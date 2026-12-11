@@ -51,6 +51,8 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: In Vue and Angular, an `events` array changed in place wasn't shown when `eventSources` was given too
 - FIX: In Vue and Angular, a `resources` array changed in place wasn't shown
 - FIX: A `resources` or `initialResources` value that no resource source accepts, such as `{}`, threw an error
+- FIX: An `EventApi` object kept from before a refetch, such as `info.event` saved in `eventClick`, stopped working: `setProp()` changed nothing but still fired `eventChange`, and `remove()` removed nothing but fired `eventRemove`. Now it acts on the refetched event with the same `id`. A selected event (on touch devices) also stays selected across a refetch
+- FIX: Two events with the same `id` in a new `events` array: one of them was dropped
 - FIX: After `events` changed, `refetch()` on its event source brought back the previous events
 
 ### Misc
@@ -69,6 +71,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - PERF: TimeGrid views rebuilt their day columns on every render, so dragging an event re-rendered every event in the grid and called its class hooks again (about 4 times fewer `eventClass` calls while dragging in week view)
 - PERF: `eventContent` is called again only when its argument or the callback itself changes, not on every re-render of the event. For example, dragging an event in month view no longer calls it for every other visible event
 - PERF: The first update after the calendar rendered re-rendered the whole view even when nothing had changed, calling view hooks like `tableClass` again. In React, this happened on the first re-render with unchanged props
+- PERF: Fetching events again (`refetchEvents()`, or navigating with a function or JSON feed source) replaced every event's element, calling `eventWillUnmount` and `eventDidMount` for each. Now an event with an `id` that didn't change keeps its element, so its mount hooks aren't called again and its focus or hover state stays, and only changed events re-render. In a 400-event resource timeline, a refetch with the same events takes about 6 ms in React instead of 27
 - PERF: A new `events` array with one event changed re-rendered every event, calling `eventContent` and the other event hooks for each. Now only the changed event re-renders, as with `setProp`. The same goes for a new `resources` array: only the changed resource and its events re-render. In React, changing one event or resource in a 400-event resource timeline went from about 160 ms to 7–22 ms
 
 ## v7.1.5

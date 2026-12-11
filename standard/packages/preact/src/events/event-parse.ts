@@ -102,9 +102,10 @@ export function parseEvent(
   if (singleRes) {
     let def = parseEventDef(refined, extra, eventSource ? eventSource.sourceId : '', singleRes.allDay, singleRes.hasEnd, context, defIdMap)
     let instance = createEventInstance(def.defId, singleRes.range)
+    let reusedInstanceId = takeReusedId(instanceIdMap, def.publicId)
 
-    if (instanceIdMap && def.publicId && instanceIdMap[def.publicId]) {
-      instance.instanceId = instanceIdMap[def.publicId]
+    if (reusedInstanceId) {
+      instance.instanceId = reusedInstanceId
     }
 
     return { def, instance }
@@ -143,7 +144,7 @@ export function parseEventDef(
     publicId: refined.id || '',
     url: refined.url || '',
     recurringDef: null,
-    defId: ((defIdMap && refined.id) ? defIdMap[refined.id] : '') || guid(),
+    defId: takeReusedId(defIdMap, refined.id) || guid(),
     sourceId,
     allDay,
     hasEnd,
@@ -261,4 +262,18 @@ function computeIsDefaultAllDay(eventSource: EventSource<any> | null, context: C
   }
 
   return res
+}
+
+/*
+The internal id an earlier parse gave the event with this public id, taken once: another event with the
+same public id gets a new one, so neither replaces the other
+*/
+function takeReusedId(idMap: { [publicId: string]: string } | undefined, publicId: string | undefined): string {
+  let id = (idMap && publicId && idMap[publicId]) || ''
+
+  if (id) {
+    delete idMap[publicId]
+  }
+
+  return id
 }

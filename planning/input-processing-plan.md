@@ -164,6 +164,14 @@ Changing one resource with `resources.map(...)` re-renders every event too.
   options stay the same objects when only they change. Their readers use the options as given
   (`getOption`).
 
+### Step 5 (approved 2026-12-10): fetched events keep their ids
+
+A fetch's events reuse the internal ids of the source's events with the same public id, as an array
+swap already did, and go through the same keep-equal step. So an unchanged event keeps its objects and
+element across a refetch, a selection carries over, and an `EventApi` object from before keeps working
+(it looked up ids that no longer existed). Each reused id is taken once, so two events sharing a public
+id don't collapse into one (which array swaps did, on `main` too).
+
 ### Not proposed
 
 - **One abstraction for options and collections.** Options are keyed by name with layered merging;

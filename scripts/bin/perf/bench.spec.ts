@@ -66,6 +66,13 @@ it('bench', { timeout: 300000 }, async () => {
     ['dayGridMonth 300ev events, one changed', monthOptions, changeOneOf(monthOptions, 'events')],
     ['resourceTimelineWeek 60res 400ev events, one changed', timelineOptions, changeOneOf(timelineOptions, 'events')],
     ['resourceTimelineWeek 60res 400ev resources, one changed', timelineOptions, changeOneOf(timelineOptions, 'resources')],
+    ['timeGridWeek 150ev refetchEvents, unchanged', {
+      initialView: 'timeGridWeek', initialDate: '2024-01-03',
+      events: (_info: any, success: any) => success(events(150, 7)),
+    }, (c) => c.refetchEvents()],
+    ['resourceTimelineWeek 60res 400ev refetchEvents, unchanged', {
+      ...timelineOptions, events: (_info: any, success: any) => success(events(400, 7, 60)),
+    }, (c) => c.refetchEvents()],
   ]
   for (const [label, options, action] of scenarios) {
     // initial render

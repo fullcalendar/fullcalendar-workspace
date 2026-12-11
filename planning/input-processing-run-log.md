@@ -79,6 +79,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
 | 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | Sol (medium): 5 bugs, fixed in the follow-up |
 | 4, review fixes | `e18d26d96` | +63 | +20 | |
+| 5: fetched events keep their ids (by public id) and unchanged objects | (this commit) | +7 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -166,4 +167,12 @@ Step 4's review (Sol, medium) found five regressions, each now with a spec that 
   never had an effect, now reads as the calendar's.)
 - Change handlers got raw values for every option, so a plugin's `Number` option arrived a string.
   They get the refined value, and the raw one only for data options.
+
+Step 5 (approved by the owner): fetched events keep their internal ids, by public id, and their
+objects if unchanged. A refetch with the same events, sync ms before → after: week view, 150 events,
+Preact 9.3 → 4.1, React 14.2 → 4.3; resource timeline, 400 events, Preact 14.5 → 7.0, React
+27.4 → 6.0. The owner asked for changelog entries on the elements kept and on `EventApi` objects
+from before a refetch working (a fix). Also fixed: two events with the same `id` in a new array lost
+one (on `main` too), as each reused id is now taken once. Specs: `event-sources/refetch-keeps-events.ts`,
+six failing before.
 

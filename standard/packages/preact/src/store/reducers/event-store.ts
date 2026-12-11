@@ -103,20 +103,7 @@ function receiveRawEvents(
     eventSource && // not already removed
     fetchId === eventSource.latestFetchId // TODO: wish this logic was always in event-sources
   ) {
-    let subset = parseEvents(
-      transformRawEvents(rawEvents, eventSource, context),
-      eventSource,
-      context,
-    )
-
-    if (fetchRange) {
-      subset = expandRecurring(subset, fetchRange, context)
-    }
-
-    return mergeEventStores(
-      excludeEventsBySourceId(eventStore, eventSource.sourceId),
-      subset,
-    )
+    return replaceSourceEvents(eventStore, eventSource, rawEvents, false, fetchRange, context)
   }
 
   return eventStore
@@ -126,7 +113,7 @@ function resetRawEvents(
   existingEventStore: EventStore,
   eventSource: EventSource<any>,
   rawEvents: EventInput[],
-  replacesAll: boolean | undefined, // the events of other sources and of none (addEvent's) too
+  replacesAll: boolean | undefined,
   activeRange: DateRange,
   context: CalendarContext,
 ): EventStore {
@@ -134,6 +121,23 @@ function resetRawEvents(
     return existingEventStore
   }
 
+  return replaceSourceEvents(existingEventStore, eventSource, rawEvents, replacesAll, activeRange, context)
+}
+
+/*
+The source's events replaced by those parsed from `rawEvents`, fetched or given in place of an array.
+An event keeps the internal ids of the source's event with the same public id, so a selection, its
+element, and an EventApi object for it carry over, and keepEqualEvents keeps its objects if it didn't
+change
+*/
+function replaceSourceEvents(
+  existingEventStore: EventStore,
+  eventSource: EventSource<any>,
+  rawEvents: EventInput[],
+  replacesAll: boolean | undefined, // the events of other sources and of none (addEvent's) too
+  expandRange: DateRange | null, // for recurring events
+  context: CalendarContext,
+): EventStore {
   let { sourceId } = eventSource
   // the ids of the source's own events, by public id. Another source's event may share a public id
   const { defIdMap, instanceIdMap } = buildPublicIdMaps(
@@ -149,9 +153,13 @@ function resetRawEvents(
     instanceIdMap,
   )
 
+  if (expandRange) {
+    newEventStore = expandRecurring(newEventStore, expandRange, context)
+  }
+
   return keepEqualEvents(existingEventStore, mergeEventStores(
     replacesAll ? createEmptyEventStore() : excludeEventsBySourceId(existingEventStore, sourceId),
-    expandRecurring(newEventStore, activeRange, context),
+    newEventStore,
   ))
 }
 
