@@ -46,17 +46,6 @@ found and where it went.
     (`03:30`–`04:00`) and keeps `hasEnd`.
   - This applies only when the wall-clock range was valid and resolution broke it. Every other
     invalid range gets the default end, as today.
-- **A time-zone change re-reads wall-clock input** (formerly default 3). A timed event from
-  wall-clock input is stored as that reading and shown on the new clock: `'2026-11-01T06:30:00'`
-  entered under `'UTC'` shows at 6:30 AM after switching to New York. Exact input keeps its moment.
-  - Remote sources already behave this way today, because a zone change refetches and parses them
-    again.
-  - Array sources and `addEvent` events keep the moment today instead, and lose a fold's second
-    occurrence doing it (06:30 UTC becomes the first New York `01:30`, 05:30 UTC).
-  - Recurring rules without an offset follow the same rule: a New York 09:00 rule shows at 09:00
-    after switching to UTC, not at 14:00 as today.
-  - The changelog lists this as a behavior change.
-
 **Wording.** Every event displays in the calendar's `timeZone`. "Wall-clock input" below means a
 date given without an offset (`'2026-03-08T02:15:00'`): it names a time on the calendar's clock,
 not a moment. "Exact input" means a string with `Z` or an offset, a `Date`, or epoch milliseconds:
@@ -70,7 +59,27 @@ something looks.
 
 1. Decided: see "A wall-clock start in a spring-forward gap" above.
 2. Decided: see "A mutation that changes no time" above.
-3. Decided: see "A time-zone change re-reads wall-clock input" above.
+3. **Reopened: what a time-zone change does to wall-clock input.** The owner is thinking it over.
+   Briefly decided as "re-read", on a wrong claim of mine that remote feeds already re-read (they're
+   refetched with the new `timeZone`, so the server keeps the moment). The issue history (#5273,
+   #7635, #7704, #6870) and Neon favor keeping the moment. Today's behavior is mixed: the store
+   keeps the moment on a zone change, but any later reparse of the source re-reads every wall-clock
+   event in the new zone. A reparse follows giving the `events` array again (any change in it, even
+   one event's title, or an inline React array on every render), a refetch, or a fetch on
+   navigation, because the **whole source is parsed again** (`replaceSourceEvents`).
+   - **Option 1, keep the moment reliably:** each def remembers the `TimeZone` its dates were read
+     in. On a reparse, an event matched by public `id` reads its new dates in that zone first; if
+     that gives the stored moments, it keeps them (a title change doesn't move it); otherwise it's
+     read in the current zone, which it then remembers. Events without an `id` are read in the
+     current zone. Recurring wall-clock rules keep their zone, as today.
+   - **Option 2, re-read everywhere:** a wall-clock string always means the current zone, so events
+     are derived from raw data plus the zone, with no hidden state. Apps that want events to move
+     on a zone switch give `Z` or offsets. Breaking against v6.1.6 and v6.1.17.
+   - Either way, the step-3 storage is the same: timed events from wall-clock input are stored as
+     `ZonedMs` under option 1, or as `PlainMs` under option 2 (as `08a74150b` wrote it). The plan's
+     sections still describe option 2 until this is settled.
+   - Separate from this decision: reparsing a whole source when one event changes is wasteful.
+     Parsing only the events whose raw objects changed would also shrink this problem.
 4. **rrule occurrences given as exact moments keep a fold's second occurrence.** A rule with
    `DTSTART:20261025T063000Z` and `FREQ=DAILY` happens at 06:30 UTC every day. In New York that's
    2:30 AM EDT through October 31, and on November 1 it's the second 1:30 AM (EST). Today the
