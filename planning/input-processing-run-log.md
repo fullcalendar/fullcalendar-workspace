@@ -76,7 +76,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | Neon (high; Sol out of quota), with the step 2 fixes: clean; 1 bug next to it, fixed in the follow-up |
 | 2, review fixes | `77cdcf459` | +23 | +8 | |
 | 3, review fixes | `e8cebfa0b` | 0 | +20 | |
-| owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | (this commit) | +26 | 0 | |
+| owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
