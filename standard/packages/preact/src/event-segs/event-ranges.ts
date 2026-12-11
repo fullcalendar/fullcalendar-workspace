@@ -1,3 +1,4 @@
+import { markersEqual, wallClockMs, markerKey } from '../datelib/marker'
 import { EventDef, EventDefHash } from '../events/event-def'
 import { buildEventInstanceRange, EventInstanceRange } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
@@ -86,8 +87,8 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
           ui,
           instance,
           range: buildSlicedEventRange(origRange, normalRange, slicedRange),
-          isStart: normalRange.start && normalRange.start.valueOf() === slicedRange.start.valueOf(),
-          isEnd: normalRange.end && normalRange.end.valueOf() === slicedRange.end.valueOf(),
+          isStart: normalRange.start && markersEqual(normalRange.start, slicedRange.start),
+          isEnd: normalRange.end && markersEqual(normalRange.end, slicedRange.end),
         })
       }
     }
@@ -127,8 +128,8 @@ function buildSlicedEventRange(
   return buildEventInstanceRange(
     slicedRange.start,
     slicedRange.end,
-    slicedRange.start.valueOf() === origRange.start.valueOf() ? origRange.instantStartMs : undefined,
-    slicedRange.end.valueOf() === origRange.end.valueOf() ? origRange.instantEndMs : undefined,
+    markersEqual(slicedRange.start, origRange.start) ? origRange.instantStartMs : undefined,
+    markersEqual(slicedRange.end, origRange.end) ? origRange.instantEndMs : undefined,
   )
 }
 
@@ -185,8 +186,8 @@ export function buildSegCompareObj<S extends EventRangeProps>(seg: S) {
   let { eventRange } = seg
   let eventDef = eventRange.def
   let range = eventRange.instance ? eventRange.instance.range : eventRange.range
-  let start = range.start ? range.start.valueOf() : 0 // TODO: better support for open-range events
-  let end = range.end ? range.end.valueOf() : 0 // "
+  let start = range.start ? wallClockMs(range.start) : 0 // TODO: better support for open-range events
+  let end = range.end ? wallClockMs(range.end) : 0 // "
 
   return {
     ...eventDef.extendedProps,
@@ -203,6 +204,6 @@ export function buildSegCompareObj<S extends EventRangeProps>(seg: S) {
 export function buildEventRangeKey(eventRange: EventRenderRange) {
   return eventRange.instance
     ? eventRange.instance.instanceId
-    : `${eventRange.def.defId}:${eventRange.range.start.toISOString()}`
+    : `${eventRange.def.defId}:${markerKey(eventRange.range.start)}`
   // inverse-background events don't have specific instances. TODO: better solution
 }

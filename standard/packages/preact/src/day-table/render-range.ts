@@ -1,7 +1,7 @@
 import { RenderRangeBuilder } from '../date-profile/DateProfileGenerator'
 import { DateRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
-import { addWeeks, diffWeeks, addDays } from '../datelib/marker'
+import { addWeeks, diffWeeks, addDays, markersEqual } from '../datelib/marker'
 
 /*
 The table views' render range (the daygrid and multimonth plugins' dateProfileRenderRange view option):
@@ -33,7 +33,7 @@ export function buildDayTableRenderRange(props: {
 
     // make end-of-week if not already
     endOfWeek = dateEnv.startOfWeek(end)
-    if (endOfWeek.valueOf() !== end.valueOf()) {
+    if (!markersEqual(endOfWeek, end)) {
       end = addWeeks(endOfWeek, 1)
     }
   }

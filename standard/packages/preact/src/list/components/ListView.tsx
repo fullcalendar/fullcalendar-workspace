@@ -1,7 +1,7 @@
 import type { EventRenderRange } from '../../event-segs/event-ranges'
 import { ViewApi } from '../../api/ViewApi'
 import { joinClassNames } from '../../util/html'
-import { addDays, startOfDay } from '../../datelib/marker'
+import { addDays, startOfDay, compareMarkers, markersEqual } from '../../datelib/marker'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
@@ -168,8 +168,8 @@ function eventRangeToSegs(
         eventRange: fullDayEventRange,
         slicedStart: slicedFullDayRange.start,
         slicedEnd: slicedFullDayRange.end,
-        isStart: fullDayEventRange.isStart && fullDayRange.start.valueOf() === slicedFullDayRange.start.valueOf(),
-        isEnd: fullDayEventRange.isEnd && fullDayRange.end.valueOf() === slicedFullDayRange.end.valueOf(),
+        isStart: fullDayEventRange.isStart && markersEqual(fullDayRange.start, slicedFullDayRange.start),
+        isEnd: fullDayEventRange.isEnd && markersEqual(fullDayRange.end, slicedFullDayRange.end),
         dayIndex,
       })
     }
@@ -220,7 +220,7 @@ function computeDateVars(dateProfile: DateProfile) {
   let dayDates: DateMarker[] = []
   let dayRanges: DateRange[] = []
 
-  while (dayStart < viewEnd) {
+  while (compareMarkers(dayStart, viewEnd) < 0) {
     dayDates.push(dayStart)
 
     dayRanges.push({

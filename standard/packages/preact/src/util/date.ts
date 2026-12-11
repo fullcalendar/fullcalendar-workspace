@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay, addDays, diffDays, diffDayAndTime } from '../datelib/marker'
+import { DateMarker, startOfDay, addDays, diffDays, diffDayAndTime, compareMarkers, wallClockMs } from '../datelib/marker'
 import { Duration, asRoughMs, createDuration } from '../datelib/duration'
 import { DateEnv } from '../datelib/env'
 import { DateRange, OpenDateRange } from '../datelib/date-range'
@@ -24,7 +24,7 @@ export function computeVisibleDayRange(timedRange: OpenDateRange, nextDayThresho
   if (timedRange.end) {
     endDay = startOfDay(timedRange.end)
 
-    let endTimeMS: number = timedRange.end.valueOf() - endDay.valueOf() // # of milliseconds into `endDay`
+    let endTimeMS: number = wallClockMs(timedRange.end) - wallClockMs(endDay) // # of milliseconds into `endDay`
 
     // If the end time is actually inclusively part of the next day and is equal to or
     // beyond the next day threshold, adjust the end to be the exclusive end of `endDay`.
@@ -38,7 +38,7 @@ export function computeVisibleDayRange(timedRange: OpenDateRange, nextDayThresho
     startDay = startOfDay(timedRange.start) // the beginning of the day the range starts
 
     // If end is within `startDay` but not past nextDayThreshold, assign the default duration of one day.
-    if (endDay && endDay <= startDay) {
+    if (endDay && compareMarkers(endDay, startDay) <= 0) {
       endDay = addDays(startDay, 1)
     }
   }
@@ -69,5 +69,5 @@ export function isOpenRangeEqual(range0: OpenDateRange | null, range1: OpenDateR
 }
 
 function markerValue(marker: DateMarker | null | undefined): number | null {
-  return marker ? marker.valueOf() : null
+  return marker ? wallClockMs(marker) : null
 }

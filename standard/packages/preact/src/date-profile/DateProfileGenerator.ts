@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay, diffWholeWeeks, diffWholeDays } from '../datelib/marker'
+import { DateMarker, startOfDay, diffWholeWeeks, diffWholeDays, markersEqual, dayOfWeek } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
 import { DateRange, OpenDateRange, DateRangeInput } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -224,7 +224,7 @@ export function computeMajorUnit(dateProfile: DateProfile, dateEnv: DateEnv): st
 }
 
 export function isMajorUnit(dateMarker: DateMarker, majorUnit: string, dateEnv: DateEnv): boolean {
-  const isStartOfDay = dateMarker.valueOf() === startOfDay(dateMarker).valueOf()
+  const isStartOfDay = markersEqual(dateMarker, startOfDay(dateMarker))
 
   if (isStartOfDay) {
     if (majorUnit === 'year') {
@@ -232,7 +232,7 @@ export function isMajorUnit(dateMarker: DateMarker, majorUnit: string, dateEnv: 
     } else if (majorUnit === 'month') {
       return dateEnv.getDay(dateMarker) === 1
     } else if (majorUnit === 'week') {
-      return dateMarker.getUTCDay() === dateEnv.weekDow
+      return dayOfWeek(dateMarker) === dateEnv.weekDow
     } else if (majorUnit === 'day') {
       return true
     }

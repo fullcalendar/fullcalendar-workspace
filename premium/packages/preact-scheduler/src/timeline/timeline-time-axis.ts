@@ -1,5 +1,5 @@
 import { Duration } from '@fullcalendar/preact/public-api'
-import { addDays, asRoughMs, DateEnv, DateMarker, DateMeta, DateRange } from '@fullcalendar/preact/protected-api'
+import { addDays, asRoughMs, DateEnv, DateMarker, DateMeta, DateRange, compareMarkers, markersEqual, wallClockMs, markerFromWallClockMs, markerKey } from '@fullcalendar/preact/protected-api'
 
 /*
 Canonical axis data for TIMED timeline axes (tDateProfile.isTimeScale).
@@ -50,12 +50,12 @@ export function buildTimelineTimeAxis(args: BuildTimelineTimeAxisArgs): Timeline
 
   for (
     let windowStart = normalizedRange.start;
-    windowStart < normalizedRange.end;
+    compareMarkers(windowStart, normalizedRange.end) < 0;
     windowStart = addDays(windowStart, 1)
   ) {
-    const windowEnd = new Date(Math.min(
-      windowStart.valueOf() + maxWindowMs,
-      normalizedRange.end.valueOf(),
+    const windowEnd = markerFromWallClockMs(Math.min(
+      wallClockMs(windowStart) + maxWindowMs,
+      wallClockMs(normalizedRange.end),
     ))
     const windowStartMs = dateEnv.toDate(windowStart).valueOf()
     const windowEndMs = dateEnv.toDate(windowEnd).valueOf()
@@ -65,13 +65,17 @@ export function buildTimelineTimeAxis(args: BuildTimelineTimeAxisArgs): Timeline
     }
 
     const boundaries: TimelineTimeBoundary[] = []
-    const windowStartOffsetMs = dateEnv.timestampToMarker(windowStartMs).valueOf() - windowStartMs
-    const windowEndOffsetMs = dateEnv.timestampToMarker(windowEndMs).valueOf() - windowEndMs
+    const windowStartOffsetMs = wallClockMs(dateEnv.timestampToMarker(windowStartMs)) - windowStartMs
+    const windowEndOffsetMs = wallClockMs(dateEnv.timestampToMarker(windowEndMs)) - windowEndMs
     const resolveOccurrences = windowStartOffsetMs === windowEndOffsetMs
-      ? (marker: DateMarker) => [marker.valueOf() - windowStartOffsetMs]
+      ? (marker: DateMarker) => [wallClockMs(marker) - windowStartOffsetMs]
       : (marker: DateMarker) => resolveMarkerOccurrences(marker, dateEnv)
 
-    for (let date = windowStart; date < windowEnd; date = dateEnv.add(date, args.slotDuration)) {
+    for (
+      let date = windowStart;
+      compareMarkers(date, windowEnd) < 0;
+      date = dateEnv.add(date, args.slotDuration)
+    ) {
       for (const startMs of resolveOccurrences(date)) {
         if (startMs >= windowStartMs && startMs < windowEndMs) {
           boundaries.push({ date, startMs })
@@ -130,10 +134,10 @@ function resolveMarkerOccurrences(marker: DateMarker, dateEnv: DateEnv): number[
 
   for (const dayOffset of [-2, -1, 0, 1, 2]) {
     const sampleMs = resolvedMs + dayOffset * 86400000
-    const offsetMs = dateEnv.timestampToMarker(sampleMs).valueOf() - sampleMs
-    const candidateMs = marker.valueOf() - offsetMs
+    const offsetMs = wallClockMs(dateEnv.timestampToMarker(sampleMs)) - sampleMs
+    const candidateMs = wallClockMs(marker) - offsetMs
 
-    if (dateEnv.timestampToMarker(candidateMs).valueOf() === marker.valueOf()) {
+    if (markersEqual(dateEnv.timestampToMarker(candidateMs), marker)) {
       occurrences.add(candidateMs)
     }
   }
@@ -147,8 +151,8 @@ would resolve ambiguous fall-back civil times to their first occurrence, giving 
 occurrences identical keys.
 */
 function buildTimelineAxisKey(marker: DateMarker, instantMs: number): string {
-  const offsetMinutes = Math.round((marker.valueOf() - instantMs) / 60000)
-  return `${marker.toISOString()}:${offsetMinutes}`
+  const offsetMinutes = Math.round((wallClockMs(marker) - instantMs) / 60000)
+  return `${markerKey(marker)}:${offsetMinutes}`
 }
 
 /*

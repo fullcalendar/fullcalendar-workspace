@@ -1,4 +1,4 @@
-import { startOfDay, addDays, DateMarker } from '../datelib/marker'
+import { startOfDay, addDays, DateMarker, compareMarkers, dayOfWeek } from '../datelib/marker'
 import { Duration, subtractDurations } from '../datelib/duration'
 import { DateRange, intersectRanges } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -103,11 +103,11 @@ function expandRanges(
     }
   }
 
-  while (dayMarker < endMarker) {
+  while (compareMarkers(dayMarker, endMarker) < 0) {
     let instanceStart
 
     // if everyday, or this particular day-of-week
-    if (!dowHash || dowHash[dayMarker.getUTCDay()]) {
+    if (!dowHash || dowHash[dayOfWeek(dayMarker)]) {
       if (startTime) {
         instanceStart = calendarDateEnv.add(dayMarker, startTime)
       } else {

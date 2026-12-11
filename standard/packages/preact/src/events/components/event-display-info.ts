@@ -2,7 +2,7 @@ import { EventRenderRange } from '../../event-segs/event-ranges'
 import { buildRangeEdgeOutput } from '../../events/event-instance'
 import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
-import { addMs, DateMarker, startOfDay } from '../../datelib/marker'
+import { addMs, DateMarker, startOfDay, markersEqual, compareMarkers } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { EventImpl } from '../../api/EventImpl'
 import { EventApi } from '../../api/EventApi'
@@ -113,7 +113,7 @@ export function buildEventRangeTimeText(
     slicedStart &&
     // if seg is the first seg, but start-date cut-off by slotMinTime, (technically isStart=false)
     // we still want to display the original start-time
-    startOfDay(slicedStart).valueOf() !== startOfDay(canonicalStart.marker).valueOf()
+    !markersEqual(startOfDay(slicedStart), startOfDay(canonicalStart.marker))
   )
     ? slicedStart
     : canonicalStart.marker
@@ -122,7 +122,7 @@ export function buildEventRangeTimeText(
     !isEnd &&
     slicedEnd &&
     // See above HACK, but for end-time
-    startOfDay(addMs(slicedEnd, -1)).valueOf() !== startOfDay(addMs(canonicalEnd.marker, -1)).valueOf()
+    !markersEqual(startOfDay(addMs(slicedEnd, -1)), startOfDay(addMs(canonicalEnd.marker, -1)))
   )
     ? slicedEnd
     : canonicalEnd.marker
@@ -189,10 +189,10 @@ export function getEventRangeMeta(
   return {
     isPast: segRange.instantEndMs != null && nowMs != null
       ? segRange.instantEndMs <= nowMs
-      : segRange.end <= (nowDate || todayRange.start),
+      : compareMarkers(segRange.end, nowDate || todayRange.start) <= 0,
     isFuture: segRange.instantStartMs != null && nowMs != null
       ? segRange.instantStartMs >= nowMs
-      : segRange.start >= (nowDate || todayRange.end),
+      : compareMarkers(segRange.start, nowDate || todayRange.end) >= 0,
     isToday: todayRange && rangeContainsMarker(todayRange, segRange.start),
   }
 }

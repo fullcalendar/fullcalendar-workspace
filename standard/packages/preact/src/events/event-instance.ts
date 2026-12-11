@@ -1,6 +1,6 @@
 import { DateRange, OpenDateRange, rangesIntersect, rangeContainsRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
-import { DateMarker, addMs } from '../datelib/marker'
+import { DateMarker, addMs, compareMarkers, wallClockMs } from '../datelib/marker'
 import { Duration, asRoughMs } from '../datelib/duration'
 import { buildIsoString } from '../datelib/formatting-utils'
 import { guid } from '../util/misc'
@@ -80,7 +80,7 @@ export function buildRangeEdgeOutput(
 
   if (!omitTime && instantMs != null) {
     // the offset of this exact instant. offsetForMarker can't tell the two copies of a repeated hour apart
-    const timeZoneOffset = Math.round((canonicalMarker.valueOf() - instantMs) / 60000)
+    const timeZoneOffset = Math.round((wallClockMs(canonicalMarker) - instantMs) / 60000)
 
     return {
       marker: canonicalMarker,
@@ -176,7 +176,7 @@ export function addDurationToEdge(edge: EventRangeEdge, duration: Duration, date
     const instantMs = edge.instantMs + durMs
     const marker = dateEnv.timestampToMarker(instantMs)
 
-    return marker > edge.marker
+    return compareMarkers(marker, edge.marker) > 0
       ? { marker, instantMs }
       : { marker: addMs(edge.marker, durMs), instantMs }
   }

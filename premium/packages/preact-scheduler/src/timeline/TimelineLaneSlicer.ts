@@ -9,6 +9,7 @@ import {
   buildValidInstanceRange,
   getDateSpanInstantStartMs, getDateSpanInstantEndMs,
   getRangeInstantStartMs, getRangeInstantEndMs,
+  markersEqual,
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
@@ -237,9 +238,9 @@ function sliceTimelineRange(
       segs.push({
         startDate: slicedRange.start,
         endDate: slicedRange.end,
-        isStart: slicedRange.start.valueOf() === normalRange.start.valueOf()
+        isStart: markersEqual(slicedRange.start, normalRange.start)
           && isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator),
-        isEnd: slicedRange.end.valueOf() === normalRange.end.valueOf()
+        isEnd: markersEqual(slicedRange.end, normalRange.end)
           && isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator),
       })
     }

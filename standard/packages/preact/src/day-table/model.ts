@@ -1,5 +1,5 @@
 import { DateEnv } from '../datelib/env'
-import { DateMarker, addDays } from '../datelib/marker'
+import { DateMarker, addDays, dayOfWeek, markerKey } from '../datelib/marker'
 import { DateRange, rangeContainsMarker } from '../datelib/date-range'
 import { Duration } from '../datelib/duration'
 import { DateProfile, isMajorUnit } from '../date-profile/DateProfileGenerator'
@@ -69,10 +69,10 @@ export function buildDayTableModel(
 
   if (config.breakOnWeeks) {
     // count columns until the day-of-week repeats
-    let firstDay = dates[0].getUTCDay()
+    let firstDay = dayOfWeek(dates[0])
 
     for (daysPerRow = 1; daysPerRow < dates.length; daysPerRow += 1) {
-      if (dates[daysPerRow].getUTCDay() === firstDay) {
+      if (dayOfWeek(dates[daysPerRow]) === firstDay) {
         break
       }
     }
@@ -91,7 +91,7 @@ export function buildDayTableModel(
       let date = dates[row * daysPerRow + col]
 
       cells.push({
-        key: date.toISOString(),
+        key: markerKey(date),
         date,
         isMajor: majorUnit ? isMajorUnit(date, majorUnit, dateEnv) : false,
         isDisabled: activeRange === null || (

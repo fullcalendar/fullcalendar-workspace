@@ -1,7 +1,7 @@
 import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
-import { DateMarker, addMs } from '../../datelib/marker'
+import { DateMarker, addMs, markersEqual, compareMarkers } from '../../datelib/marker'
 import { DateRange, DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { DateFormatter } from '../../datelib/formatting-interface'
@@ -412,9 +412,9 @@ function shouldDisplayMonthStart(date: DateMarker, currentRange: DateRange, date
   return !(currentFirstYear === currentLastYear && currentFirstMonth === currentLastMonth) &&
     Boolean(
       // first date in current view?
-      date.valueOf() === currentStart.valueOf() ||
+      markersEqual(date, currentStart) ||
       // a month-start that's within the current range?
-      (dateEnv.getDay(date) === 1 && date.valueOf() < currentEnd.valueOf()),
+      (dateEnv.getDay(date) === 1 && compareMarkers(date, currentEnd) < 0),
     )
 }
 

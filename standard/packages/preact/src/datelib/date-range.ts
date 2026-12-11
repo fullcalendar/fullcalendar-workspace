@@ -1,4 +1,4 @@
-import { DateMarker, DayMarker } from './marker'
+import { DateMarker, DayMarker, addMs, compareMarkers, markersEqual } from './marker'
 import { DateEnv, DateInput } from './env'
 import type { DateRange } from '@fullcalendar/core/protected-api'
 
@@ -33,7 +33,7 @@ export function parseRange(input: DateRangeInput, dateEnv: DateEnv): OpenDateRan
     return null
   }
 
-  if (start && end && end < start) {
+  if (start && end && compareMarkers(end, start) < 0) {
     return null
   }
 
@@ -55,17 +55,17 @@ export function invertRanges(ranges: DateRange[], constraintRange: DateRange): D
     dateRange = ranges[i]
 
     // add the span of time before the event (if there is any)
-    if (dateRange.start > start) { // compare millisecond time (skip any ambig logic)
+    if (compareMarkers(dateRange.start, start) > 0) {
       invertedRanges.push({ start, end: dateRange.start })
     }
 
-    if (dateRange.end > start) {
+    if (compareMarkers(dateRange.end, start) > 0) {
       start = dateRange.end
     }
   }
 
   // add the span of time after the last event (if there is any)
-  if (start < constraintRange.end) { // compare millisecond time (skip any ambig logic)
+  if (compareMarkers(start, constraintRange.end) < 0) {
     invertedRanges.push({ start, end: constraintRange.end })
   }
 
@@ -73,7 +73,7 @@ export function invertRanges(ranges: DateRange[], constraintRange: DateRange): D
 }
 
 function compareRanges(range0: DateRange, range1: DateRange) {
-  return range0.start.valueOf() - range1.start.valueOf() // earlier ranges go first
+  return compareMarkers(range0.start, range1.start) // earlier ranges go first
 }
 
 export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): OpenDateRange {
@@ -84,7 +84,7 @@ export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): O
     if (start === null) {
       start = range1.start
     } else {
-      start = new Date(Math.max(start.valueOf(), range1.start.valueOf()))
+      start = compareMarkers(start, range1.start) >= 0 ? start : range1.start
     }
   }
 
@@ -92,11 +92,11 @@ export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): O
     if (end === null) {
       end = range1.end
     } else {
-      end = new Date(Math.min(end.valueOf(), range1.end.valueOf()))
+      end = compareMarkers(end, range1.end) <= 0 ? end : range1.end
     }
   }
 
-  if (start === null || end === null || start < end) {
+  if (start === null || end === null || compareMarkers(start, end) < 0) {
     newRange = { start, end }
   }
 
@@ -104,34 +104,43 @@ export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): O
 }
 
 export function rangesEqual(range0: OpenDateRange, range1: OpenDateRange): boolean {
-  return (range0.start === null ? null : range0.start.valueOf()) === (range1.start === null ? null : range1.start.valueOf()) &&
-    (range0.end === null ? null : range0.end.valueOf()) === (range1.end === null ? null : range1.end.valueOf())
+  return edgesEqual(range0.start, range1.start) && edgesEqual(range0.end, range1.end)
+}
+
+// two edges of open ranges: both open, or both the same date
+function edgesEqual(m0: DateMarker | null, m1: DateMarker | null): boolean {
+  return m0 === null || m1 === null ? m0 === m1 : markersEqual(m0, m1)
 }
 
 export function rangesIntersect(range0: OpenDateRange, range1: OpenDateRange): boolean {
-  return (range0.end === null || range1.start === null || range0.end > range1.start) &&
-    (range0.start === null || range1.end === null || range0.start < range1.end)
+  return (range0.end === null || range1.start === null || compareMarkers(range0.end, range1.start) > 0) &&
+    (range0.start === null || range1.end === null || compareMarkers(range0.start, range1.end) < 0)
 }
 
 export function rangeContainsRange(outerRange: OpenDateRange, innerRange: OpenDateRange): boolean {
-  return (outerRange.start === null || (innerRange.start !== null && innerRange.start >= outerRange.start)) &&
-    (outerRange.end === null || (innerRange.end !== null && innerRange.end <= outerRange.end))
+  return (
+    outerRange.start === null ||
+    (innerRange.start !== null && compareMarkers(innerRange.start, outerRange.start) >= 0)
+  ) && (
+    outerRange.end === null ||
+    (innerRange.end !== null && compareMarkers(innerRange.end, outerRange.end) <= 0)
+  )
 }
 
-export function rangeContainsMarker(range: OpenDateRange, date: DateMarker | number): boolean { // date can be a millisecond time
-  return (range.start === null || date >= range.start) &&
-    (range.end === null || date < range.end)
+export function rangeContainsMarker(range: OpenDateRange, date: DateMarker): boolean {
+  return (range.start === null || compareMarkers(date, range.start) >= 0) &&
+    (range.end === null || compareMarkers(date, range.end) < 0)
 }
 
 // If the given date is not within the given range, move it inside.
 // (If it's past the end, make it one millisecond before the end).
 export function constrainMarkerToRange(date: DateMarker, range: DateRange): DateMarker {
-  if (range.start != null && date < range.start) {
+  if (range.start != null && compareMarkers(date, range.start) < 0) {
     return range.start
   }
 
-  if (range.end != null && date >= range.end) {
-    return new Date(range.end.valueOf() - 1)
+  if (range.end != null && compareMarkers(date, range.end) >= 0) {
+    return addMs(range.end, -1)
   }
 
   return date

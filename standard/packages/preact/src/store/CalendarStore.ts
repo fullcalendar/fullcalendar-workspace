@@ -1,7 +1,7 @@
 import { memoize, memoizeObjArg } from '../util/memoize'
 import { Action } from './actions'
 import { DateEnv } from '../datelib/env'
-import { DateMarker } from '../datelib/marker'
+import { DateMarker, markersEqual } from '../datelib/marker'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { isPropsEqualShallow } from '../util/object'
@@ -514,7 +514,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       dateProfile = reduceDateProfile(dateProfile, action, currentDate, nowDate, currentViewData.dateProfileGenerator)
 
       // a new day, and nothing rebuilt the profile: a now-dependent validRange may have moved
-      if (dateProfile === prevState.dateProfile && nowDate.valueOf() !== prevState.nowDate.valueOf()) {
+      if (dateProfile === prevState.dateProfile && !markersEqual(nowDate, prevState.nowDate)) {
         probeNewDayValidRange(dateProfile, currentViewData.dateProfileGenerator, nowDate)
       }
     }

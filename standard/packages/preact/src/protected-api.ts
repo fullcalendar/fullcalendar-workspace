@@ -241,7 +241,10 @@ export type { DateRange, DayRange } from './datelib/date-range'
 export type { DateMarker, DayMarker, DateTimeMarker } from './datelib/marker'
 export type { DateFormatter } from './datelib/formatting-interface'
 export { rangeContainsMarker, intersectRanges, rangesEqual, rangesIntersect } from './datelib/date-range'
-export { addDays, startOfDay, addMs, diffWholeDays, isValidDate } from './datelib/marker'
+export {
+  addDays, startOfDay, addMs, diffWholeDays, isValidDate,
+  compareMarkers, markersEqual, wallClockMs, markerFromWallClockMs, markerKey,
+} from './datelib/marker'
 export {
   createDuration, asCleanDays, multiplyDuration, asRoughMinutes, asRoughSeconds, asRoughMs,
   wholeDivideDurations, greatestDurationDenominator,

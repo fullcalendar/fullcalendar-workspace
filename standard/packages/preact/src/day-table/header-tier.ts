@@ -3,7 +3,7 @@ import { DayHeaderInfo } from './info-types'
 import { buildDateStr, buildNavLinkAttrs } from '../views/nav-link'
 import { computeMajorUnit, isMajorUnit } from '../date-profile/DateProfileGenerator'
 import { DateFormatter } from '../datelib/formatting-interface'
-import { DateMarker, addDays } from '../datelib/marker'
+import { DateMarker, addDays, dayOfWeek, markerFromWallClockMs } from '../datelib/marker'
 import { DayRange } from '../datelib/date-range'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateMeta, getDateMeta } from '../date-profile/date-meta'
@@ -75,7 +75,7 @@ export interface BaseDayHeaderData extends DateMeta {
 // Date Cells
 // -------------------------------------------------------------------------------------------------
 
-const firstSunday = new Date(259200000)
+const firstSunday = markerFromWallClockMs(259200000)
 
 export function buildDateRowConfigs(
   dates: DateMarker[],
@@ -221,7 +221,7 @@ export function buildDateDataConfigs(
         }
       })
     : dateMarkers.map((dateMarker, i) => { // DayOfWeek
-        const dow = dateMarker.getUTCDay()
+        const dow = dayOfWeek(dateMarker)
         const normDate = addDays(firstSunday, dow)
         const dateMeta: DateMeta = {
           date: dateEnv.toDate(dateMarker),

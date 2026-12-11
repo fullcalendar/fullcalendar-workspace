@@ -1,3 +1,4 @@
+import { compareMarkers } from '../../datelib/marker'
 import { compareNumbers } from '../../util/field-specs'
 import { enableCursor, disableCursor } from '../../util/dom-manip'
 import type { DateSelectionJoinTransformer } from '../../plugins/plugin-types'
@@ -147,7 +148,7 @@ function joinHitsIntoSelection(hit0: Hit, hit1: Hit, dateSelectionTransformers: 
 
   entries.sort(hasInstants
     ? (entry0, entry1) => compareNumbers(entry0.ms, entry1.ms)
-    : (entry0, entry1) => compareNumbers(entry0.date.valueOf(), entry1.date.valueOf()))
+    : (entry0, entry1) => compareMarkers(entry0.date, entry1.date))
 
   let props = {} as DateSpan
 

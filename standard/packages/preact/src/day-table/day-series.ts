@@ -1,4 +1,4 @@
-import { DateMarker, addDays, diffDays } from '../datelib/marker'
+import { DateMarker, addDays, diffDays, compareMarkers } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
 import { SlicedCoordRange } from '../event-segs/coord-range'
 import { HiddenDays } from '../date-profile/hidden-days'
@@ -38,7 +38,7 @@ export function buildDaySeries(range: DateRange, hiddenDays: HiddenDays): DaySer
   let dates: DateMarker[] = []
   let dayIndex = -1
 
-  while (date < end) { // loop each day from start to end
+  while (compareMarkers(date, end) < 0) { // loop each day from start to end
     if (hiddenDays.isHidden(date)) {
       entries.push({
         kind: 'hidden',

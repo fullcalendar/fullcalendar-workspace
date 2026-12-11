@@ -9,6 +9,8 @@ import {
   warn,
   rangeContainsMarker,
   joinDateTimeFormatParts,
+  markersEqual, compareMarkers, wallClockMs,
+  markerKey,
 } from '@fullcalendar/preact/protected-api'
 import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'
 
@@ -201,7 +203,7 @@ export function buildTimelineDateProfile(
       date = dateEnv.add(date, tDateProfile.slotDuration)
     }
 
-    slotKeys = slotDates.map((slotDate) => slotDate.toISOString())
+    slotKeys = slotDates.map((slotDate) => markerKey(slotDate))
   }
 
   tDateProfile.slotDates = slotDates
@@ -287,7 +289,7 @@ export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfi
 
       // if date is partially through the interval, or is in the same interval as the start,
       // make the exclusive end be the *next* interval
-      if (range.end.valueOf() !== dayRange.end.valueOf() || range.end <= range.start) {
+      if (!markersEqual(range.end, dayRange.end) || compareMarkers(range.end, range.start) <= 0) {
         range = {
           start: range.start,
           end: dateEnv.add(range.end, tDateProfile.slotDuration),
@@ -312,7 +314,7 @@ export function isValidDate(
   if (tDateProfile.isTimeScale) {
     // determine if the time is within slotMinTime/slotMaxTime, which may have wacky values
     let day = startOfDay(date)
-    let timeMs = date.valueOf() - day.valueOf()
+    let timeMs = wallClockMs(date) - wallClockMs(day)
     let ms = timeMs - asRoughMs(dateProfile.slotMinTime) // milliseconds since slotMinTime
     ms = ((ms % 86400000) + 86400000) % 86400000 // make negative values wrap to 24hr clock
     return ms < tDateProfile.timeWindowMs // before the slotMaxTime?

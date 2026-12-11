@@ -25,6 +25,40 @@ export function dayToDateTime(day: DayMarker): DateTimeMarker {
   return day as DateMarker as DateTimeMarker
 }
 
+// Comparing
+
+// negative if m0 is before m1, positive if after, zero if equal (as Temporal's compare)
+export function compareMarkers(m0: DateMarker, m1: DateMarker): number {
+  return m0.valueOf() - m1.valueOf()
+}
+
+export function markersEqual(m0: DateMarker, m1: DateMarker): boolean {
+  return m0.valueOf() === m1.valueOf()
+}
+
+// the wall-clock reading as milliseconds since 1970, as if it were UTC. for wall-clock arithmetic
+export function wallClockMs(m: DateMarker): number {
+  return m.valueOf()
+}
+
+export function markerFromWallClockMs(ms: number): DateMarker {
+  return new Date(ms)
+}
+
+// 0 for Sunday to 6 for Saturday
+export function dayOfWeek(m: DateMarker): number {
+  return m.getUTCDay()
+}
+
+// a string for keys and ids, one per date and time
+export function markerKey(m: DateMarker): string {
+  return m.toISOString()
+}
+
+export function isMarker(input: unknown): input is DateMarker {
+  return input instanceof Date
+}
+
 // Adding
 
 export function addWeeks<M extends DateMarker>(m: M, n: number): M {

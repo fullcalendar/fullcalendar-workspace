@@ -1,6 +1,6 @@
 import { Duration, createDuration, asRoughMs, addDurations, wholeDivideDurations } from '../datelib/duration'
 import { formatIsoTimeString } from '../datelib/formatting-utils'
-import { DateMarker } from '../datelib/marker'
+import { DateMarker, markerFromWallClockMs, markerKey } from '../datelib/marker'
 import { DateEnv } from '../datelib/env'
 
 export interface TimeSlatMeta {
@@ -29,7 +29,7 @@ export function buildSlatMetas(
   slotDuration: Duration,
   dateEnv: DateEnv,
 ) {
-  let dayStart = new Date(0)
+  let dayStart = markerFromWallClockMs(0)
   let slatTime = slotMinTime
   let slatIterator = createDuration(0)
   let labelInterval = explicitLabelInterval || computeLabelInterval(slotDuration)
@@ -43,7 +43,7 @@ export function buildSlatMetas(
     metas.push({
       date,
       time: slatTime,
-      key: date.toISOString(), // we can't use the isoTimeStr for uniqueness when minTime/maxTime beyone 0h/24h
+      key: markerKey(date), // we can't use the isoTimeStr for uniqueness when minTime/maxTime beyone 0h/24h
       isoTimeStr: formatIsoTimeString(date),
       isLabeled,
       isFirst: i === 0,

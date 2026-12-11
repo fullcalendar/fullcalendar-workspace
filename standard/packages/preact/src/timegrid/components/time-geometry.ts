@@ -1,5 +1,5 @@
 import { Duration, asRoughMs, createDuration } from '../../datelib/duration'
-import { DateMarker, startOfDay } from '../../datelib/marker'
+import { DateMarker, startOfDay, markersEqual, wallClockMs } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 
 export function computeSlatHeight(
@@ -42,14 +42,14 @@ export function computeNowIndicatorDayDate(
   nowIndicatorSegsByCol: unknown[][],
   cells: { date: DateMarker }[],
 ): DateMarker | undefined {
-  const nowDayMs = startOfDay(nowDate).valueOf()
+  const nowDay = startOfDay(nowDate)
   let firstDayDate: DateMarker | undefined
 
   for (let col = 0; col < cells.length; col++) {
     if (nowIndicatorSegsByCol[col]?.length) {
       const { date } = cells[col]
 
-      if (date.valueOf() === nowDayMs) {
+      if (markersEqual(date, nowDay)) {
         return date
       }
       if (!firstDayDate) {
@@ -73,7 +73,7 @@ export function computeDateTopFrac(
     startOfDayDate = startOfDay(date)
   }
   return computeTimeTopFrac(
-    createDuration(date.valueOf() - startOfDayDate.valueOf()),
+    createDuration(wallClockMs(date) - wallClockMs(startOfDayDate)),
     dateProfile,
   )
 }

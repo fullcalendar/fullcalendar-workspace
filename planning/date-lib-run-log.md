@@ -81,7 +81,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | `0a880d934` | −2 | −2 | Sol (high): 4 bugs, all in the day ends; reverted in the follow-up. Neon (high): the same, and a wrong claim in this log, removed |
 | 4a, review fixes: day ends back to 1 ms | `deefee960` | | | |
 | 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | `9e2835731` | +21 (with 4a's fixes) | 0 | Sol (high): 3 bugs, fixed in the follow-up; 1 upstream |
-| 4b, review fixes | | +79 (−151 minified) | +2 | |
+| 4b, review fixes | `a181fdc0a` | +79 (−151 minified) | +2 | Neon (high), on 4b: the same 3, and negative years in the month key (kept: the old key threw on them) |
+| 4c phase 1: marker operations through `datelib` helpers | | +104 | +75 | |
 
 ### Step 1
 
@@ -193,4 +194,22 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   calendar system's new `addYearsMonths`, then days and time, the same result for the Gregorian.
   `markerToArray`, now unused, is gone. The new calendars build markers with `setUTCFullYear`, which
   keeps years 0 to 99.
+- Verified (review fixes): the suites passed; the snapshot recording overlapped a build for the next
+  step, so 4c phase 1's verify covers this commit too.
+
+### Step 4c
+
+The plan replaced the markers with records one area per commit. Records can't be compared with `<`
+or `valueOf()` (a record's `valueOf` throws), and markers are compared, keyed and subtracted as Dates
+in about 150 places outside `datelib`, many of them untyped. So 4c goes in two phases:
+
+1. Outside `datelib`, every operation on a marker goes through a `datelib` helper, named after
+   Temporal's: `compareMarkers`, `markersEqual`, `dayOfWeek`, `markerKey` (for keys and ids),
+   `isMarker`, `wallClockMs` and `markerFromWallClockMs` (wall-clock arithmetic: the reading as if it
+   were UTC). No behavior change; each helper is today's Date operation.
+2. The marker becomes a record inside `datelib`, and the helpers change with it. A comparison phase 1
+   missed then throws, so the suites find it.
+
+Exact instants (`dateEnv.toDate(m).valueOf()`, the `instantMs` fields) stay as they are: real Dates
+and numbers, for 4f.
 

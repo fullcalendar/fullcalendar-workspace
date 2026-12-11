@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { DateMarker, compareMarkers } from '../datelib/marker'
 import { DayTableCell } from './day-grid-range'
 
 /*
@@ -18,7 +18,7 @@ export function computeTopFromDate(
     const start = cells[0].date
     const end = cells[cells.length - 1].date // inclusive end
 
-    if (date >= start && date <= end) {
+    if (compareMarkers(date, start) >= 0 && compareMarkers(date, end) <= 0) {
       return top
     }
 

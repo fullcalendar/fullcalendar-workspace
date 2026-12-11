@@ -1,6 +1,6 @@
 import { EventImpl } from '../api/EventImpl'
 import { DateRange, DayRange } from '../datelib/date-range'
-import { addDays, DateMarker } from '../datelib/marker'
+import { addDays, DateMarker, markerKey } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
 
@@ -137,7 +137,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
   const [linkElRef, handleLinkEl] = useForwardedElRef(props.elRef)
   const moreCnt = props.hiddenSegs.length
   const range = computeRange(props)
-  const popoverId = baseId + 'popover-' + range.start.toISOString()
+  const popoverId = baseId + 'popover-' + markerKey(range.start)
   const renderProps = buildMoreLinkRenderProps(
     moreCnt,
     props.isNarrow,

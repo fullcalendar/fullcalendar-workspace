@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { DateMarker, isMarker, markersEqual } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
 import { useMemo, useState } from 'react'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -106,7 +106,7 @@ function isSegEqual(seg0: any, seg1: any): boolean {
 }
 
 function isValueEqual(val0: any, val1: any): boolean {
-  return val0 === val1 || (val0 instanceof Date && val1 instanceof Date && val0.valueOf() === val1.valueOf())
+  return val0 === val1 || (isMarker(val0) && isMarker(val1) && markersEqual(val0, val1))
 }
 
 // TimeGrid's lanes take the part of a drag or resize whose defs are in the lane

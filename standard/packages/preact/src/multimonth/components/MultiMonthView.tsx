@@ -9,7 +9,7 @@ import { ViewProps } from '../../views/view-props'
 import { ViewContainer } from '../../views/ViewContainer'
 import { DateProfile, DateProfileGenerator } from '../../date-profile/DateProfileGenerator'
 import { intersectRanges } from '../../datelib/date-range'
-import { DateMarker } from '../../datelib/marker'
+import { DateMarker, compareMarkers } from '../../datelib/marker'
 import { DateEnv } from '../../datelib/env'
 import { createDuration } from '../../datelib/duration'
 import { DateFormatter } from '../../datelib/formatting-interface'
@@ -178,7 +178,7 @@ function splitDateProfileByMonth(
   let monthStart: DateMarker = start
   const monthDateProfiles: DateProfile[] = []
 
-  while (monthStart.valueOf() < end.valueOf()) {
+  while (compareMarkers(monthStart, end) < 0) {
     const monthEnd = dateEnv.add(monthStart, oneMonthDuration)
     const currentRange = {
       // yuck

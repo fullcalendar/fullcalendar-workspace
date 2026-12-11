@@ -1,5 +1,6 @@
 import {
   CalendarContext, DateMarker, DayCol, DayTableCell, DayTableModel, Hit,
+  markerKey,
 } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
 import { Resource } from '../resource/resource'
@@ -69,7 +70,7 @@ function buildDatesAboveResourcesGroups(
       cols.push(buildPlaceholderCol(dayCol, dateI, hasMajor, groupI))
     }
 
-    groups.push({ key: dayCol.date.toISOString(), date: dayCol.date, cols })
+    groups.push({ key: markerKey(dayCol.date), date: dayCol.date, cols })
   }
 
   return groups
@@ -172,7 +173,7 @@ function buildResourceCellRows(
 
       if (!resource) {
         return {
-          key: date.toISOString(),
+          key: markerKey(date),
           date,
           isMajor: col.isMajor,
           isDisabled,
@@ -199,7 +200,7 @@ multi-row daygrid the same column is rebuilt for each week row.
 */
 function buildResourceCellFields(resource: Resource, date: DateMarker, context: CalendarContext) {
   return {
-    key: resource.id + ':' + date.toISOString(),
+    key: resource.id + ':' + markerKey(date),
     renderProps: { resource: new ResourceApi(context, resource) },
     attrs: { 'data-resource-id': resource.id },
     className: '',

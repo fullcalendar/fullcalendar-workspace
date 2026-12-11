@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay, addDays } from '../datelib/marker'
+import { DateMarker, startOfDay, addDays, markersEqual, wallClockMs } from '../datelib/marker'
 import { createDuration } from '../datelib/duration'
 import { DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -214,7 +214,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
     nextChangeMs = timing.epochMs + timing.waitMs
 
     if (
-      timing.nowDate.valueOf() !== nowDate.valueOf() ||
+      !markersEqual(timing.nowDate, nowDate) ||
       timing.nowMs !== nowMs // marker alone can't detect fold-hour changes
     ) {
       nowDate = timing.nowDate
@@ -247,10 +247,10 @@ snapped civil time exists twice. Falls back to deterministic first-occurrence re
 when the same-offset guess doesn't round-trip (e.g. snapping crossed the transition).
 */
 function resolveSnappedInstant(snappedMarker: DateMarker, rawMs: number, dateEnv: DateEnv): number {
-  const offsetMs = dateEnv.timestampToMarker(rawMs).valueOf() - rawMs
-  const candidateMs = snappedMarker.valueOf() - offsetMs
+  const offsetMs = wallClockMs(dateEnv.timestampToMarker(rawMs)) - rawMs
+  const candidateMs = wallClockMs(snappedMarker) - offsetMs
 
-  if (dateEnv.timestampToMarker(candidateMs).valueOf() === snappedMarker.valueOf()) {
+  if (markersEqual(dateEnv.timestampToMarker(candidateMs), snappedMarker)) {
     return candidateMs
   }
 
@@ -310,7 +310,7 @@ function findNextOffsetTransitionMs(rawMs: number, dateEnv: DateEnv, horizonMs: 
 }
 
 function offsetAt(instantMs: number, dateEnv: DateEnv): number {
-  return dateEnv.timestampToMarker(instantMs).valueOf() - instantMs
+  return wallClockMs(dateEnv.timestampToMarker(instantMs)) - instantMs
 }
 
 // false when server-side rendering
