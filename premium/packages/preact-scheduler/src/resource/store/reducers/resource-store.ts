@@ -44,7 +44,7 @@ function receiveRawResources(
   source: ResourceSource<any>,
   context: CalendarContext,
 ): ResourceHash {
-  if (source.latestFetchId === fetchId) {
+  if (source && source.latestFetchId === fetchId) { // a source removed mid-fetch has none
     let nextStore: ResourceHash = {}
 
     for (let input of inputs) {

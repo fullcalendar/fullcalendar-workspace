@@ -56,4 +56,32 @@ describe('resources option changes', () => {
     expect(getTimelineResourceIds(calendar.el)).toEqual([])
     expect(calendar.getResources()).toEqual([])
   })
+
+  it('resources left out while being fetched are removed', async () => {
+    let finishFetch: () => void
+    const fetchResources = (_arg, success) => {
+      finishFetch = () => success(resources)
+    }
+    const calendar = initCalendar({ ...options, resources: fetchResources })
+    await waitForSettle()
+
+    calendar.resetOptions(buildCalendarOptions(options))
+    await waitForSettle()
+    finishFetch!()
+    await waitForSettle()
+
+    expect(getTimelineResourceIds(calendar.el)).toEqual([])
+  })
+
+  it('resources left out don\'t bring back initialResources', async () => {
+    const calendar = initCalendar({ ...options, initialResources: [{ id: 'i' }], resources })
+    await waitForSettle()
+
+    calendar.resetOptions(buildCalendarOptions({ ...options, initialResources: [{ id: 'i' }] }))
+    await waitForSettle()
+    calendar.next()
+    await waitForSettle()
+
+    expect(getTimelineResourceIds(calendar.el)).toEqual([])
+  })
 })

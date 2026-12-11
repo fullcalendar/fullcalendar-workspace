@@ -11,13 +11,17 @@ export function reduceResourceSource(
 ): ResourceSource<any> {
   let { options, dateProfile } = context
 
-  if (!source || !action) {
+  if (!action) {
     return createSource(
       options.initialResources || options.resources,
       dateProfile.activeRange,
       options.refetchResourcesOnNavigate,
       context,
     )
+  }
+
+  if (!source) { // `resources` given later. Not `initialResources`, which may be why there's none
+    return createSource(options.resources, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
   }
 
   switch (action.type) {

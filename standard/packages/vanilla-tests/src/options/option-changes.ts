@@ -139,6 +139,33 @@ describe('option changes', () => {
 
       expect(ToolbarModel.header(calendar.el)!.getButtons()).toHaveLength(1) // was prev and next
     })
+
+    it('when named as changed, though the object is the same, and set in two layers', async () => {
+      const buttons = { today: { text: 'Now' } }
+      const calendar = initCalendar({ ...options, headerToolbar: { start: 'today' }, buttons })
+      await waitForSettle()
+      calendar.setOption('buttons', { today: { hint: 'Go to today' } })
+      await waitForSettle()
+
+      buttons.today.text = 'Today!'
+      calendar.resetOptions({ buttons }, ['buttons'])
+      await waitForSettle()
+
+      expect(ToolbarModel.header(calendar.el)!.getButtons().map((el) => el.textContent)).toEqual(['Today!'])
+    })
+
+    it('in a view\'s settings, when `views` is named as changed, though the object is the same', async () => {
+      const views = { custom: { type: 'dayGrid', duration: { days: 3 } } }
+      const calendar = initCalendar({ ...options, initialView: 'custom', views })
+      await waitForSettle()
+
+      views.custom.duration = { days: 5 }
+      calendar.resetOptions({ views }, ['views'])
+      await waitForSettle()
+
+      const { activeStart, activeEnd } = calendar.view
+      expect((activeEnd.valueOf() - activeStart.valueOf()) / (24 * 60 * 60 * 1000)).toBe(5)
+    })
   })
 
   it('a locale change keeps the other options\' refined values', async () => {

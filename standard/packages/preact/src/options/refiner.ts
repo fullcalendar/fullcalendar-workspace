@@ -2,9 +2,10 @@ import { buildLocale, organizeRawLocales, LocaleSingularArg, RawLocaleInfo } fro
 import { memoize } from '../util/memoize'
 import { buildPluginHooks } from '../plugins/plugin-system'
 import { PluginHooks } from '../plugins/plugin-types'
-import { DateEnv } from '@full-ui/headless-calendar'
+import { DateEnv, DurationInput } from '@full-ui/headless-calendar'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { buildViewSpecs, ViewSpec } from '../views/view-spec'
+import { ViewConfigInputHash } from '../views/view-config'
 import { parseToolbars } from '../toolbar/parse'
 import {
   CalendarOptionsRefined,
@@ -76,7 +77,13 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   const buildViewRefinersMemo = memoize(buildViewRefiners)
   const buildDateEnvMemo = memoize(buildDateEnv)
   const parseToolbarsMemo = memoize(parseToolbars)
-  const buildViewSpecsMemo = memoize(buildViewSpecs)
+  // also on how often `views` or `duration` was forced: either may have changed in place
+  const buildViewSpecsMemo = memoize((
+    pluginViews: ViewConfigInputHash,
+    views: ViewConfigInputHash | undefined,
+    duration: DurationInput | undefined,
+    _forcedCnt: number,
+  ) => buildViewSpecs(pluginViews, views, duration))
 
   // the user's layers, made stable (see above)
   let optionOverrides: CalendarOptions | undefined
@@ -88,10 +95,15 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
   let optionsForRefining: string[] = []
   let optionsForRefiningView: string[] = [] // the calendar pass's, for the view pass after it
+  let viewSpecsForcedCnt = 0
 
   return {
     invalidate(optionNames) {
       optionsForRefining.push(...optionNames)
+
+      if (optionNames.indexOf('views') !== -1 || optionNames.indexOf('duration') !== -1) {
+        viewSpecsForcedCnt++
+      }
     },
     computeOptionsData,
     processRawViewOptions,
@@ -159,6 +171,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       pluginHooks.views,
       optionOverrides.views,
       dynamicOptionOverrides.duration || optionOverrides.duration,
+      viewSpecsForcedCnt,
     )
     let toolbarConfig = parseToolbarsMemo(refinedOptions, viewSpecs, calendarApi)
 
@@ -250,6 +263,7 @@ function refineOptionLayers(
     for (let name in userOptions) {
       if (
         name in prev.userOptions &&
+        forcedNames.indexOf(name) === -1 && // may have changed in place, in any layer
         (changedNames.indexOf(name) === -1 || isInputEqual(prev.userOptions[name], userOptions[name]))
       ) {
         userOptions[name] = prev.userOptions[name]
