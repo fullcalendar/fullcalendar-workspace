@@ -6,8 +6,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 ## Status (2026-12-11, morning)
 
 Steps 1, 2, 3, 4a, 4b and 4c are done, verified (full suites in both runtimes, DOM snapshots) and
-reviewed by Sol and Neon. Not started: 4d (parsing by Temporal), 4e (durations and times of day as
-records), 4f (instants), and the closing benchmark run. Nothing is pushed.
+reviewed by Sol and Neon. 4d, 4e and 4f were decided against for now, with reasons (questions 2 and
+6, and "Steps 4d, 4e and 4f"); the closing benchmark is under "Benchmark". Nothing is pushed.
 
 Open for you, in order of weight:
 
