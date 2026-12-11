@@ -55,8 +55,9 @@ Sizes are min+gzip of `all/global.js`, against the step before.
   with `addEvent()` (no source) always stay when `events` changes. On `main` they're removed when
   `events` is the calendar's only source (an array, given one array), and stay otherwise. The owner
   held the change back as breaking, so the branch keeps `main`'s rule (`replacesAll` on
-  `RESET_RAW_EVENTS`), pinned by a spec. A consistent rule is to be decided:
-  `fullcalendar-architecture/planning/bugs/addevent-events-on-events-change.md` (arguable).
+  `RESET_RAW_EVENTS`), pinned by a spec. Later decided (owner, 2026-12-10): for v8, any change to
+  `events` or `eventSources` removes them; not in this branch's release, which isn't breaking.
+  `fullcalendar-architecture/planning/bugs/addevent-events-on-events-change.md` (release v8).
 - **Fixed, found in step 2 (on `main` too): `refetch()` of the `events` source after `events` changed
   brought back the first array.** An array swap reparsed the events but left the source's `_raw` and
   `meta` (what an array source fetches) on the old array. `refetchEvents()` skips array sources, so
