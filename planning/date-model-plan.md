@@ -36,29 +36,34 @@ found and where it went.
 ## Proposed defaults needing the owner's OK
 
 The reviews found places where storing one kind changes behavior today's pair hides. Each is
-listed with the default this plan takes.
+listed with the default this plan takes. Defaults 2, 3, 4, 6 and 7 fix existing DST bugs; 1 and 5
+change how something looks.
 
-1. **A zoneless timed event that a spring-forward gap reverses or empties.** For example New York
-   `02:30`–`03:00` on the gap day resolves to `03:30`–`03:00`.
-   - Today it passes civil validation and draws as `02:30`–`03:00` on the time grid's wall-clock
-     axis.
-   - **Default:** keep its civil duration from the resolved start, giving `03:30`–`04:00`, and
-     keep `hasEnd`. The same rule applies to mutations and to recurrence.
+1. **A zoneless timed event whose start falls in a spring-forward gap.**
+   - Today it's validated in wall-clock time and draws at its wall-clock times on the time grid. A
+     New York `02:15`–`04:00` on the gap day draws from `02:15`.
+   - After, its start resolves forward, so it draws from `03:15`.
+   - If resolution leaves the range empty or reversed (`02:30`–`03:00` becomes
+     `03:30`–`03:00`), the default keeps its wall-clock duration from the resolved start
+     (`03:30`–`04:00`) and keeps `hasEnd`.
+   - This applies only when the wall-clock range was valid and resolution broke it. Every other
+     invalid range gets the default end, as today.
 2. **A civil mutation of zero** (for example moving an event to another resource only) keeps the
-   stored instant.
-   - Today the event in the second `01:30` of a fold drops its instant and falls into the first.
-   - **Default:** this is a fix.
-3. **Time-zone change for an event in a fold.** Stored instants don't move.
-   - Today, for example, a zoneless event parsed in UTC at `06:30Z` maps to New York's second
-     `01:30`, is re-projected without its instant, and resolves to `05:30Z`.
-   - **Default:** this is a fix.
+   stored instant. Today an event in the second `01:30` of a fold drops its instant and falls into
+   the first.
+3. **Time-zone change for an event in a fold.** Stored instants don't move. Today a zoneless event
+   parsed in UTC at `06:30Z` maps to New York's second `01:30`, is re-projected without its instant,
+   and resolves to `05:30Z`.
 4. **rrule results in a fold's second occurrence** keep it. Today they collapse into the first.
-   **Default:** this is a fix.
-5. **Time grid (step 7):**
+5. **Time grid (step 8):**
    - on days without the transition, events are drawn continuously across rows that only the
      transition day owns;
    - the fold's two rows are told apart by the formatter's offset ("1 AM GMT-4", "1 AM GMT-5");
      `NativeDateFormatter` already turns `timeZoneName` into `'shortOffset'`.
+6. **Sorting in a fold.** Events sort by real start. Today `01:00 EST` sorts before `01:30 EDT`,
+   which starts 30 minutes earlier.
+7. **Dropping an all-day event onto a fold's second occurrence** on a zoned axis lands there. Today
+   the drop is a civil delta and lands in the first occurrence.
 
 ## The two kinds
 
@@ -94,26 +99,26 @@ Comparisons are `<` and `===`.
 | Value | Where it's stored today |
 |---|---|
 | All-day event instances and spans | `EventInstance.range`, `DateSpan.range` (`allDay`) |
-| Spans from hits on a plain axis (day grid; the time grid until step 7) | `DateSpan` from `TimeGridCols`, `DayGridLayout` |
+| Spans from hits on a plain axis (day grid; the time grid until step 8) | `DateSpan` from `TimeGridCols`, `DayGridLayout` |
 | The view's ranges | `DateProfile`: `currentRange`, `activeRange`, `renderRange`, `validRange`, `currentDate` |
 | Fetch ranges | event and resource sources' `fetchRange`, `range` |
 | Days, day series, day-table cells, header dates | `day-table/*`, `DayGridCell`, header tiers, `ListDay` |
 | Today | `todayRange` |
 | Wall-clock templates | business hours; simple recurrence (`startRecur`, `endRecur`, `startTime`, `endTime`) |
-| The time grid's row times (until step 7) | `buildSlatMetas` (1970-01-01) |
+| The time grid's row times (until step 8) | `buildSlatMetas` (1970-01-01) |
 
 **Zoned** when the value means one real moment:
 
 | Value | Where it's stored today |
 |---|---|
 | Timed event instances | `EventInstance.range` plus `instantStartMs`/`instantEndMs` |
-| Spans from hits on a zoned axis (time-scale timeline; time grid after step 7) | `DateSpan` plus `instantStartMs`/`instantEndMs` |
+| Spans from hits on a zoned axis (time-scale timeline; time grid after step 8) | `DateSpan` plus `instantStartMs`/`instantEndMs` |
 | Timed constraint ranges with an offset (open edges allowed) | `constraint.ts` instances, `allowOpenRange` |
 | Now | `nowDate` plus `nowMs` |
 | Time-axis slots | `TimelineTimeSlot` (`date`, `startMs`, `endMs`) |
 
 **A hit's kind is its axis's kind.** A click or drag on the time grid's wall-clock axis yields a
-plain span until step 7, because two rows can resolve to the same instant (`02:30` and `03:30` on a
+plain span until step 8, because two rows can resolve to the same instant (`02:30` and `03:30` on a
 spring-forward day). The plain span becomes zoned only where a moment is needed: the `select`
 callback's `Date`s, a new event, or a mutation. At that point the originating plain value is still
 known.
@@ -145,7 +150,7 @@ A `TimeZone` object per `timeZone` option. Everything else that converts calls i
 | `occurrences(p: PlainMs): ZonedMs[]` | every instant reading `p`: none (gap), one, or two (fold), in order |
 | `toZoned(p: PlainMs): ZonedMs` | the first occurrence. In a gap, `p` minus the offset before the gap, which lands later by the gap's length (as `Date` and Temporal's `'compatible'` do) |
 | `nearest(p: PlainMs, near: ZonedMs): ZonedMs` | the occurrence with `near`'s offset if it exists, else `toZoned(p)`. The now timer's same-side-of-the-fold choice |
-| `nextTransition(z: ZonedMs, horizonMs): ZonedMs \| null` | the first offset change within the horizon, by bounded binary search on `offsetAt`, as `NowTimerRunner` does now |
+| `nextTransition(z: ZonedMs, horizonMs): ZonedMs \| null` | the now timer's short-horizon search, moved as is: it compares the offsets at the two ends (horizon at most 48 hours) and binary-searches between them. Two transitions inside the horizon would hide each other, as today, which can't happen in a 48-hour horizon |
 
 - **`occurrences`** uses Temporal's algorithm: the offsets a day before and a day after `p` give
   the candidates, and a candidate counts if `toPlain` of it gives back `p`.
@@ -154,8 +159,9 @@ A `TimeZone` object per `timeZone` option. Everything else that converts calls i
     `InstantFns.toZonedDateTimeISO`;
   - for `'UTC'`, the offset is 0;
   - for `'local'`, everything goes through `Date`, whose fold and gap choices match `toZoned`.
-- **Memo, not interval cache.** `offsetAt` and `toZoned` memoize exact inputs in a bounded map per
-  `TimeZone`. That's always correct, and the same values recur across renders: event edges, day
+- **Memo, not interval cache.** For named zones and `'UTC'`, `offsetAt` and `toZoned` memoize
+  exact inputs in a bounded map per `TimeZone`. `'local'` isn't memoized, because the host's zone
+  can change while the page is open. That's always correct, and the same values recur across renders: event edges, day
   starts, window edges. There's no span cache:
   - spans proven from two equal offsets can hide a whole DST season;
   - `getTimeZoneTransition` in the polyfill without native Temporal scans thousands of `Intl`
@@ -166,12 +172,12 @@ These replace the hand-written forms:
 - `resolveSnappedInstant`, now `nearest`;
 - `NowTimerRunner`'s `offsetAt`;
 - 5 copies of `wallClockMs(timestampToMarker(ms)) - ms`, now `offsetAt`;
-- 4 copies of `(wallClockMs(m) - instantMs) / 60000`, now `offsetAt(z) / 60000`, rounded in
-  every one (formatting's copy doesn't round today).
+- 4 copies of `(wallClockMs(m) - instantMs) / 60000`, now `offsetAt(z) / 60000`. The ISO-string
+  copies round, and formatting's `timeZoneOffset` keeps its unrounded value, as today.
 
 ## Projecting zoned ranges onto plain axes
 
-A plain axis (day grid, list, day-scale timeline, the time grid until step 7, custom views'
+A plain axis (day grid, list, day-scale timeline, the time grid until step 8, custom views'
 `Date`s) sees a zoned range as `toPlain` of each edge. A range that crosses a fold can project to
 an end at or before its start. New York `01:30 EDT`–`01:00 EST` is 30 real minutes, but projects
 to `01:30`–`01:00`. In that case:
@@ -184,21 +190,31 @@ to `01:30`–`01:00`. In that case:
 
 ## Comparing across kinds
 
-Where a plain value meets a zoned one, the comparison runs in the domain of the thing being
-displayed or validated:
+Each comparison names its domain:
 
-- **Validation** (`validRange`, `activeRange`, constraints, overlap, `HitDragging`): convert the
-  plain bounds with `toZoned`, and compare zoned.
-  - Converting a fold-crossing zoned range to plain would misorder it.
-  - All-day against timed overlap converts the all-day range's edges with `toZoned`.
-- **Resource filtering** (`resource-filtering.ts:120`) works the same way: its plain window is
-  converted to zoned.
-- **Slicing onto an axis:** the event is converted to the axis's kind, by projection or
-  `toZoned`.
-- **Sorting a mixed list** (`buildSegCompareObj`, day grid and list with all-day and timed events
-  together): sort keys are the segment's projected plain values, never the stored numbers. In
-  Tokyo, a timed `02:00` on May 1 is April 30 17:00Z as a zoned number, which would sort before an
-  all-day May 1.
+- **Both sides plain:** compare plain. This keeps today's wall-clock containment for plain-axis
+  hits against `validRange`, `activeRange` and wall-clock constraints. A 15-minute selection
+  inside `02:00`–`03:00` on New York's spring-forward day still passes a zoneless constraint over
+  those wall times.
+- **Both sides zoned:** compare zoned.
+- **Plain against zoned:** promote the plain side with `plainRangeToZoned`, then compare zoned.
+  - The promoted start is the first occurrence of the start, and the promoted end the **last**
+    occurrence of the end. So a plain bound covers both readings of an ambiguous time: an
+    `activeRange` ending at `01:30` still accepts a hit at the second `01:00`, as today.
+  - A plain range that resolution would empty or reverse keeps its wall-clock duration
+    (default 1's rule), so the promoted range is never inverted.
+  - Converting a fold-crossing zoned range to plain instead would misorder it.
+- **Resource filtering:**
+  - the timeline's plain window is promoted;
+  - the resource day grid's per-date filtering uses the projected range **after**
+    `nextDayThreshold`, as today. A Tuesday `23:00`–Wednesday `01:00` event with a `09:00`
+    threshold earns only Tuesday's column.
+- **Constraint subjects** passed to recurrence as a framing range are projected to plain first.
+- **Sorting** (`buildSegCompareObj`, shared by every view): keys are the **original instance's**
+  range in zoned form, with plain ranges promoted. They're never the segment's sliced or
+  day-normalized range, which would tie a list's `09:00` and `10:00` events. That orders all-day
+  against timed by real time (in Tokyo, all-day May 1 starts at April 30 15:00Z, before a timed
+  `02:00`), and orders a fold by real start (default 6). `sortEventSegs` takes the `TimeZone`.
 
 ## Calendar math
 
@@ -216,26 +232,45 @@ runs on plain values only. Elapsed-time math (add milliseconds, slot spans) runs
 
 ## Mutations
 
-A mutation says which kind of change it is, as today's code does implicitly:
+A mutation says which kind of change it carries, matching today's two paths
+(`addDeltaToRangeEdge`):
 
 ```ts
 type DateDelta =
-  | { kind: 'civil', duration: Duration } // a calendar distance: from a plain-axis drag, an API Duration
-  | { kind: 'elapsed', ms: number }       // a real distance: from a zoned-axis drag, an API date with an offset
+  | { kind: 'civil', duration: Duration } // a calendar distance: plain-axis drags, API Durations
+  | { kind: 'elapsed', ms: number }       // a real distance: zoned-axis drags, API dates with an exact instant
 ```
 
 | Delta | Applied to a zoned edge | Applied to a plain edge |
 |---|---|---|
-| Civil | `toZoned(toPlain(z) + duration)`, as today's `addDeltaToRangeEdge` does when it has no instant delta | `p + duration` |
-| Civil, zero | leaves the edge unchanged (default 2) | |
-| Elapsed | `z + ms` (today's `instantDatesDeltaMs` path) | the delta's civil form (as today) |
+| Civil | `toZoned(toPlain(z) + duration)` | `p + duration` |
+| Civil, zero | the edge unchanged (default 2) | the edge unchanged |
+| Elapsed | `z + ms` | `toPlain(toZoned(p) + ms)`, then start of day if all-day (today's instant path) |
 
-- Setters with an exact destination (`setStart`, `setEnd`, `setDates` with an offset, a `Date` or
-  epoch milliseconds) store that destination directly.
-- Granularity options (`moveStart(…, { granularity })`) stay civil, as today.
-- After the delta, the existing order of steps stays: all-day alignment, clearing the end and
-  deriving the default end, then validity. An invalid zoned range is repaired by default 1, and an
-  invalid plain range by the default end, as today.
+- **Setters** (`setStart`, `setEnd`, `setDates`, `moveStart`, …) apply to the whole `groupId`
+  cohort, as today.
+  - A setter with an exact destination computes an elapsed delta from the anchor event,
+    `destination - toZoned(anchor's start)`, and applies it to every related instance.
+  - A destination without an exact instant gives a civil delta. A `granularity` option also
+    gives a civil delta in whole units, as today.
+- **Callbacks** (`eventDrop`, `eventResize`) keep getting a `Duration`: the civil duration, or
+  `createDuration(ms)` for an elapsed delta, as today.
+- **Order**, as today:
+  1. forced all-day alignment, before the delta;
+  2. the deltas;
+  3. clearing the end and deriving the default end;
+  4. the all-day day starts;
+  5. validity.
+- **Validity:**
+  - civil edges that were valid before `toZoned` and invalid after get default 1;
+  - any other invalid timed range gets the default end (`defaultTimedEventDuration`), as today.
+    For example, `moveStart('03:00')` on a `10:00`–`12:00` event gives `13:00`–`12:00`.
+  - Exact-edge ranges are validated in real time, as today.
+- **All-day to timed onto a zoned hit:**
+  - the event is promoted to zoned (`toZoned` of its start) **before** the delta;
+  - the delta is then elapsed: the hit's instant minus that start (default 7);
+  - with `allDayMaintainDuration`, the end keeps the event's day count as a civil duration, as
+    today.
 
 ## `setAllDay` and switching kinds
 
@@ -250,46 +285,62 @@ Going from all-day to timed:
 - the default end is derived in the destination kind;
 - `setDates` without `allDay` keeps `def.allDay` undefined, which counts as timed, as today.
 
-The drag between the time grid's all-day row and its timed area keeps its reference dates in each
-direction. Step 3 adds tests: cross-lane drags both ways, and a drop on a fold's second
-occurrence.
+Step 3 adds tests: cross-lane drags both ways, a drop on a fold's second occurrence (default 7),
+and grouped setters.
 
 ## Parsing
 
 Parsing keeps where each value came from until it's stored:
 
 - **Timed, with an offset, a `Date`, or epoch milliseconds:** zoned directly.
-- **Timed, without an offset:** plain first. Its default end (`defaultTimedEventDuration`) is
-  added in plain space, as today. Both edges then go through `toZoned`, and default 1 repairs a
-  reversed result.
+- **Timed, without an offset:** plain first, then `toZoned`.
+- **Validity, as today:**
+  - two edges without an exact instant are validated in wall-clock time, then resolved, with
+    default 1 for a range that resolution breaks;
+  - a pair with an exact edge is validated in real time, and an invalid one discards the explicit
+    end for the default end. For example, a zoneless `02:30` start with an exact `03:00-04:00` end
+    on New York's spring-forward day.
+- **Default ends** follow today's `addDurationToEdge`:
+  - from an exact start, a clock-only duration is added as elapsed time;
+  - a duration with calendar units is added civilly (`toPlain`, add, `toZoned`);
+  - from a wall-clock start, any duration is added in plain space before resolving.
 - **All-day** (explicit, or inferred from both edges): a timed-looking input (offset, `Date`)
   becomes zoned, then `startOfDay(toPlain(z))`. A date-only input is plain.
 - **Constraints** keep open edges (`OpenZonedRange`, `OpenPlainRange`).
-- `createMarkerMeta`'s pair (`marker` plus `instantMs`) becomes a tagged parse result. Plugins get
-  the same information through the plugin facade (see "Independent parts").
+- `createMarkerMeta`'s pair (`marker` plus `instantMs`) becomes a tagged parse result in step 3. Its
+  `core-types` declaration and rrule's callers change in the same step.
 
 ## Recurrence
 
-The recurrence contract gets typed results and keeps the zone it was written in:
+The recurrence contract keeps today's arithmetic and makes the zone explicit:
 
-- **Each rule keeps its `TimeZone`.** That's the zone it was parsed in, as today's expansion uses.
-  A New York 09:00 rule still gives 14:00 UTC in winter after the calendar switches to UTC.
+- **Each rule keeps its `TimeZone`.** That's the zone it was parsed in, as `SimpleRecurringData`
+  and `EventRRuleData` capture today (inside `typeData`).
+  - Core stores it on `def.recurringDef` too, so `expandRecurring` can resolve plain starts in that
+    zone without knowing the plugin.
+  - A New York 09:00 rule still gives 14:00 UTC in winter after the calendar switches to UTC.
+- **The framing range is converted into the rule's zone.** The calendar's range, already widened
+  back by the duration as today, is projected to plain in the rule's zone before `expand`.
+  Constraint validation's subject ranges arrive projected (see "Comparing across kinds").
 - **`RecurringType.expand`** (protected; rrule implements it) returns tagged starts:
   - plain wall readings for simple rules and floating rrules;
   - zoned instants for rrules with a zone or offset, which keeps a fold's second occurrence
     (default 4).
-- **Ends are derived per rule kind before storing:**
-  - simple rules and business hours: the civil range (`startTime` to `endTime`, or the default
-    duration added in plain space), then both edges through `toZoned`. New York `01:00`–`04:00` on
-    the spring-forward day stays ending at `04:00`;
-  - rrule: its duration added to its start in the start's kind, as today.
-- **rrule** keeps reading dates through the plugin facade, since it depends only on
-  `@fullcalendar/core`.
+- **Ends** are added as today's `expandRecurring` does, `dateEnv.add(start, duration)` in wall-clock
+  time:
+  - for a zoned start: `toZoned(toPlain(start) + duration)`, in the rule's zone. A New York rrule
+    at `05:30Z` on the fall-back day with a one-hour duration still ends at `02:30 EST`;
+  - for a plain start: `start + duration`, then both edges through `toZoned`, with default 1.
+    Simple `01:00`–`04:00` business hours on the spring-forward day still end at `04:00`.
+- The **duration** is resolved as today: an explicit `duration` overrides `endTime`, and the
+  all-day or timed default otherwise. All-day results are normalized to day starts, as today.
+- **rrule** depends only on `@fullcalendar/core`. Its `RecurringType` declaration and its
+  implementation change in step 4, through the facade.
 
 ## Now
 
 - `nowMs` (zoned) is the only stored "now". `todayRange` is plain, derived by projecting `nowMs`.
-- **On the time grid until step 7:** the now indicator's position and its snapping are computed
+- **On the time grid until step 8:** the now indicator's position and its snapping are computed
   from raw now, then `toPlain`, then the snap rule, as today.
   - The civil snap isn't derived from a stored snapped instant. On Lord Howe's spring-forward day,
     hourly snapping at `02:45` gives civil `02:00` but the instant `02:30`.
@@ -317,9 +368,11 @@ zone.
 a plain anchor (a day start) plus plain offsets from it (`slotMinTime`, `slotMaxTime`), and an
 optional zoned clip. The caller decides windowing:
 
-- **The timeline** caps each window at 24 hours, clips to its normalized range and filters slot
-  visibility, as `buildTimelineTimeAxis` does now (`timeline-time-axis.ts:44`).
-- **The time grid** (step 7) gives each column its own window, overlapping when `slotMaxTime` is
+- **The timeline** enumerates window starts through its **normalized** end. With `01:00`–`26:00`
+  that includes the final next-day `01:00`–`02:00` window, as today. It caps each window at 24
+  hours, clips to the normalized range and filters slot visibility, as `buildTimelineTimeAxis`
+  does now (`timeline-time-axis.ts:44`).
+- **The time grid** (step 8) gives each column its own window, overlapping when `slotMaxTime` is
   past 24 hours.
 
 For each window the builder:
@@ -333,11 +386,13 @@ For each window the builder:
 5. makes each occurrence a slot ending at the next one's start, or the window's end.
 
 Each slot is `{ row, range: ZonedRange, key }`:
-- `row` is the grid offset from the window's anchor (so `02:00` and `26:00` differ) plus the
+- `row` is the grid offset from the window's anchor (so `02:00` and `26:00` differ), plus the
   occurrence index;
+- a leading-boundary slot's `row` is its resolved wall-clock offset, marked as a boundary, so it
+  never shares a row with a grid time;
 - `key` is built from `row` and the anchor.
 
-### Timeline (step 4)
+### Timeline (step 5)
 
 The timeline lays its windows end to end, so its axis is the builder's slots in order, which is
 what it renders today.
@@ -346,39 +401,52 @@ what it renders today.
   and future come straight from the zoned start.
 - Header text is formatted from the zoned start.
 - Day-scale timelines keep a plain axis.
-- `TimelineLaneSlicer`'s `isEnd` (today `isValidDate(end - 1 ms)`) becomes "the slot that contains
-  the end": `slot.start < end && end <= slot.end`, and that slot is visible. An end in an
-  off-hours gap has no containing slot, so `isEnd` is false, as today.
+- **`isEnd`** (`TimelineLaneSlicer.ts`): the event's own end equals the sliced end, and the end is
+  in a visible slot (`slot.start < end && end <= slot.end`), and the end point's day is visible.
+  - The containment check replaces today's `isValidDate(end - 1 ms)`.
+  - The day check keeps today's answer when a slot runs into a hidden day. With `22:00`–`26:00`,
+    3-hour slots and Wednesday hidden, an event ending Wednesday `00:30` stays `isEnd: false`.
 
-### Time grid (step 7, behavior change)
+### Time grid (step 8, behavior change)
 
 The time grid's days are columns side by side, so a row means the same wall-clock time in every
-column. The axis is the union of the columns' rows:
+column.
 
-- **Order:** each column's slots are in time order. The union merges the columns' sequences,
-  keeping every column's order. With 30-minute New York slots the fold day's sequence is
-  `01:00`, `01:30`, `01:00′`, `01:30′`, `02:00`, and the union keeps exactly that. The merge
-  never sorts by wall time.
-  - If two columns' orders conflict (only possible with different transitions in one range), the
-    columns in conflict fall back to the plain axis for that range.
+**Two paths.**
+- **No transition in the range:** today's axis and geometry, unchanged. That covers equal-height
+  rows with linear placement, a partial last slot (`09:00`–`10:10` with 30-minute slots: hits by
+  row, `scrollTime` linear), and slot labels formatted from the 1970 reference date. This is the
+  parity guarantee.
+- **A transition in the range:** the union axis below.
+
+**The union axis:**
+- **Order:** each column's slots are in time order. The union is a merge of the columns' sequences
+  that keeps every column's order. With 30-minute New York slots, the fold day's sequence is
+  `01:00`, `01:30`, `01:00′`, `01:30′`, `02:00`, and the union keeps exactly that.
+  - Where no column orders two rows (a leading-boundary row against another column's grid row),
+    the tie-break is wall-clock offset, then grid before boundary.
+  - If the columns' orders conflict, the **whole view** uses the plain axis instead, because all
+    columns share one row layout.
 - **Cells:** a column with no slot for a row shows that cell disabled. That's the other days in a
   fold's extra rows, and the gap day in its missing rows.
-- **Placing events:** an event is placed by mapping each zoned edge to its column's slot and
-  interpolating within the slot's real span.
-  - On a day without the transition, an event across the extra rows is drawn continuously across
-    them (default 5).
+- **Placing events:** each zoned edge maps to its column's slot by a half-open lookup:
+  - a start uses `slot.start <= z < slot.end`;
+  - an end uses `slot.start < z <= slot.end`.
+
+  So on a day without the fold, `01:30`–`02:00` ends at the bottom of its `01:30` row, while
+  `01:30`–`02:30` runs continuously across the fold's extra rows (default 5).
   - The same mapping serves hit testing, snapping, `scrollTime`, the now indicator and its arrow.
     `ResourceTimeGrid` shares it.
 - **Labels:** each row's label is formatted from the zoned start of the first column that has the
-  row. The fold's rows add the formatter's offset ("GMT-4", "GMT-5"). `slotHeaderInterval` counts
-  wall-clock time, not rows. Custom `slotHeaderFormat` functions get the zoned date.
-- **Parity:** a range without a transition renders exactly as now. That includes a partial last
-  slot (`09:00`–`10:10` with 30-minute slots), whose current linear placement is kept. The tests
-  compare against today's geometry.
+  row.
+  - The fold's rows add the formatter's offset ("GMT-4", "GMT-5").
+  - `slotHeaderInterval` counts wall-clock time, not rows.
+  - Custom `slotHeaderFormat` functions get that column's zoned date on this path, and the 1970
+    reference date on the other path, as today.
 
 ## Slicing
 
-- **Zoned axes** (time-scale timeline, the time grid after step 7): zoned event ranges against
+- **Zoned axes** (time-scale timeline, the time grid after step 8): zoned event ranges against
   zoned slots, as integer comparisons. Clipped edges keep their exact instants for the render
   props, so a clipped edge in a fold's second occurrence isn't formatted as the first.
 - **Plain axes:** the projection above, then slicing by days or wall-clock time.
@@ -394,13 +462,20 @@ column. The axis is the union of the columns' rows:
 Stored zoned values don't change when `timeZone` does, and plain ones don't either, so
 `rezoneEventStoreDates` goes away (default 3). Today the event store's new identity is what makes
 views re-slice. Instead, the `TimeZone` becomes an explicit memo input wherever zoned values are
-projected or compared:
+projected, compared or sorted:
 - `sliceEventStore`;
-- `sliceDayTableEvents` and `useDayTableSegs`;
+- `sliceDayTableEvents`, and `useDayTableSegs` including its drag, resize and selection caches;
+- `useResourceDayTableSegs` and the resource day table's slicing;
+- the five `sortEventSegs` callers (`DayGridRow`, `TimeGridCol`, `ListDay`, `TimelineFg`,
+  `useTimelinePrintBands`);
 - `ListView`;
-- the resource day table's slicing;
-- resource filtering;
-- `ResourceTimeGridView`.
+- resource filtering and `ResourceTimeGridView`;
+- `buildViewContentDateSpan` (`view-config.tsx`).
+
+Two more rules:
+- **`createEventRangeReuse`** (`range-reuse.ts`) compares the `TimeZone` before reusing a range.
+- **Custom views' `sliceEvents`** reads the `TimeZone` from `props.view`, because
+  `ViewContentInfo` carries no `dateEnv`.
 
 Refetching on a zone change (`CalendarStore.ts:718`) stays.
 
@@ -434,9 +509,10 @@ The context value stays one object. It holds the parts, plus that facade as thin
 delegating to the parts. Rules for it:
 - `timeZone` stays the id string;
 - the `TimeZone` object gets another field name;
-- the facade's contract is declared in `core-types/src/protected-api.ts` before step 6 changes
+- the facade's contract is declared in `core-types/src/protected-api.ts` before step 7 changes
   anything;
-- rrule's and icalendar's local `markerToUtcDate` becomes `new Date(ms)`.
+- rrule's and icalendar's local `markerToUtcDate(m, days)` becomes `new Date(m + days * 86400000)`
+  in step 1, keeping the padding.
 
 ## API surface
 
@@ -466,6 +542,9 @@ The automated DST guards are:
 
 The `timeline-dst-*` HTML files are manual fixtures, not tests.
 
+**Plugins land with their types.** `core-types` declarations and the connectors that read them
+change in the same step as the type: step 1, step 3, step 4, step 7.
+
 1. **Numbers and the `TimeZone` object.**
    - Markers become `PlainMs`.
    - Today's marker/instant pairs stay, as numbers, so behavior doesn't change.
@@ -473,36 +552,44 @@ The `timeline-dst-*` HTML files are manual fixtures, not tests.
      `offsetForMarker`), so `PlainDateTimeFns` leaves the bundles.
    - Includes the truthiness audit, the `isHiddenDay` split, and specs at and near `1970-01-01`
      in UTC.
+   - `core-types`: `DateMarker` becomes `PlainMs`, and `ZonedInstant.marker` with it.
+   - rrule's and icalendar's `markerToUtcDate(m, days)` becomes `new Date(m + days * 86400000)`,
+     keeping their one-day padding.
 2. **Callers move to the conversions.** The hand-written offset and occurrence code listed under
    "Time zone conversions" goes. No behavior change.
 3. **One kind per stored value.**
    - Tagged ranges for instances, spans and constraints, with hits taking their axis's kind.
-   - The projection and cross-kind comparison rules.
-   - Typed mutations; parsing provenance; `setAllDay`; `nowMs` only.
+   - The projection and cross-kind comparison rules; sorting by instance.
+   - Typed mutations; group setters; parsing provenance; `setAllDay`; `nowMs` only.
    - `TimeZone` as a memo input; `rezoneEventStoreDates` removed.
-   - Defaults 1 to 3 land here, each with specs.
+   - Defaults 1, 2, 3, 6 and 7 land here, each with specs.
    - Custom-view projection.
+   - `core-types`: the tagged parse result. rrule's `createMarkerMeta` callers change with it.
 4. **Recurrence contract.**
-   - Typed `expand`; each rule keeps its `TimeZone`; ends derived per rule kind.
-   - rrule moved to it, through the facade.
+   - Typed `expand`; the rule's `TimeZone` on `recurringDef`; the framing range converted into
+     the rule's zone; ends as today.
+   - `core-types`: `RecurringType`. rrule changes with it.
    - Default 4 with specs.
 5. **The shared builder; the timeline on zoned slots.**
    - `buildTimeAxis` with caller windows moves to `preact`, and the timeline uses it.
-   - `applyExactSlotMeta` goes; `isEnd` by containment.
+   - `applyExactSlotMeta` goes; `isEnd` by containment plus the day check.
    - No behavior change.
 6. **The two 1 ms comparisons.** The month boundary comes from `CalendarSystem`, with a Hebrew
    leap-year spec.
-7. **Independent parts and the plugin facade.** The facade's contract goes into `core-types`
-   first. Connectors are checked (rrule, icalendar, google-calendar, format-moment,
-   format-luxon3).
+7. **Independent parts and the plugin facade.**
+   - The facade's contract goes into `core-types` first.
+   - google-calendar keeps its zoned ISO request bounds.
+   - The connectors are checked: rrule, icalendar, google-calendar, format-moment, format-luxon3.
 8. **The time grid's union axis (behavior change).** Shown to the owner before landing, with:
-   - specs for fold and gap days, alone and in a week, with 30-minute slots and with `'26:00'`;
+   - specs for fold and gap days, alone and in a week, with 30-minute slots, with `'26:00'`, and
+     with a `slotMinTime` in a gap;
    - labels, hits, snapping, `scrollTime`, the now indicator and arrow, and the resource time
      grid;
+   - the parity path's geometry compared against today;
    - screenshots of a fold week and a gap week.
 
-Steps 1 and 2 give back the size and the speed and can ship alone. Steps 3 and 4 carry the
-behavior fixes (defaults 1 to 4). Steps 5 to 7 are cleanups. Step 8 is a feature.
+Steps 1 and 2 give back the size and the speed and can ship alone. Steps 3 and 4 carry the behavior
+fixes. Steps 5 to 7 are cleanups. Step 8 is a feature.
 
 ## Size and speed
 
@@ -556,10 +643,37 @@ What Sol (S) and Neon (N) found in the first draft, and where each went:
   transitions without native Temporal is slow.
 - **Formatting plain values in UTC was wrong (S12, N8):** today's markers format as instants in the
   calendar's zone. "Formatting" keeps that.
-- **`isEnd` and the month boundary (S13):** containment; `CalendarSystem` boundaries.
-- **Union-axis parity and coverage (S14, N5):** "Parity", step 8's specs.
+- **`isEnd` and the month boundary (S13):** containment plus the day check; `CalendarSystem`
+  boundaries.
+- **Union-axis parity and coverage (S14, N5):** the two paths, step 8's specs.
 - **Bundle and benchmark claims (S15, N12):** `toDate` moves in step 1; baseline `a181fdc0a`; the
   35 ns figure corrected.
 - **Plugins can't take a method-less `DateEnv` (N9):** "The plugin facade".
 - **`allDay` inputs with an offset (N14):** "Parsing".
 - **Non-ISO details (N13):** "Calendar math".
+
+### Second round
+
+- **Setters apply to the group (S1, N2):** elapsed deltas from the anchor; callback `Duration`s;
+  today's order of alignment.
+- **Elapsed delta on a plain edge (N2):** `toPlain(toZoned(p) + ms)`, as today's instant path.
+- **Default 1 too broad (S2, N2):** limited to civil ranges that resolution breaks. Exact-edge
+  validation and the default end stay as today. Default 1 also states the gap shift of ranges that
+  stay ordered.
+- **Default ends from exact starts (S2):** today's `addDurationToEdge` rule.
+- **Recurrence ends and zone (S3, N1):** ends in wall-clock time, as today; the rule's `TimeZone`
+  on `recurringDef`; the framing range converted; the `duration` override kept.
+- **Validation domains (S4, N3):** per check. Plain against plain stays plain. Promotion covers
+  both readings of an ambiguous bound and never inverts.
+- **Sorting and resource filtering inputs (S6, N3):** sort by the instance's zoned range (default
+  6); per-date filtering after `nextDayThreshold`.
+- **Time-grid parity (S5):** a separate parity path when no transition is in range.
+- **Union-axis details (S7, N5):** boundary rows and their tie-break; whole-view fallback;
+  half-open edge lookup.
+- **Timeline window through the normalized end (S7) and `isEnd` with hidden days (S8).**
+- **`nextTransition` limits; `'local'` not memoized; unrounded formatter offsets (S9).**
+- **Memo inputs (N4):** sorting, the drag, resize and selection caches, range reuse, and custom
+  views.
+- **Plugins with their types; one-day padding; stale step numbers (S10, N6).**
+- **All-day drop onto a fold's second occurrence (N2):** default 7.
+
