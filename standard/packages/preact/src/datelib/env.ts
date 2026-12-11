@@ -145,34 +145,29 @@ export class DateEnv implements PluginDateEnv {
 
   // Adding / Subtracting
 
+  // years and months by the calendar, then days and time
   add(marker: DateMarker, dur: Duration): DateMarker {
-    let a = this.calendarSystem.markerToArray(marker)
-    a[0] += dur.years
-    a[1] += dur.months
+    let a = dateToUtcArray(this.calendarSystem.addYearsMonths(marker, dur.years, dur.months))
     a[2] += dur.days
     a[6] += dur.milliseconds
-    return this.calendarSystem.arrayToMarker(a)
+    return arrayToUtcDate(a)
   }
 
   subtract(marker: DateMarker, dur: Duration): DateMarker {
-    let a = this.calendarSystem.markerToArray(marker)
-    a[0] -= dur.years
-    a[1] -= dur.months
-    a[2] -= dur.days
-    a[6] -= dur.milliseconds
-    return this.calendarSystem.arrayToMarker(a)
+    return this.add(marker, {
+      years: -dur.years,
+      months: -dur.months,
+      days: -dur.days,
+      milliseconds: -dur.milliseconds,
+    })
   }
 
   addYears(marker: DateMarker, n: number) {
-    let a = this.calendarSystem.markerToArray(marker)
-    a[0] += n
-    return this.calendarSystem.arrayToMarker(a)
+    return this.calendarSystem.addYearsMonths(marker, n, 0)
   }
 
   addMonths(marker: DateMarker, n: number) {
-    let a = this.calendarSystem.markerToArray(marker)
-    a[1] += n
-    return this.calendarSystem.arrayToMarker(a)
+    return this.calendarSystem.addYearsMonths(marker, 0, n)
   }
 
   // Diffing Whole Units

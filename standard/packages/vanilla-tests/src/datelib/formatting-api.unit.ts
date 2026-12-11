@@ -51,3 +51,11 @@ describe('formatRange', () => {
       .toBe(`September 4 2018 1:00AM GMT-4${enUsSep}October 4 2018 1:00AM GMT-4`)
   })
 })
+
+describe('formatDate with a calendar', () => {
+  it('formats in a calendar the options name', () => {
+    const str = formatDate('2024-03-11', { calendar: 'hebrew', month: 'long', day: 'numeric' })
+    expect(str).toBe('1 Adar II')
+  })
+})
+

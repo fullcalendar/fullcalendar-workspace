@@ -57,6 +57,12 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - **Decided (step 4b): in other calendars, months past a year's end roll over and days past a month's
   end roll into the next**, as `Date.UTC` does in the Gregorian (Jan 31 plus a month is Mar 2 or 3).
   Temporal clamps (Feb 29); that choice comes in 4c, for every calendar at once.
+- **Pre-existing, not fixed: Gregorian markers read years 0 to 99 as 1900s.** `Date.UTC`, which
+  parsing and `arrayToUtcDate` use, maps those years. Found through Sol's 4b review, which fixed it in
+  the new calendars' own code.
+- **Upstream (step 4b): Persian months far ahead disagree between the polyfill and ICU.** In 1503 AP
+  (2124), temporal-polyfill starts Farvardin a day before Intl does, so a month's first day would be
+  labeled its second. Not a concern while calendars aren't public; worth reporting upstream.
 - **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
   formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
@@ -72,9 +78,10 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 2, review fixes | `dd06c9bff` | 0 | 0 | |
 | 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | `dd0076288` | +296 | +69 | Sol (high): 2 bugs, fixed in the follow-up; 2 edge cases kept. Neon (high): the same 2, and a weak spec, strengthened |
 | 3, review fixes: formats stored per formatter | `a010c8263`, `8521da06c` | −13 | 0 | |
-| 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | `0a880d934` | −2 | −2 | Sol (high): 4 bugs, all in the day ends; reverted in the follow-up |
+| 4a: `DayMarker` and `DateTimeMarker`; day ends by day math | `0a880d934` | −2 | −2 | Sol (high): 4 bugs, all in the day ends; reverted in the follow-up. Neon (high): the same, and a wrong claim in this log, removed |
 | 4a, review fixes: day ends back to 1 ms | `deefee960` | | | |
-| 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | | +21 (with 4a's fixes) | 0 | |
+| 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | `9e2835731` | +21 (with 4a's fixes) | 0 | Sol (high): 3 bugs, fixed in the follow-up; 1 upstream |
+| 4b, review fixes | | +79 (−151 minified) | +2 | |
 
 ### Step 1
 
@@ -180,4 +187,10 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - Tests: `vanilla-tests/src/datelib/calendar-systems.unit.ts` (month and year starts, adding months
   across a leap month, whole-month and whole-year diffs in a Hebrew leap year, a 13-month year,
   formatting). The expected dates agree with ICU's calendars.
+- Review fixes (Sol): a format's own `calendar` option (`formatDate(d, { calendar: 'hebrew' })`) was
+  overwritten; it now wins over the calendar system's. Years add by the calendar keeping the month
+  (Adar II plus a year is the next Adar, not Nisan): `DateEnv.add` adds years and months through the
+  calendar system's new `addYearsMonths`, then days and time, the same result for the Gregorian.
+  `markerToArray`, now unused, is gone. The new calendars build markers with `setUTCFullYear`, which
+  keeps years 0 to 99.
 

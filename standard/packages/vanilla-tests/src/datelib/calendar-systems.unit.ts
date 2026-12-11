@@ -74,6 +74,25 @@ describe('Hebrew calendar', () => {
     expect(env.diffWholeYears(adarII1, env.createMarker('2025-03-01'))).toBe(1) // 1 Adar 5785
   })
 
+  it('adds years keeping the month, not its place in the year', () => {
+    expect(toIsoDay(env, env.add(adarII1, ONE_YEAR))).toBe('2025-03-01') // 1 Adar 5785
+    expect(toIsoDay(env, env.subtract(env.createMarker('2025-03-01'), ONE_YEAR))).toBe('2024-03-11') // 1 Adar II
+    expect(toIsoDay(env, env.add(adarII1, createDuration({ years: 1, months: 1 })))).toBe('2025-03-30') // 1 Nisan
+  })
+
+  it('keeps the time when adding years and months', () => {
+    const marker = env.add(env.createMarker('2024-03-11T09:30:00'), createDuration({ years: 1, months: 1, hours: 1 }))
+    expect(env.formatIso(marker, { omitTimeZoneOffset: true })).toBe('2025-03-30T10:30:00')
+  })
+
+  // the calendar's own math. Gregorian markers still read years 0 to 99 as 1900s (Date.UTC)
+  it('keeps ISO years before 100', () => {
+    const marker = new Date(Date.UTC(2000, 2, 22))
+    marker.setUTCFullYear(56) // 0056-03-22
+    expect(toIsoDay(env, env.addMonths(marker, 0))).toBe('0056-03-22')
+    expect(toIsoDay(env, env.startOfMonth(marker)).startsWith('0056-')).toBe(true)
+  })
+
   it('has 13 months in a leap year', () => {
     const yearStart = env.startOfYear(shevat1)
     const nextYearStart = env.add(yearStart, ONE_YEAR)
