@@ -370,7 +370,7 @@ apart. INIT is the calendar's first render.
 
 **Where the time goes (profiled 2026-12-11).** CPU profiles of 30 first renders, before (`3950c6466`)
 and after, in Chromium 145 (which has native Temporal). Timeline first render goes from 28.4 to
-45.9 ms, and day grid from 11.6 to 19.1 ms. Date code is 27% of the sampled time after (36% in day
+45.1 ms, and day grid from 11.6 to 19.1 ms. Date code is 27% of the sampled time after (36% in day
 grid), and almost all of the increase is date code plus garbage collection. The cost is per
 operation, not one hot spot. With native Temporal present, temporal-polyfill's records wrap native
 objects: every field read goes through a getter and a `WeakMap`, and every new marker allocates
