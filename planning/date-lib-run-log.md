@@ -25,7 +25,8 @@ Open for you, in order of weight:
    benchmark (`scripts/bin/perf/bench.spec.ts`; table under "Benchmark"). Initial renders of the
    month view and the resource timeline now cross one more frame before settling (32 to 48 ms, 96 to
    113 ms); navigation and updates mostly settle in the same frame. The plan put speed after the rest,
-   but this is the one place it showed. Hot spots would be the day loops and comparisons, if wanted.
+   but this is the one place it showed. Profiled: the cost is spread over every marker operation, not
+   one hot spot ("Where the time goes", under "Benchmark").
 6. **4e and 4f weren't done; decided against for now** (details below). Durations can't be
    Temporal `Duration`s as they are: FullCalendar's mix signs (a drag delta of "1 day, -1 hour", from
    `diffDayAndTime`), which Temporal rejects, and balancing them into "23 hours" changes what a
@@ -366,3 +367,17 @@ apart. INIT is the calendar's first render.
 | timeGridWeek 150ev refetchEvents, unchanged | 4.1 | 6.2 | 33.4 | 33.3 |
 | resourceTimelineWeek 60res 400ev refetchEvents, unchanged INIT | 29.1 | 41.5 | 96.6 | 113.0 |
 | resourceTimelineWeek 60res 400ev refetchEvents, unchanged | 7.6 | 9.6 | 33.3 | 33.3 |
+
+**Where the time goes (profiled 2026-12-11).** CPU profiles of 30 first renders, before (`3950c6466`)
+and after, in Chromium 145 (which has native Temporal). Timeline first render goes from 28.4 to
+45.9 ms, and day grid from 11.6 to 19.1 ms. Date code is 27% of the sampled time after (36% in day
+grid), and almost all of the increase is date code plus garbage collection. The cost is per
+operation, not one hot spot. With native Temporal present, temporal-polyfill's records wrap native
+objects: every field read goes through a getter and a `WeakMap`, and every new marker allocates
+both objects. Native ops are slow per call: `compare` takes 549 ns against 35 ns for comparing two
+`Date`s, `add` takes 848 ns, and constructing a record 271 ns. Per timeline first render, roughly:
+- slicing events: 4.5 ms (`intersectRanges`, `isValidDate`, `sliceInstantSpan`);
+- event render props: 4 ms (`getEventRangeMeta`'s past/today compares, `buildRangeEdgeOutput`);
+- cells: 2.7 ms (`getDateMeta`, `markerKey` for `data-date`);
+- garbage collection: 2 ms;
+- parsing events: 1 ms.
