@@ -62,7 +62,7 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 2: change handlers run for the options that changed; `events` and `eventSources` reconciled together; an array swap resets only its source | `79cb081cf` | +115 | 0 | Neon (high; Sol out of quota): 4 bugs and a kept quirk; fixed in the follow-up |
 | 1, review fixes | `06f640b84` | +39 | +3 | |
 | 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | |
-| 2, review fixes | (this commit) | +23 | +8 | |
+| 2, review fixes | `77cdcf459` | +23 | +8 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
