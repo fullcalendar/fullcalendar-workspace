@@ -2,7 +2,7 @@ import type {
   DateMarker, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
 } from '@fullcalendar/core/protected-api'
 import { CalendarSystem } from './calendar-system'
-import type { Locale } from './locale'
+import type { DateFormatting } from './date-formatting'
 
 export type { ZonedInstant, ExpandedZonedInstant, VerboseFormattingData }
 
@@ -27,14 +27,13 @@ export function expandZonedInstant(
   }
 }
 
+/*
+What a formatter gets besides the date. DateEnv is one: its formatting, and its week rules for week
+numbers.
+*/
 export interface DateFormattingContext {
-  timeZone: string
-  locale: Locale
-  calendarSystem: CalendarSystem
+  formatting: DateFormatting
   computeWeekNumber: (d: DateMarker) => number
-  weekTextLong: string
-  weekTextShort: string
-  cmdFormatter?: CmdDateFormatterFunc
 }
 
 export function createVerboseFormattingArg(
@@ -42,15 +41,16 @@ export function createVerboseFormattingArg(
   end: ZonedInstant | null,
   context: DateFormattingContext,
 ): VerboseFormattingData {
-  let startInfo = expandZonedInstant(start, context.calendarSystem)
-  let endInfo = end ? expandZonedInstant(end, context.calendarSystem) : null
+  let { formatting } = context
+  let startInfo = expandZonedInstant(start, formatting.calendarSystem)
+  let endInfo = end ? expandZonedInstant(end, formatting.calendarSystem) : null
 
   return {
     date: startInfo,
     start: startInfo,
     end: endInfo,
-    timeZone: context.timeZone,
-    localeCodes: context.locale.codes,
+    timeZone: formatting.timeZone,
+    localeCodes: formatting.locale.codes,
   }
 }
 

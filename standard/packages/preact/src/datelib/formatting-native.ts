@@ -1,4 +1,4 @@
-import type { Locale } from './locale'
+import type { DateFormatting } from './date-formatting'
 import {
   DateFormatter,
   DateTimeFormatPartWithWeek,
@@ -73,14 +73,16 @@ interface CachedFormats {
 }
 
 export class NativeDateFormatter implements DateFormatter {
+  // what the built formats are stored under: formatters made from one options object share them
+  private formatsKey: object
   private standardOptions: Intl.DateTimeFormatOptions
   private extendedOptions: Partial<NativeDateFormatterOptions>
   private weekOnly: boolean
   private timeZoneOnly: boolean
-  private cachedContext: DateFormattingContext | undefined
-  private cachedFormats: CachedFormats | undefined
 
   constructor(options?: NativeDateFormatterOptions) {
+    this.formatsKey = options || this
+
     const standardOptions: Intl.DateTimeFormatOptions = {}
     const extendedOptions: NativeDateFormatterOptions = {}
 
@@ -137,9 +139,7 @@ export class NativeDateFormatter implements DateFormatter {
     if (this.weekOnly) {
       return formatWeekNumberParts(
         context.computeWeekNumber(date.marker),
-        context.weekTextLong,
-        context.weekTextShort,
-        context.locale,
+        context.formatting,
         extendedOptions.week,
       )
     }
@@ -180,28 +180,28 @@ export class NativeDateFormatter implements DateFormatter {
   }
 
   private getFormats(context: DateFormattingContext): CachedFormats {
-    if (this.cachedContext !== context) {
-      const { extendedOptions } = this
-      const { codes } = context.locale
-      const standardOptions: Intl.DateTimeFormatOptions = {
-        ...this.standardOptions,
-        // 'local' means the system zone, which is Intl's default
-        timeZone: context.timeZone === 'local' ? undefined : context.timeZone,
-      }
-      const normalFormat = new Intl.DateTimeFormat(codes, standardOptions)
-      let zeroFormat: Intl.DateTimeFormat | undefined
+    const { formatting } = context
+    return formatting.getBuilt(this.formatsKey, () => this.buildFormats(formatting))
+  }
 
-      if (extendedOptions.omitZeroMinute) {
-        const zeroProps = { ...standardOptions }
-        delete zeroProps.minute
-        zeroFormat = new Intl.DateTimeFormat(codes, zeroProps)
-      }
+  private buildFormats(formatting: DateFormatting): CachedFormats {
+    const { extendedOptions } = this
+    const { codes } = formatting.locale
+    const standardOptions: Intl.DateTimeFormatOptions = {
+      ...this.standardOptions,
+      // 'local' means the system zone, which is Intl's default
+      timeZone: formatting.timeZone === 'local' ? undefined : formatting.timeZone,
+    }
+    const normalFormat = new Intl.DateTimeFormat(codes, standardOptions)
+    let zeroFormat: Intl.DateTimeFormat | undefined
 
-      this.cachedContext = context
-      this.cachedFormats = { normalFormat, zeroFormat }
+    if (extendedOptions.omitZeroMinute) {
+      const zeroProps = { ...standardOptions }
+      delete zeroProps.minute
+      zeroFormat = new Intl.DateTimeFormat(codes, zeroProps)
     }
 
-    return this.cachedFormats!
+    return { normalFormat, zeroFormat }
   }
 }
 
@@ -312,11 +312,10 @@ function stripTrailingLiteral<T extends { type: string, value: string }>(parts: 
 
 function formatWeekNumberParts(
   num: number,
-  weekTextLong: string,
-  weekTextShort: string,
-  locale: Locale,
+  formatting: DateFormatting,
   display?: 'numeric' | 'narrow' | 'short' | 'long',
 ): DateTimeFormatPartWithWeek[] {
+  const { weekTextLong, weekTextShort, locale } = formatting
   const parts: DateTimeFormatPartWithWeek[] = []
 
   if (display === 'long') {

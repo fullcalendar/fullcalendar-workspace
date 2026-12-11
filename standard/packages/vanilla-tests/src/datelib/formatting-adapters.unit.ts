@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
 import type { DateFormattingContext, ZonedInstant } from '../../../preact/src/datelib/formatting-interface'
-import { createCalendarSystem } from '../../../preact/src/datelib/calendar-system'
+import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 
 function makeLocale(code: string): Locale {
@@ -15,15 +15,17 @@ function makeLocale(code: string): Locale {
   }
 }
 
-function makeContext(overrides: Partial<DateFormattingContext> = {}): DateFormattingContext {
+function makeContext(settings: Partial<DateFormattingSettings> = {}): DateFormattingContext {
   return {
-    timeZone: 'UTC',
-    locale: makeLocale('en-US'),
-    calendarSystem: createCalendarSystem('gregory'),
+    formatting: new DateFormatting({
+      timeZone: 'UTC',
+      calendarSystem: 'gregory',
+      locale: makeLocale('en-US'),
+      weekTextLong: 'Week',
+      weekTextShort: 'W',
+      ...settings,
+    }),
     computeWeekNumber: () => 1,
-    weekTextLong: 'Week',
-    weekTextShort: 'W',
-    ...overrides,
   }
 }
 

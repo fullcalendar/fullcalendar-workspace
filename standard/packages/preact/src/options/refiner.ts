@@ -1,8 +1,10 @@
-import { buildLocale, organizeRawLocales, LocaleSingularArg, RawLocaleInfo } from '../datelib/locale'
+import { buildLocale, organizeRawLocales, Locale } from '../datelib/locale'
 import { memoize } from '../util/memoize'
 import { buildPluginHooks } from '../plugins/plugin-system'
 import { PluginHooks } from '../plugins/plugin-types'
-import { DateEnv } from '../datelib/env'
+import { DateEnv, WeekNumberCalculation } from '../datelib/env'
+import { DateFormatting } from '../datelib/date-formatting'
+import { CmdDateFormatterFunc } from '../datelib/formatting-interface'
 import { DurationInput } from '../datelib/duration'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { buildViewSpecs, ViewSpec } from '../views/view-spec'
@@ -80,6 +82,8 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   const buildCalendarRefinersMemo = memoize(buildCalendarRefiners)
   const buildViewRefinersMemo = memoize(buildViewRefiners)
   const buildDataRefinersMemo = memoize(buildDataRefiners)
+  // memoized apart, so a change to the week rules keeps the formatting and what formatters built
+  const buildDateFormattingMemo = memoize(buildDateFormatting)
   const buildDateEnvMemo = memoize(buildDateEnv)
   const parseToolbarsMemo = memoize(parseToolbars)
   // also on how often `views` or `duration` was forced: either may have changed in place
@@ -169,15 +173,22 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     lastChangedNames = calendarPass.changedNames
 
     let refinedOptions = calendarPass.refined as CalendarOptionsRefined
-    let dateEnv = buildDateEnvMemo(
+    let locale = buildLocaleMemo(
+      refinedOptions.locale || availableLocaleData.defaultCode,
+      availableLocaleData.map,
+    )
+    let dateFormatting = buildDateFormattingMemo(
       refinedOptions.timeZone,
-      refinedOptions.locale,
-      refinedOptions.weekNumberCalculation,
-      refinedOptions.firstDay,
+      locale,
       refinedOptions.weekTextLong,
       refinedOptions.weekTextShort,
-      pluginHooks,
-      availableLocaleData,
+      pluginHooks.cmdFormatter,
+    )
+    let dateEnv = buildDateEnvMemo(
+      dateFormatting,
+      locale.week,
+      refinedOptions.weekNumberCalculation,
+      refinedOptions.firstDay,
     )
 
     let viewSpecs = buildViewSpecsMemo(
@@ -363,28 +374,30 @@ function buildViewRefiners(pluginHooks: PluginHooks): GenericRefiners {
   }
 }
 
-function buildDateEnv(
+function buildDateFormatting(
   timeZone: string,
-  explicitLocale: LocaleSingularArg,
-  weekNumberCalculation,
-  firstDay: number | undefined,
-  weekTextLong,
-  weekTextShort,
-  pluginHooks: PluginHooks,
-  availableLocaleData: RawLocaleInfo,
-) {
-  let locale = buildLocale(explicitLocale || availableLocaleData.defaultCode, availableLocaleData.map)
-
-  return new DateEnv({
+  locale: Locale,
+  weekTextLong: string,
+  weekTextShort: string,
+  cmdFormatter: CmdDateFormatterFunc | undefined,
+): DateFormatting {
+  return new DateFormatting({
     calendarSystem: 'gregory', // TODO: make this a setting
     timeZone,
     locale,
-    weekNumberCalculation,
-    firstDay,
     weekTextLong,
     weekTextShort,
-    cmdFormatter: pluginHooks.cmdFormatter,
+    cmdFormatter,
   })
+}
+
+function buildDateEnv(
+  formatting: DateFormatting,
+  week: { dow: number, doy: number },
+  weekNumberCalculation: WeekNumberCalculation,
+  firstDay: number | undefined,
+): DateEnv {
+  return new DateEnv({ formatting, week, weekNumberCalculation, firstDay })
 }
 
 const warnedUnknownOptions: { [optionName: string]: true } = {}

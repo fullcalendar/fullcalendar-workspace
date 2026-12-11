@@ -1,4 +1,5 @@
 import { DateEnv } from './env'
+import { DateFormatting } from './date-formatting'
 import { NativeDateFormatterOptions } from './formatting-native'
 import { joinDateTimeFormatParts } from './formatting-utils'
 import { createFormatter } from './formatting'
@@ -54,13 +55,22 @@ export function formatRange(
 }
 
 // TODO: more DRY and optimized
-function buildDateEnv(settings: FormatRangeOptions) {
+// the settings may also give anything a calendar's date environment takes (week rules, week text)
+function buildDateEnv(settings: FormatRangeOptions & Record<string, any>) {
   let locale = buildLocale(settings.locale || 'en', organizeRawLocales([]).map) // TODO: don't hardcode 'en' everywhere
+  let formatting = new DateFormatting({
+    timeZone: settings.timeZone ?? BASE_OPTION_DEFAULTS.timeZone,
+    calendarSystem: settings.calendarSystem ?? 'gregory',
+    locale,
+    weekTextLong: settings.weekTextLong,
+    weekTextShort: settings.weekTextShort,
+    cmdFormatter: settings.cmdFormatter,
+  })
 
   return new DateEnv({
-    timeZone: BASE_OPTION_DEFAULTS.timeZone,
-    calendarSystem: 'gregory',
-    ...settings,
-    locale,
+    formatting,
+    week: locale.week,
+    weekNumberCalculation: settings.weekNumberCalculation,
+    firstDay: settings.firstDay,
   })
 }

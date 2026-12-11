@@ -2,8 +2,8 @@ import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { diffWholeDays } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
-import { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
-import { createFormatter, FormatterInput } from '../datelib/formatting'
+import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
+import { createFormatter } from '../datelib/formatting'
 import { ViewOptionsRefined } from '../options/options'
 
 // Computes the parts of the title at the top of the calendarApi for this view
@@ -35,7 +35,7 @@ export function buildTitleParts(
     parts = dateEnv.formatRangeToParts(
       range.start,
       range.end,
-      createFormatter(buildTitleFormat(dateProfile, viewOptions.disallowAmbigTitle, 'long')),
+      getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'long'),
       options,
     )
 
@@ -43,7 +43,7 @@ export function buildTitleParts(
       parts = dateEnv.formatRangeToParts(
         range.start,
         range.end,
-        createFormatter(buildTitleFormat(dateProfile, viewOptions.disallowAmbigTitle, 'short')),
+        getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'short'),
         options,
       )
     }
@@ -52,21 +52,28 @@ export function buildTitleParts(
   return parts
 }
 
-// Generates the format string that should be used to generate the title for the current date range.
-// Attempts to compute the most appropriate format if not explicitly specified with `titleFormat`.
-function buildTitleFormat(
+// module-level, so the formats they build are kept
+const YEAR_TITLE_FORMAT = createFormatter({ year: 'numeric' })
+const MONTH_TITLE_FORMATS = {
+  long: createFormatter({ year: 'numeric', month: 'long' }),
+  short: createFormatter({ year: 'numeric', month: 'short' }),
+}
+const DAY_TITLE_FORMAT = createFormatter({ year: 'numeric', month: 'long', day: 'numeric' })
+
+// The formatter for the title of the current date range, when `titleFormat` isn't given
+function getTitleFormatter(
   dateProfile: DateProfile,
   disallowAmbigTitle: boolean,
   monthFormat: 'long' | 'short'
-): FormatterInput {
+): DateFormatter {
   const { currentRangeUnit } = dateProfile
 
   if (currentRangeUnit === 'year') {
-    return { year: 'numeric' }
+    return YEAR_TITLE_FORMAT
   }
 
   if (currentRangeUnit === 'month') {
-    return { year: 'numeric', month: monthFormat }
+    return MONTH_TITLE_FORMATS[monthFormat]
   }
 
   if (!disallowAmbigTitle) {
@@ -76,15 +83,12 @@ function buildTitleFormat(
     )
 
     if (days !== null && days > 1) {
-      return {
-        year: 'numeric',
-        month: monthFormat,
-      }
+      return MONTH_TITLE_FORMATS[monthFormat]
     }
   }
 
   // one day. longer, like "September 9 2014"
-  return { year: 'numeric', month: 'long', day: 'numeric' }
+  return DAY_TITLE_FORMAT
 }
 
 function hasTwoMonths(parts: DateTimeRangeFormatPartWithWeek[]): boolean {

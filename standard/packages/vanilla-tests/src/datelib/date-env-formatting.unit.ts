@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
+import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
 import type { CmdDateFormatterFunc } from '../../../preact/src/datelib/formatting-interface'
@@ -17,14 +18,18 @@ function makeLocale(code: string): Locale {
 }
 
 describe('DateEnv formatting', () => {
-  function makeEnv(cmdFormatter?: CmdDateFormatterFunc) {
+  function makeEnv(cmdFormatter?: CmdDateFormatterFunc, timeZone = 'UTC') {
+    const locale = makeLocale('en-US')
     return new DateEnv({
-      timeZone: 'UTC',
-      calendarSystem: 'gregory',
-      locale: makeLocale('en-US'),
-      weekTextLong: 'Week',
-      weekTextShort: 'W',
-      cmdFormatter,
+      formatting: new DateFormatting({
+        timeZone,
+        calendarSystem: 'gregory',
+        locale,
+        weekTextLong: 'Week',
+        weekTextShort: 'W',
+        cmdFormatter,
+      }),
+      week: locale.week,
     })
   }
 
@@ -75,13 +80,7 @@ describe('DateEnv formatting', () => {
   })
 
   it('formatIso preserves the local offset when timeZone is local', () => {
-    const env = new DateEnv({
-      timeZone: 'local',
-      calendarSystem: 'gregory',
-      locale: makeLocale('en-US'),
-      weekTextLong: 'Week',
-      weekTextShort: 'W',
-    })
+    const env = makeEnv(undefined, 'local')
     const marker = new Date(Date.UTC(2018, 5, 8, 0, 0, 0))
     const expectedOffset = formatTimeZoneOffset(-marker.getTimezoneOffset(), true)
     expect(env.formatIso(marker)).toBe('2018-06-08T00:00:00' + expectedOffset)

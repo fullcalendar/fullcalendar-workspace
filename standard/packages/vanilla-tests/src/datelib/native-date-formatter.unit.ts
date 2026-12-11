@@ -5,6 +5,7 @@ import type {
   ZonedInstant,
 } from '../../../preact/src/datelib/formatting-interface'
 import { NativeDateFormatter as NativeDateFormatterNew } from '../../../preact/src/datelib/formatting-native'
+import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
 
 // ---------------------------------------------------------------------------
@@ -26,16 +27,19 @@ function makeLocale(
 
 function makeContext(
   localeCode: string,
-  overrides: Partial<FormattingContextNew> = {},
+  settings: Partial<DateFormattingSettings> & Partial<Pick<FormattingContextNew, 'computeWeekNumber'>> = {},
 ): FormattingContextNew {
+  const { computeWeekNumber = () => 1, ...formattingSettings } = settings
   return {
-    timeZone: 'UTC',
-    locale: makeLocale(localeCode),
-    calendarSystem: {} as any,
-    computeWeekNumber: () => 1,
-    weekTextLong: 'Week',
-    weekTextShort: 'W',
-    ...overrides,
+    formatting: new DateFormatting({
+      timeZone: 'UTC',
+      calendarSystem: 'gregory',
+      locale: makeLocale(localeCode),
+      weekTextLong: 'Week',
+      weekTextShort: 'W',
+      ...formattingSettings,
+    }),
+    computeWeekNumber,
   }
 }
 
@@ -773,32 +777,48 @@ describe('NativeDateFormatter', () => {
   // ==========================================================================
   describe('format caching', () => {
     // vi.spyOn on the native Intl.DateTimeFormat constructor breaks the returned
-    // instance, so we inspect the private cache directly via (fmt as any).
+    // instance, so we inspect the formatting's private store directly.
+    function getBuiltFormats(ctx: FormattingContextNew, options: object) {
+      return (ctx.formatting as any).builtByOptions.get(options)
+    }
 
-    it('same context object reuses cached formats (same object reference)', () => {
-      const fmt = new NativeDateFormatterNew({ hour: 'numeric' })
+    it('the same formatting reuses the built formats', () => {
+      const options = { hour: 'numeric' } as const
+      const fmt = new NativeDateFormatterNew(options)
       const ctx = makeContext('en-US')
       fmt.formatToParts(MON_NOON, ctx)
-      const cachedFormats = (fmt as any).cachedFormats
+      const builtFormats = getBuiltFormats(ctx, options)
+      expect(builtFormats).toBeDefined()
       fmt.formatToParts(MON_1430, ctx)
-      expect((fmt as any).cachedFormats).toBe(cachedFormats)
+      expect(getBuiltFormats(ctx, options)).toBe(builtFormats)
     })
 
-    it('different context objects replace the cached formats', () => {
-      const fmt = new NativeDateFormatterNew({ hour: 'numeric' })
+    it('formatters made from one options object share the built formats', () => {
+      const options = { hour: 'numeric' } as const
+      const ctx = makeContext('en-US')
+      new NativeDateFormatterNew(options).formatToParts(MON_NOON, ctx)
+      const builtFormats = getBuiltFormats(ctx, options)
+      new NativeDateFormatterNew(options).formatToParts(MON_1430, ctx)
+      expect(getBuiltFormats(ctx, options)).toBe(builtFormats)
+    })
+
+    it('another formatting builds its own formats', () => {
+      const options = { hour: 'numeric' } as const
+      const fmt = new NativeDateFormatterNew(options)
       const ctx1 = makeContext('en-US')
-      const ctx2 = makeContext('en-US') // distinct object, same values
+      const ctx2 = makeContext('en-US', { timeZone: 'Asia/Karachi' })
       fmt.formatToParts(MON_NOON, ctx1)
-      const cachedAfterFirst = (fmt as any).cachedFormats
-      fmt.formatToParts(MON_1430, ctx2)
-      const cachedAfterSecond = (fmt as any).cachedFormats
-      expect(cachedAfterSecond).not.toBe(cachedAfterFirst)
+      fmt.formatToParts(MON_NOON, ctx2)
+      expect(getBuiltFormats(ctx2, options)).not.toBe(getBuiltFormats(ctx1, options))
+      expect(getBuiltFormats(ctx2, options).normalFormat.resolvedOptions().timeZone).toBe('Asia/Karachi')
     })
 
     it('omitZeroMinute populates both normalFormat and zeroFormat', () => {
-      const fmt = new NativeDateFormatterNew({ hour: 'numeric', minute: '2-digit', omitZeroMinute: true })
-      fmt.formatToParts(MON_0700, makeContext('en-US'))
-      const { normalFormat, zeroFormat } = (fmt as any).cachedFormats
+      const options = { hour: 'numeric', minute: '2-digit', omitZeroMinute: true } as const
+      const fmt = new NativeDateFormatterNew(options)
+      const ctx = makeContext('en-US')
+      fmt.formatToParts(MON_0700, ctx)
+      const { normalFormat, zeroFormat } = getBuiltFormats(ctx, options)
       expect(normalFormat).toBeDefined()
       expect(zeroFormat).toBeDefined()
       expect(normalFormat).not.toBe(zeroFormat)

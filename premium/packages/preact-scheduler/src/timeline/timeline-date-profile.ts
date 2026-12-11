@@ -446,6 +446,24 @@ function ensureSlotDuration(tDateProfile: TimelineDateProfile, dateProfile: Date
   return slotDuration
 }
 
+// The header rows' formats. Module-level, so the formats they build are kept
+const YEAR_FORMAT = { year: 'numeric' }
+const YEAR_MONTH_FORMAT = { year: 'numeric', month: 'long' }
+const MONTH_FORMAT = { month: 'long' }
+const SHORT_MONTH_FORMAT = { month: 'short' }
+const SHORT_WEEK_FORMAT = { week: 'short' }
+const NARROW_WEEK_FORMAT = { week: 'narrow' }
+const WEEKDAY_DAY_FORMAT = { weekday: 'narrow', day: 'numeric' }
+const WEEKDAY_MONTH_DAY_FORMAT = { weekday: 'short', day: 'numeric', month: 'numeric', omitCommas: true }
+const HOUR_FORMAT = { hour: 'numeric', minute: '2-digit', omitZeroMinute: true, meridiem: 'short' }
+const HOUR_ONLY_FORMAT = { hour: 'numeric', meridiem: 'short' }
+const HOUR_MINUTE_FORMAT = { hour: 'numeric', minute: 'numeric', meridiem: 'short' }
+const HOUR_MINUTE_LOWER_FORMAT = { hour: 'numeric', minute: '2-digit', meridiem: 'lowercase' }
+const HOUR_MINUTE_SECOND_FORMAT = { hour: 'numeric', minute: '2-digit', second: '2-digit', meridiem: 'lowercase' }
+const MINUTE_SUFFIX_FORMAT = (params) => ':' + padStart(params.date.minute, 2)
+const SECOND_SUFFIX_FORMAT = (params) => ':' + padStart(params.date.second, 2)
+const MILLISECOND_SUFFIX_FORMAT = (params) => '.' + padStart(params.date.millisecond, 3)
+
 function computeHeaderFormats(
   tDateProfile: TimelineDateProfile,
   dateProfile: DateProfile,
@@ -471,104 +489,86 @@ function computeHeaderFormats(
 
   switch (unit) {
     case 'year':
-      format0 = { year: 'numeric' } // '2015'
+      format0 = YEAR_FORMAT // '2015'
       unit0 = 'year'
       break
 
     case 'month':
       if (dateEnv.diffWholeYears(currentRange.start, currentRange.end) > 1) {
-        format0 = { year: 'numeric' } // '2015'
+        format0 = YEAR_FORMAT // '2015'
         unit0 = 'year'
       }
 
-      format1 = { month: 'short' } // 'Jan'
+      format1 = SHORT_MONTH_FORMAT // 'Jan'
       unit1 = 'month'
       break
 
     case 'week':
       if (dateEnv.diffWholeYears(currentRange.start, currentRange.end) > 1) {
-        format0 = { year: 'numeric' } // '2015'
+        format0 = YEAR_FORMAT // '2015'
         unit0 = 'year'
       }
 
-      format1 = { week: 'narrow' } // 'Wk4'
+      format1 = NARROW_WEEK_FORMAT // 'Wk4'
       unit1 = 'week'
       break
 
     case 'day':
       if (dateEnv.diffWholeYears(currentRange.start, currentRange.end) > 1) {
-        format0 = { year: 'numeric', month: 'long' } // 'January 2014'
+        format0 = YEAR_MONTH_FORMAT // 'January 2014'
         unit0 = 'month'
       } else if (dateEnv.diffWholeMonths(currentRange.start, currentRange.end) > 1) {
-        format0 = { month: 'long' } // 'January'
+        format0 = MONTH_FORMAT // 'January'
         unit0 = 'month'
       }
 
       if (weekNumbersVisible) {
-        format1 = { week: 'short' } // 'Wk 4'
+        format1 = SHORT_WEEK_FORMAT // 'Wk 4'
         unit1 = 'week'
       }
 
-      format2 = { weekday: 'narrow', day: 'numeric' } // 'Su 9'
+      format2 = WEEKDAY_DAY_FORMAT // 'Su 9'
       unit2 = 'day'
       break
 
     case 'hour':
       if (weekNumbersVisible) {
-        format0 = { week: 'short' } // 'Wk 4'
+        format0 = SHORT_WEEK_FORMAT // 'Wk 4'
         unit0 = 'week'
       }
 
       if (diffWholeDays(currentRange.start, currentRange.end) > 1) {
-        format1 = { weekday: 'short', day: 'numeric', month: 'numeric', omitCommas: true } // Sat 4/7
+        format1 = WEEKDAY_MONTH_DAY_FORMAT // Sat 4/7
         unit1 = 'day'
       }
 
-      format2 = {
-        hour: 'numeric',
-        minute: '2-digit',
-        omitZeroMinute: true,
-        meridiem: 'short',
-      }
+      format2 = HOUR_FORMAT
       unit2 = null
       break
 
     case 'minute':
       // sufficiently large number of different minute cells?
       if ((asRoughMinutes(labelInterval) / 60) >= MAX_AUTO_SLOTS_PER_LABEL) {
-        format0 = {
-          hour: 'numeric',
-          meridiem: 'short',
-        }
-        format1 = (params) => (
-          ':' + padStart(params.date.minute, 2) // ':30'
-        )
+        format0 = HOUR_ONLY_FORMAT
+        format1 = MINUTE_SUFFIX_FORMAT // ':30'
       } else {
-        format0 = {
-          hour: 'numeric',
-          minute: 'numeric',
-          meridiem: 'short',
-        }
+        format0 = HOUR_MINUTE_FORMAT
       }
       break
 
     case 'second':
       // sufficiently large number of different second cells?
       if ((asRoughSeconds(labelInterval) / 60) >= MAX_AUTO_SLOTS_PER_LABEL) {
-        format0 = { hour: 'numeric', minute: '2-digit', meridiem: 'lowercase' } // '8:30 PM'
-        format1 = (params) => (
-          ':' + padStart(params.date.second, 2) // ':30'
-        )
+        format0 = HOUR_MINUTE_LOWER_FORMAT // '8:30 PM'
+        format1 = SECOND_SUFFIX_FORMAT // ':30'
       } else {
-        format0 = { hour: 'numeric', minute: '2-digit', second: '2-digit', meridiem: 'lowercase' } // '8:30:45 PM'
+        format0 = HOUR_MINUTE_SECOND_FORMAT // '8:30:45 PM'
       }
       break
 
     case 'millisecond':
-      format0 = { hour: 'numeric', minute: '2-digit', second: '2-digit', meridiem: 'lowercase' } // '8:30:45 PM'
-      format1 = (params) => (
-        '.' + padStart(params.millisecond, 3)
-      )
+      format0 = HOUR_MINUTE_SECOND_FORMAT // '8:30:45 PM'
+      format1 = MILLISECOND_SUFFIX_FORMAT
       break
   }
 

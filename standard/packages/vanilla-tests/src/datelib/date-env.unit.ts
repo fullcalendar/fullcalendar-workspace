@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DateEnv, type DateEnvSettings } from '../../../preact/src/datelib/env'
+import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { diffDayAndTime, diffWholeDays, diffWholeWeeks, startOfDay } from '../../../preact/src/datelib/marker'
@@ -18,12 +19,12 @@ const enLocale: Locale = {
   options: {},
 }
 
-function createEnv(settings: Partial<DateEnvSettings> = {}): DateEnv {
+function createEnv(settings: Partial<DateEnvSettings> & { timeZone?: string } = {}): DateEnv {
+  const { timeZone = 'UTC', ...envSettings } = settings
   return new DateEnv({
-    timeZone: 'UTC',
-    calendarSystem: 'gregory',
-    locale: enLocale,
-    ...settings,
+    formatting: new DateFormatting({ timeZone, calendarSystem: 'gregory', locale: enLocale }),
+    week: enLocale.week,
+    ...envSettings,
   })
 }
 

@@ -7,12 +7,11 @@ import {
   startOfDay, startOfHour, startOfMinute, startOfSecond,
   weekOfYear, arrayToUtcDate, dateToUtcArray, dateToLocalArray, arrayToLocalDate, timeAsMs, isValidDate,
 } from './marker'
-import { CalendarSystem, createCalendarSystem } from './calendar-system'
-import type { Locale } from './locale'
+import { CalendarSystem } from './calendar-system'
+import { DateFormatting } from './date-formatting'
 import { Duration, asRoughYears, asRoughMonths, asRoughDays, asRoughMs } from './duration'
 import {
   DateFormatter,
-  CmdDateFormatterFunc,
   DateTimeFormatPartWithWeek,
   DateTimeRangeFormatPartWithWeek,
   ZonedInstant,
@@ -27,35 +26,34 @@ import type {
 export type WeekNumberCalculation = 'local' | 'ISO' | ((m: Date) => number)
 
 export interface DateEnvSettings {
-  timeZone: string
-  calendarSystem: string
-  locale: Locale
+  formatting: DateFormatting // also gives the time zone and calendar, so the two always agree
+  week: { dow: number, doy: number } // the locale's
   weekNumberCalculation?: WeekNumberCalculation
   firstDay?: number, // will override what the locale wants
-  weekTextLong?: string,
-  weekTextShort?: string
-  cmdFormatter?: CmdDateFormatterFunc
 }
 
 export type { DateInput, DateMarkerMeta }
 
+/*
+Date math in the calendar's time zone and calendar system: creating and parsing dates, adding,
+diffing, start-of, week rules. Formatting goes through `formatting`, with the week rules for week
+numbers.
+*/
 export class DateEnv implements PluginDateEnv {
+  formatting: DateFormatting
   timeZone: string
   calendarSystem: CalendarSystem
-  locale: Locale
   weekDow: number // which day begins the week
   weekDoy: number // which day must be within the year, for computing the first week number
   weekNumberFunc: any
-  weekTextLong: string // DON'T LIKE how options are confused with local
-  weekTextShort: string
-  cmdFormatter?: CmdDateFormatterFunc
 
   constructor(settings: DateEnvSettings) {
-    this.timeZone = settings.timeZone
-    this.calendarSystem = createCalendarSystem(settings.calendarSystem)
-    this.locale = settings.locale
-    this.weekDow = settings.locale.week.dow
-    this.weekDoy = settings.locale.week.doy
+    let { formatting } = settings
+    this.formatting = formatting
+    this.timeZone = formatting.timeZone
+    this.calendarSystem = formatting.calendarSystem
+    this.weekDow = settings.week.dow
+    this.weekDoy = settings.week.doy
 
     if (settings.weekNumberCalculation === 'ISO') {
       this.weekDow = 1
@@ -69,11 +67,6 @@ export class DateEnv implements PluginDateEnv {
     if (typeof settings.weekNumberCalculation === 'function') {
       this.weekNumberFunc = settings.weekNumberCalculation
     }
-
-    this.weekTextLong = settings.weekTextLong
-    this.weekTextShort = settings.weekTextShort ?? settings.weekTextLong
-
-    this.cmdFormatter = settings.cmdFormatter
   }
 
   // Creating / Parsing

@@ -14,6 +14,16 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   string parser). It's now passed to rrule as is, as a `Date` `dtstart` or `until` already is. Step
   2 first parsed it as an exact instant, which made a floating rule zoned and shifted its events
   (Sol's review); the review fixes pass it through instead. Specs in `event-api/recurrence-rrule.ts`.
+- **Decided (step 3): `DateFormatting` is its own object, but reached through `dateEnv.formatting`, not
+  as a second context value.** The plan had two context values. The call sites format with
+  `dateEnv.formatToParts(...)`, which turns the date into an instant (time zone) and passes the week
+  rules for week numbers; with two values each of the 24 calls would need both. So `DateEnv` takes
+  the formatting (and its time zone and calendar from it, so the two always agree) and delegates. They
+  are memoized apart: a `firstDay` or `weekNumberCalculation` change rebuilds `DateEnv` and keeps the
+  formatting and everything formatters built. A change to the locale, time zone, week text or
+  command formatter rebuilds both, as before.
+- **Size (step 3): `fullcalendar` +296 B, scheduler +69 B.** The new class, its memo, and the
+  formatter options made module-level constants (title, day header, timeline header rows).
 - **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
   list. Found by Sol; not a regression, and numbers aren't documented for `exdate`.
 
@@ -23,8 +33,9 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 |---|---|---|---|---|
 | baseline (`3950c6466`) | | 92,054 | 35,646 | |
 | 1: headless-grid into `preact-scheduler` | `a1d788b70` | +14 | +5 | Sol (high), Neon (high): clean |
-| 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed below; 1 kept as on `main` |
-| 2, review fixes | | 0 | 0 | |
+| 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed in the follow-up; 1 kept as on `main`. Neon (high): the same 2 |
+| 2, review fixes | `dd06c9bff` | 0 | 0 | |
+| 3: `DateFormatting` apart from `DateEnv`; formats stored per options object | | +296 | +69 | |
 
 ### Step 1
 
@@ -59,9 +70,35 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - Kept: `vanilla-tests/manual/importmap.public.html` still maps `@full-ui/headless-calendar`. It loads
   `fullcalendar@7.0.2` from the CDN, which imports it. Only the local import map lost the entry.
 - Also removed: the `@full-ui/` keywords hack in `standard/scripts/src/pkg/json.ts`, `@full-ui/*` in
-  `.changeset/config.json` and the perf scripts. There's no `standard/pnpm-lock.yaml`; the root
-  lockfile was edited by hand and checked with `pnpm install --frozen-lockfile`.
+  `.changeset/config.json` and the perf scripts. The root lockfile was edited by hand and checked
+  with `pnpm install --frozen-lockfile`; `standard/pnpm-lock.yaml` was missed (see the review fixes).
 - Verified: full suites in both runtimes pass (standard 2,181 and 2,194, with the moved unit tests;
   scheduler 939 and 951; the React package's 71), and the DOM snapshots are unchanged.
 - Review fixes: rrule's non-string `exdate` (above), and `standard/pnpm-lock.yaml`, which the first
   commit missed. It's tracked but hidden in this checkout (`meta:hide`), so it was edited in the index.
+
+### Step 3
+
+- `datelib/date-formatting.ts`: `DateFormatting` holds the locale, time zone, calendar, week text and
+  command formatter, and stores what formatters build, by options object (a `WeakMap`).
+  `NativeDateFormatter`'s per-instance cache (`cachedContext`) is gone: two calendars on a page no
+  longer evict each other's formats, and formatters made from one options object share them.
+- A formatter's context is now `{ formatting, computeWeekNumber }`; `DateEnv` is one.
+- `refiner.ts` memoizes `buildDateFormatting` (time zone, locale, week text, command formatter) and
+  `buildDateEnv` (formatting, the locale's week data, `weekNumberCalculation`, `firstDay`) apart. The
+  locale now comes from the existing `buildLocaleMemo` (it was rebuilt with each `DateEnv`).
+- `formatDate`/`formatRange` (`format-api.ts`) still honor everything a calendar's date environment
+  takes in their options (they spread the options into `DateEnv` before).
+- Formatter options built on each call are now module-level constants: `title.ts`,
+  `day-header-format.ts`, and the scheduler's timeline header rows. `TimeGridSlatHeader` and the
+  title's `titleFormat` make a formatter per call from the option's object, which now finds the
+  stored formats.
+- The plugins and the protected API's users needed no change: `DateEnv` keeps its methods. It lost
+  the `locale`, `weekTextLong`, `weekTextShort` and `cmdFormatter` fields (now on `formatting`); no
+  connector, plugin or test read them.
+- Fixed in passing: the timeline's millisecond header label read `params.millisecond` (undefined)
+  instead of `params.date.millisecond`. Not reachable in practice (a millisecond label interval
+  exceeds the timeline's cell limit), so no spec.
+- Specs: `vanilla-tests/src/datelib/date-env-options.ts` (which option changes rebuild which), and the
+  formats-storage tests in `native-date-formatter.unit.ts`, rewritten for the new store.
+

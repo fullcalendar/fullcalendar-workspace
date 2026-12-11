@@ -18,7 +18,7 @@ export class CmdDateFormatter implements DateFormatter {
     date: ZonedInstant,
     context: DateFormattingContext,
   ): DateTimeFormatPartWithWeek[] {
-    const res = context.cmdFormatter!(
+    const res = context.formatting.cmdFormatter!(
       this.cmdStr,
       createVerboseFormattingArg(date, null, context),
     )
@@ -35,7 +35,7 @@ export class CmdDateFormatter implements DateFormatter {
     end: ZonedInstant,
     context: DateFormattingContext,
   ): DateTimeRangeFormatPartWithWeek[] {
-    const res = context.cmdFormatter!(
+    const res = context.formatting.cmdFormatter!(
       this.cmdStr,
       createVerboseFormattingArg(start, end, context),
     )
