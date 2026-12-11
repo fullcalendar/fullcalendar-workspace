@@ -728,8 +728,12 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
         if (changeHandler && calledHandlers.indexOf(changeHandler) === -1) {
           calledHandlers.push(changeHandler)
-          changeHandler( // the value as given: data options aren't refined
-            optionsRefiner.currentCalendarOptionsInput[optionName],
+          let { calendarOptions } = optionsData
+
+          changeHandler( // refined, unless it's a data option, which isn't
+            optionName in calendarOptions
+              ? calendarOptions[optionName]
+              : optionsRefiner.currentCalendarOptionsInput[optionName],
             newData,
             optionsRefiner.forcedCalendarOptionNames,
           )

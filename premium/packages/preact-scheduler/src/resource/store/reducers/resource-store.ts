@@ -1,4 +1,4 @@
-import { CalendarContext, keepEqualValues } from '@fullcalendar/preact/protected-api'
+import { CalendarContext, keepEqualValues, PARSED_ITEM_DEPTH } from '@fullcalendar/preact/protected-api'
 import { ResourceAction } from '../actions'
 import { ResourceHash, ResourceInput, parseResource } from '../../resource'
 import { ResourceSource } from '../../resource-sources/resource-source'
@@ -52,7 +52,7 @@ function receiveRawResources(
     }
 
     // an unchanged resource keeps its object, so the views re-render only what changed
-    return keepEqualValues(existingStore, nextStore)
+    return keepEqualValues(existingStore, nextStore, PARSED_ITEM_DEPTH)
   }
 
   return existingStore

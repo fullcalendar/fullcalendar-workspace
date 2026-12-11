@@ -117,8 +117,9 @@ it looks:
 - arrays, by their items, each the same object or an equal date. No deeper: a new array of new event
   objects is new data
 - plain objects, by their values, each compared by this rule, a few levels deep (`views` > a view >
-  `buttons` > a button is the deepest option)
+  `buttons` > a button is the deepest option). One with symbol keys is never equal to another
 Anything else, such as a function or a class instance, must be the same object.
+`depth` starts it deeper, so it looks less deep
 */
 export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
   if (isItemInputEqual(input0, input1)) {
@@ -129,7 +130,10 @@ export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
     return isArraysEqual(input0, input1, isItemInputEqual)
   }
 
-  if (depth < 4 && isPlainObject(input0) && isPlainObject(input1)) {
+  if (
+    depth < 4 && isPlainObject(input0) && isPlainObject(input1) &&
+    !Object.getOwnPropertySymbols(input0).length && !Object.getOwnPropertySymbols(input1).length
+  ) {
     return isPropsEqualWithFunc(input0, input1, (val0, val1) => isInputEqual(val0, val1, depth + 1))
   }
 
@@ -137,30 +141,47 @@ export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
 }
 
 /*
-The new values, where each value equal to the previous one under its key (`isInputEqual`) is that
-one. The previous object itself if nothing changed, so a change is a new object, at both levels.
-For the user's options, and the parsed events and resources, whose unchanged items then keep their
-identity (the views re-render only what's new)
+The new values, where each value equal to the previous one under its key (`isInputEqual`, from
+`depth`) is that one. The previous object itself if nothing changed, in the same key order, so a change
+is a new object, at both levels. For the user's options, and the parsed events and resources, whose
+unchanged items then keep their identity (the views re-render only what's new)
 */
-export function keepEqualValues<Values extends object>(prevValues: Values | undefined, values: Values): Values {
+export function keepEqualValues<Values extends object>(
+  prevValues: Values | undefined,
+  values: Values,
+  depth?: number,
+): Values {
   if (!prevValues) {
     return values
   }
 
+  let prevKeys = Object.keys(prevValues)
   let keptValues = {} as Values
-  let isSame = Object.keys(prevValues).length === Object.keys(values).length
+  let isSame = prevKeys.length === Object.keys(values).length
+  let i = 0
 
   for (let key in values) {
-    if (key in prevValues && isInputEqual(prevValues[key], values[key])) {
+    if (key in prevValues && isInputEqual(prevValues[key], values[key], depth)) {
       keptValues[key] = prevValues[key]
     } else {
       keptValues[key] = values[key]
       isSame = false
     }
+
+    if (prevKeys[i++] !== key) {
+      isSame = false // reordered, as resources may be
+    }
   }
 
   return isSame ? prevValues : keptValues
 }
+
+/*
+For keepEqualValues on parsed items (event defs and instances, resources): their own fields one level
+deep (`ui`, `range`), and anything below by identity. That's what the app gave (in `extendedProps`),
+which other items may share: a kept item must not hold an equal copy of an object they now share
+*/
+export const PARSED_ITEM_DEPTH = 2
 
 function isItemInputEqual(input0: any, input1: any): boolean {
   return input0 === input1 || (

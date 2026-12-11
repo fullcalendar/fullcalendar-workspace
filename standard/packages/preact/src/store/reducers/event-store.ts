@@ -1,4 +1,4 @@
-import { filterHash, mapHash, keepEqualValues } from '../../util/object'
+import { filterHash, mapHash, keepEqualValues, PARSED_ITEM_DEPTH } from '../../util/object'
 import { EventDef } from '../../events/event-def'
 import {
   buildEventInstanceRange, buildValidInstanceRange, EventInstance, EventInstanceHash,
@@ -161,8 +161,8 @@ re-render only the events that changed. The existing store if none did. What's c
 parsed, so an event changed with the API (setProp) differs from its new parse and is replaced
 */
 function keepEqualEvents(existingEventStore: EventStore, eventStore: EventStore): EventStore {
-  let defs = keepEqualValues(existingEventStore.defs, eventStore.defs)
-  let instances = keepEqualValues(existingEventStore.instances, eventStore.instances)
+  let defs = keepEqualValues(existingEventStore.defs, eventStore.defs, PARSED_ITEM_DEPTH)
+  let instances = keepEqualValues(existingEventStore.instances, eventStore.instances, PARSED_ITEM_DEPTH)
 
   if (defs === existingEventStore.defs && instances === existingEventStore.instances) {
     return existingEventStore

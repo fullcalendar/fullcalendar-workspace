@@ -77,7 +77,8 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 2, review fixes | `77cdcf459` | +23 | +8 | |
 | 3, review fixes | `e8cebfa0b` | 0 | +20 | |
 | owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
-| 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | |
+| 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | Sol (medium): 5 bugs, fixed in the follow-up |
+| 4, review fixes | (this commit) | +63 | +20 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -149,4 +150,20 @@ the timeline) to 1, as with `setProp`; for one changed resource, from 343 to its
   (new ids on each expansion; their defs are kept), resources with business hours or without an id.
 - Internal change: `getCurrentData().calendarOptions` and `.options` no longer hold the data
   options. `view.getOption('events')` falls back to the options as given, so it's unchanged.
+
+Step 4's review (Sol, medium) found five regressions, each now with a spec that failed before the fix:
+
+- A new `resources` array with the same resources reordered kept the old order: the "nothing changed"
+  check ignored key order. It now requires the same order. (Events can't be reordered this way, on
+  `main` either: their store keys are numeric ids, ordered by number, and kept by public id.)
+- A plain object with symbol keys compared equal to one with other symbol values (`for...in` skips
+  them), so a resource kept its old `extendedProps[symbol]`. Such objects are never equal now.
+- A kept resource held its own equal copy of an object the app now shared between resources (a
+  `department` given to both), splitting an unordered `resourceGroupField` group. Parsed items are
+  now compared one level deep (`ui`, `range`), and what's below, the app's own values, by identity.
+- My `view.getOption()` fallback also applied to options given as `undefined` for the view. It now
+  applies only to the data options. (A view's own data option, `views: { x: { resources } }`, which
+  never had an effect, now reads as the calendar's.)
+- Change handlers got raw values for every option, so a plugin's `Number` option arrived a string.
+  They get the refined value, and the raw one only for data options.
 

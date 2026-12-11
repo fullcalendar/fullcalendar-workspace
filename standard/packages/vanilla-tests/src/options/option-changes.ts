@@ -448,4 +448,29 @@ describe('option changes', () => {
       expect(getEventTitles(calendar)).toEqual(['a'])
     })
   })
+
+  describe('other options', () => {
+    it('a view\'s value of undefined is what the view\'s getOption gives', async () => {
+      const calendar = initCalendar({ ...options, dayMaxEvents: 2, views: { dayGridMonth: { dayMaxEvents: undefined } } })
+      await waitForSettle()
+
+      expect(calendar.view.getOption('dayMaxEvents')).toBe(undefined)
+    })
+
+    it('a plugin\'s change handler gets the refined value', async () => {
+      const values: any[] = []
+      const plugin = {
+        name: 'review-count',
+        optionRefiners: { reviewCount: Number },
+        optionChangeHandlers: { reviewCount: (value: any) => { values.push(value) } },
+      }
+      const calendar = initCalendar({ ...options, plugins: [plugin], reviewCount: '1' } as any)
+      await waitForSettle()
+
+      calendar.setOption('reviewCount' as any, '2')
+      await waitForSettle()
+
+      expect(values).toEqual([2])
+    })
+  })
 })

@@ -133,6 +133,45 @@ describe('resources option changes', () => {
     expect(contentTitles).toEqual(['in b'])
   })
 
+  it('a new array with the same resources reordered reorders them', async () => {
+    const calendar = initCalendar({ ...options, resources })
+    await waitForSettle()
+
+    calendar.resetOptions(buildCalendarOptions({ ...options, resources: [resources[1], resources[0]] }))
+    await waitForSettle()
+
+    expect(calendar.getResources().map((resource) => resource.id)).toEqual(['b', 'a'])
+  })
+
+  it('gives a resource the new value under a symbol key', async () => {
+    const key = Symbol('key')
+    const calendar = initCalendar({ ...options, resources: [{ id: 'a', extendedProps: { [key]: 'old' } }] })
+    await waitForSettle()
+
+    calendar.resetOptions(buildCalendarOptions({ ...options, resources: [{ id: 'a', extendedProps: { [key]: 'new' } }] }))
+    await waitForSettle()
+
+    expect(calendar.getResourceById('a')!.extendedProps[key as any]).toBe('new')
+  })
+
+  it('resources that now share an object share it', async () => {
+    const calendar = initCalendar({
+      ...options,
+      resources: [{ id: 'a', department: { name: 'Ops' } }, { id: 'b', department: { name: 'Ops' } }],
+    })
+    await waitForSettle()
+
+    const department = { name: 'Ops' }
+    calendar.resetOptions(buildCalendarOptions({
+      ...options,
+      resources: [{ id: 'a', department }, { id: 'b', title: 'room b', department }],
+    }))
+    await waitForSettle()
+
+    expect(calendar.getResourceById('a')!.extendedProps.department).toBe(department)
+    expect(calendar.getResourceById('b')!.extendedProps.department).toBe(department)
+  })
+
   it('resources given as undefined, then left out, is no change', async () => {
     const calendar = initCalendar({ ...options, initialResources: resources, resources: undefined })
     await waitForSettle()

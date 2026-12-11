@@ -2,6 +2,7 @@ import { DateEnv, DateTimeRangeFormatPartWithWeek } from '@full-ui/headless-cale
 import { CalendarData } from '../store/data-types'
 import { CalendarApi } from './CalendarApi'
 import { ViewApi } from './ViewApi'
+import { CALENDAR_DATA_OPTION_REFINERS } from '../options/options'
 
 // always represents the current view. otherwise, it'd need to change value every time date changes
 export class ViewImpl implements ViewApi {
@@ -41,9 +42,13 @@ export class ViewImpl implements ViewApi {
   }
 
   getOption(name: string): any {
-    let { options, calendarApi } = this.getCurrentData() // the view-specific options
+    let { options, pluginHooks, calendarApi } = this.getCurrentData()
 
-    // the data options (`events`...) aren't refined into them: as given to the calendar
-    return name in options ? options[name] : calendarApi.getOption(name as any)
+    // the data options (`events`...) aren't refined into the view's options: as given to the calendar
+    if (CALENDAR_DATA_OPTION_REFINERS[name] || pluginHooks.dataOptionRefiners[name]) {
+      return calendarApi.getOption(name as any)
+    }
+
+    return options[name]
   }
 }
