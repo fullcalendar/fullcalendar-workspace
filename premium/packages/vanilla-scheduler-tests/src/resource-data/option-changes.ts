@@ -76,6 +76,7 @@ describe('resources option changes', () => {
   it('resources left out don\'t bring back initialResources', async () => {
     const calendar = initCalendar({ ...options, initialResources: [{ id: 'i' }], resources })
     await waitForSettle()
+    expect(getTimelineResourceIds(calendar.el)).toEqual(['i']) // initialResources wins at first
 
     calendar.resetOptions(buildCalendarOptions({ ...options, initialResources: [{ id: 'i' }] }))
     await waitForSettle()
@@ -83,5 +84,17 @@ describe('resources option changes', () => {
     await waitForSettle()
 
     expect(getTimelineResourceIds(calendar.el)).toEqual([])
+  })
+
+  it('resources given as undefined, then left out, is no change', async () => {
+    const calendar = initCalendar({ ...options, initialResources: resources, resources: undefined })
+    await waitForSettle()
+
+    calendar.resetOptions(buildCalendarOptions({ ...options, initialResources: resources }))
+    await waitForSettle()
+    calendar.resetOptions(buildCalendarOptions({ ...options, initialResources: resources, resources: undefined }))
+    await waitForSettle()
+
+    expect(getTimelineResourceIds(calendar.el)).toEqual(['a', 'b'])
   })
 })

@@ -214,6 +214,12 @@ describe('option changes', () => {
       return calendar.getEvents().map((event) => event.title).sort()
     }
 
+    // the internal id of an event's source. A source's public `id` is empty unless given
+    function getSourceIdOfEvent(calendar: Calendar, eventId: string): string {
+      const { defs } = calendar.getCurrentData().eventStore
+      return Object.values(defs).find((def) => def.publicId === eventId)!.sourceId
+    }
+
     // bugs/events-change-drops-event-sources.md (fullcalendar-architecture)
     it('a new events array keeps the eventSources', async () => {
       const eventSources = [[{ id: 's', title: 'from a source', start: '2024-01-12' }]]
@@ -233,14 +239,15 @@ describe('option changes', () => {
     it('a new events array, alone, keeps its source\'s id', async () => {
       const calendar = initCalendar(options)
       await waitForSettle()
-      const sourceId = calendar.getEventSources()[0].id
+      const sourceId = getSourceIdOfEvent(calendar, 'a')
 
       calendar.resetOptions(buildCalendarOptions({
         ...options, events: [{ id: 'a', title: 'a, changed', start: '2024-01-11T10:00:00' }],
       }))
       await waitForSettle()
 
-      expect(calendar.getEventSources().map((source) => source.id)).toEqual([sourceId])
+      expect(calendar.getEventSources()).toHaveLength(1)
+      expect(getSourceIdOfEvent(calendar, 'a')).toBe(sourceId)
       expect(getEventTitles(calendar)).toEqual(['a, changed'])
 
       calendar.getEventSources()[0].refetch()
@@ -268,7 +275,7 @@ describe('option changes', () => {
       const sourceB = [{ id: 'sb', title: 'from source b', start: '2024-01-13' }]
       const calendar = initCalendar({ ...optionsWithoutEvents, eventSources: [sourceA, sourceB] })
       await waitForSettle()
-      const sourceAId = calendar.getEventSources()[0].id
+      const sourceAId = getSourceIdOfEvent(calendar, 'sa')
 
       calendar.resetOptions(buildCalendarOptions({
         ...optionsWithoutEvents,
@@ -277,7 +284,7 @@ describe('option changes', () => {
       await waitForSettle()
 
       expect(calendar.getEventSources()).toHaveLength(2)
-      expect(calendar.getEventSources().map((source) => source.id)).toContain(sourceAId)
+      expect(getSourceIdOfEvent(calendar, 'sa')).toBe(sourceAId)
       expect(getEventTitles(calendar)).toEqual(['from source a', 'from source b, changed'])
     })
 
@@ -292,6 +299,60 @@ describe('option changes', () => {
       await waitForSettle()
 
       expect(getEventTitles(calendar)).toEqual(['a', 'b'])
+    })
+
+    it('an events array changed in place, named as changed, is reparsed, with other sources', async () => {
+      const events = [{ id: 'a', title: 'a', start: '2024-01-11T10:00:00' }]
+      const eventSources = [[{ id: 's', title: 'from a source', start: '2024-01-12' }]]
+      const calendar = initCalendar({ ...options, events, eventSources })
+      await waitForSettle()
+
+      events.push({ id: 'b', title: 'b', start: '2024-01-12T10:00:00' })
+      calendar.resetOptions({ events }, ['events'])
+      await waitForSettle()
+
+      expect(getEventTitles(calendar)).toEqual(['a', 'b', 'from a source'])
+    })
+
+    it('an events array not changed keeps changes made with the API when eventSources changes', async () => {
+      const calendar = initCalendar({ ...options, eventSources: [] })
+      await waitForSettle()
+      calendar.getEventById('a')!.setProp('title', 'a, edited')
+
+      calendar.resetOptions(buildCalendarOptions(options))
+      await waitForSettle()
+
+      expect(getEventTitles(calendar)).toEqual(['a, edited'])
+    })
+
+    it('a new events array keeps its source\'s id when another source is replaced too', async () => {
+      const calendar = initCalendar({ ...options, eventSources: [(_arg, success) => success([])] })
+      await waitForSettle()
+      const sourceId = getSourceIdOfEvent(calendar, 'a')
+
+      calendar.resetOptions(buildCalendarOptions({
+        ...options,
+        events: [{ id: 'a', title: 'a, changed', start: '2024-01-11T10:00:00' }],
+        eventSources: [(_arg, success) => success([])],
+      }))
+      await waitForSettle()
+
+      expect(getSourceIdOfEvent(calendar, 'a')).toBe(sourceId)
+      expect(getEventTitles(calendar)).toEqual(['a, changed'])
+    })
+
+    // `events={props.events}` in React, say
+    it('events given as undefined, then left out, is no change', async () => {
+      const { events, ...optionsWithoutEvents } = options
+      const calendar = initCalendar({ ...optionsWithoutEvents, initialEvents: events, events: undefined })
+      await waitForSettle()
+
+      calendar.resetOptions(buildCalendarOptions({ ...optionsWithoutEvents, initialEvents: events }))
+      await waitForSettle()
+      calendar.resetOptions(buildCalendarOptions({ ...optionsWithoutEvents, initialEvents: events, events: undefined }))
+      await waitForSettle()
+
+      expect(getEventTitles(calendar)).toEqual(['a'])
     })
   })
 })

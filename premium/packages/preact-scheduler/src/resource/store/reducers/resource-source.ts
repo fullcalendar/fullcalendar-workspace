@@ -4,14 +4,18 @@ import { parseResourceSource } from '../../resource-sources/resource-source-pars
 import { getResourceSourceDef } from '../../resource-sources/resource-source-defs'
 import { ResourceAction } from '../actions'
 
+/*
+`source` is undefined on the first reduce, and null when there's none: no resources given, or
+`resources` removed
+*/
 export function reduceResourceSource(
-  source: ResourceSource<any> | null,
+  source: ResourceSource<any> | null | undefined,
   action: ResourceAction | null,
   context: CalendarContext & { dateProfile: DateProfile },
-): ResourceSource<any> {
+): ResourceSource<any> | null {
   let { options, dateProfile } = context
 
-  if (!action) {
+  if (source === undefined || !action) {
     return createSource(
       options.initialResources || options.resources,
       dateProfile.activeRange,

@@ -52,6 +52,8 @@ export interface OptionsRefinerCache {
   removed, or one named by `invalidate`. For when the refined options object is new
   */
   readonly changedCalendarOptionNames: string[]
+  // of those, the ones named by `invalidate`, which may have changed in place
+  readonly forcedCalendarOptionNames: string[]
 }
 
 /*
@@ -95,6 +97,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
   let optionsForRefining: string[] = []
   let optionsForRefiningView: string[] = [] // the calendar pass's, for the view pass after it
+  let lastForcedNames: string[] = [] // the last calendar pass's
   let viewSpecsForcedCnt = 0
 
   return {
@@ -115,6 +118,9 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     },
     get changedCalendarOptionNames() {
       return calendarPass ? calendarPass.changedNames : []
+    },
+    get forcedCalendarOptionNames() {
+      return lastForcedNames
     },
   }
 
@@ -144,7 +150,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       availableLocaleData.map,
     ).options
 
-    optionsForRefiningView = optionsForRefining
+    lastForcedNames = optionsForRefiningView = optionsForRefining
     optionsForRefining = []
 
     calendarPass = refineOptionLayers(
@@ -291,7 +297,8 @@ function refineOptionLayers(
         refined[name] = prev.refined[name]
       }
     } else {
-      if (!prev || !(name in prev.raw) || raw[name] !== prev.raw[name] || forcedNames.indexOf(name) !== -1) {
+      // given as `undefined` is the same as not given
+      if (!prev || raw[name] !== prev.raw[name] || forcedNames.indexOf(name) !== -1) {
         changedRawNames.push(name)
       }
 
@@ -307,7 +314,7 @@ function refineOptionLayers(
 
   if (prev) {
     for (let name in prev.raw) {
-      if (!(name in raw)) {
+      if (!(name in raw) && prev.raw[name] !== undefined) {
         changedRawNames.push(name) // removed
       }
     }

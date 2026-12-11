@@ -40,8 +40,12 @@ export function reduceEventSources(
     case 'REMOVE_EVENT_SOURCE':
       return removeSource(eventSources, action.sourceId)
 
-    case 'RESET_RAW_EVENTS': { // an array source given a new array. refetchEvents() fetches it
+    case 'RESET_RAW_EVENTS': { // an array source given a new array. refetch() fetches it
       let eventSource = eventSources[action.sourceId]
+
+      if (!eventSource) { // removed by an earlier action in the queue
+        return eventSources
+      }
 
       return {
         ...eventSources,

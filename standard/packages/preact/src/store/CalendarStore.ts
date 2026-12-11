@@ -730,7 +730,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
         if (changeHandler && calledHandlers.indexOf(changeHandler) === -1) {
           calledHandlers.push(changeHandler)
-          changeHandler(newCalendarOptions[optionName], newData)
+          changeHandler(newCalendarOptions[optionName], newData, optionsRefiner.forcedCalendarOptionNames)
         }
       }
     }

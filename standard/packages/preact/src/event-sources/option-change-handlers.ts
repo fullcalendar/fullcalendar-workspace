@@ -13,38 +13,40 @@ export const changeHandlerPlugin = {
 
 /*
 Makes the calendar's sources those of `events` and `eventSources`, together. A source whose input is
-still given stays. One array given in place of another (`events` changed, say) reparses the events of
-that source, which keeps its id and the ids of events with the same public id; the lone array is
-reparsed even when it's the same one, as for an array changed in place and named as changed. The
+still given stays, and an array source's events are reparsed if its option was named as changed (it
+may have changed in place). One new array given in place of one array source (`events` changed, say)
+reparses that source's events, which keeps its id and the ids of events with the same public id. The
 rest are removed and added. Sources added with addEventSource() are removed too
 */
-function handleEventSourceOptions(_input: unknown, data: CalendarData) {
+function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNames: string[]) {
   let { events, eventSources } = data.calendarOptions
   let inputs = (events ? [events] : []).concat(eventSources || [])
+  let forcedInputs = (forcedNames.indexOf('events') !== -1 && events ? [events] : [])
+    .concat(forcedNames.indexOf('eventSources') !== -1 && eventSources || [])
   let unfoundSources: EventSource<any>[] = hashValuesToArray(data.getCurrentData().eventSources)
-  let isLoneArray = inputs.length === 1 && unfoundSources.length === 1 && isArraySource(unfoundSources[0])
   let newInputs = []
 
   for (let input of inputs) {
-    let foundIndex = isLoneArray ? -1 : unfoundSources.findIndex((source) => source._raw === input)
+    let foundIndex = unfoundSources.findIndex((source) => source._raw === input)
 
     if (foundIndex === -1) {
       newInputs.push(input)
     } else {
-      unfoundSources.splice(foundIndex, 1)
+      let [foundSource] = unfoundSources.splice(foundIndex, 1)
+
+      if (forcedInputs.indexOf(input) !== -1 && Array.isArray(input)) {
+        resetArraySource(foundSource, input, data)
+      }
     }
   }
 
-  if (
-    newInputs.length === 1 && Array.isArray(newInputs[0]) &&
-    unfoundSources.length === 1 && isArraySource(unfoundSources[0])
-  ) {
-    data.dispatch({
-      type: 'RESET_RAW_EVENTS',
-      sourceId: unfoundSources[0].sourceId,
-      rawEvents: newInputs[0],
-    })
-    return
+  let newArrays = newInputs.filter((input) => Array.isArray(input))
+  let unfoundArraySources = unfoundSources.filter((source) => Array.isArray(source._raw))
+
+  if (newArrays.length === 1 && unfoundArraySources.length === 1) {
+    resetArraySource(unfoundArraySources[0], newArrays[0], data)
+    newInputs.splice(newInputs.indexOf(newArrays[0]), 1)
+    unfoundSources.splice(unfoundSources.indexOf(unfoundArraySources[0]), 1)
   }
 
   for (let unfoundSource of unfoundSources) {
@@ -59,6 +61,10 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData) {
   }
 }
 
-function isArraySource(source: EventSource<any>): boolean {
-  return Array.isArray(source._raw)
+function resetArraySource(source: EventSource<any>, rawEvents: any[], data: CalendarData) {
+  data.dispatch({
+    type: 'RESET_RAW_EVENTS',
+    sourceId: source.sourceId,
+    rawEvents,
+  })
 }

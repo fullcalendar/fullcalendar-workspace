@@ -125,7 +125,11 @@ export type DateSpanTransform = (dateSpan: DateSpan, context: CalendarContext) =
 export type CalendarInteraction = { destroy: () => void }
 export type CalendarInteractionClass = { new(context: CalendarContext): CalendarInteraction }
 
-export type OptionChangeHandler = (propValue: any, context: CalendarContext) => void
+/*
+Called when the option changed, with its new value. `forcedNames` are the options named as changed
+(resetOptions' second argument), which may have changed in place
+*/
+export type OptionChangeHandler = (propValue: any, context: CalendarContext, forcedNames: string[]) => void
 export type OptionChangeHandlerMap = { [propName: string]: OptionChangeHandler }
 
 // interaction plugin hooks' function types

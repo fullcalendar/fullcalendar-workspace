@@ -128,6 +128,10 @@ function resetRawEvents(
   activeRange: DateRange,
   context: CalendarContext,
 ): EventStore {
+  if (!eventSource) { // removed by an earlier action in the queue
+    return existingEventStore
+  }
+
   let { sourceId } = eventSource
   // the ids of the source's own events, by public id. Another source's event may share a public id
   const { defIdMap, instanceIdMap } = buildPublicIdMaps(

@@ -59,9 +59,10 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 |---|---|---|---|---|
 | 0: specs | `0497c35af` | – | – | |
 | 1: one equality rule, on the user's layers; one pass function; `.parts` and the comparators gone | `f4c0cbb1e` | −34 | −13 | Neon (high; Sol out of quota): 4 bugs, all confirmed by specs and fixed in the follow-up |
-| 2: change handlers run for the options that changed; `events` and `eventSources` reconciled together; an array swap resets only its source | `79cb081cf` | +115 | 0 | |
+| 2: change handlers run for the options that changed; `events` and `eventSources` reconciled together; an array swap resets only its source | `79cb081cf` | +115 | 0 | Neon (high; Sol out of quota): 4 bugs and a kept quirk; fixed in the follow-up |
 | 1, review fixes | `06f640b84` | +39 | +3 | |
-| 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | (this commit) | +120 | −140 | |
+| 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | |
+| 2, review fixes | (this commit) | +23 | +8 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -75,7 +76,28 @@ Step 1's review found these, each now covered by a spec that failed before the f
   resource store read the fetch id of a null source).
 - Removing `resources` with `initialResources` given brought `initialResources` back on the next
   action: the reducer made a source from `initialResources || resources` whenever there was none.
-  Now only the first reduce uses `initialResources`.
+  Now only the first reduce uses `initialResources`. (That fix, `06f640b84`, told the first reduce
+  by a missing action, but the store's first reduce is an `IDLE` action, so `initialResources` stopped
+  working; its spec passed only because it expected no resources. Fixed in the step 2 review fixes:
+  the first reduce is the one with no previous source, `undefined`, where a removed one is `null`.
+  The spec now checks `initialResources` show first. No other test covered `initialResources`.)
 
 Step 3's sizes: the shared helpers are protected exports, whose names the minifier keeps, so standard
 pays for them while the scheduler drops its copies; 20 B smaller across both.
+
+Step 2's review (Neon, high; Sol out of quota) found these. Each but the last has a spec that failed
+before the fix:
+
+- `events`, `eventSources` or `resources` given as `undefined`, then left out (`events={props.events}`
+  in React), or the reverse, counted as a change, so its handler removed `initialEvents`,
+  `addEventSource()` sources or `initialResources`. Now `undefined` and left out are the same.
+- An `events` array changed in place and named as changed (Vue, Angular) wasn't reparsed when other
+  sources were given (on `main` too). And with a lone `events` array, any `eventSources` change
+  reparsed it, dropping changes made with the API. Change handlers now get the names named as changed,
+  and a kept array source is reparsed only when its option was named; the lone-array case is gone.
+- An array swap needed exactly one new input and one unfound source, so replacing a function source
+  at the same time (or an input that doesn't parse) removed and re-added the array source, losing its
+  id. Now one new array pairs with one unfound array source, whatever else changed.
+- A reset of a source already removed by an earlier queued action made a ghost source. Both reducers
+  now skip it (by reading the code; no spec).
+- Kept: an array swap doesn't call `eventSourceSuccess` (see "For your review").
