@@ -1,5 +1,6 @@
 import React from 'react'
-import { CalendarOptions, joinClassNames } from '@fullcalendar/react'
+import { type CalendarOptions, joinClassNames } from '@fullcalendar/react'
+import type {} from '@fullcalendar/react-scheduler' // the resource options' types
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import EventCalendarViews, {
   mutedBgClass,

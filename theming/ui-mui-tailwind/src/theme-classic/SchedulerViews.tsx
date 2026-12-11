@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarOptions } from "@fullcalendar/react";
+import type { CalendarOptions } from "@fullcalendar/react";
 import { mergeViewOptionsMap } from '@fullcalendar/react/protected-api'
 import EventCalendarViews from './EventCalendarViews'
 import { schedulerOnlyIconOptions } from '../lib/scheduler-icons'

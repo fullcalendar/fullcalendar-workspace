@@ -1,6 +1,6 @@
 import React from 'react'
-import { CalendarController } from '@fullcalendar/react'
-import Box, { BoxProps } from '@mui/material/Box'
+import type { CalendarController } from '@fullcalendar/react'
+import Box, { type BoxProps } from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'

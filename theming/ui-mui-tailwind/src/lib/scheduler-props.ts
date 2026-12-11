@@ -1,12 +1,7 @@
-import { CalendarOptions } from '@fullcalendar/react'
+import type { EventCalendarNoPluginsProps } from './event-calendar-props'
 
-export interface SchedulerProps extends Omit<CalendarOptions, 'class' | 'className' | 'headerToolbar' | 'footerToolbar'> {
-  className?: string
+export interface SchedulerNoPluginsProps extends EventCalendarNoPluginsProps {}
+
+export interface SchedulerProps extends Omit<SchedulerNoPluginsProps, 'availableViews'> {
   availableViews?: string[]
-  addButton?: {
-    isPrimary?: boolean
-    text?: string
-    hint?: string
-    click?: (ev: MouseEvent) => void
-  }
 }

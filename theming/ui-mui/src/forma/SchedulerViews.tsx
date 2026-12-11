@@ -1,12 +1,13 @@
 import React from 'react'
 import { joinClassNames } from '@fullcalendar/react'
+import type {} from '@fullcalendar/react-scheduler' // the resource options' types
 import EventCalendarViews, {
   mutedBgClass,
   mutedHoverPressableClass,
   outlineWidthFocusClass,
   primaryOutlineColorClass,
   strongSolidPressableClass,
-  EventCalendarViewsProps,
+  type EventCalendarViewsProps,
 } from './EventCalendarViews'
 import { EventCalendarExpanderIcon } from './icons'
 

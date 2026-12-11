@@ -1,6 +1,4 @@
 import React from 'react'
-import Box from '@mui/material/Box'
-import { CalendarOptions, useCalendarController } from '@fullcalendar/react'
 import adaptivePlugin from '@fullcalendar/react-scheduler/adaptive'
 import scrollGridPlugin from '@fullcalendar/react-scheduler/scrollgrid'
 import timelinePlugin from '@fullcalendar/react-scheduler/timeline'
@@ -8,8 +6,7 @@ import resourceTimelinePlugin from '@fullcalendar/react-scheduler/resource-timel
 import resourceTimeGridPlugin from '@fullcalendar/react-scheduler/resource-timegrid'
 import resourceDayGridPlugin from '@fullcalendar/react-scheduler/resource-daygrid'
 import { eventCalendarPlugins } from './EventCalendar'
-import EventCalendarToolbar from './EventCalendarToolbar'
-import SchedulerViews from './SchedulerViews'
+import SchedulerNoPlugins, { type SchedulerNoPluginsProps } from './SchedulerNoPlugins'
 
 const schedulerOnlyPlugins = [
   adaptivePlugin,
@@ -25,80 +22,23 @@ const schedulerAvailableViews = [
   'resourceTimelineWeek',
 ]
 
-export interface SchedulerProps extends Omit<CalendarOptions, 'class' | 'className' | 'headerToolbar' | 'footerToolbar'> {
-  className?: string
+export interface SchedulerProps extends Omit<SchedulerNoPluginsProps, 'availableViews'> {
   availableViews?: string[]
-  addButton?: {
-    isPrimary?: boolean
-    text?: string
-    hint?: string
-    click?: (ev: MouseEvent) => void
-  }
 }
 
+/*
+SchedulerNoPlugins, with every plugin, the event calendar's and the scheduler's, and its default views
+*/
 export default function Scheduler({
   availableViews = schedulerAvailableViews,
-  addButton,
-  className,
-  height,
-  contentHeight,
-  direction,
   plugins: userPlugins = [],
-  ...restOptions
+  ...restProps
 }: SchedulerProps) {
-  const controller = useCalendarController()
-
-  const isHeightAuto = height === 'auto' || contentHeight === 'auto'
-  const hasBorderX = !(restOptions.borderlessX ?? restOptions.borderless)
-  const hasBorderBottom = !(restOptions.borderlessBottom ?? restOptions.borderless)
-
   return (
-    <Box
-      dir={direction === 'rtl' ? 'rtl' : undefined}
-      className={className}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-        height,
-      }}
-    >
-      <EventCalendarToolbar
-        sx={!hasBorderX ? { px: 1.5 } : undefined}
-        controller={controller}
-        availableViews={availableViews}
-        addButton={addButton}
-      />
-      <Box
-        sx={(theme) => ({
-          flexGrow: 1,
-          minHeight: 0,
-          bgcolor: 'background.paper',
-          borderStyle: 'solid',
-          borderColor: 'divider',
-          borderLeftWidth: hasBorderX ? 1 : 0,
-          borderRightWidth: hasBorderX ? 1 : 0,
-          borderTopWidth: 1,
-          borderBottomWidth: hasBorderBottom ? 1 : 0,
-          ...(hasBorderX && !isHeightAuto && {
-            borderTopLeftRadius: theme.shape.borderRadius,
-            borderTopRightRadius: theme.shape.borderRadius,
-          }),
-          ...(hasBorderBottom && hasBorderX && !isHeightAuto && {
-            borderBottomLeftRadius: theme.shape.borderRadius,
-            borderBottomRightRadius: theme.shape.borderRadius,
-          }),
-          overflow: !isHeightAuto ? 'hidden' : undefined,
-        })}
-      >
-        <SchedulerViews
-          height={isHeightAuto ? 'auto' : height !== undefined ? '100%' : contentHeight}
-          initialView={availableViews[0]}
-          controller={controller}
-          plugins={[...eventCalendarPlugins, ...schedulerOnlyPlugins, ...userPlugins]}
-          {...restOptions}
-        />
-      </Box>
-    </Box>
+    <SchedulerNoPlugins
+      availableViews={availableViews}
+      plugins={[...eventCalendarPlugins, ...schedulerOnlyPlugins, ...userPlugins]}
+      {...restProps}
+    />
   )
 }

@@ -1,7 +1,8 @@
 import React from 'react'
 import { joinClassNames } from '@fullcalendar/react'
+import type {} from '@fullcalendar/react-scheduler' // the resource options' types
 import EventCalendarViews, {
-  EventCalendarViewsProps,
+  type EventCalendarViewsProps,
   mutedBgClass,
   mutedHoverPressableClass,
   outlineWidthFocusClass,

@@ -1,13 +1,11 @@
 import React from 'react'
-import Box from '@mui/material/Box'
-import { CalendarOptions, PluginInput, useCalendarController } from '@fullcalendar/react'
+import type { PluginInput } from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
 import timeGridPlugin from '@fullcalendar/react/timegrid'
 import listPlugin from '@fullcalendar/react/list'
 import interactionPlugin from '@fullcalendar/react/interaction'
 import multiMonthPlugin from '@fullcalendar/react/multimonth'
-import EventCalendarToolbar from './EventCalendarToolbar'
-import EventCalendarViews from './EventCalendarViews'
+import EventCalendarNoPlugins, { type EventCalendarNoPluginsProps } from './EventCalendarNoPlugins'
 
 const plugins: PluginInput[] = [
   dayGridPlugin,
@@ -26,82 +24,25 @@ const defaultAvailableViews = [
 const navLinkDayClick = 'timeGridDay'
 const navLinkWeekClick = 'timeGridWeek'
 
-export interface EventCalendarProps extends Omit<CalendarOptions, 'class' | 'className' | 'headerToolbar' | 'footerToolbar'> {
-  className?: string
+export interface EventCalendarProps extends Omit<EventCalendarNoPluginsProps, 'availableViews'> {
   availableViews?: string[]
-  addButton?: {
-    isPrimary?: boolean
-    text?: string
-    hint?: string
-    click?: (ev: MouseEvent) => void
-  }
 }
 
+/*
+EventCalendarNoPlugins, with the standard plugins and their default views
+*/
 export default function EventCalendar({
   availableViews = defaultAvailableViews,
-  addButton,
-  className,
-  height,
-  contentHeight,
-  direction,
   plugins: userPlugins = [],
-  ...restOptions
+  ...restProps
 }: EventCalendarProps) {
-  const controller = useCalendarController()
-
-  const isHeightAuto = height === 'auto' || contentHeight === 'auto'
-  const hasBorderX = !(restOptions.borderlessX ?? restOptions.borderless)
-  const hasBorderBottom = !(restOptions.borderlessBottom ?? restOptions.borderless)
-
   return (
-    <Box
-      dir={direction === 'rtl' ? 'rtl' : undefined}
-      className={className}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2.5,
-        height,
-      }}
-    >
-      <EventCalendarToolbar
-        sx={!hasBorderX ? { px: 1.5 } : undefined}
-        controller={controller}
-        availableViews={availableViews}
-        addButton={addButton}
-      />
-      <Box
-        sx={(theme) => ({
-          flexGrow: 1,
-          minHeight: 0,
-          bgcolor: 'background.paper',
-          borderStyle: 'solid',
-          borderColor: 'divider',
-          borderLeftWidth: hasBorderX ? 1 : 0,
-          borderRightWidth: hasBorderX ? 1 : 0,
-          borderTopWidth: 1,
-          borderBottomWidth: hasBorderBottom ? 1 : 0,
-          ...(hasBorderX && !isHeightAuto && {
-            borderTopLeftRadius: theme.shape.borderRadius,
-            borderTopRightRadius: theme.shape.borderRadius,
-          }),
-          ...(hasBorderBottom && hasBorderX && !isHeightAuto && {
-            borderBottomLeftRadius: theme.shape.borderRadius,
-            borderBottomRightRadius: theme.shape.borderRadius,
-          }),
-          overflow: !isHeightAuto ? 'hidden' : undefined,
-        })}
-      >
-        <EventCalendarViews
-          height={isHeightAuto ? 'auto' : height !== undefined ? '100%' : contentHeight}
-          initialView={availableViews[0]}
-          navLinkDayClick={navLinkDayClick}
-          navLinkWeekClick={navLinkWeekClick}
-          controller={controller}
-          plugins={[...plugins, ...userPlugins]}
-          {...restOptions}
-        />
-      </Box>
-    </Box>
+    <EventCalendarNoPlugins
+      availableViews={availableViews}
+      navLinkDayClick={navLinkDayClick}
+      navLinkWeekClick={navLinkWeekClick}
+      plugins={[...plugins, ...userPlugins]}
+      {...restProps}
+    />
   )
 }
