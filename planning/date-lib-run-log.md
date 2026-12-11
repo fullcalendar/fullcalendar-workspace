@@ -3,6 +3,28 @@
 The steps of `date-lib-plan.md`. Decisions and open questions first; then what each step did. Sizes
 are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step before.
 
+## Status (2026-12-11, morning)
+
+Steps 1, 2, 3, 4a, 4b and 4c are done, verified (full suites in both runtimes, DOM snapshots) and
+reviewed by Sol and Neon. Not started: 4d (parsing by Temporal), 4e (durations and times of day as
+records), 4f (instants), and the closing benchmark run. Nothing is pushed.
+
+Open for you, in order of weight:
+
+1. **Protected-API change (4c):** markers in `calendar.getCurrentData()` and in custom
+   `DateProfileGenerator` subclasses are Temporal records now, not Dates (details below). Public
+   callbacks, info objects, custom views and formatting functions still get Dates. OK for this
+   release, or hold it back?
+2. **4d: should `'2018-02-30'` be rejected?** Not done: parsing still rolls it over to March 2, as
+   today. Temporal's `create` rejects it; the plan meant to switch. Rejecting drops events that show
+   today, which a non-breaking release shouldn't do; I'd make it a v8 change.
+3. **`calendar: 'gregory'` for `Intl`** (4b): kept the locale's default calendar (`th`, `fa`).
+4. **Custom views' `eventStore`, `businessHours`, `eventDrag`, `eventResize`** hold records now
+   (4c); converting them per render was left out for cost.
+5. **4e and 4f** are each about as large as 4c (60 duration uses, 95 `instantMs` uses), and 4f
+   touches the DST-fold handling. Worth deciding whether they're still wanted before the codemod, or
+   whether markers as records is enough.
+
 ## For your review
 
 - **Size (step 2): `fullcalendar` +583 B gzipped, though only +21 B minified.** The date code used to
@@ -57,9 +79,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - **Decided (step 4b): in other calendars, months past a year's end roll over and days past a month's
   end roll into the next**, as `Date.UTC` does in the Gregorian (Jan 31 plus a month is Mar 2 or 3).
   Temporal clamps (Feb 29); that choice comes in 4c, for every calendar at once.
-- **Pre-existing, not fixed: Gregorian markers read years 0 to 99 as 1900s.** `Date.UTC`, which
-  parsing and `arrayToUtcDate` use, maps those years. Found through Sol's 4b review, which fixed it in
-  the new calendars' own code.
+- **Fixed in 4c: Gregorian markers read years 0 to 99 as 1900s.** `Date.UTC` maps those years. Found
+  through Sol's 4b review; 4c phase 2 builds markers so they keep their year (see there).
 - **Upstream (step 4b): Persian months far ahead disagree between the polyfill and ICU.** In 1503 AP
   (2124), temporal-polyfill starts Farvardin a day before Intl does, so a month's first day would be
   labeled its second. Not a concern while calendars aren't public; worth reporting upstream.
@@ -78,14 +99,16 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   range from the date profile it's given, so a copied or changed one works. Not converted, for cost:
   `eventStore`, `businessHours`, `eventDrag` and `eventResize`, whose ranges are records now. Custom
   views pass these to `sliceEvents` rather than reading them, but code that reads them would break.
-- **Kept (4c phase 2): formatting functions get `date.marker` as a Date** (UTC fields holding the
-  reading), as before; `VerboseFormattingData` converts it.
   A custom view that uses the protected API with its date profile (`useHitTarget`, which needs
   markers) gets it back with the new protected `toMarkerDateProfile(info.dateProfile)`.
+- **Kept (4c phase 2): formatting functions get `date.marker` as a Date** (UTC fields holding the
+  reading), as before; `VerboseFormattingData` converts it.
 - **Changed (4c phase 2): `calendar.zoomTo(date)` reads the Date's UTC fields**, as it did (it took a
   marker). The views call a new `zoomToMarker` instead.
 - **Fixed in passing (4c phase 2): dates in years 0 to 99 no longer become 1900s.** Parsing
-  `'0056-03-22'` gave 1956 (`Date.UTC`); markers are now built from fields with `setUTCFullYear`.
+  `'0056-03-22'` gave 1956 (`Date.UTC`). Markers from fields are computed 400 years later and taken
+  back off (the Gregorian calendar repeats every 400 years), and so are the local time zone's Dates
+  and the rrule and iCalendar plugins' ranges.
 - **Decided (4c phase 2): every marker is a `PlainDateTime`, including days.** The plan had
   `PlainDate` for days, but the day series and day-table cells carry a time with `dateAlignment` less
   than a day (4a's review), so whole-day values aren't a separate type yet. `DayMarker` is a
@@ -117,7 +140,7 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 4b, review fixes | `a181fdc0a` | +79 (−151 minified) | +2 | Neon (high), on 4b: the same 3, and negative years in the month key (kept: the old key threw on them) |
 | 4c phase 1: marker operations through `datelib` helpers | `4b03bb6d4` | +104 | +75 | Sol (high), Neon (high): no behavior change; both listed the sites phase 1 missed, all fixed in phase 2 |
 | 4c phase 2: markers are Temporal `PlainDateTime` records | `e4d518c00` | +464 | +10 | Sol (high): 6 bugs, fixed in the follow-up. Neon (high): the same, and time overflow in the non-ISO calendars, fixed after |
-| 4c phase 2, review fixes | | +148 | 0 | |
+| 4c phase 2, review fixes | `0fbf402c2`, `63df3c78f` | +148 | 0 | |
 
 ### Step 1
 
