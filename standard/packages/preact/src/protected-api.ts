@@ -181,6 +181,7 @@ export type { Constraint } from './validation/constraint'
 export { isPropsValid } from './validation/validation'
 
 export { requestJson } from './util/requestJson'
+export { fracToCssDim } from './util/html'
 
 export { setRef, memoWithEquality } from './util/vdom'
 export { createViewComponent } from './views/view-config' // a view's component from its body

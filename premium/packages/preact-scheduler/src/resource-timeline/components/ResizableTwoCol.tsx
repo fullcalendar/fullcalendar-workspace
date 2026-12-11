@@ -2,7 +2,7 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import { PointerDragEvent, computeElIsRtl, setRef, useForwardedElRef, useLatest, useViewContext } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { DimConfig, resizeDimConfig, serializeDimConfig } from '@full-ui/headless-grid'
+import { DimConfig, resizeDimConfig, serializeDimConfig } from '../col-positioning'
 
 export interface ResizableTwoColProps {
   className?: string

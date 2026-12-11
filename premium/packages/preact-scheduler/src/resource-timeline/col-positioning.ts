@@ -1,4 +1,5 @@
-import { CssDimValue, fracToCssDim } from './utils'
+import type { CssDimValue } from '@fullcalendar/preact/public-api'
+import { fracToCssDim } from '@fullcalendar/preact/protected-api'
 
 export interface DimConfig {
   pixels: number

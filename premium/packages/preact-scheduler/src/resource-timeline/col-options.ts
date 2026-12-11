@@ -5,7 +5,7 @@ import {
   joinFuncishClassNames, mergeContentInjectors, mergeLifecycleCallbacks, ViewOptionsRefined, warn,
 } from '@fullcalendar/preact/protected-api'
 import type { CssDimValue } from '@fullcalendar/preact/public-api'
-import { DimConfig, ensureDimConfigsGrow, parseDimConfig, toSiblingDimConfig } from '@full-ui/headless-grid'
+import { DimConfig, ensureDimConfigsGrow, parseDimConfig, toSiblingDimConfig } from './col-positioning'
 import { DEFAULT_RESOURCE_ORDER } from '../resource/resource-hierarchy'
 import { Resource, getPublicId } from '../resource/resource'
 import { ResourceColumnHeaderInfo, ResourceCellInfo } from './info-types'

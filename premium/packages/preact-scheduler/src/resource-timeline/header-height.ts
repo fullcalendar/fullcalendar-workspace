@@ -1,4 +1,4 @@
-import { ROW_BORDER_WIDTH } from '@full-ui/headless-grid'
+import { ROW_BORDER_WIDTH } from './row-positioning'
 
 export function computeResourceTimelineHeaderHeight(
   dataGridHeaderRowInnerHeightMap: Map<boolean, number>,

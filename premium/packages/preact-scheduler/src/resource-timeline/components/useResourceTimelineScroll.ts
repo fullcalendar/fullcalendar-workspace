@@ -10,7 +10,7 @@ import {
   type ViewContext,
 } from '@fullcalendar/preact/protected-api'
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
-import { findEntityByCoord } from '@full-ui/headless-grid'
+import { findEntityByCoord } from '../row-positioning'
 import { createEntityId, type Group } from '../../resource/resource-hierarchy'
 import { type Resource } from '../../resource/resource'
 import { type TimelineDateProfile } from '../../timeline/timeline-date-profile'

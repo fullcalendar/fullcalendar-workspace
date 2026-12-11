@@ -2,9 +2,6 @@
   "files": [],
   "references": [
     {
-      "path": "premium/packages/headless-grid"
-    },
-    {
       "path": "standard/packages/preact"
     },
     {

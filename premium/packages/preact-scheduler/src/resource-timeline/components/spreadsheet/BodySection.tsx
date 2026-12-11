@@ -1,7 +1,7 @@
 import { RefMap } from '@fullcalendar/preact/protected-api'
 import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { ROW_BORDER_WIDTH } from '@full-ui/headless-grid'
+import { ROW_BORDER_WIDTH } from '../../row-positioning'
 import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'

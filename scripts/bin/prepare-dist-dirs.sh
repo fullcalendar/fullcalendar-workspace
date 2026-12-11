@@ -5,7 +5,6 @@ cd "`dirname $0`/../.."
 root_dir=`pwd`
 
 mkdir -p premium/packages/angular-scheduler/dist
-mkdir -p premium/packages/headless-grid/dist
 mkdir -p premium/packages/preact-scheduler/dist
 mkdir -p premium/packages/react-scheduler/dist
 mkdir -p premium/packages/vanilla-scheduler/dist

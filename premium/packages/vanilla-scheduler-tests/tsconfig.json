@@ -27,9 +27,6 @@
       "path": "../../../standard/packages/preact"
     },
     {
-      "path": "../headless-grid"
-    },
-    {
       "path": "../preact-scheduler"
     }
   ]

@@ -35,7 +35,8 @@ import { TimelineNowIndicatorLine } from '../../timeline/components/TimelineNowI
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { computeTimelineHitData } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
-import { computeHeights, computeTopsFromHeights, DimConfig, findEntityByCoord } from '@full-ui/headless-grid'
+import { DimConfig } from '../col-positioning'
+import { computeHeights, computeTopsFromHeights, findEntityByCoord } from '../row-positioning'
 import {
   buildResourceLayouts,
   GroupCellLayout,

@@ -5,7 +5,6 @@
   "description": "FullCalendar Web Component Scheduler package",
   "dependencies": {
     "@full-ui/headless-calendar": "workspace:7.1.5",
-    "@full-ui/headless-grid": "workspace:7.1.5",
     "@fullcalendar/core": "workspace:7.1.5",
     "preact": "^10.29.8"
   },

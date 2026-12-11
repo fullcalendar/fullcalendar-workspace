@@ -1,8 +1,5 @@
 import { Emitter, isArraysEqual, Scroller, ScrollerSyncerInterface } from '@fullcalendar/preact/protected-api'
 
-/*
-TODO: detangle and use from @full-ui/headless-grid
-*/
 export class ScrollerSyncer implements ScrollerSyncerInterface {
   private emitter: Emitter<{
     scrollStart: (isDevice: boolean) => void
