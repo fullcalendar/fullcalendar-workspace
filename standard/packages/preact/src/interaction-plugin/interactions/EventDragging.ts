@@ -7,7 +7,7 @@ import type { PointerDragEvent } from '../../interactions/pointer-types'
 import type { Hit } from '../../interactions/hit'
 import { computeHitDelta } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
-import { applyMutationToEventStore } from '../../events/event-mutation'
+import { applyMutationToEventStore, rebaseInteractionEvents } from '../../events/event-mutation'
 import { startOfDay } from '@full-ui/headless-calendar'
 import type { EventStore } from '../../events/event-store'
 import { getRelevantEvents, createEmptyEventStore } from '../../events/event-store'
@@ -262,6 +262,12 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
       if (validMutation) {
         // dropped within same calendar
         if (receivingContext === initialContext) {
+          if (eventInstance) {
+            ({ relevantEvents, mutatedRelevantEvents } = rebaseInteractionEvents(
+              eventInstance.instanceId, relevantEvents, mutatedRelevantEvents, validMutation, initialContext,
+            ))
+          }
+
           let updatedEventApi = new EventImpl(
             initialContext,
             mutatedRelevantEvents.defs[eventDef.defId],

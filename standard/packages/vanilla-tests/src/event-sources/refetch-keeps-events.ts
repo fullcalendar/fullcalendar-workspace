@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Calendar, EventInput } from 'fullcalendar'
 import { buildCalendarOptions, initCalendar } from '../lib/calendar'
 import { getEventEls } from '../lib/models/events'
+import { DayGridModel } from '../lib/models/day-grid'
+import { pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 /*
@@ -84,6 +86,21 @@ describe('events with the same id, refetched', () => {
     expect(calendar.getEventById('a')!.title).toBe('a, edited')
   })
 
+  it('are changed from their refetched values through an EventApi object from before', async () => {
+    const events = [{ id: 'a', title: 'a', start: '2024-01-10' }]
+    const calendar = buildCalendar(events)
+    await waitForSettle()
+    const event = calendar.getEventById('a')!
+
+    events[0].start = '2024-01-12'
+    calendar.refetchEvents()
+    await waitForSettle()
+    event.setStart('2024-01-13')
+    await waitForSettle()
+
+    expect(calendar.getEventById('a')!.startStr).toBe('2024-01-13')
+  })
+
   it('can still be removed through an EventApi object from before', async () => {
     const calendar = buildCalendar([{ id: 'a', title: 'a', start: '2024-01-11' }])
     await waitForSettle()
@@ -120,6 +137,58 @@ describe('events with the same id, refetched', () => {
     await waitForSettle()
 
     expect(calendar.getEvents().map((event) => event.title).sort()).toEqual(['a1', 'a2'])
+  })
+
+  it('keep their own ids when two share an id', async () => {
+    const calendar = buildCalendar([
+      { id: 'a', title: 'a1', start: '2024-01-11' },
+      { id: 'a', title: 'a2', start: '2024-01-12' },
+    ])
+    await waitForSettle()
+    const eventA2 = calendar.getEvents().find((event) => event.title === 'a2')!
+
+    calendar.refetchEvents()
+    await waitForSettle()
+    eventA2.remove()
+    await waitForSettle()
+
+    expect(calendar.getEvents().map((event) => event.title)).toEqual(['a1'])
+  })
+
+  it('are all kept when two share an id that an object has as a property', async () => {
+    const calendar = buildCalendar([
+      { id: 'constructor', title: 'c1', start: '2024-01-11' },
+      { id: 'constructor', title: 'c2', start: '2024-01-12' },
+    ])
+    await waitForSettle()
+
+    calendar.refetchEvents()
+    await waitForSettle()
+
+    expect(calendar.getEvents().map((event) => event.title).sort()).toEqual(['c1', 'c2'])
+  })
+
+  it('dropped after a refetch during the drag, keep what the refetch gave', async () => {
+    const events = [{ id: 'a', title: 'draft', start: '2024-01-11' }]
+    const calendar = buildCalendar(events, { editable: true })
+    await waitForSettle()
+
+    const dayGrid = new DayGridModel(calendar.el)
+    await pointer.press(dayGrid.pointForEventOnDate('a', '2024-01-11').point, async () => {
+      await pointer.move(dayGrid.pointForDate('2024-01-12'))
+      await waitForSettle()
+      events[0].title = 'confirmed'
+      calendar.refetchEvents()
+      await waitForSettle()
+      await pointer.move(dayGrid.pointForDate('2024-01-13'))
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    const event = calendar.getEventById('a')!
+    expect(event.startStr).toBe('2024-01-13')
+    expect(event.title).toBe('confirmed')
+    expect(calendar.getEvents()).toHaveLength(1)
   })
 
   it('are all kept when two share an id, given as a new array', async () => {

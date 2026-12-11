@@ -242,4 +242,28 @@ describe('setting event dates', () => {
     expect(getDates(event)).toEqual(['2018-09-04', null])
     expect(event.allDay).toBe(true)
   })
+
+  describe('on an EventApi object from before the event moved', () => {
+    const events = [{ id: '1', start: '2018-09-05T00:00:00', end: '2018-09-05T02:00:00' }]
+
+    it('setStart computes from where the event is now', () => {
+      const calendar = initCalendar({ ...options, events })
+      const event = calendar.getEventById('1')!
+      calendar.getEventById('1')!.moveDates({ days: 2 }) // through another object
+
+      event.setStart('2018-09-07T01:00:00')
+
+      expect(getDates(calendar.getEventById('1')!)).toEqual(['2018-09-07T01:00:00Z', '2018-09-07T02:00:00Z'])
+    })
+
+    it('setDates computes from where the event is now', () => {
+      const calendar = initCalendar({ ...options, events })
+      const event = calendar.getEventById('1')!
+      calendar.getEventById('1')!.moveDates({ days: 2 })
+
+      event.setDates('2018-09-10T00:00:00', '2018-09-10T03:00:00')
+
+      expect(getDates(calendar.getEventById('1')!)).toEqual(['2018-09-10T00:00:00Z', '2018-09-10T03:00:00Z'])
+    })
+  })
 })

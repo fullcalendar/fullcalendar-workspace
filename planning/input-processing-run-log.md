@@ -79,7 +79,8 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | owner's decisions: `addEvent()` events as on `main`; changelog note on the array rule | `c8229c1b8` | +26 | 0 | |
 | 4: unchanged events and resources keep their parsed objects; data options not refined | `8c428cedd` | +152 | +31 | Sol (medium): 5 bugs, fixed in the follow-up |
 | 4, review fixes | `e18d26d96` | +63 | +20 | |
-| 5: fetched events keep their ids (by public id) and unchanged objects | `94d17d0da` | +7 | 0 | |
+| 5: fetched events keep their ids (by public id) and unchanged objects | `94d17d0da` | +7 | 0 | Sol (medium): 4 bugs, fixed in the follow-up |
+| 5, review fixes | (this commit) | +187 | 0 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -176,3 +177,21 @@ from before a refetch working (a fix). Also fixed: two events with the same `id`
 one (on `main` too), as each reused id is now taken once. Specs: `event-sources/refetch-keeps-events.ts`,
 six failing before.
 
+Step 5's review (Sol, medium) found four bugs, each now with a spec that failed before the fix:
+
+- An `EventApi` object from before a refetch computed date changes from its old dates: `setStart()`
+  took the delta from them and applied it to the refetched event. On `main` too, with two `EventApi`
+  objects for one event (no refetch needed). Its changing methods now take the event as it is first
+  (`takeCurrent`).
+- Two events sharing a public id swapped internal ids on a refetch, so removing one through its old
+  `EventApi` removed the other: the id maps kept one id per public id. They keep all, in order.
+- A public id such as `constructor` found `Object.prototype`'s property in the id maps, so two such
+  events collapsed into one. The maps have no prototype now.
+- A drop or resize after a refetch during the interaction applied the interaction's snapshot, bringing
+  back fields the refetch changed (and on `main`, where a fetch made new ids, it duplicated the event:
+  #7067). The mutation is now applied again to the events as they are at the drop
+  (`rebaseInteractionEvents`), for a drop in the same calendar. Without an `id`, a refetched event
+  can't be matched, so that case still duplicates.
+
+The full verify of step 5's review fixes failed the touch `longPressDelay` test once in React; it
+passed three of three runs alone (the load flake seen before).

@@ -1,5 +1,5 @@
 import { Duration, startOfDay } from '@full-ui/headless-calendar'
-import { EventStore, createEmptyEventStore } from './event-store'
+import { EventStore, createEmptyEventStore, getRelevantEvents } from './event-store'
 import { EventDef } from './event-def'
 import {
   buildEventInstanceRange, buildValidInstanceRange,
@@ -30,6 +30,28 @@ export interface EventMutation {
 }
 
 // applies the mutation to ALL defs/instances within the event store
+/*
+The dragged or resized events as they are at the drop, and with the interaction's mutation applied
+again. A refetch during the interaction may have changed them (they keep their ids across one). The
+snapshots from its start if they're gone
+*/
+export function rebaseInteractionEvents(
+  instanceId: string,
+  relevantEvents: EventStore, // at the start
+  mutatedRelevantEvents: EventStore,
+  mutation: EventMutation,
+  context: CalendarContext,
+): { relevantEvents: EventStore, mutatedRelevantEvents: EventStore } {
+  let { eventStore, eventUiBases } = context.getCurrentData()
+
+  if (eventStore.instances[instanceId]) {
+    relevantEvents = getRelevantEvents(eventStore, instanceId)
+    mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, eventUiBases, mutation, context)
+  }
+
+  return { relevantEvents, mutatedRelevantEvents }
+}
+
 export function applyMutationToEventStore(
   eventStore: EventStore,
   eventConfigBase: EventUiBases,

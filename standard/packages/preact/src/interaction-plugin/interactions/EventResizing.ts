@@ -6,7 +6,7 @@ import type { Duration } from '@full-ui/headless-calendar'
 import type { Hit } from '../../interactions/hit'
 import { computeHitDelta } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
-import { addDeltaToRangeEdge, applyMutationToEventStore } from '../../events/event-mutation'
+import { addDeltaToRangeEdge, applyMutationToEventStore, rebaseInteractionEvents } from '../../events/event-mutation'
 import type { EventInstanceRange } from '../../events/event-instance'
 import { getRangeInstantStartMs, getRangeInstantEndMs } from '../../events/event-instance'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
@@ -194,6 +194,12 @@ export class EventResizing extends Interaction {
     } as EventResizeStopInfo)
 
     if (this.validMutation) {
+      if (eventInstance) {
+        ({ relevantEvents, mutatedRelevantEvents } = rebaseInteractionEvents(
+          eventInstance.instanceId, relevantEvents, mutatedRelevantEvents, this.validMutation, context,
+        ))
+      }
+
       let updatedEventApi = new EventImpl(
         context,
         mutatedRelevantEvents.defs[eventDef.defId],

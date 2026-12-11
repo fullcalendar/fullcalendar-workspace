@@ -37,6 +37,21 @@ export class EventImpl implements EventApi {
   }
 
   /*
+  Takes the event as it is in the calendar now, if it's still there, so a change is computed from it.
+  This object may be from before another EventApi object, or a refetch (which keeps the event's ids),
+  changed it
+  */
+  private takeCurrent(): void {
+    let { eventStore } = this._context.getCurrentData()
+    let instance = this._instance && eventStore.instances[this._instance.instanceId]
+
+    if (instance) {
+      this._instance = instance
+      this._def = eventStore.defs[instance.defId]
+    }
+  }
+
+  /*
   TODO: make event struct more responsible for this
   */
   setProp(name: string, val: any): void {
@@ -79,6 +94,7 @@ export class EventImpl implements EventApi {
   }
 
   setStart(startInput: DateInput, options: { granularity?: string, maintainDuration?: boolean } = {}): void {
+    this.takeCurrent()
     let { dateEnv } = this._context
     let startMeta = dateEnv.createMarkerMeta(startInput)
 
@@ -100,6 +116,7 @@ export class EventImpl implements EventApi {
   }
 
   setEnd(endInput: DateInput | null, options: { granularity?: string } = {}): void {
+    this.takeCurrent()
     let { dateEnv } = this._context
     let endMeta = null
 
@@ -130,6 +147,7 @@ export class EventImpl implements EventApi {
   }
 
   setDates(startInput: DateInput, endInput: DateInput | null, options: { allDay?: boolean, granularity?: string } = {}): void {
+    this.takeCurrent()
     let { dateEnv } = this._context
     let standardProps = { allDay: options.allDay } as any
     let startMeta = dateEnv.createMarkerMeta(startInput)
@@ -212,6 +230,7 @@ export class EventImpl implements EventApi {
   }
 
   setAllDay(allDay: boolean, options: { maintainDuration?: boolean } = {}): void {
+    this.takeCurrent()
     let standardProps = { allDay } as any
     let { maintainDuration } = options
 
@@ -248,6 +267,7 @@ export class EventImpl implements EventApi {
   }
 
   mutate(mutation: EventMutation): void { // meant to be private. but plugins need access
+    this.takeCurrent()
     let instance = this._instance
 
     if (instance) {
@@ -296,6 +316,7 @@ export class EventImpl implements EventApi {
   }
 
   remove(): void {
+    this.takeCurrent()
     let context = this._context
     let asStore = eventApiToStore(this)
 

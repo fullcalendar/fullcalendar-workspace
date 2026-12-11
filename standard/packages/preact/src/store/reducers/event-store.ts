@@ -279,23 +279,25 @@ export function excludeInstances(eventStore: EventStore, removals: EventInstance
 // ID reusing
 // -------------------------------------------------------------------------------------------------
 
-export type EventDefIdMap = { [publicId: string]: string }
-export type EventInstanceIdMap = { [publicId: string]: string }
+// the internal ids of the events with each public id, in the order they were made, which is the order
+// they were given in. No prototype, so a public id such as `constructor` finds nothing inherited
+export type EventDefIdMap = { [publicId: string]: string[] }
+export type EventInstanceIdMap = { [publicId: string]: string[] }
 
 function buildPublicIdMaps(eventStore: EventStore): {
   defIdMap: EventDefIdMap
   instanceIdMap: EventInstanceIdMap
 } {
   const { defs, instances } = eventStore
-  const defIdMap: EventDefIdMap = {}
-  const instanceIdMap: EventInstanceIdMap = {}
+  const defIdMap: EventDefIdMap = Object.create(null)
+  const instanceIdMap: EventInstanceIdMap = Object.create(null)
 
   for (let defId in defs) {
     const def = defs[defId]
     const { publicId } = def
 
     if (publicId) {
-      defIdMap[publicId] = defId
+      (defIdMap[publicId] ||= []).push(defId)
     }
   }
 
@@ -305,7 +307,7 @@ function buildPublicIdMaps(eventStore: EventStore): {
     const { publicId } = def
 
     if (publicId) {
-      instanceIdMap[publicId] = instanceId
+      (instanceIdMap[publicId] ||= []).push(instanceId)
     }
   }
 

@@ -265,15 +265,11 @@ function computeIsDefaultAllDay(eventSource: EventSource<any> | null, context: C
 }
 
 /*
-The internal id an earlier parse gave the event with this public id, taken once: another event with the
-same public id gets a new one, so neither replaces the other
+The next internal id an earlier parse gave an event with this public id, taken so that the n-th event
+with a public id gets the n-th one, and neither replaces the other
 */
-function takeReusedId(idMap: { [publicId: string]: string } | undefined, publicId: string | undefined): string {
-  let id = (idMap && publicId && idMap[publicId]) || ''
+function takeReusedId(idMap: { [publicId: string]: string[] } | undefined, publicId: string | undefined): string {
+  let ids = idMap && publicId && idMap[publicId]
 
-  if (id) {
-    delete idMap[publicId]
-  }
-
-  return id
+  return (ids && ids.shift()) || ''
 }
