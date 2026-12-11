@@ -92,6 +92,11 @@ describe('Hebrew calendar', () => {
     expect(toIsoDay(env, env.startOfMonth(marker)).startsWith('0056-')).toBe(true)
   })
 
+  it('rolls time past a day over into the next', () => {
+    const marker = env.calendarSystem.arrayToMarker([5784, 0, 1, 25])
+    expect(env.formatIso(marker, { omitTimeZoneOffset: true })).toBe('2023-09-17T01:00:00')
+  })
+
   it('has 13 months in a leap year', () => {
     const yearStart = env.startOfYear(shevat1)
     const nextYearStart = env.add(yearStart, ONE_YEAR)

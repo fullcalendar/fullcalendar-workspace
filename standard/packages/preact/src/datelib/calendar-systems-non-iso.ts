@@ -77,8 +77,10 @@ class TemporalCalendarSystem implements CalendarSystem {
   }
 }
 
-// a marker for a date (in any calendar) and a time
+// a marker for a date (in any calendar) and a time, whose values past their unit roll over
 function toMarker(date: PlainDateFns.Record, hours: number, minutes: number, seconds: number, ms: number) {
   let isoDate = PlainDateFns.withCalendar(date, CalendarFns.getISO())
-  return PlainDateTimeFns.create(isoDate.year, isoDate.month, isoDate.day, hours, minutes, seconds, ms)
+  let dayStart = PlainDateTimeFns.create(isoDate.year, isoDate.month, isoDate.day)
+  let timeMs = ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
+  return PlainDateTimeFns.addMilliseconds(dayStart, Math.trunc(timeMs))
 }

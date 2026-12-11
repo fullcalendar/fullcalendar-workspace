@@ -116,7 +116,7 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 | 4b: calendar-aware month and year math; Hebrew, Islamic, Persian (not public) | `9e2835731` | +21 (with 4a's fixes) | 0 | Sol (high): 3 bugs, fixed in the follow-up; 1 upstream |
 | 4b, review fixes | `a181fdc0a` | +79 (−151 minified) | +2 | Neon (high), on 4b: the same 3, and negative years in the month key (kept: the old key threw on them) |
 | 4c phase 1: marker operations through `datelib` helpers | `4b03bb6d4` | +104 | +75 | Sol (high), Neon (high): no behavior change; both listed the sites phase 1 missed, all fixed in phase 2 |
-| 4c phase 2: markers are Temporal `PlainDateTime` records | `e4d518c00` | +464 | +10 | Sol (high): 6 bugs, fixed in the follow-up |
+| 4c phase 2: markers are Temporal `PlainDateTime` records | `e4d518c00` | +464 | +10 | Sol (high): 6 bugs, fixed in the follow-up. Neon (high): the same, and time overflow in the non-ISO calendars, fixed after |
 | 4c phase 2, review fixes | | +148 | 0 | |
 
 ### Step 1
@@ -286,4 +286,7 @@ Phase 2:
   local time zone and the rrule and iCalendar plugins do the same for years 0 to 99; `Infinity` is
   rejected rather than thrown on. Specs in `date-env.unit.ts`, `custom-views.ts`,
   `date-env-options.ts`.
+- After the review fixes (Neon): the non-ISO calendars' `arrayToMarker` rolls time past a day over,
+  as its contract says, instead of throwing (only day fields reach it today). Unit-tested; the module
+  isn't in any bundle.
 
