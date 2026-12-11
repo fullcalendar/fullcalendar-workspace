@@ -39,6 +39,15 @@ export function reduceEventSources(
     case 'REMOVE_EVENT_SOURCE':
       return removeSource(eventSources, action.sourceId)
 
+    case 'RESET_RAW_EVENTS': { // an array source given a new array. refetchEvents() fetches it
+      let eventSource = eventSources[action.sourceId]
+
+      return {
+        ...eventSources,
+        [action.sourceId]: { ...eventSource, _raw: action.rawEvents, meta: action.rawEvents },
+      }
+    }
+
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
     case 'CHANGE_DATE':

@@ -40,6 +40,15 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 - FIX: Resource TimeGrid views spanning more than one day: a selection or event resize in the all-day row could span two resources, unlike in the time slots
 
+### Options Given Again
+
+React, Vue and the web component give all the options again on each re-render, and `resetOptions` does the same.
+
+- FIX: An option given again as an equal value in a new object or array is no change. Before, some options were compared this way and others weren't. Now nested objects, arrays and dates are compared for every option. For example, an inline `locales` array rebuilt the calendar's dates and called `datesSet` on every re-render (#7701)
+- FIX: An option left out (a React prop removed, say) kept its old value. Now it goes back to its default. Events, event sources and resources left out are removed
+- FIX: A change to `events` removed the sources given in `eventSources`
+- FIX: After `events` changed, `refetch()` on its event source brought back the previous events
+
 ### Misc
 
 - FIX: `CalendarController` stayed bound to its calendar after the calendar was destroyed or the `controller` option was changed or removed, so it kept reporting the old calendar's view and date. Also, constructing it without a callback threw an error, and so did `setOption('controller', undefined)`

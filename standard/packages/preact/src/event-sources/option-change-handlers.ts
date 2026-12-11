@@ -1,64 +1,64 @@
-import { CalendarContext } from '../context/CalendarContext'
+import { CalendarData } from '../store/data-types'
 import { PluginInput } from '../index'
 import { EventSource } from './event-source'
 import { hashValuesToArray } from '../util/object'
 
 export const changeHandlerPlugin = {
   name: 'change-handler',
-  optionChangeHandlers: {
-    events(events, context) {
-      handleEventSources([events], context)
-    },
-    eventSources: handleEventSources,
+  optionChangeHandlers: { // one handler, so the store calls it once when both change
+    events: handleEventSourceOptions,
+    eventSources: handleEventSourceOptions,
   },
 } as PluginInput
 
 /*
-BUG: if `event` was supplied, all previously-given `eventSources` will be wiped out
+Makes the calendar's sources those of `events` and `eventSources`, together. A source whose input is
+still given stays. One array given in place of another (`events` changed, say) reparses the events of
+that source, which keeps its id and the ids of events with the same public id; the lone array is
+reparsed even when it's the same one, as for an array changed in place and named as changed. The
+rest are removed and added. Sources added with addEventSource() are removed too
 */
-function handleEventSources(inputs, context: CalendarContext) {
-  let unfoundSources: EventSource<any>[] = hashValuesToArray(context.getCurrentData().eventSources)
+function handleEventSourceOptions(_input: unknown, data: CalendarData) {
+  let { events, eventSources } = data.calendarOptions
+  let inputs = (events ? [events] : []).concat(eventSources || [])
+  let unfoundSources: EventSource<any>[] = hashValuesToArray(data.getCurrentData().eventSources)
+  let isLoneArray = inputs.length === 1 && unfoundSources.length === 1 && isArraySource(unfoundSources[0])
+  let newInputs = []
+
+  for (let input of inputs) {
+    let foundIndex = isLoneArray ? -1 : unfoundSources.findIndex((source) => source._raw === input)
+
+    if (foundIndex === -1) {
+      newInputs.push(input)
+    } else {
+      unfoundSources.splice(foundIndex, 1)
+    }
+  }
 
   if (
-    unfoundSources.length === 1 &&
-    inputs.length === 1 &&
-    Array.isArray(unfoundSources[0]._raw) &&
-    Array.isArray(inputs[0])
+    newInputs.length === 1 && Array.isArray(newInputs[0]) &&
+    unfoundSources.length === 1 && isArraySource(unfoundSources[0])
   ) {
-    context.dispatch({
+    data.dispatch({
       type: 'RESET_RAW_EVENTS',
       sourceId: unfoundSources[0].sourceId,
-      rawEvents: inputs[0],
+      rawEvents: newInputs[0],
     })
     return
   }
 
-  let newInputs = []
-
-  for (let input of inputs) {
-    let inputFound = false
-
-    for (let i = 0; i < unfoundSources.length; i += 1) {
-      if (unfoundSources[i]._raw === input) {
-        unfoundSources.splice(i, 1) // delete
-        inputFound = true
-        break
-      }
-    }
-
-    if (!inputFound) {
-      newInputs.push(input)
-    }
-  }
-
   for (let unfoundSource of unfoundSources) {
-    context.dispatch({
+    data.dispatch({
       type: 'REMOVE_EVENT_SOURCE',
       sourceId: unfoundSource.sourceId,
     })
   }
 
   for (let newInput of newInputs) {
-    context.calendarApi.addEventSource(newInput)
+    data.calendarApi.addEventSource(newInput)
   }
+}
+
+function isArraySource(source: EventSource<any>): boolean {
+  return Array.isArray(source._raw)
 }

@@ -701,8 +701,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
   /*
   After the data is built: a time zone change refetches (per source, as in stage 5) and rezones both
-  stores, writing into the new state and data, then the option change handlers run with the new data
-  (getCurrentData() still returns the previous)
+  stores, writing into the new state and data, then the change handlers of the options that changed run
+  with the new data (getCurrentData() still returns the previous), each handler once
   */
   function reduceLate(
     prevData: CalendarData | undefined,
@@ -712,7 +712,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     newData: CalendarData,
   ) {
     let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
-    let optionsForHandling = optionsRefiner.takeOptionsForHandling()
     let prevCalendarOptions = prevData && prevData.calendarOptions
     let newCalendarOptions = optionsData.calendarOptions
 
@@ -724,12 +723,14 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
         newState.renderableEventStore = newData.renderableEventStore = rezoneEventStoreDates(newData.renderableEventStore, prevData!.dateEnv, newData.dateEnv)
       }
 
-      for (let optionName in changeHandlers) {
-        if (
-          optionsForHandling.indexOf(optionName) !== -1 ||
-          prevCalendarOptions[optionName] !== newCalendarOptions[optionName]
-        ) {
-          changeHandlers[optionName](newCalendarOptions[optionName], newData)
+      let calledHandlers = []
+
+      for (let optionName of optionsRefiner.changedCalendarOptionNames) {
+        let changeHandler = changeHandlers[optionName]
+
+        if (changeHandler && calledHandlers.indexOf(changeHandler) === -1) {
+          calledHandlers.push(changeHandler)
+          changeHandler(newCalendarOptions[optionName], newData)
         }
       }
     }

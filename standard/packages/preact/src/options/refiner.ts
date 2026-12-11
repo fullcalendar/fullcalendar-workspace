@@ -29,15 +29,13 @@ their identity (render-hook counts depend on it). Owned by one calendar's store.
 
 Each of the user's layers (the options given, setOption's) is first made stable: a value equal to the
 one given last time (`isInputEqual`) is replaced by that one. From then on, a change is a new object.
-`invalidate(names)` makes the named options refine again, and their change handlers run, even when
-their values are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
+`invalidate(names)` makes the named options refine again, and count as changed, even when their values
+are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
 A closure, like the store, so its private state minifies. See planning/input-processing-plan.md
 */
 export interface OptionsRefinerCache {
   // at call time, as resetOptions always has
   invalidate(optionNames: string[]): void
-  // the options whose change handlers must run even if unchanged. clears them
-  takeOptionsForHandling(): string[]
   computeOptionsData(
     optionOverrides: CalendarOptions,
     dynamicOptionOverrides: CalendarOptions,
@@ -48,6 +46,11 @@ export interface OptionsRefinerCache {
   // the last refinement's raw input and refiners. the API reads them (getOption, on), mid-dispatch too
   readonly currentCalendarOptionsRefiners: any
   readonly currentCalendarOptionsInput: CalendarOptions
+  /*
+  The calendar options that changed in the last refinement that changed any: a new raw value, one
+  removed, or one named by `invalidate`. For when the refined options object is new
+  */
+  readonly changedCalendarOptionNames: string[]
 }
 
 /*
@@ -60,6 +63,7 @@ interface OptionsPass {
   refiners: GenericRefiners
   raw: Dictionary // all layers merged
   refined: Dictionary
+  changedNames: string[] // a new raw value, removed, or forced. All of them for the first pass
 }
 
 const NO_PLUGINS = []
@@ -84,16 +88,10 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
   let optionsForRefining: string[] = []
   let optionsForRefiningView: string[] = [] // the calendar pass's, for the view pass after it
-  let optionsForHandling: string[] = []
 
   return {
     invalidate(optionNames) {
       optionsForRefining.push(...optionNames)
-    },
-    takeOptionsForHandling() {
-      const optionNames = optionsForHandling
-      optionsForHandling = []
-      return optionNames
     },
     computeOptionsData,
     processRawViewOptions,
@@ -102,6 +100,9 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     },
     get currentCalendarOptionsInput() {
       return calendarPass ? calendarPass.raw : {}
+    },
+    get changedCalendarOptionNames() {
+      return calendarPass ? calendarPass.changedNames : []
     },
   }
 
@@ -131,7 +132,6 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       availableLocaleData.map,
     ).options
 
-    optionsForHandling.push(...optionsForRefining)
     optionsForRefiningView = optionsForRefining
     optionsForRefining = []
 
@@ -262,11 +262,13 @@ function refineOptionLayers(
     : undefined // all of them
 
   if (changedNames && !changedNames.length) {
-    return { ...prev, defaultLayers, userLayers } // the same raw and refined objects
+    // the same raw and refined objects
+    return { ...prev, defaultLayers, userLayers, changedNames: [] }
   }
 
   let raw = mergeCalendarOptions(...defaultLayers, userOptions)
   let refined: Dictionary = {}
+  let changedRawNames: string[] = []
 
   for (let name in raw) {
     if (changedNames && changedNames.indexOf(name) === -1) {
@@ -274,16 +276,30 @@ function refineOptionLayers(
       if (name in prev.refined) {
         refined[name] = prev.refined[name]
       }
-    } else if (shared && raw[name] === shared.raw[name] && name in shared.refined) {
-      refined[name] = shared.refined[name]
-    } else if (refiners[name] && raw[name] !== undefined) {
-      // an option given as `undefined` stays that, not refined. The views fall back to their own
-      // defaults for some (fullcalendar-architecture's bugs/options-explicitly-undefined.md)
-      refined[name] = refiners[name](raw[name], name)
+    } else {
+      if (!prev || !(name in prev.raw) || raw[name] !== prev.raw[name] || forcedNames.indexOf(name) !== -1) {
+        changedRawNames.push(name)
+      }
+
+      if (shared && raw[name] === shared.raw[name] && name in shared.refined) {
+        refined[name] = shared.refined[name]
+      } else if (refiners[name] && raw[name] !== undefined) {
+        // an option given as `undefined` stays that, not refined. The views fall back to their own
+        // defaults for some (fullcalendar-architecture's bugs/options-explicitly-undefined.md)
+        refined[name] = refiners[name](raw[name], name)
+      }
     }
   }
 
-  return { defaultLayers, userLayers, userOptions, refiners, raw, refined }
+  if (prev) {
+    for (let name in prev.raw) {
+      if (!(name in raw)) {
+        changedRawNames.push(name) // removed
+      }
+    }
+  }
+
+  return { defaultLayers, userLayers, userOptions, refiners, raw, refined, changedNames: changedRawNames }
 }
 
 // the names of the options any layer changed, by identity, added or removed

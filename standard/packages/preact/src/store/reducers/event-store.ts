@@ -128,7 +128,11 @@ function resetRawEvents(
   activeRange: DateRange,
   context: CalendarContext,
 ): EventStore {
-  const { defIdMap, instanceIdMap } = buildPublicIdMaps(existingEventStore)
+  let { sourceId } = eventSource
+  // the ids of the source's own events, by public id. Another source's event may share a public id
+  const { defIdMap, instanceIdMap } = buildPublicIdMaps(
+    filterEventStoreDefs(existingEventStore, (eventDef: EventDef) => eventDef.sourceId === sourceId),
+  )
 
   let newEventStore = parseEvents(
     transformRawEvents(rawEvents, eventSource, context),
@@ -139,7 +143,10 @@ function resetRawEvents(
     instanceIdMap,
   )
 
-  return expandRecurring(newEventStore, activeRange, context)
+  return mergeEventStores(
+    excludeEventsBySourceId(existingEventStore, sourceId), // other sources' events stay
+    expandRecurring(newEventStore, activeRange, context),
+  )
 }
 
 function transformRawEvents(rawEvents, eventSource: EventSource<any>, context: CalendarContext) {
