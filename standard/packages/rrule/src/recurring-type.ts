@@ -86,10 +86,14 @@ function parseEventRRule(eventProps: any, dateEnv: DateEnv) {
   let exruleInputs: RRuleInputObject[] = [].concat(eventProps.exrule || [])
 
   for (let exdateInput of exdateInputs) {
-    let res = dateEnv.createMarkerMeta(exdateInput)
-    isTimeSpecified = isTimeSpecified || !res.isTimeUnspecified
-    isTimeZoneSpecified = isTimeZoneSpecified || res.instantMs !== undefined
-    rruleSet.exdate(metaToRRuleDate(res))
+    if (typeof exdateInput === 'string') {
+      let res = dateEnv.createMarkerMeta(exdateInput)
+      isTimeSpecified = isTimeSpecified || !res.isTimeUnspecified
+      isTimeZoneSpecified = isTimeZoneSpecified || res.instantMs !== undefined
+      rruleSet.exdate(metaToRRuleDate(res))
+    } else {
+      rruleSet.exdate(exdateInput as Date) // as a non-string dtstart is. TODO: what about number timestamps?
+    }
   }
 
   // TODO: exrule is deprecated. what to do? (https://icalendar.org/iCalendar-RFC-5545/a-3-deprecated-features.html)

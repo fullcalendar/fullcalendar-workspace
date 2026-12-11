@@ -112,9 +112,6 @@ importers:
 
   packages/core-types:
     devDependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
@@ -125,9 +122,6 @@ importers:
 
   packages/format-luxon3:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -148,9 +142,6 @@ importers:
 
   packages/format-moment:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -168,9 +159,6 @@ importers:
 
   packages/google-calendar:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -183,27 +171,8 @@ importers:
         version: 1.0.7
     publishDirectory: ./dist
 
-  packages/headless-calendar:
-    devDependencies:
-      '@fullcalendar-scripts/standard':
-        specifier: workspace:*
-        version: link:../../scripts
-      temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-      typescript:
-        specifier: ^4.8.2
-        version: 4.9.5
-      vitest:
-        specifier: ^4.0.16
-        version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
-    publishDirectory: ./dist
-
   packages/icalendar:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -246,9 +215,6 @@ importers:
 
   packages/preact:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -272,9 +238,6 @@ importers:
 
   packages/react:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -319,9 +282,6 @@ importers:
 
   packages/rrule:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -339,9 +299,6 @@ importers:
 
   packages/vanilla:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -441,9 +398,6 @@ importers:
 
   packages/vanilla-w-react:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -479,9 +433,6 @@ importers:
 
   packages/vue3:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist
@@ -532,9 +483,6 @@ importers:
 
   packages/web-component:
     dependencies:
-      '@full-ui/headless-calendar':
-        specifier: workspace:7.1.5
-        version: link:../headless-calendar/dist
       '@fullcalendar/core':
         specifier: workspace:7.1.5
         version: link:../core-types/dist

@@ -10,9 +10,12 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
   first imported, which compresses worse. Importing the date modules first in `public-api.ts` didn't
   help (6 B). Left as is: step 4 rewrites this code. The plugins' script-tag bundles got smaller
   (rrule saved 610 B, icalendar saved 89 B).
-- **Fixed in passing (step 2): an rrule `exdate` given as a `Date` or a number threw.** It went
-  through the string parser. It now goes through `dateEnv.createMarkerMeta`, like every other date
-  input, and counts as giving a time zone (it's an exact instant).
+- **Fixed in passing (step 2): an rrule `exdate` given as a `Date` threw** (it went through the
+  string parser). It's now passed to rrule as is, as a `Date` `dtstart` or `until` already is. Step
+  2 first parsed it as an exact instant, which made a floating rule zoned and shifted its events
+  (Sol's review); the review fixes pass it through instead. Specs in `event-api/recurrence-rrule.ts`.
+- **Left as on `main`: `exdate: 0` (the epoch as a number) is ignored**, by the `|| []` that makes the
+  list. Found by Sol; not a regression, and numbers aren't documented for `exdate`.
 
 ## Steps
 
@@ -20,7 +23,8 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 |---|---|---|---|---|
 | baseline (`3950c6466`) | | 92,054 | 35,646 | |
 | 1: headless-grid into `preact-scheduler` | `a1d788b70` | +14 | +5 | Sol (high), Neon (high): clean |
-| 2: headless-calendar into `preact/src/datelib/` | | +583 | −11 | |
+| 2: headless-calendar into `preact/src/datelib/` | `12b7c0723` | +583 | −11 | Sol (high): 2 bugs, fixed below; 1 kept as on `main` |
+| 2, review fixes | | 0 | 0 | |
 
 ### Step 1
 
@@ -57,4 +61,7 @@ are min+gzip of `all/global.js` (`scripts/bin/perf/sizes.mjs`), against the step
 - Also removed: the `@full-ui/` keywords hack in `standard/scripts/src/pkg/json.ts`, `@full-ui/*` in
   `.changeset/config.json` and the perf scripts. There's no `standard/pnpm-lock.yaml`; the root
   lockfile was edited by hand and checked with `pnpm install --frozen-lockfile`.
-
+- Verified: full suites in both runtimes pass (standard 2,181 and 2,194, with the moved unit tests;
+  scheduler 939 and 951; the React package's 71), and the DOM snapshots are unchanged.
+- Review fixes: rrule's non-string `exdate` (above), and `standard/pnpm-lock.yaml`, which the first
+  commit missed. It's tracked but hidden in this checkout (`meta:hide`), so it was edited in the index.

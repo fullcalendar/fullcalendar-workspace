@@ -82,6 +82,10 @@ describe('rrule plugin', () => {
       ['multiple exdates', { exdate: ['2020-12-08', '2020-12-15'] }, [
         '2020-12-01', '2020-12-22', '2020-12-29', '2021-01-05',
       ]],
+      // passed to rrule as is, like a Date dtstart. it used to throw
+      ['an exdate given as a Date', { exdate: new Date('2020-12-08T00:00:00Z') }, [
+        '2020-12-01', '2020-12-15', '2020-12-22', '2020-12-29', '2021-01-05',
+      ]],
       ['an exrule', { exrule: { dtstart: '2020-12-08', until: '2020-12-15', freq: 'weekly' } }, [
         '2020-12-01', '2020-12-22', '2020-12-29', '2021-01-05',
       ]],
@@ -100,6 +104,23 @@ describe('rrule plugin', () => {
       })
 
       expect(getSortedStarts(calendar)).toEqual(expectedDates.map((date) => `${date}T00:00:00.000Z`))
+    })
+
+    // a Date exdate gives no time zone, so it doesn't make a floating rule zoned
+    it('keeps a floating rule in local time when an exdate is a Date', async () => {
+      const calendar = await initRRuleCalendar({
+        now: '2020-12-01',
+        timeZone: 'local',
+        events: [{
+          rrule: { dtstart: '2020-12-01T09:00:00', freq: 'weekly', count: 2 },
+          exdate: new Date('2021-06-01T00:00:00Z'),
+        }],
+      })
+
+      expect(getSortedStarts(calendar)).toEqual([
+        localIso('2020-12-01T09:00:00'),
+        localIso('2020-12-08T09:00:00'),
+      ])
     })
 
     it('expands events until a date', async () => {
