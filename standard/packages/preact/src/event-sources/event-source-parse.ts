@@ -4,7 +4,7 @@ import { EventSourceFunc } from './func-event-source'
 import { EventSource, EventSourceSuccessResponseHandler, EventSourceErrorResponseHandler } from './event-source'
 import { JSON_FEED_EVENT_SOURCE_REFINERS } from './json-feed-event-source-refiners'
 import { CalendarContext } from '../context/CalendarContext'
-import { guid } from '../util/misc'
+import { buildSource, normalizeSourceInput } from '../data-sources/source'
 import { EVENT_UI_REFINERS, createEventUi, EventUiInput, EventUiRefined } from '../events/event-ui'
 import { identity, Identity, refineProps } from '../options/refine'
 
@@ -48,34 +48,19 @@ export function parseEventSource(
   context: CalendarContext,
   refiners = buildEventSourceRefiners(context),
 ): EventSource<any> | null {
-  let rawObj: EventSourceInputObject
-
-  if (typeof raw === 'string') {
-    rawObj = { url: raw }
-  } else if (typeof raw === 'function' || Array.isArray(raw)) {
-    rawObj = { events: raw }
-  } else if (typeof raw === 'object' && raw) { // not null
-    rawObj = raw
-  }
+  let rawObj = normalizeSourceInput(raw, 'events')
 
   if (rawObj) {
     let { refined, extra } = refineProps(rawObj, refiners)
-    let metaRes = buildEventSourceMeta(refined, context)
+    let source = buildSource(raw, refined, context.pluginHooks.eventSourceDefs)
 
-    if (metaRes) {
+    if (source) {
       return {
-        _raw: raw,
-        isFetching: false,
-        latestFetchId: '',
-        fetchRange: null,
+        ...source,
         defaultAllDay: refined.defaultAllDay,
         eventDataTransform: refined.eventDataTransform,
         success: refined.success,
         failure: refined.failure,
-        publicId: refined.id || '',
-        sourceId: guid(),
-        sourceDefId: metaRes.sourceDefId,
-        meta: metaRes.meta,
         ui: createEventUi(refined, context),
         extendedProps: extra,
       }
@@ -87,19 +72,4 @@ export function parseEventSource(
 
 export function buildEventSourceRefiners(context: CalendarContext) {
   return { ...EVENT_UI_REFINERS, ...EVENT_SOURCE_REFINERS, ...context.pluginHooks.eventSourceRefiners }
-}
-
-function buildEventSourceMeta(raw: EventSourceRefined, context: CalendarContext) {
-  let defs = context.pluginHooks.eventSourceDefs
-
-  for (let i = defs.length - 1; i >= 0; i -= 1) { // later-added plugins take precedence
-    let def = defs[i]
-    let meta = def.parseMeta(raw)
-
-    if (meta) {
-      return { sourceDefId: i, meta }
-    }
-  }
-
-  return null
 }

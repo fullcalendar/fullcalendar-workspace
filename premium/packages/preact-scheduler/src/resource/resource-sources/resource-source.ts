@@ -1,16 +1,7 @@
-import { DateRange, CalendarContext } from '@fullcalendar/preact/protected-api'
+import { DateRange, CalendarContext, Source } from '@fullcalendar/preact/protected-api'
 import { ResourceInput } from '../resource'
 
-export interface ResourceSource<ResourceSourceMeta> {
-  _raw: any
-  sourceId: string
-  sourceDefId: number // one of the few IDs that's a NUMBER not a string
-  meta: ResourceSourceMeta
-  publicId: string
-  isFetching: boolean
-  latestFetchId: string
-  fetchRange: DateRange | null
-}
+export type ResourceSource<ResourceSourceMeta> = Source<ResourceSourceMeta>
 
 export interface RequestFetcherRes {
   rawResources: ResourceInput[]

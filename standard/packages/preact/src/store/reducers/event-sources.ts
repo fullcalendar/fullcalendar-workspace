@@ -8,6 +8,7 @@ import { guid } from '../../util/misc'
 import { CalendarContext } from '../../context/CalendarContext'
 import { CalendarOptions } from '../../options/options'
 import { warn } from '../../util/warn'
+import { receiveFetch, startFetch } from '../../data-sources/source'
 
 export function initEventSources(
   calendarOptions,
@@ -242,27 +243,17 @@ function fetchSource(
     },
   )
 
-  return {
-    ...eventSource,
-    isFetching: true,
-    latestFetchId: fetchId,
-  }
+  return startFetch(eventSource, fetchId)
 }
 
 function receiveResponse(sourceHash: EventSourceHash, sourceId: string, fetchId: string, fetchRange: DateRange) {
   let eventSource: EventSource<any> = sourceHash[sourceId]
 
-  if (
-    eventSource && // not already removed
-    fetchId === eventSource.latestFetchId
-  ) {
-    return {
-      ...sourceHash,
-      [sourceId]: {
-        ...eventSource,
-        isFetching: false,
-        fetchRange, // also serves as a marker that at least one fetch has completed
-      },
+  if (eventSource) { // not already removed
+    let newEventSource = receiveFetch(eventSource, fetchId, fetchRange)
+
+    if (newEventSource !== eventSource) {
+      return { ...sourceHash, [sourceId]: newEventSource }
     }
   }
 

@@ -27,6 +27,20 @@ Sizes are min+gzip of `all/global.js`, against the step before.
   source in the handler (by reading the code: not reproduced separately). The handler now skips a
   missing source (the reducer makes one from the options whenever there's none), and resetting to no
   source empties the resources. Specs: premium `resource-data/option-changes.ts`.
+- **Behavior change (step 1), worth a look: a new array of the same objects is no change, even if an
+  object in it changed in place.** `setEvents([...events])` after `events[0].title = 'x'`: `main`
+  compares `events` by identity, so it reparsed; the one rule compares an array's items by identity,
+  so it doesn't. Same for `resources`, and for any option. Immutable updates (a new object for the
+  changed event) work, as do Vue's and Angular's deep watchers, which name the option as changed. This
+  follows from the rule you approved; I flag it because the mutate-then-spread pattern is common in
+  React code. An option would be to compare only a top-level array's identity for the collection
+  options (`events`, `eventSources`, `resources`), at the cost of a second rule. Not in the changelog
+  yet; it should be if it stays.
+- **Kept as on `main` (step 2): an array swap doesn't call `eventSourceSuccess` or the source's
+  `success`.** The reset reparses the new array directly, with only `eventDataTransform`, as the lone
+  `events` swap always did. Fetching it would call them, but drops the id reuse by public id. Step 2
+  extends the swap to an array among other sources, where before the source was removed and added
+  (and so fetched, calling them).
 - **Behavior change (step 2): events added with `addEvent()`, with no source, now stay when `events`
   changes.** Changing a lone `events` array reset the whole event store, so they were dropped, but
   with any other source given they stayed (sources are removed one by one). Now an array swap resets
@@ -46,7 +60,8 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 0: specs | `0497c35af` | – | – | |
 | 1: one equality rule, on the user's layers; one pass function; `.parts` and the comparators gone | `f4c0cbb1e` | −34 | −13 | Neon (high; Sol out of quota): 4 bugs, all confirmed by specs and fixed in the follow-up |
 | 2: change handlers run for the options that changed; `events` and `eventSources` reconciled together; an array swap resets only its source | `79cb081cf` | +115 | 0 | |
-| 1, review fixes | (this commit) | +39 | +3 | |
+| 1, review fixes | `06f640b84` | +39 | +3 | |
+| 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | (this commit) | +120 | −140 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -61,3 +76,6 @@ Step 1's review found these, each now covered by a spec that failed before the f
 - Removing `resources` with `initialResources` given brought `initialResources` back on the next
   action: the reducer made a source from `initialResources || resources` whenever there was none.
   Now only the first reduce uses `initialResources`.
+
+Step 3's sizes: the shared helpers are protected exports, whose names the minifier keeps, so standard
+pays for them while the scheduler drops its copies; 20 B smaller across both.

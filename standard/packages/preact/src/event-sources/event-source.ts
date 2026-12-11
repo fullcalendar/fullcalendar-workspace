@@ -4,6 +4,7 @@ import { EventUi } from '../events/event-ui'
 import { CalendarContext } from '../context/CalendarContext'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { Dictionary } from '../util/object'
+import { Source } from '../data-sources/source'
 
 /*
 TODO: "EventSource" is the same name as a built-in type in TypeScript. Rethink.
@@ -12,15 +13,7 @@ TODO: "EventSource" is the same name as a built-in type in TypeScript. Rethink.
 export type EventSourceSuccessResponseHandler = (this: CalendarApiImpl, rawData: any, response: any) => EventInput[] | void
 export type EventSourceErrorResponseHandler = (error: Error) => void
 
-export interface EventSource<Meta> {
-  _raw: any
-  sourceId: string
-  sourceDefId: number // one of the few IDs that's a NUMBER not a string
-  meta: Meta
-  publicId: string
-  isFetching: boolean
-  latestFetchId: string
-  fetchRange: DateRange | null
+export interface EventSource<Meta> extends Source<Meta> {
   defaultAllDay: boolean | null
   eventDataTransform: EventInputTransformer // best to have this here?
   ui: EventUi

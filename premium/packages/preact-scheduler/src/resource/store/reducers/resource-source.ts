@@ -1,4 +1,4 @@
-import { DateProfile, rangesEqual, DateRange, guid, CalendarContext } from '@fullcalendar/preact/protected-api'
+import { DateProfile, rangesEqual, DateRange, guid, CalendarContext, startFetch, receiveFetch } from '@fullcalendar/preact/protected-api'
 import { ResourceSource } from '../../resource-sources/resource-source'
 import { parseResourceSource } from '../../resource-sources/resource-source-parse'
 import { getResourceSourceDef } from '../../resource-sources/resource-source-defs'
@@ -37,7 +37,7 @@ export function reduceResourceSource(
 
     case 'RECEIVE_RESOURCES':
     case 'RECEIVE_RESOURCE_ERROR':
-      return receiveResponse(source, action.fetchId, action.fetchRange)
+      return receiveFetch(source, action.fetchId, action.fetchRange)
 
     case 'REFETCH_RESOURCES':
       return fetchSource(source, dateProfile.activeRange, context)
@@ -116,21 +116,5 @@ function fetchSource(
     },
   )
 
-  return {
-    ...source,
-    isFetching: true,
-    latestFetchId: fetchId,
-  }
-}
-
-function receiveResponse(source: ResourceSource<any>, fetchId: string, fetchRange: DateRange) {
-  if (fetchId === source.latestFetchId) {
-    return {
-      ...source,
-      isFetching: false,
-      fetchRange,
-    }
-  }
-
-  return source
+  return startFetch(source, fetchId)
 }
