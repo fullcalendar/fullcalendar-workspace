@@ -24,13 +24,15 @@ export function reduceResourceSource(
     )
   }
 
-  if (!source) { // `resources` given later. Not `initialResources`, which may be why there's none
-    return createSource(options.resources, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
+  if (action.type === 'RESET_RESOURCE_SOURCE') { // from the `resources` change handler
+    return createSource(action.resourceSourceInput, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
+  }
+
+  if (!source) {
+    return null
   }
 
   switch (action.type) {
-    case 'RESET_RESOURCE_SOURCE':
-      return createSource(action.resourceSourceInput, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
 
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
@@ -57,13 +59,9 @@ function createSource(
   refetchResourcesOnNavigate,
   context: CalendarContext,
 ) {
-  if (input) {
-    let source = parseResourceSource(input)
-    source = fetchSource(source, refetchResourcesOnNavigate ? activeRange : null, context)
-    return source
-  }
+  let source = input ? parseResourceSource(input) : null // also null if no def takes it
 
-  return null
+  return source && fetchSource(source, refetchResourcesOnNavigate ? activeRange : null, context)
 }
 
 function handleRangeChange(

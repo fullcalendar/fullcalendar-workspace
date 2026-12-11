@@ -86,6 +86,30 @@ describe('resources option changes', () => {
     expect(getTimelineResourceIds(calendar.el)).toEqual([])
   })
 
+  it('resources no source type takes are none, and resources given later are shown', async () => {
+    const calendar = initCalendar({ ...options, resources: {} as any })
+    await waitForSettle()
+    expect(getTimelineResourceIds(calendar.el)).toEqual([])
+
+    calendar.resetOptions(buildCalendarOptions({ ...options, resources }))
+    await waitForSettle()
+
+    expect(getTimelineResourceIds(calendar.el)).toEqual(['a', 'b'])
+  })
+
+  // as Vue passes a deep change
+  it('a resources array changed in place, named as changed, is shown', async () => {
+    const ownResources = [{ id: 'a', title: 'room a' }]
+    const calendar = initCalendar({ ...options, resources: ownResources })
+    await waitForSettle()
+
+    ownResources.push({ id: 'b', title: 'room b' })
+    calendar.resetOptions({ resources: ownResources }, ['resources'])
+    await waitForSettle()
+
+    expect(getTimelineResourceIds(calendar.el)).toEqual(['a', 'b'])
+  })
+
   it('resources given as undefined, then left out, is no change', async () => {
     const calendar = initCalendar({ ...options, initialResources: resources, resources: undefined })
     await waitForSettle()

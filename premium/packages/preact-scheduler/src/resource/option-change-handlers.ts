@@ -5,13 +5,16 @@ export const optionChangeHandlers = {
 }
 
 /*
-Without a source before, the resource reducer has already made one from the options (it does so
-whenever there's none)
+Replaces the source when given a new input, or the same one named as changed (it may have changed in
+place). Without a source before (no resources given, removed, or not parsed), there's no input to keep
 */
-function handleResources(newSourceInput, context: CalendarContext) {
+function handleResources(newSourceInput, context: CalendarContext, forcedNames: string[]) {
   let { resourceSource } = context.getCurrentData()
 
-  if (resourceSource && resourceSource._raw !== newSourceInput) {
+  if (
+    forcedNames.indexOf('resources') !== -1 ||
+    (resourceSource ? resourceSource._raw : undefined) !== newSourceInput
+  ) {
     context.dispatch({
       type: 'RESET_RESOURCE_SOURCE',
       resourceSourceInput: newSourceInput,

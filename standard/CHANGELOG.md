@@ -48,6 +48,8 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: An option left out (a React prop removed, say) kept its old value. Now it goes back to its default. Events, event sources and resources left out are removed
 - FIX: A change to `events` removed the sources given in `eventSources`, and a change to `eventSources` removed the `events`
 - FIX: In Vue and Angular, an `events` array changed in place wasn't shown when `eventSources` was given too
+- FIX: In Vue and Angular, a `resources` array changed in place wasn't shown
+- FIX: A `resources` or `initialResources` value that no resource source accepts, such as `{}`, threw an error
 - FIX: After `events` changed, `refetch()` on its event source brought back the previous events
 
 ### Misc

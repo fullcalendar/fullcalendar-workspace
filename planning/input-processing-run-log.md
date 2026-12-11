@@ -41,6 +41,16 @@ Sizes are min+gzip of `all/global.js`, against the step before.
   `events` swap always did. Fetching it would call them, but drops the id reuse by public id. Step 2
   extends the swap to an array among other sources, where before the source was removed and added
   (and so fetched, calling them).
+- **Known limit (step 2), not fixed: sources are matched to inputs by identity, and don't record
+  which option they came from.** So an array given in two places, or switched from one option to the
+  other, can match the wrong source: `events: arr1, eventSources: [arr2]`, then
+  `resetOptions({ events: arr2 }, ['events'])` reparses the `eventSources` source of `arr2` (dropping
+  changes made there with the API) and pairs the other `arr2` with `arr1`'s source. And an array swap
+  can pair the new `events` array with a source added by `addEventSource()` (when it's the only array
+  source left unmatched; on `main` too, when it's the only source), so that source's `EventSourceApi`
+  then controls `events`. Tracking each source's option would fix both; say if it's worth it.
+- **Kept as on `main`: an extended source object changed in place isn't seen, even named as
+  changed** (`{ events: arr, color }`, `{ url, extraParams }`). Only a plain array is reparsed.
 - **Behavior change (step 2): events added with `addEvent()`, with no source, now stay when `events`
   changes.** Changing a lone `events` array reset the whole event store, so they were dropped, but
   with any other source given they stayed (sources are removed one by one). Now an array swap resets
@@ -61,8 +71,9 @@ Sizes are min+gzip of `all/global.js`, against the step before.
 | 1: one equality rule, on the user's layers; one pass function; `.parts` and the comparators gone | `f4c0cbb1e` | −34 | −13 | Neon (high; Sol out of quota): 4 bugs, all confirmed by specs and fixed in the follow-up |
 | 2: change handlers run for the options that changed; `events` and `eventSources` reconciled together; an array swap resets only its source | `79cb081cf` | +115 | 0 | Neon (high; Sol out of quota): 4 bugs and a kept quirk; fixed in the follow-up |
 | 1, review fixes | `06f640b84` | +39 | +3 | |
-| 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | |
+| 3: event sources and the resource source share parsing and fetch bookkeeping (`data-sources/source.ts`) | `a39970819` | +120 | −140 | Neon (high; Sol out of quota), with the step 2 fixes: clean; 1 bug next to it, fixed in the follow-up |
 | 2, review fixes | `77cdcf459` | +23 | +8 | |
+| 3, review fixes | (this commit) | 0 | +20 | |
 
 Step 1's review found these, each now covered by a spec that failed before the fix:
 
@@ -101,3 +112,16 @@ before the fix:
 - A reset of a source already removed by an earlier queued action made a ghost source. Both reducers
   now skip it (by reading the code; no spec).
 - Kept: an array swap doesn't call `eventSourceSuccess` (see "For your review").
+
+Step 3's and the step 2 fixes' review (Neon, high; Sol out of quota): step 3 clean. Found:
+
+- Fixed (on `main` too): `resources` (or `initialResources`) that no source type takes, `{}` say,
+  threw on the first reduce. Now there's no source, and the reducer no longer makes one from the
+  options on every action while there's none: the `resources` change handler resets it. Spec.
+- Fixed (on `main` too), along with it: a `resources` array changed in place and named as changed
+  (Vue's deep watch) wasn't reparsed: the handler compared the same array. Spec.
+- Logged: the identity-matching limit and extended source objects, under "For your review".
+
+The full verify of the step 3 review fixes had 4 failures in the React runs, all passing when rerun
+alone: the clock-dependent lifecycle pair (see the hit system run log), a touch `longPressDelay`
+test, and a timeline drag between calendars that timed out under load.
