@@ -63,7 +63,19 @@ A `ResourceTimeGrid` component is also available for resource-based time-grid vi
 
 ### Custom Usage
 
-Want complete control over the toolbar, calendar views, or plugins? Future docs will explain how to do this.
+To choose your own plugins and toolbar, compose the calendar from its pieces: `EventCalendarToolbar` with `EventCalendarViews`, or with `SchedulerViews` for premium views. See "Composable Components" in the [MUI docs](https://fullcalendar.io/docs/mui).
+
+To only add the other kind of resource view to a `ResourceTimeline` or `ResourceTimeGrid`, you don't need to compose your own. Pass the view's plugin in `plugins` and its name in `availableViews`:
+
+```jsx
+import ResourceTimeline from '@fullcalendar/mui/monarch/ResourceTimeline'
+import resourceTimeGridPlugin from '@fullcalendar/react-scheduler/resource-timegrid'
+
+<ResourceTimeline
+  plugins={[resourceTimeGridPlugin]}
+  availableViews={['resourceTimelineWeek', 'resourceTimeGridDay']}
+/>
+```
 
 ## Forking a Theme
 
