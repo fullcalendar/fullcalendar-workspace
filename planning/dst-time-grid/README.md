@@ -1,7 +1,8 @@
 # DST in the time grid: what others do
 
-Competitive analysis for the time grid's DST look (`date-model-plan.md`, default 5 and step 8).
-Recorded 2026-12-11. No decision yet; the owner is still weighing what FullCalendar should do.
+Competitive analysis for the time grid's DST look. Recorded 2026-12-11. **Decided the same day:**
+FullCalendar's time grid keeps its plain 24-hour axis, like these products (`date-model-plan.md`,
+"Decided with the owner").
 
 ## Summary
 

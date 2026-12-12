@@ -13,6 +13,12 @@ representation: markers became `PlainDateTime` records there, which cost +716 B 
 Revised after Sol's and Neon's reviews (2026-12-11); "Review changes" at the end lists what they
 found and where it went.
 
+**Status (2026-12-12): nothing is built yet.** Steps 1 and 2 depend on no open decision, and wait
+only for the owner's go-ahead. Steps 3 and 4 wait for the open decisions below. The owner is making
+those in the decision documents, `.planning/*.html` in this worktree (git-excluded). **Don't port
+decisions here one at a time:** they come over together, once all four documents are decided. Until
+then, where this plan and a document disagree, the document is right.
+
 ## Decided with the owner (2026-12-11)
 
 - **Milliseconds, not nanoseconds.** FullCalendar never resolves below a millisecond. A number
@@ -51,47 +57,76 @@ date given without an offset (`'2026-03-08T02:15:00'`): it names a time on the c
 not a moment. "Exact input" means a string with `Z` or an offset, a `Date`, or epoch milliseconds:
 it names a moment, which the calendar then shows on its clock.
 
-## Proposed defaults needing the owner's OK
+## Open decisions
 
-The reviews found places where storing one kind changes behavior today's pair hides. Each is
-listed with the default this plan takes. Defaults 4, 6 and 7 fix existing DST bugs; 5 changes how
-something looks.
+The reviews found places where storing one kind changes behavior that today's pair hides. Each got a
+numbered default, which the rest of this plan and "Review changes" refer to. Defaults 1, 2 and 5
+are decided (above). The others are open, each in a decision document with examples and options.
 
-1. Decided: see "A wall-clock start in a spring-forward gap" above.
-2. Decided: see "A mutation that changes no time" above.
-3. **Reopened: what a time-zone change does to wall-clock input.** The owner is thinking it over.
-   Briefly decided as "re-read", on a wrong claim of mine that remote feeds already re-read (they're
-   refetched with the new `timeZone`, so the server keeps the moment). The issue history (#5273,
-   #7635, #7704, #6870) and Neon favor keeping the moment. Today's behavior is mixed: the store
-   keeps the moment on a zone change, but any later reparse of the source re-reads every wall-clock
-   event in the new zone. A reparse follows giving the `events` array again (any change in it, even
-   one event's title, or an inline React array on every render), a refetch, or a fetch on
-   navigation, because the **whole source is parsed again** (`replaceSourceEvents`).
-   - **Option 1, keep the moment reliably:** each def remembers the `TimeZone` its dates were read
-     in. On a reparse, an event matched by public `id` reads its new dates in that zone first; if
-     that gives the stored moments, it keeps them (a title change doesn't move it); otherwise it's
-     read in the current zone, which it then remembers. Events without an `id` are read in the
-     current zone. Recurring wall-clock rules keep their zone, as today.
-   - **Option 2, re-read everywhere:** a wall-clock string always means the current zone, so events
-     are derived from raw data plus the zone, with no hidden state. Apps that want events to move
-     on a zone switch give `Z` or offsets. Breaking against v6.1.6 and v6.1.17.
-   - Either way, the step-3 storage is the same: timed events from wall-clock input are stored as
-     `ZonedMs` under option 1, or as `PlainMs` under option 2 (as `08a74150b` wrote it). The plan's
-     sections still describe option 2 until this is settled.
-   - Separate from this decision: reparsing a whole source when one event changes is wasteful.
-     Parsing only the events whose raw objects changed would also shrink this problem.
-4. **rrule occurrences given as exact moments keep a fold's second occurrence.** A rule with
-   `DTSTART:20261025T063000Z` and `FREQ=DAILY` happens at 06:30 UTC every day. In New York that's
-   2:30 AM EDT through October 31, and on November 1 it's the second 1:30 AM (EST). Today the
-   plugin hands core only the wall-clock `01:30`, which resolves to the first one (EDT), so that
-   day's occurrence draws an hour early, overlapping the previous hour's events. Rules without an
-   offset are wall-clock input and resolve like any other.
-5. Decided: the time grid keeps its plain axis (see above).
-6. **Sorting in a fold.** Events sort by real start. Today `01:00 EST` sorts before `01:30 EDT`,
-   which starts 30 minutes earlier.
-7. **Dropping an all-day event onto a fold's second occurrence** on a zoned axis (the time-scale
-   timeline; the time grid has no second-occurrence row) lands there. Today
-   the drop is a civil delta and lands in the first occurrence.
+| Default | Question | Recommendation | Document | Step |
+|---|---|---|---|---|
+| 3 | What a zone change does to wall-clock events | Keep the moment (option 1) | 2, event dates and time zones | 3 |
+| 4 | rrule: each rule on the clock its `dtstart` names, exact occurrences kept exact | Yes | 3, recurrence | 4 |
+| 6 | Sort by real start in a fold | Yes | 4, daylight saving | 3 |
+| 7 | An all-day event dropped on a fold's second occurrence lands there | Yes | 4, daylight saving | 3 |
+
+Also open, and not in this plan's steps:
+- **iCalendar's `TZID`, and `Date` inputs to rrule** (document 3). The technical version is in
+  `rrule-ical-time-zones.md`. The iCalendar part would be its own step after step 4.
+- **Matching, skipping unchanged events, occurrence ids and stable API objects** (document 1). It's
+  separate work that this plan doesn't need, and gets its own plan.
+
+### Default 3: what a zone change does to wall-clock events
+
+It was briefly decided as "re-read", on a wrong claim of mine that remote feeds already re-read.
+They're refetched with the new `timeZone`, so the server answers for that zone.
+
+**Today** is mixed. The store keeps the moment on a zone change, but any later reparse reads every
+wall-clock event again in the new zone, and giving `events` again with one change reparses the whole
+source (`replaceSourceEvents`). Confirmed on the built package: switch New York to Los Angeles, change
+another event's title, switch back, and a 9:00 event shows at 12:00.
+
+- **Option 1, keep the moment (recommended):** an event keeps its moment until its own date inputs
+  change. Each entry remembers its raw `start`, `end` and `allDay`, and the `TimeZone` they were read
+  in. Given again with equal date inputs, they're read in that zone; otherwise in the current one.
+  This replaces an earlier version that compared the resulting moments, which could misfire after
+  a drag.
+  - Only events given directly (an array, `addEvent`) remember a zone. Fetched events are read in the
+    zone the fetch asked for.
+  - An event that can't be matched to its earlier self is read in the current zone.
+  - Wall-clock recurring rules keep their zone, as today.
+  - Every timed event is stored as `ZonedMs` and every all-day one as `PlainMs`, so `allDay` gives the
+    kind and event instances need no tag.
+- **Option 2, re-read:** a wall-clock time always means the calendar's current zone, with nothing
+  remembered. It undoes the fixes for #5273, #7635 and #7704, so it's breaking.
+
+**These sections still describe option 2.** Choosing option 1 changes them as follows:
+
+| Section | Change |
+|---|---|
+| "The rule" | timed instances from wall-clock input move to the zoned table; instances lose `DateValueRange`'s tag (spans and constraints keep it); "A plain timed value's moment" goes |
+| "Mutations" | no timed plain edges: the kind no longer follows the edit's input, and the elapsed delta's timed case for plain edges goes |
+| "Parsing" | timed input without an offset resolves with `toZoned` at parse, where the gap rule then applies |
+| "Recurrence" | wall-clock rules keep a `TimeZone`, so the framing range is converted to it |
+| "Time-zone change and memoization" | only all-day values are read on the new clock |
+
+`rezoneEventStoreDates` goes away under either option.
+
+### Default 4: exact rrule occurrences in a fold
+
+A rule with `DTSTART:20261025T063000Z` and `FREQ=DAILY` happens at 06:30 UTC every day. In New York,
+on November 1 that's the second 1:30 AM (EST). Today the plugin hands core only the wall-clock `01:30`,
+which resolves to the first one (EDT), so the occurrence draws an hour early. `expand` returns tagged
+starts instead.
+
+### Default 6: sorting in a fold
+
+Events sort by real start. Today `01:00 EST` sorts before `01:30 EDT`, which starts 30 minutes earlier.
+
+### Default 7: an all-day event dropped on a fold's second occurrence
+
+On a zoned axis (the time-scale timeline; the time grid has no second-occurrence row) it lands there.
+Today the drop is a civil delta and lands in the first occurrence.
 
 ## The two kinds
 
@@ -121,6 +156,8 @@ Comparisons are `<` and `===`.
   functions.
 
 ## The rule: which kind to store
+
+> Describes option 2 of default 3, which is open. See "Open decisions".
 
 **Plain** when the value means a position on the calendar, the same reading wherever you are:
 
@@ -266,6 +303,8 @@ runs on plain values only. Elapsed-time math (add milliseconds, slot spans) runs
 
 ## Mutations
 
+> Describes option 2 of default 3, which is open. See "Open decisions".
+
 A mutation says which kind of change it carries, matching today's two paths
 (`addDeltaToRangeEdge`):
 
@@ -334,6 +373,8 @@ and grouped setters.
 
 ## Parsing
 
+> Describes option 2 of default 3, which is open. See "Open decisions".
+
 Parsing keeps where each value came from until it's stored:
 
 - **Timed, with an offset, a `Date`, or epoch milliseconds:** zoned directly.
@@ -358,11 +399,13 @@ Parsing keeps where each value came from until it's stored:
 
 ## Recurrence
 
+> Describes option 2 of default 3, which is open. See "Open decisions".
+
 Recurring rules follow the single-event rule: a wall-clock rule is read on the calendar's current
 clock, and an exact rule keeps its moments.
 
 - **No stored rule zone.** `SimpleRecurringData.dateEnv` and `EventRRuleData.dateEnv` go away.
-  After switching from New York to UTC, a 09:00 rule shows at 09:00 (decided above).
+  After switching from New York to UTC, a 09:00 rule shows at 09:00.
 - **The framing range** is the calendar's plain range, widened back by the duration as today.
   Constraint validation's subject ranges arrive projected (see "Comparing across kinds").
 - **`RecurringType.expand`** (protected; rrule implements it) returns tagged starts:
@@ -455,7 +498,7 @@ same wall-clock rows, as in Schedule-X, Bryntum, Mobiscroll and Google Calendar.
 - Rows come from `buildSlatMetas` (1970-01-01), unchanged. `slotHeaderContent`, `slotHeaderClass`
   and the other slot-header hooks keep getting that reference date as `date`, plus `time`.
 - Events are placed by the projection above. A one-hour event from a fold's first `01:30` to its
-  second draws as `01:30`–`02:30` instead of a sliver, which is better than the competitors.
+  second draws as `01:30`–`02:30` instead of a sliver, as today.
 - An event across a spring-forward gap draws through the gap's rows, an hour taller than its real
   length, as today and as everyone else.
 - Hits are plain spans. A drop or selection in the repeated hour means its first occurrence.
@@ -475,8 +518,10 @@ same wall-clock rows, as in Schedule-X, Bryntum, Mobiscroll and Google Calendar.
 
 ## Time-zone change and memoization
 
+> Describes option 2 of default 3, which is open. See "Open decisions".
+
 Stored values don't change when `timeZone` does: zoned ones keep their moment, and plain ones are
-read on the new clock (decided above). So `rezoneEventStoreDates` goes away. Today the event store's
+read on the new clock. So `rezoneEventStoreDates` goes away. Today the event store's
 new identity is what makes views re-slice. Instead, the `TimeZone` becomes an explicit memo input
 wherever values are projected, compared or sorted, or a plain timed value's moment is derived:
 - `sliceEventStore`;
@@ -671,7 +716,8 @@ What Sol (S) and Neon (N) found in the first draft, and where each went:
 - **Default ends from exact starts (S2):** today's `addDurationToEdge` rule.
 - **Recurrence ends and zone (S3, N1):** ends in wall-clock time, as today; the rule's `TimeZone`
   on `recurringDef`; the framing range converted; the `duration` override kept. The owner's
-  zone-change decision later removed the stored rule zone and the conversion.
+  zone-change decision later removed the stored rule zone and the conversion. That decision is open
+  again (default 3).
 - **Validation domains (S4, N3):** per check. Plain against plain stays plain. Promotion covers
   both readings of an ambiguous bound and never inverts.
 - **Sorting and resource filtering inputs (S6, N3):** sort by the instance's zoned range (default
