@@ -79,6 +79,9 @@ The research behind the decisions, with examples and the options not chosen, is 
 - **An all-day event dropped on a fold's second occurrence lands there** (formerly default 7). Only the
   time-scale timeline has such a slot. Today the drop is a civil delta and lands in the first occurrence.
 
+- **An end is a moment worked out from the start's moment,** and the calendar's zone only decides how both
+  are shown. See "Ends".
+
 **Left for v8,** each with a ticket in fullcalendar-architecture's `planning/features/`:
 - `require-event-time-zone.md`: timed events that don't name a zone;
 - `stricter-rrule-input.md`: offsets and `Date`s in an rrule object;
@@ -400,8 +403,7 @@ When `allDay` changes, so does the kind of the range:
 - **Validity** of a timed result:
   - if its civil result was valid before `toZoned` and invalid after, it gets the gap rule;
   - any other invalid range gets the default end (`defaultTimedEventDuration`), as today.
-    For example, `moveStart('03:00')` on a `10:00`–`12:00` event gives `13:00`–`12:00`. The start counts as
-    exact ("Parsing", default ends);
+    For example, `moveStart('03:00')` on a `10:00`–`12:00` event gives `13:00`–`12:00`;
   - elapsed results are validated in real time, as today.
 - **All-day to timed onto a zoned hit:**
   - the event is promoted to zoned (`toZoned` of its start) **before** the delta;
@@ -422,7 +424,7 @@ Going from all-day to timed:
 - the start is the day's start on the calendar's current clock, through `toZoned`;
 - with `maintainDuration: true`, so is the end. A two-day event then runs from midnight to midnight, two
   days later, as today;
-- otherwise the default end is derived from the start's reading, as in "Parsing";
+- otherwise the default end is added to the start ("Ends");
 - `setDates` without `allDay` keeps `def.allDay` undefined, which counts as timed, as today.
 
 Step 3 adds tests: cross-lane drags both ways, a drop on a fold's second occurrence, and grouped
@@ -442,18 +444,32 @@ zoned and an all-day one plain:
   - a pair with an exact edge is validated in real time, and an invalid one discards the explicit
     end for the default end. For example, a wall-clock `02:30` start with an exact `03:00-04:00` end
     on New York's spring-forward day becomes `03:30`–`04:30`.
-- **Default ends** follow today's `addDurationToEdge`:
-  - from an exact start, a clock-only duration is added as elapsed time;
-  - a duration with calendar units is added civilly (`toPlain`, add, `toZoned`);
-  - from a wall-clock start, any duration is added to the reading, before it's resolved. The gap rule
-    applies here too: `02:15` in a gap with the default hour would otherwise resolve to `03:15`–`03:15`,
-    and becomes `03:15`–`04:15`.
+- **Default ends** are added to the resolved start ("Ends"). So one in a gap can't be empty: `02:15` with the
+  default hour is `03:15`–`04:15`.
 - **All-day** (explicit, or inferred from both edges): a timed-looking input (offset, `Date`)
   becomes zoned, then `startOfDay(toPlain(z))` in the zone "Remembering the zone" picks. A date-only input
   is plain.
 - **Constraints** keep their tag and open edges (`OpenZonedRange`, `OpenPlainRange`).
 - `createMarkerMeta`'s pair (`marker` plus `instantMs`) becomes a tagged parse result in step 3. Its
   `core-types` declaration and rrule's callers change in the same step.
+
+## Ends
+
+One rule for every timed event, single or recurring. Resolve the start to a moment first. Then:
+
+- **An end given as a duration** (`duration`, or a default duration) is added to that moment. Hours, minutes
+  and seconds are real time. Days, weeks and months are calendar units, added first, on the event's own
+  clock: the zone it was read in, or the one its rule names. That's RFC 5545's rule (3.3.6).
+- **An end given as a time** (`end`, or a simple rule's `endTime`) is resolved to a moment by itself.
+
+So with `duration: '08:00'`, an event from 10 PM ends at 5 AM on the night New York repeats an hour, and at
+7 AM on the night it skips one. With `endTime: '30:00'` it ends at 6 AM on both. `duration: { days: 1 }` ends
+at the same time the next day.
+
+**What this changes from 7.1.5,** only for events that span a clock change: a recurring event's `duration`,
+and the default duration of an event whose start has no offset. 7.1.5 adds both to the clock reading, so 10
+PM plus 8 hours is 6 AM, 9 hours later. A `Z` rule's event even changes its length with the calendar's zone:
+9 hours in New York, 8 in UTC (run on 7.1.5). Exact single events already do it right (`addDurationToEdge`).
 
 ## Recurrence
 
@@ -494,24 +510,21 @@ expand: (typeData, framingRange, clock) => RecurringStart[] // framingRange is o
   forward and back: it shows on **Sundays**, because Monday's midnight in New York is still Sunday in Los
   Angeles. An all-day rrule does the same. An all-day rule with an exact start takes the day in the
   zone it was given in (`readIn`), as a single event does.
-- **Ends** are added on the rule's clock, never the calendar's, so an end keeps its moment when the
-  calendar's zone changes:
-  - from a plain start, the duration is added to the reading, then both are resolved and the gap rule
-    applies, as for a single event. A simple `01:00`–`04:00` rule on the spring-forward day still ends at
-    `04:00`;
-  - from a zoned start, it's `clock.toZoned(clock.toPlain(start) + duration)`. For `Z` and offsets that's
-    the real duration.
-  - **This changes exact rules on the day the clocks change.** 7.1.5 adds the duration on the calendar's
-    clock. A one-hour rrule at `05:30Z` in New York, on the fall-back day, lasts two real hours there
-    (`01:30 EDT`–`02:30 EST`). After, it lasts one.
+- **Ends** follow "Ends" above. The rule's clock matters only for days and longer, and for `endTime`.
+  - Today the simple rule's parser turns `endTime` into a duration (`endTime - startTime`). It has to say
+    which one it was given instead. As before, an explicit `duration` wins.
+  - A simple `01:00`–`04:00` rule on the spring-forward day still ends at `04:00`. The gap rule applies to
+    `startTime` and `endTime`, as to a single event's two wall-clock edges.
+  - The framing range is widened back by the duration in real time, or an event that spans a change could be
+    missed near the view's start.
 - **Business hours** keep today's behavior, which differs by where they're set. Checked on this branch,
   with 9–17 hours and a switch from New York to Los Angeles:
   - the calendar's `businessHours` stay at 9–17, because they're parsed again;
   - a resource's `businessHours` move to 6–14, because they're parsed once, with the resource.
 
   Which is right isn't decided. `require-event-time-zone.md` (v8) asks it. Step 4 adds a spec for both.
-- The **duration** is resolved as today: an explicit `duration` overrides `endTime`, and the
-  all-day or timed default otherwise. All-day results are normalized to day starts, as today.
+- With neither `duration` nor `endTime`, the all-day or timed default applies, as today. All-day results are
+  normalized to day starts, as today.
 - **rrule** depends only on `@fullcalendar/core`. Its `RecurringType` declaration and its
   implementation change in step 4, through the facade.
 
@@ -735,7 +748,7 @@ change in the same step as the type: step 1, step 3, step 4, step 7.
    - `core-types`: the tagged parse result. rrule's `createMarkerMeta` callers change with it.
 4. **Recurrence contract.**
    - Typed `expand`; the remembered zone moves from the plugins to core's recurring def; the framing
-     range and the ends on the rule's clock; all-day occurrences stay on their day.
+     range on the rule's clock; all-day occurrences stay on their day.
    - `core-types`: `RecurringType`, and the facade's `TimeZone` method. rrule changes with them.
    - rrule's part of `rrule-ical-time-zones.md`, with a failing spec per issue first.
 5. **The timeline's builder.**
@@ -768,13 +781,14 @@ Step 3:
 - FIX: Moving an event to another resource during the hour repeated by daylight saving changed its time
 - FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
 - FIX: In a timeline, an all-day event dropped on the second of two repeated hours landed on the first
+- FIX: An event with no `end` lasted an hour too long or too short if daylight saving changed during its default duration
 ```
 
 Step 4:
 
 ```md
 - FIX: After a `timeZone` change, navigating could move all-day recurring events to another day
-- FIX: An rrule event in UTC lasted an hour too long or too short if daylight saving changed during it
+- FIX: A recurring event with a `duration` lasted an hour too long or too short if daylight saving changed during it. An `endTime` still names a time on the clock
 ```
 
 Step 4 for rrule, and step 8 for iCalendar: the drafts are in `rrule-ical-time-zones.md`.
@@ -872,9 +886,10 @@ What Sol (S) and Neon (N) found in the first draft, and where each went:
 All 13 findings were checked against the code and accepted. The numbers are Neon's:
 
 - **Promotion stretched selections in a fold (1):** only bounds use the last occurrence of their end.
-- **Recurring ends moved with the calendar's zone, and `expand` got the wrong zone (2, 4):** both use the
-  rule's clock, which is on the recurring def.
-- **A default end could be empty in a gap (3):** the gap rule covers it.
+- **Recurring ends moved with the calendar's zone, and `expand` got the wrong zone (2, 4):** `expand` uses the
+  rule's clock, which is on the recurring def. Ends were then simplified with the owner: a duration is added
+  to the start's moment ("Ends").
+- **A default end could be empty in a gap (3):** the same rule covers it.
 - **Switching `allDay` with a delta (5):** a table of its own under "Mutations".
 - **Constraints written as a recurring rule (6):** the text said both plain and zoned. They're zoned, like
   business hours, and fixed-date ones get a type of their own.

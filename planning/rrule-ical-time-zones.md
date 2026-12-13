@@ -150,8 +150,8 @@ input named one.
    - Floating: the calendar's clock, as today.
    - `expand` returns tagged starts: exact moments for `Z`, `TZID` and offsets, readings for
      floating rules and `Date`s. Starts that resolve to the same moment are one occurrence.
-   - **Ends are added on the rule's clock too,** so a `Z` rule's event lasts its real duration on the day
-     the clocks change. See the plan's "Recurrence".
+   - **Ends:** the `duration` is added to each start's moment, hours as real time and days on the rule's
+     clock, as RFC 5545 says. See the plan's "Ends".
    - **`dtstart` alone sets the rule's clock.** A `Z` on `UNTIL` or `EXDATE` no longer changes it.
    - **Exact `UNTIL` and `EXDATE` are applied after resolving**, in epoch milliseconds: rrule.js
      gets `UNTIL` on the rule's clock, padded by a day, and the plugin filters the resolved
