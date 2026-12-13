@@ -150,10 +150,15 @@ input named one.
    - Floating: the calendar's clock, as today.
    - `expand` returns tagged starts: exact moments for `Z`, `TZID` and offsets, readings for
      floating rules and `Date`s. Starts that resolve to the same moment are one occurrence.
+   - **Ends are added on the rule's clock too,** so a `Z` rule's event lasts its real duration on the day
+     the clocks change. See the plan's "Recurrence".
    - **`dtstart` alone sets the rule's clock.** A `Z` on `UNTIL` or `EXDATE` no longer changes it.
    - **Exact `UNTIL` and `EXDATE` are applied after resolving**, in epoch milliseconds: rrule.js
-     gets `UNTIL` padded by a day, and the plugin filters the resolved occurrences. So a `Z`
-     `UNTIL` with a `TZID` start keeps its last occurrence (#7805's pattern), also in a fold.
+     gets `UNTIL` on the rule's clock, padded by a day, and the plugin filters the resolved
+     occurrences. So a `Z` `UNTIL` with a `TZID` start keeps its last occurrence (#7805's pattern), also
+     in a fold. For a floating rule, "resolved" means on the clock it remembers, so a zone change doesn't
+     change which occurrences are left.
+   - **An exact `RDATE`** (string form) stays an exact moment, whatever the rule's clock.
    - **A real line parser replaces `analyzeRRuleString`'s regexes:** `DTSTART;TZID=…:`,
      `;VALUE=DATE:`, `RDATE`, and repeated or comma-separated `EXDATE`s. A `TZID` rule with a time
      is then timed (#6932).

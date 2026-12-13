@@ -67,11 +67,11 @@ function reconcileList<Raw, Item>(
   parse: (raw: Raw, id: string) => Item,
   mayBeEdited: boolean, // Vue or Angular reported an in-place edit
 ): Entry<Raw, Item>[] {
-  const matcher = createMatcher(prev, getPublicId)
+  // pairs up the same objects first, for the whole list. Then what's left, by public id
+  const matches = matchEntries(prev, raws, getPublicId)
 
-  return raws.map((raw) => {
-    // the same object, or else the next unused entry with the same public id
-    const match = matcher.take(raw)
+  return raws.map((raw, i) => {
+    const match = matches[i]
 
     // the same object, or equal input: don't parse
     if (match && (
@@ -86,17 +86,29 @@ function reconcileList<Raw, Item>(
 
     return {
       raw,
-      rawCopy: { ...raw },
+      rawCopy: copyRaw(raw), // a plain object is spread. Anything else is kept as is
       id,
       // still worth comparing: '10:00' and '10:00:00' are different input, but the same time
-      item: match && isInputEqual(match.item, item, PARSED_ITEM_DEPTH, mayBeEdited) ? match.item : item,
+      item: match ? keepEqualItem(match.item, item, mayBeEdited) : item,
     }
   })
 }
 ```
 
-This is a sketch of the behavior, not of the signatures. Event sources then also match by `id`, so an equal
-inline array stops refetching, as long as its `events` function is the same one each time.
+This is a sketch of the behavior, not of the signatures.
+
+- **The same objects are paired first.** In one pass, a new object could take the entry of a later one with
+  the same public `id`, which would then be parsed again and change identity.
+- **An event's item is its def and its instance.** Each is compared on its own at `PARSED_ITEM_DEPTH`, as
+  `keepEqualEvents` does. Comparing the pair as one value would start a level too high, and a change to
+  one would replace both.
+- **Resources are flattened first.** The list takes a resource's `children` too, each with its parent's id,
+  so a nested one is also matched and skipped. `children` is left out of the comparison of its parent.
+- **Event sources** then also match by `id`, so an equal inline array stops refetching, as long as its
+  `events` function is the same one each time.
+  - A source can also be a string, a function or an array, which `copyRaw` keeps as is.
+  - `option-change-handlers.ts` pairs a replaced array with the old one if there's one of each. That stays,
+    or passing a new `events` array would remove its source and add another.
 
 ### Skip parsing an event whose raw input didn't change
 
@@ -113,7 +125,11 @@ items is equal, but `dept: { id: 1 }` written again is a change.
 
 **What saved results depend on.** They're thrown away when one of these changes: the source's and the
 calendar's `defaultAllDay`, `defaultTimedEventDuration`, `defaultAllDayEventDuration`, `forceEventDuration`,
-the plugin hooks, and for fetched events the zone the fetch asked for.
+the week's first day (`firstDay` or the locale's, which an rrule without `wkst` uses), the plugin hooks, and
+for fetched events the zone the fetch asked for.
+- "Thrown away" means parsed again, not forgotten. The entry keeps its `id`, `rawCopy` and `readIn`.
+  Otherwise changing `defaultAllDay` would give every event a new element, and read its times in another
+  zone.
 - `eventDataTransform` still runs on every event, and what it returns is compared. So an inline one costs
   nothing more.
 - For events given directly, the time zone isn't on the list. See "How it fits with the date model".
@@ -190,12 +206,16 @@ Like the DOM's `getElementById`: the same object each time, in every method and 
 date. `ResourceApi` and `EventSourceApi` work the same way.
 
 `EventImpl` holds the occurrence's internal id and looks its records up on each read, with one object per
-`instanceId` in a `Map`.
+`instanceId` in a `Map`. An event without an occurrence has its object under its `defId`: `getEventById` gives
+one for a recurring event, and so do inverse backgrounds.
 
 - **`info` stays a new object on each draw,** as in 7.1.5. Apps that pass the whole `info` to a component rely
   on it.
 - **Every occurrence of a recurring event has its own object,** though they share a public `id`.
 - **A removed event's object keeps its last values.** Changing it does nothing, and logs a console warning.
+  - It gets its last records when the event leaves the store, not when it's next read. By then they're gone.
+  - If the event comes back, through `addEvent(event)` or `eventRemove`'s `revert()`, the same object is live
+    again.
 - **Not live:** `oldEvent` in `eventChange`, and the previews made while dragging.
 - **The map forgets events that are gone,** or it would grow as the user navigates.
 - **It reads the calendar's current settings.** In 7.1.5 and on this branch, an object kept during a
@@ -229,7 +249,8 @@ docs carry the advice: **pass the fields your component needs, not the event.**
   resolves to the first one's moment. The added number keeps the two apart.
 
 **The best order across both plans:** date model steps 1 and 2, then steps 2 to 4 here, then date model steps
-3 and 4. Step 5 here can go anywhere after step 3.
+3 and 4. Step 5 here can go anywhere after step 4, because `ResourceApi` and `EventSourceApi` objects need
+its records to keep their identity too.
 
 ## Steps
 
@@ -244,10 +265,13 @@ and Neon (high), and logged in `data-model-run-log.md`. Each works on its own.
    against 7.1.5 and the table above. Specs:
    - the in-place edit table;
    - unsaved edits, each kind against each case;
+   - two events with the same `id`, one of them replaced;
+   - a changed `defaultAllDay` and `firstDay`;
    - nested edits through Vue, and through Angular's deep check in the connector's own tests.
 4. **Resources and event sources** onto it.
 5. **One live object per event,** with its changelog entry and docs. Last, because it relies on records
-   keeping their identity.
+   keeping their identity. Specs: a recurring event from `getEventById`, a removed event read for the first
+   time, `addEvent(event)` and `revert()`.
 
 ## Changelog and docs
 

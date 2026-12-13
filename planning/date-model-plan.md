@@ -10,8 +10,8 @@ representation: markers became `PlainDateTime` records there, which cost +716 B 
 `fullcalendar` and made the calendar's synchronous work 20 to 60% slower (profile in the run log,
 "Where the time goes").
 
-Revised after Sol's and Neon's reviews (2026-12-11); "Review changes" at the end lists what they
-found and where it went.
+Revised after Sol's and Neon's reviews (2026-12-11), and after Neon's review of the finished plans
+(2026-12-13). "Review changes" at the end lists what they found and where it went.
 
 **Status (2026-12-13): every decision is made, and nothing is built yet.** The steps wait only for the
 owner's go-ahead. Matching events to their earlier selves and skipping unchanged ones is separate work,
@@ -115,15 +115,20 @@ again in the new zone, and giving `events` again with one change reparses the wh
 (`replaceSourceEvents`). On 7.1.5: switch New York to Los Angeles, change another event's title, switch
 back, and a 9:00 event shows at 12:00.
 
-**The rule:** each event given directly remembers its raw `start`, `end` and `allDay`, and the `TimeZone`
-they were read in. Given again with equal date inputs, it's read in that zone. Otherwise it's read in the
+**The rule:** each event given directly remembers its raw `start` (or `date`, its alias), `end` and
+`allDay`, and the `TimeZone` they were read in. Given again with equal date inputs, it's read in that zone. Otherwise it's read in the
 current one.
 
 ```ts
-function chooseZone(prev: EventEntry | undefined, raw: EventInput, currentZone: TimeZone) {
+function chooseZone(
+  prev: EventEntry | undefined,
+  raw: EventInput,
+  currentZone: TimeZone,
+  mayBeEdited: boolean, // Vue or Angular reported an in-place edit
+) {
   const sameDates = prev &&
-    isInputEqual(prev.rawCopy.start, raw.start) &&
-    isInputEqual(prev.rawCopy.end, raw.end) &&
+    isInputEqual(prev.rawCopy.start ?? prev.rawCopy.date, raw.start ?? raw.date, 0, mayBeEdited) &&
+    isInputEqual(prev.rawCopy.end, raw.end, 0, mayBeEdited) &&
     prev.rawCopy.allDay === raw.allDay
 
   return sameDates
@@ -134,6 +139,8 @@ function chooseZone(prev: EventEntry | undefined, raw: EventInput, currentZone: 
 
 - It compares raw inputs. An earlier version compared the resulting moments, which could misfire after a
   drag.
+- **The chosen zone also picks an all-day event's day** when its input is exact (`allDay: true` with
+  `'2026-06-10T02:00:00Z'`). Otherwise the day could change when the app changes another field.
 - **`prev` is `data-model-plan.md`'s `Entry`,** which keeps `rawCopy` anyway. This adds `readIn`.
 - **A known weak spot:** two events with the same text can show different times, if one was added after
   the zone changed. After a page reload they agree again.
@@ -180,7 +187,7 @@ Comparisons are `<` and `===`.
 |---|---|
 | All-day event instances and spans | `EventInstance.range`, `DateSpan.range` (`allDay`) |
 | Spans from hits on a plain axis (day grid, time grid) | `DateSpan` from `TimeGridCols`, `DayGridLayout` |
-| Wall-clock constraint ranges (open edges allowed) | `constraint.ts` instances, `allowOpenRange` |
+| Wall-clock constraint ranges with fixed dates (open edges allowed) | `constraint.ts` instances, `allowOpenRange` |
 | The view's ranges | `DateProfile`: `currentRange`, `activeRange`, `renderRange`, `validRange`, `currentDate` |
 | Fetch ranges | event and resource sources' `fetchRange`, `range` |
 | Days, day series, day-table cells, header dates | `day-table/*`, `DayGridCell`, header tiers, `ListDay` |
@@ -192,7 +199,7 @@ Comparisons are `<` and `===`.
 
 | Value | Where it's stored today |
 |---|---|
-| Every timed event instance, recurring occurrences included | `EventInstance.range`, plus `instantStartMs`/`instantEndMs` for exact input |
+| Every timed event instance, recurring occurrences included (also a business-hours or recurring constraint's) | `EventInstance.range`, plus `instantStartMs`/`instantEndMs` for exact input |
 | Spans from hits on a zoned axis (time-scale timeline) | `DateSpan` plus `instantStartMs`/`instantEndMs` |
 | Timed constraint ranges with an offset (open edges allowed) | `constraint.ts` instances, `allowOpenRange` |
 | Now | `nowDate` plus `nowMs` |
@@ -229,6 +236,11 @@ wall-clock edge resolved with `toZoned` at parse.
 
 Constraints go through the event parser, so the parser returns tagged ranges. The event path then
 resolves a plain timed range and drops the tag, and the constraint path keeps it.
+
+**An object constraint gets a type of its own.** Today it's an `EventStore` (`constraint.ts`, and the
+resource constraints in `resource/validation.ts`), whose timed instances are zoned and have no tag. It
+becomes a list of tagged, possibly open ranges, plus an `EventStore` for the ones written as a recurring
+rule. Those are expanded like business hours, so they're zoned.
 
 **Derived, never stored:**
 
@@ -282,24 +294,27 @@ to `01:30`–`01:00`. In that case:
 - **Rule:** the projected end is the projected start plus the real duration (`01:30`–`02:00`).
 - This is today's `buildValidInstanceRange` exception, moved from storage to this one projection
   function.
-- Slicing, `computeAlignedDayRange` (which also gets `Math.max(1, …)`), sorting and custom-view
-  `Date`s all use the projection, never a raw `toPlain` per edge.
+- Slicing, `computeAlignedDayRange` (which also gets `Math.max(1, …)`), the "+more" popover's range
+  and custom-view `Date`s all use the projection, never a raw `toPlain` per edge. Sorting doesn't: it
+  uses the real start ("Comparing across kinds").
 
 ## Comparing across kinds
 
 Each comparison names its domain:
 
 - **Both sides plain:** compare plain. This keeps today's wall-clock containment for plain-axis
-  hits against `validRange`, `activeRange` and wall-clock constraints, also ones written as a recurring
-  rule. A 15-minute selection
-  inside `02:00`–`03:00` on New York's spring-forward day still passes a wall-clock constraint over
+  hits against `validRange`, `activeRange` and wall-clock constraints with fixed dates. A 15-minute
+  selection inside `02:00`–`03:00` on New York's spring-forward day still passes such a constraint over
   those wall times.
 - **Both sides zoned:** compare zoned.
-- **Plain against zoned:** promote the plain side with `plainRangeToZoned`, then compare zoned.
-  - The promoted start is the first occurrence of the start, and the promoted end the **last**
-    occurrence of the end. So a plain bound covers both readings of an ambiguous time: an
-    `activeRange` ending at `01:30` still accepts a hit at the second `01:00`, as today.
-  - A plain range that resolution would empty or reverse keeps its wall-clock duration
+- **Plain against zoned:** promote the plain side, then compare zoned. How depends on what it is:
+  - **A bound** (`validRange`, `activeRange`, a wall-clock constraint, a timeline's window) uses the first
+    occurrence of its start and the **last** occurrence of its end, so it covers both readings of an
+    ambiguous time. An `activeRange` ending at `01:30` still accepts a hit at the second `01:00`, as today.
+  - **Anything else** (a plain hit or selection, an all-day event) uses `toZoned` for both edges. A
+    `01:00`–`01:30` selection on the time grid is 30 minutes in the first hour, not 90 minutes that also
+    overlap an event in the second.
+  - Either way, a range that resolution would empty or reverse keeps its wall-clock duration
     (the gap rule), so the promoted range is never inverted.
   - Converting a fold-crossing zoned range to plain instead would misorder it.
 - **Resource filtering:**
@@ -307,12 +322,12 @@ Each comparison names its domain:
   - the resource day grid's per-date filtering uses the projected range **after**
     `nextDayThreshold`, as today. A Tuesday `23:00`–Wednesday `01:00` event with a `09:00`
     threshold earns only Tuesday's column.
-- **`constraint: 'businessHours'`** and a constraint naming a `groupId` compare with event instances,
-  which are zoned, so a plain hit is promoted. On a spring-forward day, a constraint over the skipped
+- **`constraint: 'businessHours'`**, a constraint naming a `groupId` and one written as a recurring rule
+  compare with event instances, which are zoned, so a plain hit is promoted. On a spring-forward day, a constraint over the skipped
   hour then also accepts the hour after it, because both are the same real time.
 - **Constraint subjects** passed to recurrence as a framing range are projected to plain first.
 - **Sorting** (`buildSegCompareObj`, shared by every view): keys are the **original instance's**
-  range in zoned form, with plain ranges promoted. They're never the segment's sliced or
+  range in zoned form, with all-day ones through `toZoned`. They're never the segment's sliced or
   day-normalized range, which would tie a list's `09:00` and `10:00` events. That orders all-day
   against timed by real time (in Tokyo, all-day May 1 starts at April 30 15:00Z, before a timed
   `02:00`), and orders a fold by real start. `sortEventSegs` takes the `TimeZone`.
@@ -342,13 +357,23 @@ type DateDelta =
   | { kind: 'elapsed', ms: number }       // a real distance: zoned-axis drags, API dates with an exact instant
 ```
 
+For an event whose `allDay` stays the same:
+
 | Delta | A timed event's edge (zoned) | An all-day event's edge (plain) |
 |---|---|---|
 | Civil | `toZoned(toPlain(z) + duration)` | `p + duration` |
 | Elapsed | `z + ms` | `toPlain(toZoned(p) + ms)`, then start of day (today's instant path) |
 | Zero, either kind | the event unchanged | the event unchanged |
 
-- **The stored kind never depends on the edit,** only on `allDay`.
+When `allDay` changes, so does the kind of the range:
+
+| | Civil delta | Elapsed delta |
+|---|---|---|
+| Timed to all-day | `computeAlignedDayRange` of the projection, then add | doesn't happen: the delta is always civil |
+| All-day to timed | add to the plain value, then `toZoned` and the gap rule | `toZoned` first, then add |
+
+- **The stored kind never depends on the edit,** only on `allDay`. `applyMutationToEventInstance` gets only
+  the changed def today, so it needs the old `allDay` too: that says which kind it's starting from.
 - **A zero delta** leaves the event's exact moment alone, for example in a time-scale timeline drag that
   only changes the resource.
 - **An edit doesn't change the raw dates the event remembers.** Those are the app's. When the app gives
@@ -360,6 +385,8 @@ type DateDelta =
   - A setter with an exact destination computes an elapsed delta from the anchor event,
     `destination - anchor's start` (through `toZoned` if the anchor is all-day), and applies it to every
     related instance.
+  - `setDates` with `allDay: true` always gives civil deltas, also for an exact destination. They're
+    measured from the anchor's aligned day range, as today.
   - A destination without an exact instant is a reading on the calendar's current clock, and gives a
     civil delta. A `granularity` option also gives a civil delta in whole units, as today.
 - **Callbacks** (`eventDrop`, `eventResize`) keep getting a `Duration`: the civil duration, or
@@ -373,7 +400,8 @@ type DateDelta =
 - **Validity** of a timed result:
   - if its civil result was valid before `toZoned` and invalid after, it gets the gap rule;
   - any other invalid range gets the default end (`defaultTimedEventDuration`), as today.
-    For example, `moveStart('03:00')` on a `10:00`–`12:00` event gives `13:00`–`12:00`;
+    For example, `moveStart('03:00')` on a `10:00`–`12:00` event gives `13:00`–`12:00`. The start counts as
+    exact ("Parsing", default ends);
   - elapsed results are validated in real time, as today.
 - **All-day to timed onto a zoned hit:**
   - the event is promoted to zoned (`toZoned` of its start) **before** the delta;
@@ -392,7 +420,9 @@ projection:
 
 Going from all-day to timed:
 - the start is the day's start on the calendar's current clock, through `toZoned`;
-- the default end is derived from it as in "Parsing";
+- with `maintainDuration: true`, so is the end. A two-day event then runs from midnight to midnight, two
+  days later, as today;
+- otherwise the default end is derived from the start's reading, as in "Parsing";
 - `setDates` without `allDay` keeps `def.allDay` undefined, which counts as timed, as today.
 
 Step 3 adds tests: cross-lane drags both ways, a drop on a fold's second occurrence, and grouped
@@ -411,13 +441,16 @@ zoned and an all-day one plain:
     the range, the gap rule applies;
   - a pair with an exact edge is validated in real time, and an invalid one discards the explicit
     end for the default end. For example, a wall-clock `02:30` start with an exact `03:00-04:00` end
-    on New York's spring-forward day.
+    on New York's spring-forward day becomes `03:30`–`04:30`.
 - **Default ends** follow today's `addDurationToEdge`:
   - from an exact start, a clock-only duration is added as elapsed time;
   - a duration with calendar units is added civilly (`toPlain`, add, `toZoned`);
-  - from a wall-clock start, any duration is added to the reading, before it's resolved.
+  - from a wall-clock start, any duration is added to the reading, before it's resolved. The gap rule
+    applies here too: `02:15` in a gap with the default hour would otherwise resolve to `03:15`–`03:15`,
+    and becomes `03:15`–`04:15`.
 - **All-day** (explicit, or inferred from both edges): a timed-looking input (offset, `Date`)
-  becomes zoned, then `startOfDay(toPlain(z))` in the calendar's zone. A date-only input is plain.
+  becomes zoned, then `startOfDay(toPlain(z))` in the zone "Remembering the zone" picks. A date-only input
+  is plain.
 - **Constraints** keep their tag and open edges (`OpenZonedRange`, `OpenPlainRange`).
 - `createMarkerMeta`'s pair (`marker` plus `instantMs`) becomes a tagged parse result in step 3. Its
   `core-types` declaration and rrule's callers change in the same step.
@@ -432,7 +465,13 @@ type RecurringStart =
   | { kind: 'plain', start: PlainMs }   // "9:30" on the rule's remembered clock
   | { kind: 'zoned', start: ZonedMs }   // "13:30 UTC"
 
-expand: (typeData, framingRange, timeZone) => RecurringStart[]
+interface RecurringDef {
+  readIn: TimeZone // the zone it was given in, as for a single event
+  clock: TimeZone  // the one it runs on: what dtstart names, or else readIn
+  // … typeId, typeData, duration
+}
+
+expand: (typeData, framingRange, clock) => RecurringStart[] // framingRange is on that clock
 ```
 
 - **A wall-clock rule remembers a `TimeZone`,** as `SimpleRecurringData.dateEnv` and
@@ -442,22 +481,29 @@ expand: (typeData, framingRange, timeZone) => RecurringStart[]
 - **`expand` returns tagged starts.** Plain ones come from simple rules, and from rrules with no zone or
   with `Date`s. Core resolves them with the remembered zone. Zoned ones come from rrules with `Z`,
   `TZID`/`tzid` or an offset, which keeps a fold's second occurrence.
+- **`expand` gets the rule's clock, not the calendar's zone.** A floating rule with an exact `UNTIL` or
+  `EXDATE` needs it, to compare its readings with those moments. The calendar's zone would be wrong after
+  a zone change.
 - **The framing range** is the calendar's plain range, widened back by the duration as today, then
-  converted to the remembered clock when that differs from the calendar's. Without that, occurrences near
-  the view's edges can be missed after a zone change. Constraint validation's subject ranges arrive
+  converted to the rule's clock when that differs from the calendar's. Without that, occurrences near
+  the view's edges can be missed after a zone change. The conversion comes before rrule's one-day padding,
+  which isn't enough alone: Kiritimati and Pago Pago are 25 hours apart. Constraint validation's subject ranges arrive
   projected (see "Comparing across kinds").
 - **An all-day occurrence with a plain start stays on that day, whatever the zones.** Today it can move.
   On 7.1.5, take an all-day event with `daysOfWeek: [1]` in New York, switch to Los Angeles, then go
   forward and back: it shows on **Sundays**, because Monday's midnight in New York is still Sunday in Los
   Angeles. An all-day rrule does the same. An all-day rule with an exact start takes the day in the
-  calendar's zone, as a single event does.
-- **Ends** are added in wall-clock time, as today's `expandRecurring` does:
-  `toZoned(toPlain(start) + duration)`. The clock is the remembered one for a plain start, so an end
-  doesn't move when the calendar's zone changes, and the calendar's for a zoned start, as today.
-  - A simple `01:00`–`04:00` rule on the spring-forward day still ends at `04:00`.
-  - A New York rrule at `05:30Z` on the fall-back day with a one-hour duration still ends at
-    `02:30 EST`.
-  - The gap rule applies, as for a single event.
+  zone it was given in (`readIn`), as a single event does.
+- **Ends** are added on the rule's clock, never the calendar's, so an end keeps its moment when the
+  calendar's zone changes:
+  - from a plain start, the duration is added to the reading, then both are resolved and the gap rule
+    applies, as for a single event. A simple `01:00`–`04:00` rule on the spring-forward day still ends at
+    `04:00`;
+  - from a zoned start, it's `clock.toZoned(clock.toPlain(start) + duration)`. For `Z` and offsets that's
+    the real duration.
+  - **This changes exact rules on the day the clocks change.** 7.1.5 adds the duration on the calendar's
+    clock. A one-hour rrule at `05:30Z` in New York, on the fall-back day, lasts two real hours there
+    (`01:30 EDT`–`02:30 EST`). After, it lasts one.
 - **Business hours** keep today's behavior, which differs by where they're set. Checked on this branch,
   with 9–17 hours and a switch from New York to Los Angeles:
   - the calendar's `businessHours` stay at 9–17, because they're parsed again;
@@ -471,9 +517,10 @@ expand: (typeData, framingRange, timeZone) => RecurringStart[]
 
 ## Now
 
-- `nowMs` (zoned) is the only stored "now". `todayRange` is plain, derived by projecting `nowMs`.
-- **On the time grid:** the now indicator's position and its snapping are computed
-  from raw now, then `toPlain`, then the snap rule, as today.
+- **The runner stores only the raw now** (zoned). It derives the rest from it: the snapped moment, the
+  snapped reading and `todayRange` (both plain).
+- **On the time grid:** the now indicator's position is the snapped reading: raw now, then `toPlain`, then
+  the snap rule, as today.
   - The civil snap isn't derived from a stored snapped instant. On Lord Howe's spring-forward day,
     hourly snapping at `02:45` gives civil `02:00` but the instant `02:30`.
 - The timer's next wake uses `nearest` and `nextTransition` (bounded).
@@ -536,6 +583,8 @@ what it renders today.
   - The containment check replaces today's `isValidDate(end - 1 ms)`.
   - The day check keeps today's answer when a slot runs into a hidden day. With `22:00`–`26:00`,
     3-hour slots and Wednesday hidden, an event ending Wednesday `00:30` stays `isEnd: false`.
+  - An end exactly at a day's start belongs to the day before. One ending at midnight, as a hidden
+    Wednesday begins, stays `isEnd: true`.
 
 ### Time grid: a plain axis, as today
 
@@ -574,7 +623,7 @@ wherever values are projected, compared or sorted, or a plain span's moment is d
 - the five `sortEventSegs` callers (`DayGridRow`, `TimeGridCol`, `ListDay`, `TimelineFg`,
   `useTimelinePrintBands`);
 - `ListView`;
-- resource filtering and `ResourceTimeGridView`;
+- resource filtering, memoized in `ResourceDayGridView`, `ResourceTimelineView` and `ResourceTimeGridView`;
 - `buildViewContentDateSpan` (`view-config.tsx`).
 
 Two more rules:
@@ -608,14 +657,16 @@ After:
 So they can't import `preact`'s helpers; they call methods on the `dateEnv` they're handed:
 - `createMarkerMeta`, `createMarker`, `toDate`, `formatIso`;
 - `timeZone` as a string;
-- `weekDow`.
+- `weekDow`;
+- from step 4, a method that gives the `TimeZone` for any zone id or offset, which rrule and icalendar need
+  for `TZID`s.
 
 The context value stays one object. It holds the parts, plus that facade as thin methods
 delegating to the parts. Rules for it:
 - `timeZone` stays the id string;
 - the `TimeZone` object gets another field name;
 - the facade's contract is declared in `core-types/src/protected-api.ts` before step 7 changes
-  anything;
+  anything. The `TimeZone` method is declared there in step 4;
 - rrule's and icalendar's local `markerToUtcDate(m, days)` becomes `new Date(m + days * 86400000)`
   in step 1, keeping the padding.
 
@@ -666,7 +717,17 @@ change in the same step as the type: step 1, step 3, step 4, step 7.
      hits taking their axis's kind.
    - The zone each directly given event was read in ("Remembering the zone").
    - The projection and cross-kind comparison rules; sorting by instance.
-   - Typed mutations; group setters; parsing; `setAllDay`; `nowMs` only.
+   - Typed mutations; group setters; parsing; `setAllDay`; only the raw now stored.
+   - The object constraint's own type.
+   - Code that's easy to miss:
+     - `fabricateEventRange` (`date-span.ts`) puts a selection's plain range in a timed instance. The
+       instance is resolved, and the range that's drawn keeps the span's tag, so a selection in a skipped
+       hour still draws where it was dragged;
+     - `getEventRangeMeta` (`event-display-info.ts`): `isToday` uses the projection, and `isPast` and
+       `isFuture` use the real now;
+     - `MoreLinkContainer.tsx`, `coord-range.ts` and `MorePopover.tsx`: the earliest start and latest end of
+       segments of both kinds;
+     - containment across kinds in `HitDragging.ts` (`activeRange`) and `validation.ts` (`validRange`).
    - `TimeZone` as a memo input; `rezoneEventStoreDates` removed.
    - The gap, zero-delta and zone-change rules, sorting by real start, and the all-day drop land here,
      each with specs and a changelog entry.
@@ -674,8 +735,8 @@ change in the same step as the type: step 1, step 3, step 4, step 7.
    - `core-types`: the tagged parse result. rrule's `createMarkerMeta` callers change with it.
 4. **Recurrence contract.**
    - Typed `expand`; the remembered zone moves from the plugins to core's recurring def; the framing
-     range on the rule's clock; all-day occurrences stay on their day.
-   - `core-types`: `RecurringType`. rrule changes with it.
+     range and the ends on the rule's clock; all-day occurrences stay on their day.
+   - `core-types`: `RecurringType`, and the facade's `TimeZone` method. rrule changes with them.
    - rrule's part of `rrule-ical-time-zones.md`, with a failing spec per issue first.
 5. **The timeline's builder.**
    - `buildTimeAxis` with caller windows replaces `buildTimelineTimeAxis`'s internals.
@@ -713,6 +774,7 @@ Step 4:
 
 ```md
 - FIX: After a `timeZone` change, navigating could move all-day recurring events to another day
+- FIX: An rrule event in UTC lasted an hour too long or too short if daylight saving changed during it
 ```
 
 Step 4 for rrule, and step 8 for iCalendar: the drafts are in `rrule-ical-time-zones.md`.
@@ -805,3 +867,20 @@ What Sol (S) and Neon (N) found in the first draft, and where each went:
 - **Plugins with their types; one-day padding; stale step numbers (S10, N6).**
 - **All-day drop onto a fold's second occurrence (N2):** default 7.
 
+### Third round: the finished plans (Neon, 2026-12-13)
+
+All 13 findings were checked against the code and accepted. The numbers are Neon's:
+
+- **Promotion stretched selections in a fold (1):** only bounds use the last occurrence of their end.
+- **Recurring ends moved with the calendar's zone, and `expand` got the wrong zone (2, 4):** both use the
+  rule's clock, which is on the recurring def.
+- **A default end could be empty in a gap (3):** the gap rule covers it.
+- **Switching `allDay` with a delta (5):** a table of its own under "Mutations".
+- **Constraints written as a recurring rule (6):** the text said both plain and zoned. They're zoned, like
+  business hours, and fixed-date ones get a type of their own.
+- **`isEnd` at midnight before a hidden day (7).**
+- **`date`, in-place edits and exact all-day input in `chooseZone` (11).**
+- **Code missing from step 3 (12):** listed in the step.
+- **Smaller ones (13):** sorting isn't projected; the facade's `TimeZone` method; padding after converting;
+  the raw now.
+- **Saved results, `EventApi` objects and `reconcileList` (8, 9, 10):** in `data-model-plan.md`.
