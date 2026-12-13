@@ -18,6 +18,8 @@ owner's go-ahead. Matching events to their earlier selves and skipping unchanged
 in `data-model-plan.md`. That plan's "How it fits with the date model" lists where the two meet, and the
 best order across both.
 
+Every bug and ticket that the plans fix or touch is in `date-and-data-fixes.md`.
+
 The research behind the decisions, with examples and the options not chosen, is in `decisions/`
 (documents 2, 3 and 4).
 
@@ -409,8 +411,10 @@ When `allDay` changes, so does the kind of the range:
     between the hits, so it doesn't matter where the event was grabbed. The event becomes timed only if the
     delta isn't whole days, and keeps its end, as today.
 - **External elements:** the new event's kind is separate from the drop's. With a `startTime`, dropped on a
-  day, it's a timed event at that time, with a timed default end. Today it's an all-day event with a time. The
-  `drop` callback still reports the day.
+  day, it's a timed event at that time, with a timed default end. Today it's an all-day event with a time (#6598).
+  The `drop` callback still reports the day.
+  - With only a `duration`, it stays all-day. A duration shorter than a day counts as one day. Today the event
+    ends at 2 AM (#5755).
 
 ## `setAllDay` and switching kinds
 
@@ -815,7 +819,8 @@ Step 3:
 - FIX: In a timeline, an all-day event dropped on the second of two repeated hours landed on the first
 - FIX: After a `timeZone` change, a recurring event that belongs in the view in the new time zone was missing until you navigated
 - FIX: Calling `setAllDay` on one occurrence of a recurring event left the others with times, and gave part of a day after navigating
-- FIX: An external element with a `startTime`, dropped on a day, made an all-day event with a time. It now makes a timed event
+- FIX: An external element with a `startTime`, dropped on a day, made an all-day event with a time. It now makes a timed event (#6598)
+- FIX: An external element with a `duration` shorter than a day, dropped on a day, made an all-day event that ended partway through it. It now lasts the whole day (#5755)
 - FIX: `formatIso` gave the wrong offset for a time in the second of two repeated hours
 - FIX: An event with no `end` lasted an hour too long or too short if daylight saving changed during its default duration
 ```

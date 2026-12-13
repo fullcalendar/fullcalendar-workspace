@@ -69,7 +69,7 @@ finished in both, and 1,451 gave the same moments. The 6 others are the first ca
    `DTSTART:` only, so `DTSTART;TZID=…:` counts as no time and no zone. The event is guessed
    all-day, and rrule.js's machine-dependent results are then treated as floating readings. The
    same regexes miss `;VALUE=DATE:`, `RDATE` and comma-separated `EXDATE`s. The last one
-   throws a `TypeError`.
+   throws a `TypeError`, unless the dates end in `Z`.
    - An object's `tzid` goes to rrule.js untouched, with the same machine-dependent results. "Mondays at
      9 PM" in a New York calendar is right on a New York computer, and Tuesdays at 10 AM on a Tokyo one.
    - The rule's zone mode is `isTimeZoneSpecified` OR'd across `dtstart`, `until`, `exdate` and
@@ -180,7 +180,9 @@ input named one.
      New York repeats an hour. The connector works the end out itself instead, from the resolved start, for
      single events and occurrences, and also uses it to pick the events in range.
      - A single event's `DTEND` is its own moment.
-     - For a recurring event with a `DTEND`, the standard gives every occurrence the same real length (3.8.5.3).
+     - For a recurring event with a `DTEND`, the standard gives every occurrence the first one's real length:
+       "the same exact duration will apply to all the members of the generated recurrence set" (3.8.5.3, no
+       errata). It gives no example with a clock change.
        **To confirm with the owner:** a 10 PM–6 AM shift then ends at 5 AM that night.
    - `IcalExpander.js` reads every `EXDATE` value and compares in epoch milliseconds.
    - Later, optional: on a `timeZone` change, re-expand the parsed file instead of downloading it
@@ -214,7 +216,7 @@ rrule, with plan step 4:
 - FIX: A time zone in an rrule, either `DTSTART;TZID=America/New_York:…` in a string or `tzid` in an object, is now respected. Events showed as all-day, or at times that depended on the computer's own time zone (#6932, #7921)
 - FIX: When an rrule object's `dtstart` has an offset, the rule's days, months and hours are now read in that offset instead of in UTC. If you adjusted a rule to work around this, such as writing `byhour` in UTC, undo that adjustment (#6815, #7926)
 - FIX: A `Z` on an rrule's `UNTIL` or `EXDATE` moved every event of a rule whose `DTSTART` has no time zone
-- FIX: An rrule string with several dates in one `EXDATE` threw an error
+- FIX: An rrule string with several dates in one `EXDATE` threw an error if they had no `Z`
 - FIX: An rrule event in UTC showed an hour early during the hour repeated by daylight saving
 - FIX: An hourly rrule showed an event twice when daylight saving skips an hour
 ```
