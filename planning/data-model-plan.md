@@ -127,7 +127,8 @@ items is equal, but `dept: { id: 1 }` written again is a change.
 calendar's `defaultAllDay`, `defaultTimedEventDuration`, `defaultAllDayEventDuration`, `forceEventDuration`,
 the week's first day (`firstDay` or the locale's, which an rrule without `wkst` uses), the plugin hooks, and
 for fetched events the zone the fetch asked for.
-- "Thrown away" means parsed again, not forgotten. The entry keeps its `id`, `rawCopy` and `readIn`.
+- "Thrown away" means parsed again, not forgotten. The entry keeps its `id`, `rawCopy`, `datesKey` and
+  `readIn`.
   Otherwise changing `defaultAllDay` would give every event a new element, and read its times in another
   zone.
 - `eventDataTransform` still runs on every event, and what it returns is compared. So an inline one costs
@@ -159,6 +160,9 @@ if (value0 === value1 && isObject(value0)) {
 }
 ```
 
+- The flag goes along with the action (`RESET_RAW_EVENTS`), because the list of named options is cleared
+  before the event reducer could ask. It covers event sources written as objects (`{ events: […] }`) and
+  resources too. Today only a bare array is handled.
 - An event with plain values that didn't change is kept, and not parsed.
 - An event with nested values is parsed and redrawn every time, as in 7.1.5. One with only a `class` array or
   a `Date` is parsed, but not redrawn.
@@ -180,6 +184,8 @@ const instanceId = `${defId}:${startMs}` // the exact moment for a timed event, 
 An occurrence that was visible before and after a navigation stays the same object, with its element,
 selection and `EventApi` object.
 
+- Reusing internal ids by public `id` is then only for single events. Otherwise a single event could take an
+  occurrence's name.
 - It has to be the exact moment, not the reading: in a fold, an hourly rule has two occurrences at 1:30.
 - An all-day rule that repeats within a day gives several occurrences the same name. A repeated name gets a
   number added, so each is still its own event.
@@ -217,7 +223,16 @@ one for a recurring event, and so do inverse backgrounds.
   - If the event comes back, through `addEvent(event)` or `eventRemove`'s `revert()`, the same object is live
     again.
 - **Not live:** `oldEvent` in `eventChange`, and the previews made while dragging.
-- **The map forgets events that are gone,** or it would grow as the user navigates.
+- **The map forgets events that are gone,** or it would grow as the user navigates. A forgotten object stays
+  as it was: if the same occurrence comes back, it gets a new one. Only `addEvent(event)` and `revert()` bring
+  an old object back.
+- **Objects are made when first asked for,** not for thousands of events off-screen.
+- **Our own rendering can't compare the object.** `CustomContent` skips a render when the fields of
+  `renderProps` are equal, and today a changed event gives a new `EventApi`. With one live object, a new title
+  wouldn't be drawn, even by our default renderer. So it also compares the event's def and instance, for
+  foreground and background events and everything else that passes `event` in `renderProps`.
+- **Removing a recurring event and calling `revert()` brings back every occurrence.** Today it brings back one,
+  or none if the object came from `getEventById`.
 - **It reads the calendar's current settings.** In 7.1.5 and on this branch, an object kept during a
   `timeZone` change gives dates in the old zone.
 
@@ -239,8 +254,8 @@ docs carry the advice: **pass the fields your component needs, not the event.**
 
 ## How it fits with the date model
 
-- **The zone an event was read in.** `date-model-plan.md`'s "Remembering the zone" adds `readIn` to `Entry`
-  and compares `rawCopy`'s dates.
+- **The zone an event was read in.** `date-model-plan.md`'s "Remembering the zone" adds `datesKey` and
+  `readIn` to `Entry`.
 - **Why the zone isn't in the list that saved results depend on:** after date model step 3, a timed event is
   stored as a moment and an all-day one as a day, and neither depends on the calendar's zone. Before that
   step, a saved result holds a reading in the old zone, so `rezoneEventStoreDates` has to run on the saved
@@ -271,7 +286,9 @@ and Neon (high), and logged in `data-model-run-log.md`. Each works on its own.
 4. **Resources and event sources** onto it.
 5. **One live object per event,** with its changelog entry and docs. Last, because it relies on records
    keeping their identity. Specs: a recurring event from `getEventById`, a removed event read for the first
-   time, `addEvent(event)` and `revert()`.
+   time, `addEvent(event)` and `revert()`, a title changed with `setProp` under
+   the default renderer and `eventContent`, and every place that makes an `EventImpl` (`ResourceApi.getEvents`,
+   the "+more" callbacks, keyboard clicks).
 
 ## Changelog and docs
 
@@ -306,6 +323,7 @@ release day, not before. Passing the fields is fine in 7.1.5 too, so that advice
   - **Do you keep an event to compare with later?** It now changes along with the event. Keep `event.toPlainObject()` instead, or use `oldEvent` in `eventChange`
 
 - FIX: An `EventApi` object kept during a `timeZone` change gave dates in the old time zone
+- FIX: Calling `revert()` after removing a recurring event brought back only one of its occurrences, or none
 - FIX: Reading an `EventApi` object threw an error if you had tried to change it after its event was removed. It now keeps its last values
 ````
 

@@ -159,6 +159,9 @@ input named one.
      in a fold. For a floating rule, "resolved" means on the clock it remembers, so a zone change doesn't
      change which occurrences are left.
    - **An exact `RDATE`** (string form) stays an exact moment, whatever the rule's clock.
+   - **Order:** each `RRULE` is expanded and cut off at its own `UNTIL`. Then come the `RDATE`s, which an `UNTIL`
+     never cuts off. Doubles are dropped, and last the `EXDATE`s and `EXRULE`s are taken away, compared as
+     moments. An `EXRULE` runs on the clock of its own `dtstart`.
    - **A real line parser replaces `analyzeRRuleString`'s regexes:** `DTSTART;TZID=…:`,
      `;VALUE=DATE:`, `RDATE`, and repeated or comma-separated `EXDATE`s. A `TZID` rule with a time
      is then timed (#6932).
@@ -173,6 +176,12 @@ input named one.
      and zoned times as exact epoch milliseconds (`toUnixTime() * 1000`), floating as wall-clock,
      `DATE` as a date.
    - A `TZID` that resolves neither way falls back to wall-clock, as today.
+   - **Ends:** ical.js adds a `DURATION` to the clock reading, so `PT8H` from 10 PM ends at 6 AM on the night
+     New York repeats an hour. The connector works the end out itself instead, from the resolved start, for
+     single events and occurrences, and also uses it to pick the events in range.
+     - A single event's `DTEND` is its own moment.
+     - For a recurring event with a `DTEND`, the standard gives every occurrence the same real length (3.8.5.3).
+       **To confirm with the owner:** a 10 PM–6 AM shift then ends at 5 AM that night.
    - `IcalExpander.js` reads every `EXDATE` value and compares in epoch milliseconds.
    - Later, optional: on a `timeZone` change, re-expand the parsed file instead of downloading it
      again, which removes #7364's flicker.
