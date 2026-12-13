@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>2. Event dates and time zones</title>
+<style>
+:root {
+  --bg: #fff;
+  --side: #f3f6f8;
+  --ink: #17212b;
+  --soft: #55636f;
+  --line: #d8e0e6;
+  --code: #f7f9fb;
+  --link: #0b5cad;
+  --open: #a34d00;
+  --open-bg: #fff6e8;
+  --open-line: #f0b35a;
+  --done: #17693a;
+  --done-bg: #eff8f2;
+  --done-line: #8cc7a3;
+  --bug: #a61b2b;
+  --bug-bg: #fdf1f2;
+  --bug-line: #e39aa2;
+  --next: #5b3fb8;
+  --next-bg: #f5f2fd;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181e;
+    --side: #0d1217;
+    --ink: #dde5ec;
+    --soft: #95a4b1;
+    --line: #2a353f;
+    --code: #19212a;
+    --link: #7db8f5;
+    --open: #f3b765;
+    --open-bg: #2a2114;
+    --open-line: #7d5a24;
+    --done: #7fd19d;
+    --done-bg: #14251b;
+    --done-line: #2f6143;
+    --bug: #f59aa4;
+    --bug-bg: #2b171a;
+    --bug-line: #7a3a43;
+    --next: #b9a5f7;
+    --next-bg: #201a33;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--link); }
+a:focus-visible, label:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+
+/* sidebar */
+nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 296px;
+  overflow-y: auto;
+  padding: 28px 20px 24px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.4;
+}
+nav ol, nav ul { list-style: none; margin: 0; padding: 0; }
+nav ol > li { margin-bottom: 6px; }
+nav a { color: inherit; text-decoration: none; }
+nav .doc { display: flex; gap: 10px; padding: 8px; border-radius: 6px; font-weight: 600; }
+nav .doc:hover { background: var(--bg); }
+nav .doc small { display: block; font-weight: 400; color: var(--soft); font-size: 12.5px; }
+nav .num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+nav .current .num { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+nav ul { margin: 4px 0 14px 18px; border-left: 1px solid var(--line); }
+nav ul a { display: block; position: relative; padding: 5px 18px 5px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--soft); }
+nav ul a:hover { color: var(--ink); }
+nav ul a.reading { border-left-color: var(--link); color: var(--ink); font-weight: 600; }
+/* the decisions in a section, each with its own mark: a filled circle to decide, a check when decided */
+nav ul.nav-decisions { margin: 0 0 8px 16px; border-left: 0; }
+nav ul.nav-decisions li { margin: 0; }
+nav ul.nav-decisions a { margin: 0; padding: 3px 8px 3px 20px; border-left: 0; font-size: 13px; line-height: 1.35; }
+nav ul.nav-decisions a.open { color: var(--open); font-weight: 600; }
+nav ul.nav-decisions a::before { position: absolute; left: 0; top: 3px; }
+nav .open::before { content: "\25CF"; color: var(--open); }
+nav .decided::before { content: "\2713"; color: var(--done); font-weight: 700; }
+nav .key { display: flex; gap: 16px; margin: 16px 8px 0; color: var(--soft); font-size: 12.5px; }
+nav .key span::before { margin-right: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#menu { position: absolute; opacity: 0; pointer-events: none; }
+.menu-button { display: none; }
+
+/* text */
+main { margin-left: 296px; padding: 44px 48px 96px; max-width: 1060px; }
+main > p, main > ul, main > ol, main > h1, main > h2, main > h3 { max-width: 74ch; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h1 + p { font-size: 18px; color: var(--soft); margin-top: 0; }
+h2 { margin: 60px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 24px; line-height: 1.25; letter-spacing: -0.012em; }
+h3 { margin: 34px 0 8px; font-size: 18px; line-height: 1.35; }
+h2 a, h3 a { color: inherit; text-decoration: none; }
+.chip { display: inline-block; margin-left: 6px; padding: 2px 9px; border: 1px solid; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.4; letter-spacing: 0; vertical-align: 3px; white-space: nowrap; }
+h2 .chip.open, h3 .chip.open { color: var(--open); background: var(--open-bg); border-color: var(--open-line); }
+.chip.decided { color: var(--done); background: var(--done-bg); border-color: var(--done-line); }
+h2 a:hover, h3 a:hover { text-decoration: underline; text-decoration-color: var(--line); }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 5px; }
+li > ul { margin: 5px 0 0; }
+:not(pre) > code { font: 0.875em var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0.08em 0.32em; overflow-wrap: break-word; }
+h2 code, h3 code { font-size: 0.9em !important; }
+img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+/* code */
+figure { margin: 0 0 18px; }
+.code { border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--code); }
+.code figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--soft);
+}
+.code figcaption a { color: inherit; font-family: var(--mono); font-size: 12px; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.kind { font-weight: 650; color: var(--ink); }
+.code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font: 13.5px/1.55 var(--mono); background: transparent !important; tab-size: 2; }
+.code pre:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.code pre code { font: inherit; }
+.code.draft pre { white-space: pre-wrap; overflow-wrap: anywhere; } /* prose, so it wraps */
+.shiki, .shiki span { color: var(--shiki-light); }
+.code.proposed { border-color: var(--next); }
+.code.proposed figcaption { background: var(--next-bg); }
+.code.proposed .kind { color: var(--next); }
+.code.result .kind { color: var(--bug); }
+.code.wanted .kind { color: var(--done); }
+@media (prefers-color-scheme: dark) {
+  .shiki, .shiki span { color: var(--shiki-dark); }
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.pair > * { margin: 0; min-width: 0; }
+@media (max-width: 1180px) {
+  .pair { grid-template-columns: 1fr; }
+}
+
+/* boxes */
+.box { margin: 22px 0; padding: 14px 18px 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--code); }
+.box > p, .box > ul { max-width: 76ch; }
+.box-title { font-weight: 650; font-size: 17px; line-height: 1.4; }
+.box .code { background: var(--bg); }
+.tag { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12.5px; line-height: 1.5; vertical-align: 1px; color: var(--bg); background: var(--soft); }
+.box.open { background: var(--open-bg); border-color: var(--open-line); }
+.box.open .tag { background: var(--open); }
+.box.decided { background: var(--done-bg); border-color: var(--done-line); }
+.box.decided .tag { background: var(--done); }
+.box.bug { background: var(--bug-bg); border-color: var(--bug-line); }
+.box.bug .tag { background: var(--bug); }
+.list-label { margin: 18px 0 6px; font-weight: 650; }
+.list-label.open { color: var(--open); }
+.list-label.decided { color: var(--done); }
+.decisions { max-width: none !important; padding: 0; margin: 0 0 20px; list-style: none; border: 1px solid var(--line); border-radius: 7px; }
+.decisions li { position: relative; margin: 0; padding: 11px 18px 11px 42px; }
+.decisions li + li { border-top: 1px solid var(--line); }
+.decisions li::before { position: absolute; left: 18px; font-weight: 700; }
+.decisions.open { background: var(--open-bg); border-color: var(--open-line); }
+.decisions.open li + li { border-color: var(--open-line); }
+.decisions.open li::before { content: "\25CF"; color: var(--open); }
+.decisions.decided li::before { content: "\2713"; color: var(--done); }
+.decisions a { font-weight: 600; }
+.pick { display: block; color: var(--soft); font-size: 14.5px; }
+
+/* tables */
+.table { overflow-x: auto; margin: 0 0 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; border-bottom: 2px solid var(--line); }
+
+/* the hours of a daylight-saving night */
+.night { display: grid; gap: 4px; margin: 0 0 20px; font-size: 13.5px; }
+.night > div { display: flex; gap: 4px; align-items: stretch; }
+.night b { flex: none; width: 108px; font-weight: 600; color: var(--soft); align-self: center; line-height: 1.3; }
+.night span { flex: 1; min-width: 0; padding: 8px 4px; text-align: center; border: 1px solid var(--line); border-radius: 4px; background: var(--code); }
+.night .twice { background: var(--open-bg); border-color: var(--open-line); color: var(--open); font-weight: 600; }
+.night .none { background: transparent; border-style: dashed; color: var(--soft); }
+.night .wide { flex: 2; }
+
+footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); }
+footer a { font-weight: 600; text-decoration: none; }
+footer a:last-child { text-align: right; }
+footer small { display: block; font-weight: 400; color: var(--soft); }
+
+@media (max-width: 900px) {
+  .menu-button { display: block; position: sticky; top: 0; z-index: 2; padding: 12px 20px; background: var(--side); border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+  nav { display: none; top: 49px; width: auto; right: 0; z-index: 1; }
+  #menu:checked ~ nav { display: block; }
+  main { margin-left: 0; padding: 28px 20px 72px; }
+  h1 { font-size: 28px; }
+  html { scroll-padding-top: 64px; }
+  .night b { width: 72px; }
+  .night { font-size: 11.5px; }
+}
+@media print {
+  nav, .menu-button, footer { display: none; }
+  main { margin: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<input type="checkbox" id="menu" aria-label="Show the list of documents and sections">
+<label for="menu" class="menu-button">Contents</label>
+<nav aria-label="Documents"><ol>
+<li><a class="doc" href="1-data-model.html"><span class="num">1</span><span>Data model and change detection<small>All decided</small></span></a></li>
+<li class="current"><a class="doc" href="2-event-dates-and-time-zones.html" aria-current="page"><span class="num">2</span><span>Event dates and time zones<small>All decided</small></span></a><ul><li><a href="#decisions-for-you">Decisions for you</a></li><li><a href="#two-ways-to-write-a-time">Two ways to write a time</a></li><li><a href="#what-an-events-dates-are-made-of">What an event&#39;s dates are made of</a></li><li><a href="#how-they-change-together">How they change together</a></li><li><a href="#what-happens-when-the-zone-changes">What happens when the zone changes</a></li><li><a href="#the-question-decided-option-1">The question (decided: option 1)</a></li><li><a href="#option-1-keep-the-moment-chosen">Option 1: keep the moment (chosen)</a></li><li><a href="#option-2-read-it-again-not-chosen">Option 2: read it again (not chosen)</a></li><li><a href="#side-by-side">Side by side</a><ul class="nav-decisions"><li><a class="decided" href="#zone-change"><span class="sr">Decided: </span>When the zone changes, what happens to events with wall-clock times?</a></li><li><a class="decided" href="#fetched-times"><span class="sr">Decided: </span>Should fetched events always be read in the zone we asked for?</a></li><li><a class="decided" href="#unmatched-events"><span class="sr">Decided: </span>Is it OK that events we can&#39;t match are read in the current zone?</a></li></ul></li><li><a href="#what-this-means-for-the-stored-data">What this means for the stored data</a></li><li><a href="#later-require-a-zone">Later: require a zone</a></li><li><a href="#changelog-and-docs">Changelog and docs</a></li><li><a href="#what-can-start-now">What can start now</a></li><li><a href="#how-decisions-get-recorded">How decisions get recorded</a></li></ul></li>
+<li><a class="doc" href="3-recurrence.html"><span class="num">3</span><span>Recurrence: rrule and iCalendar<small>All decided</small></span></a></li>
+<li><a class="doc" href="4-daylight-saving.html"><span class="num">4</span><span>Daylight saving<small>All decided</small></span></a></li>
+</ol>
+<p class="key"><span class="open">needs your answer</span><span class="decided">decided</span></p></nav>
+<main>
+<h1>Event dates and time zones</h1>
+<p>How an event&#39;s start, end, length, all-day setting and time zone depend on each other, and what should happen when one of them changes.</p>
+<p>This builds on <a href="1-data-model.html">the first document</a>, which covers how we notice that an event changed at all. Daylight saving has <a href="4-daylight-saving.html">its own document</a>.</p>
+<h2 id="decisions-for-you"><a href="#decisions-for-you">Decisions for you</a></h2>
+<p class="list-label decided">Already decided: 3</p>
+<ul class="decisions decided">
+<li><a href="#zone-change">When the zone changes, what happens to events with wall-clock times?</a><span class="pick">Answer: option 1, they keep their moment</span></li>
+<li><a href="#fetched-times">Should fetched events always be read in the zone we asked for?</a><span class="pick">Answer: yes, always</span></li>
+<li><a href="#unmatched-events">Is it OK that events we can&#39;t match are read in the current zone?</a><span class="pick">Answer: yes, there&#39;s no alternative</span></li>
+</ul><p>Record answers here, not in the plan files. Those get updated once, after all four documents are decided. <a href="#how-decisions-get-recorded">How that works</a>.</p>
+<p>All three are decided. In short: <strong>an event keeps its moment when the calendar&#39;s zone changes.</strong> A later version may avoid the question by <a href="#later-require-a-zone">requiring a zone on every timed event</a>.</p>
+<p><strong>&quot;Today&quot; means 7.1.5,</strong> the latest stable release (November 12). I ran this document&#39;s results on it, on <code>main</code> and on this branch, and all three agree. The code samples are from this branch.</p>
+<h2 id="two-ways-to-write-a-time"><a href="#two-ways-to-write-a-time">Two ways to write a time</a></h2>
+<p>Everything here depends on this difference:</p>
+<div class="pair"><figure class="code app"><figcaption><span class="kind">App code</span><span>A wall-clock time</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00'</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// "9:00 on the clock"</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// Doesn't say which clock.</span></span></code></pre></figure>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>An exact time</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T13:00:00Z'</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00-04:00'</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Date</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">1781096400000</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// One moment, the same everywhere.</span></span></code></pre></figure>
+</div><p>A wall-clock time needs a zone before it means a moment. We use the calendar&#39;s <code>timeZone</code>:</p>
+<figure class="code "><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>'2026-06-10T09:00:00'  read in New York      is 13:00 UTC</span></span>
+<span class="line"><span>'2026-06-10T09:00:00'  read in Los Angeles   is 16:00 UTC</span></span></code></pre></figure>
+<p>The hard question is what happens to a wall-clock time <strong>after</strong> we&#39;ve read it once, when the calendar&#39;s zone changes.</p>
+<h2 id="what-an-events-dates-are-made-of"><a href="#what-an-events-dates-are-made-of">What an event&#39;s dates are made of</a></h2>
+<p>Four inputs produce three stored values. <code>allDay</code> and <code>end</code> are both optional, and we fill them in:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ start, end, allDay }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// from the event</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">timeZone                 </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// from the calendar</span></span></code></pre></figure>
+<p>The rules, with the second half written more simply than the real code:</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/preact/src/events/event-parse.ts">events/event-parse.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// is it all-day? If it doesn't say, we look at how the dates are written</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (allDay </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">==</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> null</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) {</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  allDay </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">!</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">startMeta </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">||</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> startMeta.isTimeUnspecified) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    (</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">!</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">endMeta </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">||</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> endMeta.isTimeUnspecified)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// an all-day event has no time of day</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (allDay) {</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  start </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> startOfDay</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(start)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// does it have an end? If not, or if the end isn't after the start, we make one up</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (end </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> end </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> start) {</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  hasEnd </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> true</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">} </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">else</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> {</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  hasEnd </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> options.forceEventDuration</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  end </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> start </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">+</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (allDay </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">?</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> options.defaultAllDayEventDuration </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> options.defaultTimedEventDuration)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p>So:</p>
+<div class="table"><table><thead><tr><th>The app gives</th><th>All-day?</th><th>Length</th></tr></thead><tbody><tr><td><code>start: &#39;2026-06-10&#39;</code></td><td>yes</td><td>1 day, made up</td></tr><tr><td><code>start: &#39;2026-06-10T09:00:00&#39;</code></td><td>no</td><td>1 hour, made up</td></tr><tr><td><code>start: &#39;…T09:00:00&#39;</code>, <code>end: &#39;…T11:00:00&#39;</code></td><td>no</td><td>2 hours</td></tr><tr><td><code>start: &#39;…T12:00:00&#39;</code>, <code>end: &#39;…T10:00:00&#39;</code></td><td>no</td><td>1 hour, made up, because the end is before the start</td></tr></tbody></table></div>
+<p><code>hasEnd</code> remembers whether the end is real. A made-up end isn&#39;t shown to the app: <code>event.end</code> is <code>null</code>.</p>
+<h2 id="how-they-change-together"><a href="#how-they-change-together">How they change together</a></h2>
+<p>Changing one value often has to change another. This is what happens today. I ran each of these on an event from <strong>10:00 to 12:00</strong>:</p>
+<div class="table"><table><thead><tr><th>Call</th><th>Result</th><th>What else changed</th></tr></thead><tbody><tr><td><code>setStart(&#39;11:00&#39;)</code></td><td>11:00–12:00</td><td>the length</td></tr><tr><td><code>setStart(&#39;11:00&#39;, { maintainDuration: true })</code></td><td>11:00–13:00</td><td>the end</td></tr><tr><td><code>setStart(&#39;13:00&#39;)</code></td><td>13:00–14:00</td><td>the end was before the new start, so it&#39;s made up</td></tr><tr><td><code>setEnd(null)</code></td><td>10:00, no end</td><td>the length is made up</td></tr><tr><td><code>setAllDay(true)</code></td><td>all day June 10, no end</td><td>both times are gone</td></tr><tr><td><code>setAllDay(true)</code>, then <code>setAllDay(false)</code></td><td><strong>0:00</strong>, no end</td><td>the times don&#39;t come back</td></tr></tbody></table></div>
+<p>These follow from the rules above, and I don&#39;t propose changing any of them. The last one may look surprising, but an all-day event has no times to give back. <code>maintainDuration</code> and <code>allDayMaintainDuration</code> exist for keeping the length.</p>
+<h2 id="what-happens-when-the-zone-changes"><a href="#what-happens-when-the-zone-changes">What happens when the zone changes</a></h2>
+<h3 id="it-depends-on-where-the-event-came-from"><a href="#it-depends-on-where-the-event-came-from">It depends on where the event came from</a></h3>
+<p>Start in New York with a 9:00 event, then switch the calendar to Los Angeles:</p>
+<div class="table"><table><thead><tr><th>The event</th><th>Shows in Los Angeles</th><th>Why</th></tr></thead><tbody><tr><td><code>&#39;…T13:00:00Z&#39;</code> (exact)</td><td>6:00</td><td>it&#39;s the same moment</td></tr><tr><td><code>&#39;…T09:00:00&#39;</code> in an array</td><td>6:00</td><td>we keep the moment we worked out in New York</td></tr><tr><td>a recurring rule at 09:00</td><td>6:00</td><td>the rule remembers New York</td></tr><tr><td><code>&#39;…T09:00:00&#39;</code> from a function or JSON feed</td><td>9:00, if the server sends the same text again</td><td>we fetch again and tell the server the new zone</td></tr></tbody></table></div>
+<p>The second and third rows were requested by users. <a href="https://github.com/fullcalendar/fullcalendar/issues/5273">#5273</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7635">#7635</a> and <a href="https://github.com/fullcalendar/fullcalendar/issues/7704">#7704</a> all say, in effect, &quot;I changed the time zone and my events didn&#39;t move&quot;. They were fixed in v6.1.6 and v6.1.17.</p>
+<p>The last row is the server&#39;s job. We send it the new zone, and it answers with times for that zone.</p>
+<h3 id="the-drift"><a href="#the-drift">The drift</a></h3>
+<p>Keeping the moment doesn&#39;t last, though. The next time the app gives us its array, for any reason, we parse every event again, this time in the new zone:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">const</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> calendar</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Calendar</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(el, {</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  timeZone: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  events: [</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    { id: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'a'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, title: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'Standup'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    { id: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'b'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, title: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'Lunch'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T12:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  ],</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">})</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'timeZone'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/Los_Angeles'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'events'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">/* the same events, but with b's title changed */</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'timeZone'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span>Standup</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>in New York                       9:00 AM</span></span>
+<span class="line"><span>switch to Los Angeles             6:00 AM    the moment is kept</span></span>
+<span class="line"><span>change the title of Lunch         9:00 AM    Standup moves 3 hours!</span></span>
+<span class="line"><span>switch back to New York          12:00 PM    the 9 AM standup is now at noon</span></span></code></pre></figure>
+<p>That&#39;s a bug under any rule you choose. A title change on one event must not move another one. <a href="1-data-model.html#skip-parsing">Skipping events whose input didn&#39;t change</a> stops this example, because Standup isn&#39;t parsed again. But a new title on Standup itself would still move it, so we need a rule.</p>
+<h2 id="the-question-decided-option-1"><a href="#the-question-decided-option-1">The question (decided: option 1)</a></h2>
+<p>When the calendar&#39;s zone changes, what does <code>&#39;2026-06-10T09:00:00&#39;</code> mean?</p>
+<div class="pair"><figure class="code app"><figcaption><span class="kind">App code</span><span>Reading 1: it was a moment</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// "The standup is at 9:00 New York time.</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">//  What time is that in Los Angeles?"</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">     // 9:00</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/Los_Angeles'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">  // 6:00</span></span></code></pre></figure>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>Reading 2: it&#39;s a label</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// "The text says 9:00, so show 9:00,</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">//  whatever zone I pick."</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">     // 9:00</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/Los_Angeles'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">  // 9:00</span></span></code></pre></figure>
+</div><p>Reading 1 suits meetings, calls and broadcasts. Reading 2 suits things tied to a place, like opening hours or a hotel check-in. The text doesn&#39;t say which one the app means, so we have to pick a default.</p>
+<h2 id="option-1-keep-the-moment-chosen"><a href="#option-1-keep-the-moment-chosen">Option 1: keep the moment (chosen)</a></h2>
+<p><strong>The rule: an event keeps its moment until its own date inputs change.</strong></p>
+<p>Each event remembers its raw dates and the zone we read them in. When it&#39;s given again, we compare its dates with those:</p>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">function</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> chooseZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">prev</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> EventEntry</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> |</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> undefined</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">raw</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> EventInput</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">currentZone</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> TimeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  const</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> sameDates</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> prev </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span></span>
+<span class="line"><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">    isInputEqual</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(prev.rawCopy.start, raw.start) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span></span>
+<span class="line"><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">    isInputEqual</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(prev.rawCopy.end, raw.end) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    prev.rawCopy.allDay </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">===</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> raw.allDay</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> sameDates</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">    ?</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> prev.readIn      </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// the dates didn't change, so neither does the moment</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">    :</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> currentZone      </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// new dates are read in the zone the user sees now</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p>This is simpler and safer than the version I described in our chat, which compared the resulting moments. That one could misfire after a drag.</p>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span>Standup, with option 1</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>in New York                       9:00 AM</span></span>
+<span class="line"><span>switch to Los Angeles             6:00 AM</span></span>
+<span class="line"><span>change the title of Lunch         6:00 AM    doesn't move</span></span>
+<span class="line"><span>switch back to New York           9:00 AM    back where it started</span></span></code></pre></figure>
+<p>And when the app really does change the time, it&#39;s read in the zone on screen:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>The calendar is in Los Angeles now</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">id</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'a'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T10:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// was 09:00. Shows 10:00 in Los Angeles</span></span></code></pre></figure>
+<p><strong>What&#39;s good about it</strong></p>
+<ul>
+<li>It matches what users asked for, and what v6 and v7 do right after a zone change.</li>
+<li>Switching zones back and forth always returns to where you started.</li>
+<li>It makes the stored data simpler. <a href="#what-this-means-for-the-stored-data">More on that below</a>.</li>
+</ul>
+<p><strong>What&#39;s awkward about it</strong></p>
+<p>Two events with the same text can show different times, if one was added after the switch:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>Started in New York, now in Los Angeles</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">id</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'a'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// given in New York:  shows 6:00</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">id</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'c'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// added just now:     shows 9:00</span></span></code></pre></figure>
+<p>If the user reloads the page in Los Angeles, both show 9:00, because then both are read there. An app avoids this by giving exact times.</p>
+<h2 id="option-2-read-it-again-not-chosen"><a href="#option-2-read-it-again-not-chosen">Option 2: read it again (not chosen)</a></h2>
+<p><strong>The rule: a wall-clock time always means the calendar&#39;s current zone.</strong></p>
+<p>Nothing is remembered. What you see depends only on the array and the zone:</p>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">const</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> shown</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> read</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(raw.start, currentZone)</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span>Standup, with option 2</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>in New York                       9:00 AM</span></span>
+<span class="line"><span>switch to Los Angeles             9:00 AM</span></span>
+<span class="line"><span>change the title of Lunch         9:00 AM</span></span>
+<span class="line"><span>switch back to New York           9:00 AM</span></span></code></pre></figure>
+<p><strong>What&#39;s good about it</strong></p>
+<ul>
+<li>It&#39;s easy to explain, and it has no hidden state. The same input always gives the same result, also after a reload.</li>
+<li>It&#39;s right for opening hours and other events tied to a place.</li>
+</ul>
+<p><strong>What&#39;s awkward about it</strong></p>
+<ul>
+<li>Wall-clock events ignore the zone switch. That&#39;s what the three issues above reported as a bug, so it undoes those fixes.</li>
+<li>A calendar with both kinds of time gets mixed results. The events with <code>Z</code> move and the others don&#39;t.</li>
+<li>Apps that rely on today&#39;s behavior have to send exact times instead, so it&#39;s a breaking change.</li>
+</ul>
+<h2 id="side-by-side"><a href="#side-by-side">Side by side</a> <span class="chip decided">Decided</span></h2>
+<div class="table"><table><thead><tr><th></th><th>Today</th><th>Option 1</th><th>Option 2</th></tr></thead><tbody><tr><td>Wall-clock event, zone changes</td><td>moves with the moment</td><td>moves with the moment</td><td>stays at 9:00</td></tr><tr><td>Then another event&#39;s title changes</td><td><strong>jumps to 9:00</strong></td><td>doesn&#39;t move</td><td>doesn&#39;t move</td></tr><tr><td>Switch there and back</td><td>can end up wrong</td><td>back to the start</td><td>back to the start</td></tr><tr><td>The same text, added later</td><td>9:00 in the new zone</td><td>9:00 in the new zone</td><td>9:00 in the new zone</td></tr><tr><td>Same result after a page reload</td><td>no</td><td>no</td><td>yes</td></tr><tr><td>Recurring rules</td><td>keep their zone</td><td>keep their zone</td><td>follow the calendar</td></tr><tr><td>Exact times (<code>Z</code>, offset, <code>Date</code>)</td><td>move with the moment</td><td>the same</td><td>the same</td></tr><tr><td>Breaking change</td><td></td><td>no, it fixes a bug</td><td>yes</td></tr></tbody></table></div>
+<section class="box decided" id="zone-change">
+<p class="box-title"><span class="tag">Decided</span> When the zone changes, what happens to events with wall-clock times?</p>
+<p><strong>Answer: option 1, they keep their moment</strong></p><p>Both options fix the drift. Option 1 wins because users asked for that behavior three times, it isn&#39;t a breaking change, and it makes the data model simpler. Its weak spot, the same text showing different times, only appears when an app switches zones <strong>and</strong> adds wall-clock events afterwards.</p>
+<p>Option 2 was a sound design too, but it would have needed a major version.</p>
+</section><h3 id="two-details-of-option-1"><a href="#two-details-of-option-1">Two details of option 1</a> <span class="chip decided">Decided</span></h3>
+<section class="box decided" id="fetched-times">
+<p class="box-title"><span class="tag">Decided</span> Should fetched events always be read in the zone we asked for?</p>
+<p><strong>Answer: yes, always</strong></p><p>We tell the server which zone we want, so its answer is already for that zone. Remembering an older zone would be wrong:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: ({ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">success</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> {</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">  // timeZone is 'America/Los_Angeles' now, and the server answers for it</span></span>
+<span class="line"><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">  success</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">([{ id: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'a'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T06:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }])</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p>So only events the app gives directly (an array, or <code>addEvent</code>) remember their zone. This is how it works today.</p>
+</section><section class="box decided" id="unmatched-events">
+<p class="box-title"><span class="tag">Decided</span> Is it OK that events we can&#39;t match are read in the current zone?</p>
+<p><strong>Answer: yes, there&#39;s no alternative</strong></p><p>If an app builds every event object again and doesn&#39;t give any <code>id</code>, we can&#39;t tell which event is which. Those events will still jump on the next change, as they do today. The fix for the app is to add an <code>id</code>.</p>
+<p>With <a href="1-data-model.html#events-without-id">matching by object</a>, <code>events.map(…)</code> is safe even without an <code>id</code>, so this would be rare.</p>
+</section><h2 id="what-this-means-for-the-stored-data"><a href="#what-this-means-for-the-stored-data">What this means for the stored data</a></h2>
+<p>The planned date model stores each time as one number, of one of two kinds:</p>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">type</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> number</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> &#x26;</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">readonly</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> [plainBrand]</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> true</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a reading on a clock: "9:00"</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">type</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> number</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> &#x26;</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">readonly</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> [zonedBrand]</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> true</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a moment: "13:00 UTC"</span></span></code></pre></figure>
+<p>TypeScript refuses to mix them up. With option 1, a timed event is always a moment:</p>
+<div class="pair"><figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span>Option 1 (chosen)</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a timed event is always a moment</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">type</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> EventDates</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">allDay</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> true</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">allDay</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span>Option 2 (not chosen)</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a timed event is whichever the app wrote</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">type</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> EventDates</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">allDay</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> true</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">allDay</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">kind</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF"> 'plain'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">      start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">allDay</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">kind</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF"> 'zoned'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">      start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+</div><p>Option 1 has two cases, and <code>allDay</code> already tells them apart. Option 2 would have had three, so dragging, resizing and comparing events would each need an extra rule. For example, what happens when you drag a &quot;plain&quot; event to an exact moment? The current plan has a table of rules for that. The half of it about timed &quot;plain&quot; events goes away.</p>
+<h3 id="what-this-means-for-skipping"><a href="#what-this-means-for-skipping">What this means for skipping</a></h3>
+<p><a href="1-data-model.html#skipping-what-didnt-change">The first document</a> says we skip parsing an event whose raw input didn&#39;t change, even after a zone change. Now you can see why it&#39;s safe:</p>
+<ul>
+<li><strong>Timed events</strong> are stored as a moment, which doesn&#39;t depend on the zone on screen.</li>
+<li><strong>All-day events</strong> are just dates.</li>
+</ul>
+<p>So a zone change never needs a fresh parse of events the app gave us directly. Fetched events are fetched again, and their times are read in the zone we asked for. Today it does extra work instead, rewriting every timed event in the store:</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/preact/src/store/reducers/event-store.ts">store/reducers/event-store.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">export</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> function</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> rezoneEventStoreDates</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">eventStore</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">oldDateEnv</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">newDateEnv</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  let</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> instances </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> mapHash</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(eventStore.instances, (</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">instance</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> {</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">    // ... works out each event's reading in the new zone</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  })</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { defs, instances }</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p>That whole function goes away.</p>
+<h2 id="later-require-a-zone"><a href="#later-require-a-zone">Later: require a zone</a></h2>
+<p><strong>Your idea: sidestep the whole problem.</strong> An event with a time would have to say which zone that time is in, so there&#39;s nothing to guess and nothing to remember:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T13:00:00Z'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">                        // fine</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00-04:00'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">                   // fine</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00[America/New_York]'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">       // fine, once we can read it</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Date</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(…)                                   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// fine, a Date is always one moment</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">                                  // fine, an all-day event is just a date</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-10T09:00:00'</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">                         // a warning in v7, and maybe rejected in v8</span></span></code></pre></figure>
+<p>This isn&#39;t part of the current plan. It gets its own ticket, and the plan above doesn&#39;t get in its way.</p>
+<p><strong>You liked two ideas below, and the ticket should lead with them:</strong> <a href="#what-the-ticket-has-to-work-out">warn only when the zone changes</a>, and an <code>eventTimeZone</code> option. Neither is decided yet.</p>
+<h3 id="what-the-ticket-has-to-work-out"><a href="#what-the-ticket-has-to-work-out">What the ticket has to work out</a></h3>
+<p><strong>1. Most apps would see the warning.</strong> In the <a href="1-data-model.html#how-many-real-apps-would-this-hit">GitHub survey</a>, 71 files have an event with a time written out in the code. <strong>65 of them leave off the zone.</strong> Another 300 or so build their times like <code>${date}T${time}</code>, also without one. And most of them work fine, because the calendar&#39;s zone never changes: only 7 of 3,607 files call <code>setOption(&#39;timeZone&#39;, …)</code>. (That misses apps that change it through a React prop or similar.)</p>
+<p><strong>Leading idea:</strong> keep accepting these times, and warn only at the moment it can go wrong:</p>
+<div class="table"><table><thead><tr><th>When to warn</th><th>Who sees it</th></tr></thead><tbody><tr><td>on every timed event without a zone</td><td>most apps, including ones with no problem</td></tr><tr><td><strong>when <code>timeZone</code> changes, and there are events without a zone</strong></td><td><strong>only apps that can show a wrong time</strong></td></tr></tbody></table></div>
+<p><strong>2. People need a way to write the zone first.</strong> An offset like <code>-04:00</code> is hard to write by hand, because it changes with daylight saving. A zone name is easier, but 7.1.5 can&#39;t read <code>&#39;2026-06-10T09:00:00[America/New_York]&#39;</code>: the event doesn&#39;t appear at all. So reading zone names comes before any warning.</p>
+<p><strong>3. There may be an easier way to say it. Leading idea:</strong> an <code>eventTimeZone</code> option. Most apps have all their times in one zone, so they could say it once, and not on every event:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>An idea for the ticket. The option doesn&#39;t exist</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/Los_Angeles'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,          </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// what the user sees</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">eventTimeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,        </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// how to read times that don't name a zone</span></span></code></pre></figure>
+<p>It removes the ambiguity just as well, and no app has to change its data. v8 could then reject times without a zone only if this option isn&#39;t set.</p>
+<p><strong>4. Some times are wall-clock times on purpose.</strong> <code>businessHours</code>, <code>startTime</code> in a recurring event, and rrules with no zone all need a rule of their own. <a href="3-recurrence.html">The recurrence document</a> covers the last one, and has <a href="3-recurrence.html#later-be-stricter-about-rules">its own ticket for stricter rules</a>.</p>
+<h3 id="the-ticket"><a href="#the-ticket">The ticket</a></h3>
+<p>To be created <a href="#how-decisions-get-recorded">when the plan is ported</a>, in fullcalendar-architecture&#39;s <code>planning/features/</code>:</p>
+<figure class="code draft"><figcaption><span class="kind">Draft</span><span>planning/features/require-event-time-zone.md</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold"># Timed events should say which time zone they're in</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Status:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> open</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Found in:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> deciding the date model (document 2 of </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`planning/decisions/`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`start: '2026-06-10T09:00:00'`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> doesn't say which zone it means. We read it in the calendar's</span></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`timeZone`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, and remember that zone in case the calendar's changes. If the app always said the</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">zone, there'd be nothing to guess or remember.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## The two leading ideas</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Adam likes both. They work together, and neither is decided.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">### 1. Keep accepting these times, and warn only when </span><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">`timeZone`</span><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold"> changes</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">A time without a zone is harmless while the calendar stays in one zone. So v7 warns only when</span></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`timeZone`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> changes and there are events without a zone. Those are the apps that can show a</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">wrong time.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Warning on every such event would hit most apps: in a GitHub survey, 65 of 71 files with a</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">timed event written out have no zone, and only 7 of 3,607 files call </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`setOption('timeZone')`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">### 2. An </span><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">`eventTimeZone`</span><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold"> option</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Says once how to read every time that doesn't name a zone:</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```js</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/Los_Angeles'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,    </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// what the user sees</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">eventTimeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,  </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// how to read times that don't name a zone</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Apps don't have to change their data, and setting it is the simplest way to fix the warning</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">from idea 1. v8 could reject times without a zone only when this option isn't set.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## To decide</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Is the option for the whole calendar, or can an event source have its own?</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Without the option, does v8 reject these events, or keep reading them in the calendar's zone?</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> What about </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`businessHours`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`startTime`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> and floating rrules? They're wall-clock times on purpose.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Offsets and </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`Date`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> objects in an rrule have their own ticket: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`stricter-rrule-input.md`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## Also needed</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Read zone names in strings: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`2026-06-10T09:00:00[America/New_York]`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">. In 7.1.5 the event</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  doesn't appear.</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Docs: show a zone in every example that has a time, or set </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`eventTimeZone`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span></span></code></pre></figure>
+<h2 id="changelog-and-docs"><a href="#changelog-and-docs">Changelog and docs</a></h2>
+<p>Drafts, to use when option 1 is built.</p>
+<p><strong>The changelog:</strong></p>
+<figure class="code draft"><figcaption><span class="kind">Draft</span><span>the changelog</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> FIX: After a </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`timeZone`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> change, changing one event in the </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`events`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> array moved others. An event whose time has no zone or offset (</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`2026-06-10T09:00:00`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) is read in the calendar's time zone when you first give it, and now stays at that moment until you change its </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`start`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`end`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> or </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`allDay`</span></span></code></pre></figure>
+<p><strong>The docs.</strong> Paths are in fullcalendar-site&#39;s <code>docs/content/</code>:</p>
+<div class="table"><table><thead><tr><th>Page</th><th>Change</th></tr></thead><tbody><tr><td><code>time-zone/timeZone.md</code></td><td>A new part, &quot;Changing the time zone&quot;. An event with a time but no zone is read in the zone the calendar has at that point, and keeps that moment afterwards. If your calendar can change zones, give a <code>Z</code> or an offset.</td></tr><tr><td><code>event-model/event-parsing.md</code>, at <code>start</code> and <code>end</code></td><td>The same advice in one sentence, with a link.</td></tr><tr><td><code>event-source/events-function.md</code> and <code>events-json-feed.md</code></td><td>Times without a zone are read in the <code>timeZone</code> we sent with the request.</td></tr></tbody></table></div>
+<h2 id="what-can-start-now"><a href="#what-can-start-now">What can start now</a></h2>
+<p>Nothing in this document holds up the date model any more:</p>
+<ol>
+<li>the number types and the <code>TimeZone</code> object;</li>
+<li>moving the date math onto them;</li>
+<li>changing how events are stored, which was waiting for this decision.</li>
+</ol>
+<p>The plan file has been rewritten for option 1.</p>
+<h2 id="how-decisions-get-recorded"><a href="#how-decisions-get-recorded">How decisions get recorded</a></h2>
+<p><strong>Done: everything was ported on December 13, 2026.</strong> The plan files are now the ones to follow, and these documents are a record of why:</p>
+<ul>
+<li><code>planning/date-model-plan.md</code> and <code>planning/rrule-ical-time-zones.md</code>: documents 2, 3 and 4</li>
+<li><code>planning/data-model-plan.md</code>: document 1</li>
+<li>three tickets for v8, in fullcalendar-architecture&#39;s <code>planning/features/</code>: <code>require-event-time-zone.md</code>, <code>stricter-rrule-input.md</code> and <code>replace-rrule-js.md</code></li>
+<li>the docs changes, in fullcalendar-evals&#39; <code>queues/docs-changes.md</code></li>
+</ul>
+<p>The steps below are how it worked until then.</p>
+<p><strong>Decide everything in these four documents first. The plan files come last.</strong></p>
+<ol>
+<li><strong>Decide here.</strong> Go through the open decisions in all four documents. Tell the LLM your answer, or ask it questions, and it updates these documents.</li>
+<li><strong>Repeat until nothing is open</strong> in any of the four. An answer can be &quot;not now&quot;, as long as it&#39;s written down.</li>
+<li><strong>Then port, once.</strong> Only at that point, ask an LLM to carry all the decisions into the plan files.</li>
+</ol>
+<p>Don&#39;t edit anything in <code>planning/</code> before step 3, not even for a decision that looks final. An answer in one document can change another, and a half-updated plan is hard to trust. Until then, if the plan and these documents disagree, these documents are right.</p>
+<section class="box decided">
+<p class="box-title">Ready to port: everything is decided</p><ul>
+<li><a href="1-data-model.html">Data model and change detection</a>: all decided</li>
+<li><a href="2-event-dates-and-time-zones.html">Event dates and time zones</a>: all decided</li>
+<li><a href="3-recurrence.html">Recurrence: rrule and iCalendar</a>: all decided</li>
+<li><a href="4-daylight-saving.html">Daylight saving</a>: all decided</li>
+</ul>
+</section><h3 id="suggested-reading-order"><a href="#suggested-reading-order">Suggested reading order</a></h3>
+<ol>
+<li><a href="1-data-model.html">Data model and change detection</a>, because the time-zone question builds on it.</li>
+<li><a href="2-event-dates-and-time-zones.html">Event dates and time zones</a>. It has the biggest decision.</li>
+<li><a href="4-daylight-saving.html">Daylight saving</a>. It&#39;s short, with two small decisions.</li>
+<li><a href="3-recurrence.html">Recurrence</a>. It can wait, and it uses ideas from the other three.</li>
+</ol>
+<h3 id="what-to-tell-the-llm-when-all-four-are-done"><a href="#what-to-tell-the-llm-when-all-four-are-done">What to tell the LLM when all four are done</a></h3>
+<figure class="code "><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>All decisions in planning/decisions/*.html are final. Check that none are still open.</span></span>
+<span class="line"><span>Then port them:</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>- Documents 2, 3 and 4 go into planning/date-model-plan.md. Rewrite the sections</span></span>
+<span class="line"><span>  that a decision changes, and empty its "Open decisions" section.</span></span>
+<span class="line"><span>- Update planning/rrule-ical-time-zones.md to match document 3.</span></span>
+<span class="line"><span>- Document 1 is separate work. Write it up as planning/data-model-plan.md.</span></span>
+<span class="line"><span>  Include its "Changelog and docs" section, and add the docs changes to</span></span>
+<span class="line"><span>  fullcalendar-evals/queues/docs-changes.md. Do the same for document 2's.</span></span>
+<span class="line"><span>- Create the ticket that document 2 drafts under "Later: require a zone", in</span></span>
+<span class="line"><span>  fullcalendar-architecture's planning/features/. It's separate from this plan.</span></span>
+<span class="line"><span>  Keep its two leading ideas at the top: warning only when timeZone changes, and</span></span>
+<span class="line"><span>  the eventTimeZone option.</span></span>
+<span class="line"><span>- Create the two tickets that document 3 drafts, in the same folder: one under</span></span>
+<span class="line"><span>  "Later: be stricter about rules", and one under "Which library?".</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>Show me what changed before you build anything.</span></span></code></pre></figure>
+<h3 id="for-the-llm-editing-these-documents"><a href="#for-the-llm-editing-these-documents">For the LLM editing these documents</a></h3>
+<ul>
+<li>The HTML files are generated. Edit the Markdown in <code>planning/decisions/src</code>, then run <code>npm install</code> once and <code>npm run build</code> there.</li>
+<li>To record a decision, change its <code>::: open id | title | my pick</code> line to <code>::: decided id | title | the answer</code>. Keep the options below it, and add the reason if the owner gave one. The lists and counts update themselves.</li>
+<li>If an answer makes another decision pointless, mark that one decided as &quot;Not needed&quot;, with the reason.</li>
+<li>Update the rest of the text, in all four documents, where an answer changes it.</li>
+<li>Don&#39;t touch the plan files until the owner says all four are done.</li>
+</ul>
+
+<footer><a href="1-data-model.html"><small>Previous</small>Data model and change detection</a><a href="3-recurrence.html"><small>Next</small>Recurrence: rrule and iCalendar</a></footer>
+</main>
+<script>
+// marks the section being read in the sidebar, and closes the small-screen menu on a jump
+const links = new Map([...document.querySelectorAll('nav .current ul a')].map((a) => [a.hash.slice(1), a]))
+const headings = [...document.querySelectorAll('main h2')]
+
+function markCurrent() {
+  let current = headings[0]
+  for (const heading of headings) {
+    if (heading.getBoundingClientRect().top < innerHeight * 0.3) {
+      current = heading
+    }
+  }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+    current = headings[headings.length - 1]
+  }
+  for (const [id, link] of links) {
+    link.classList.toggle('reading', current && id === current.id)
+  }
+}
+
+addEventListener('scroll', markCurrent, { passive: true })
+addEventListener('resize', markCurrent)
+document.querySelector('nav').addEventListener('click', (ev) => {
+  if (ev.target.closest('a')) {
+    document.getElementById('menu').checked = false
+  }
+})
+markCurrent()
+</script>
+</body>
+</html>

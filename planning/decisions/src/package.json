@@ -1,0 +1,12 @@
+{
+  "name": "planning-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "marked": "^18.4.1",
+    "shiki": "^4.6.1"
+  }
+}

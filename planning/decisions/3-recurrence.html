@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>3. Recurrence: rrule and iCalendar</title>
+<style>
+:root {
+  --bg: #fff;
+  --side: #f3f6f8;
+  --ink: #17212b;
+  --soft: #55636f;
+  --line: #d8e0e6;
+  --code: #f7f9fb;
+  --link: #0b5cad;
+  --open: #a34d00;
+  --open-bg: #fff6e8;
+  --open-line: #f0b35a;
+  --done: #17693a;
+  --done-bg: #eff8f2;
+  --done-line: #8cc7a3;
+  --bug: #a61b2b;
+  --bug-bg: #fdf1f2;
+  --bug-line: #e39aa2;
+  --next: #5b3fb8;
+  --next-bg: #f5f2fd;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181e;
+    --side: #0d1217;
+    --ink: #dde5ec;
+    --soft: #95a4b1;
+    --line: #2a353f;
+    --code: #19212a;
+    --link: #7db8f5;
+    --open: #f3b765;
+    --open-bg: #2a2114;
+    --open-line: #7d5a24;
+    --done: #7fd19d;
+    --done-bg: #14251b;
+    --done-line: #2f6143;
+    --bug: #f59aa4;
+    --bug-bg: #2b171a;
+    --bug-line: #7a3a43;
+    --next: #b9a5f7;
+    --next-bg: #201a33;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--link); }
+a:focus-visible, label:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+
+/* sidebar */
+nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 296px;
+  overflow-y: auto;
+  padding: 28px 20px 24px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.4;
+}
+nav ol, nav ul { list-style: none; margin: 0; padding: 0; }
+nav ol > li { margin-bottom: 6px; }
+nav a { color: inherit; text-decoration: none; }
+nav .doc { display: flex; gap: 10px; padding: 8px; border-radius: 6px; font-weight: 600; }
+nav .doc:hover { background: var(--bg); }
+nav .doc small { display: block; font-weight: 400; color: var(--soft); font-size: 12.5px; }
+nav .num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+nav .current .num { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+nav ul { margin: 4px 0 14px 18px; border-left: 1px solid var(--line); }
+nav ul a { display: block; position: relative; padding: 5px 18px 5px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--soft); }
+nav ul a:hover { color: var(--ink); }
+nav ul a.reading { border-left-color: var(--link); color: var(--ink); font-weight: 600; }
+/* the decisions in a section, each with its own mark: a filled circle to decide, a check when decided */
+nav ul.nav-decisions { margin: 0 0 8px 16px; border-left: 0; }
+nav ul.nav-decisions li { margin: 0; }
+nav ul.nav-decisions a { margin: 0; padding: 3px 8px 3px 20px; border-left: 0; font-size: 13px; line-height: 1.35; }
+nav ul.nav-decisions a.open { color: var(--open); font-weight: 600; }
+nav ul.nav-decisions a::before { position: absolute; left: 0; top: 3px; }
+nav .open::before { content: "\25CF"; color: var(--open); }
+nav .decided::before { content: "\2713"; color: var(--done); font-weight: 700; }
+nav .key { display: flex; gap: 16px; margin: 16px 8px 0; color: var(--soft); font-size: 12.5px; }
+nav .key span::before { margin-right: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#menu { position: absolute; opacity: 0; pointer-events: none; }
+.menu-button { display: none; }
+
+/* text */
+main { margin-left: 296px; padding: 44px 48px 96px; max-width: 1060px; }
+main > p, main > ul, main > ol, main > h1, main > h2, main > h3 { max-width: 74ch; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h1 + p { font-size: 18px; color: var(--soft); margin-top: 0; }
+h2 { margin: 60px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 24px; line-height: 1.25; letter-spacing: -0.012em; }
+h3 { margin: 34px 0 8px; font-size: 18px; line-height: 1.35; }
+h2 a, h3 a { color: inherit; text-decoration: none; }
+.chip { display: inline-block; margin-left: 6px; padding: 2px 9px; border: 1px solid; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.4; letter-spacing: 0; vertical-align: 3px; white-space: nowrap; }
+h2 .chip.open, h3 .chip.open { color: var(--open); background: var(--open-bg); border-color: var(--open-line); }
+.chip.decided { color: var(--done); background: var(--done-bg); border-color: var(--done-line); }
+h2 a:hover, h3 a:hover { text-decoration: underline; text-decoration-color: var(--line); }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 5px; }
+li > ul { margin: 5px 0 0; }
+:not(pre) > code { font: 0.875em var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0.08em 0.32em; overflow-wrap: break-word; }
+h2 code, h3 code { font-size: 0.9em !important; }
+img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+/* code */
+figure { margin: 0 0 18px; }
+.code { border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--code); }
+.code figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--soft);
+}
+.code figcaption a { color: inherit; font-family: var(--mono); font-size: 12px; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.kind { font-weight: 650; color: var(--ink); }
+.code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font: 13.5px/1.55 var(--mono); background: transparent !important; tab-size: 2; }
+.code pre:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.code pre code { font: inherit; }
+.code.draft pre { white-space: pre-wrap; overflow-wrap: anywhere; } /* prose, so it wraps */
+.shiki, .shiki span { color: var(--shiki-light); }
+.code.proposed { border-color: var(--next); }
+.code.proposed figcaption { background: var(--next-bg); }
+.code.proposed .kind { color: var(--next); }
+.code.result .kind { color: var(--bug); }
+.code.wanted .kind { color: var(--done); }
+@media (prefers-color-scheme: dark) {
+  .shiki, .shiki span { color: var(--shiki-dark); }
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.pair > * { margin: 0; min-width: 0; }
+@media (max-width: 1180px) {
+  .pair { grid-template-columns: 1fr; }
+}
+
+/* boxes */
+.box { margin: 22px 0; padding: 14px 18px 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--code); }
+.box > p, .box > ul { max-width: 76ch; }
+.box-title { font-weight: 650; font-size: 17px; line-height: 1.4; }
+.box .code { background: var(--bg); }
+.tag { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12.5px; line-height: 1.5; vertical-align: 1px; color: var(--bg); background: var(--soft); }
+.box.open { background: var(--open-bg); border-color: var(--open-line); }
+.box.open .tag { background: var(--open); }
+.box.decided { background: var(--done-bg); border-color: var(--done-line); }
+.box.decided .tag { background: var(--done); }
+.box.bug { background: var(--bug-bg); border-color: var(--bug-line); }
+.box.bug .tag { background: var(--bug); }
+.list-label { margin: 18px 0 6px; font-weight: 650; }
+.list-label.open { color: var(--open); }
+.list-label.decided { color: var(--done); }
+.decisions { max-width: none !important; padding: 0; margin: 0 0 20px; list-style: none; border: 1px solid var(--line); border-radius: 7px; }
+.decisions li { position: relative; margin: 0; padding: 11px 18px 11px 42px; }
+.decisions li + li { border-top: 1px solid var(--line); }
+.decisions li::before { position: absolute; left: 18px; font-weight: 700; }
+.decisions.open { background: var(--open-bg); border-color: var(--open-line); }
+.decisions.open li + li { border-color: var(--open-line); }
+.decisions.open li::before { content: "\25CF"; color: var(--open); }
+.decisions.decided li::before { content: "\2713"; color: var(--done); }
+.decisions a { font-weight: 600; }
+.pick { display: block; color: var(--soft); font-size: 14.5px; }
+
+/* tables */
+.table { overflow-x: auto; margin: 0 0 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; border-bottom: 2px solid var(--line); }
+
+/* the hours of a daylight-saving night */
+.night { display: grid; gap: 4px; margin: 0 0 20px; font-size: 13.5px; }
+.night > div { display: flex; gap: 4px; align-items: stretch; }
+.night b { flex: none; width: 108px; font-weight: 600; color: var(--soft); align-self: center; line-height: 1.3; }
+.night span { flex: 1; min-width: 0; padding: 8px 4px; text-align: center; border: 1px solid var(--line); border-radius: 4px; background: var(--code); }
+.night .twice { background: var(--open-bg); border-color: var(--open-line); color: var(--open); font-weight: 600; }
+.night .none { background: transparent; border-style: dashed; color: var(--soft); }
+.night .wide { flex: 2; }
+
+footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); }
+footer a { font-weight: 600; text-decoration: none; }
+footer a:last-child { text-align: right; }
+footer small { display: block; font-weight: 400; color: var(--soft); }
+
+@media (max-width: 900px) {
+  .menu-button { display: block; position: sticky; top: 0; z-index: 2; padding: 12px 20px; background: var(--side); border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+  nav { display: none; top: 49px; width: auto; right: 0; z-index: 1; }
+  #menu:checked ~ nav { display: block; }
+  main { margin-left: 0; padding: 28px 20px 72px; }
+  h1 { font-size: 28px; }
+  html { scroll-padding-top: 64px; }
+  .night b { width: 72px; }
+  .night { font-size: 11.5px; }
+}
+@media print {
+  nav, .menu-button, footer { display: none; }
+  main { margin: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<input type="checkbox" id="menu" aria-label="Show the list of documents and sections">
+<label for="menu" class="menu-button">Contents</label>
+<nav aria-label="Documents"><ol>
+<li><a class="doc" href="1-data-model.html"><span class="num">1</span><span>Data model and change detection<small>All decided</small></span></a></li>
+<li><a class="doc" href="2-event-dates-and-time-zones.html"><span class="num">2</span><span>Event dates and time zones<small>All decided</small></span></a></li>
+<li class="current"><a class="doc" href="3-recurrence.html" aria-current="page"><span class="num">3</span><span>Recurrence: rrule and iCalendar<small>All decided</small></span></a><ul><li><a href="#decisions-for-you">Decisions for you</a></li><li><a href="#how-the-standard-works">How the standard works</a></li><li><a href="#five-ways-to-write-a-start">Five ways to write a start</a></li><li><a href="#why-the-code-is-like-this">Why the code is like this</a></li><li><a href="#what-goes-wrong-today">What goes wrong today</a></li><li><a href="#the-rules-id-use">The rules I&#39;d use</a><ul class="nav-decisions"><li><a class="decided" href="#rrule-path"><span class="sr">Decided: </span>Should each rrule run on the clock its dtstart names?</a></li><li><a class="decided" href="#offset-clock"><span class="sr">Decided: </span>What should we do with an offset in a rule?</a></li><li><a class="decided" href="#ical-tzid"><span class="sr">Decided: </span>Should iCalendar feeds respect TZID?</a></li></ul></li><li><a href="#date-objects">Date objects</a><ul class="nav-decisions"><li><a class="decided" href="#date-dtstart"><span class="sr">Decided: </span>How should a Date in an rrule be read?</a></li></ul></li><li><a href="#which-library">Which library?</a><ul class="nav-decisions"><li><a class="decided" href="#rrule-library"><span class="sr">Decided: </span>Should we replace rrule.js?</a></li></ul></li><li><a href="#later-be-stricter-about-rules">Later: be stricter about rules</a></li><li><a href="#how-this-connects-to-the-other-documents">How this connects to the other documents</a></li><li><a href="#the-tickets">The tickets</a></li><li><a href="#how-decisions-get-recorded">How decisions get recorded</a></li></ul></li>
+<li><a class="doc" href="4-daylight-saving.html"><span class="num">4</span><span>Daylight saving<small>All decided</small></span></a></li>
+</ol>
+<p class="key"><span class="open">needs your answer</span><span class="decided">decided</span></p></nav>
+<main>
+<h1>Recurrence: rrule and iCalendar</h1>
+<p>How repeating events and <code>.ics</code> feeds deal with time zones, what&#39;s wrong today, and one set of rules that fixes most of the open tickets.</p>
+<p><strong>Start with <a href="#how-the-standard-works">how the standard works</a>.</strong> It answers whether &quot;every Monday at 9 PM&quot; stays at 9 PM, and shows that your original approach was the right one.</p>
+<h2 id="decisions-for-you"><a href="#decisions-for-you">Decisions for you</a></h2>
+<p class="list-label decided">Already decided: 5</p>
+<ul class="decisions decided">
+<li><a href="#rrule-path">Should each rrule run on the clock its dtstart names?</a><span class="pick">Answer: yes, it&#39;s what the standard says</span></li>
+<li><a href="#offset-clock">What should we do with an offset in a rule?</a><span class="pick">Answer: the offset&#39;s own clock, for objects only</span></li>
+<li><a href="#ical-tzid">Should iCalendar feeds respect TZID?</a><span class="pick">Answer: yes, it&#39;s what the standard says</span></li>
+<li><a href="#date-dtstart">How should a Date in an rrule be read?</a><span class="pick">Answer: as today, the UTC fields are a reading</span></li>
+<li><a href="#rrule-library">Should we replace rrule.js?</a><span class="pick">Answer: not now. This v7 minor release keeps it, and a ticket covers replacing it later</span></li>
+</ul><p>Record answers here, not in the plan files. Those get updated once, after all four documents are decided. <a href="#how-decisions-get-recorded">How that works</a>.</p>
+<p><strong>Your goal is to give exactly what the standard gives.</strong> That settles two of the questions: rules run on the clock their start names, and iCalendar feeds respect <code>TZID</code>. The other three are about things the standard doesn&#39;t cover: offsets, <code>Date</code> objects, and which library to use.</p>
+<p><strong>&quot;Today&quot; means 7.1.5,</strong> the latest stable release (November 12). I ran the rrule results on it, on <code>main</code> and on this branch, and all three agree. The iCalendar results are from ical.js on its own. The code samples are from this branch.</p>
+<h2 id="how-the-standard-works"><a href="#how-the-standard-works">How the standard works</a></h2>
+<p>The standard is <a href="https://icalendar.org/iCalendar-RFC-5545/3-8-5-3-recurrence-rule.html">RFC 5545</a>, the iCalendar spec. Its main idea is short:</p>
+<p><strong>A rule is worked out on a wall clock, and the start (<code>DTSTART</code>) says whose clock.</strong> Each result then becomes a real moment, using that zone&#39;s daylight saving rules.</p>
+<h3 id="your-question-9-pm-every-monday"><a href="#your-question-9-pm-every-monday">Your question: 9 PM every Monday</a></h3>
+<p>Does it stay at 9 PM, or does it shift? <strong>It depends on how the start is written.</strong> Daylight saving ends in New York on November 1:</p>
+<div class="table"><table><thead><tr><th>How the start is written</th><th>Oct 26</th><th>Nov 2</th><th></th></tr></thead><tbody><tr><td><code>DTSTART;TZID=America/New_York:20261019T210000</code></td><td>9 PM</td><td>9 PM</td><td><strong>stays,</strong> because it&#39;s 9 PM on New York&#39;s clock</td></tr><tr><td><code>DTSTART:20261020T010000Z</code> (the same moment, in UTC, with <code>BYDAY=TU</code>)</td><td>9 PM</td><td><strong>8 PM</strong></td><td><strong>shifts,</strong> because it&#39;s 1:00 on UTC&#39;s clock, which has no daylight saving</td></tr><tr><td><code>DTSTART:20261019T210000</code></td><td>9 PM</td><td>9 PM</td><td><strong>stays,</strong> on the clock of whoever is looking</td></tr><tr><td><code>2026-10-19T21:00:00-04:00</code></td><td></td><td></td><td><strong>not allowed by the standard</strong></td></tr></tbody></table></div>
+<p>Times are as seen in New York. What the standard says about each:</p>
+<ul>
+<li><strong>With a zone name:</strong> use this form &quot;to make sure all the recurrence instances start at the same local time regardless of time zone changes&quot;. Its own example runs from September to December 1997, and lists &quot;9:00 AM EDT&quot; and then &quot;9:00 AM EST&quot;.</li>
+<li><strong>In UTC:</strong> it&#39;s &quot;absolute time&quot;. The standard doesn&#39;t spell out what repeats do, but UTC has no other clock to follow.</li>
+<li><strong>With an offset:</strong> &quot;The form of date and time with UTC offset MUST NOT be used.&quot; That sentence is in the <a href="https://www.rfc-editor.org/rfc/rfc5545.txt">2009 standard</a>, and also in <a href="https://www.rfc-editor.org/rfc/rfc2445.txt">the first version from 1998</a>. An offset like <code>-04:00</code> doesn&#39;t say which zone it came from, so nobody can know when its daylight saving starts. We accept it anyway, so <a href="#what-about-offsets">we have to pick a rule</a>.</li>
+</ul>
+<h3 id="what-7-1-5-does-with-that-example"><a href="#what-7-1-5-does-with-that-example">What 7.1.5 does with that example</a></h3>
+<p>The calendar is in New York, and the rule is &quot;every Monday at 9 PM&quot;:</p>
+<div class="table"><table><thead><tr><th>How the start is written</th><th>7.1.5 shows</th></tr></thead><tbody><tr><td>with a zone name</td><td><strong>an all-day event</strong> on Mondays</td></tr><tr><td>with a zone name, plus <code>allDay: false</code></td><td>Mondays at 9 PM, if the computer is in New York. <strong>On a computer in Tokyo: Tuesdays at 10 AM</strong></td></tr><tr><td>in UTC</td><td>9 PM, then 8 PM, which is right</td></tr><tr><td>with an offset</td><td><strong>Sundays</strong> at 9 PM, then 8 PM</td></tr><tr><td>with nothing</td><td>Mondays at 9 PM, which is right</td></tr></tbody></table></div>
+<h3 id="your-approach-was-right"><a href="#your-approach-was-right">Your approach was right</a></h3>
+<p>You remembered the code stripping the zone, expanding the rule in a made-up zone with no daylight saving, and applying the zone afterwards. <strong>That&#39;s what the standard describes,</strong> and it&#39;s what the code does for rules with no zone.</p>
+<p>Only one thing has to change: <strong>apply the rule&#39;s own zone afterwards, not always the calendar&#39;s.</strong> The code goes wrong where it leaves that path:</p>
+<ul>
+<li><strong>A zone name</strong> isn&#39;t recognized, so it&#39;s never stripped. rrule.js then applies it with its own broken math.</li>
+<li><strong>An offset</strong> is turned into UTC first, so &quot;Monday&quot; means Monday in UTC. 9 PM Monday in New York is already Tuesday there.</li>
+</ul>
+<p>I checked the approach against rrule-temporal, a library that does its own time-zone math. I ran 1,500 random daily, weekly, monthly and yearly rules in five zones. 1,457 finished in both, and 1,451 of those gave exactly the same moments. All 6 others had a start time that daylight saving skipped, which is the first of these two special cases:</p>
+<p><strong>1. A time that doesn&#39;t exist.</strong> Clocks in New York jump from 2:00 to 3:00 on March 8. When is &quot;daily at 2:30&quot; that day? <strong>The standard says 3:30,</strong> which is what we&#39;d show, and what 7.1.5 shows with no zone.</p>
+<div class="table"><table><thead><tr><th></th><th>March 7</th><th>March 8</th><th>March 9</th></tr></thead><tbody><tr><td>ours</td><td>2:30</td><td><strong>3:30</strong></td><td>2:30</td></tr><tr><td>rrule-temporal</td><td>2:30</td><td>skipped</td><td>2:30</td></tr></tbody></table></div>
+<p>The original text contradicts itself here: one sentence says such times &quot;MUST be ignored&quot;, and another says to read them with the offset from before the jump. A verified correction, <a href="https://errata.rfc-editor.org/rfc5545">erratum 4271</a>, settles it in favor of the second. It notes that Google Calendar and Apple&#39;s Calendar already do that.</p>
+<p><strong>2. Rules that repeat by the hour.</strong> &quot;Every 6 hours&quot; can mean 6 hours on the clock or 6 real hours, and those differ on the day of a change. Stripping the zone gives hours on the clock: 0:00, 6:00, 12:00. rrule-temporal gives real hours: 0:00, 5:00, 11:00. The standard doesn&#39;t say which it means. These rules are rare in a calendar, so I&#39;d keep clock hours, as today. One small bug to fix: on March 8, &quot;every hour&quot; shows 3:00 twice in 7.1.5, so we have to drop the duplicate.</p>
+<h2 id="five-ways-to-write-a-start"><a href="#five-ways-to-write-a-start">Five ways to write a start</a></h2>
+<p>Apps can also pass a <code>Date</code>, so we have five forms to handle. Each one names a different clock:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 1. UTC</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART:20261025T133000Z</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY'</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 2. a named zone</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART;TZID=America/New_York:20261025T093000</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY'</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 3. a fixed offset</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'daily'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-10-25T09:30:00-04:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 4. nothing, so the calendar's clock. RFC 5545 calls this "floating"</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART:20261025T093000</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY'</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 5. a Date object</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'daily'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Date</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(Date.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">UTC</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">2026</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">25</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">30</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)) }</span></span></code></pre></figure>
+<p>Today only 1 and 4 work properly.</p>
+<div class="table"><table><thead><tr><th></th><th>Clock it should use</th><th>Today</th></tr></thead><tbody><tr><td>1. <code>Z</code></td><td>UTC</td><td>Right, except in <a href="#z-rules-are-an-hour-early-once-a-year">one hour a year</a></td></tr><tr><td>2. <code>TZID</code></td><td>that zone</td><td><a href="#tzid-isnt-recognized">Wrong</a></td></tr><tr><td>3. Offset</td><td><a href="#what-about-offsets">the offset&#39;s own</a> (objects only)</td><td><a href="#offset-rules-repeat-on-utcs-clock">Repeats on UTC&#39;s clock</a></td></tr><tr><td>4. Floating</td><td>the calendar&#39;s</td><td>Right, unless <a href="#a-z-in-the-wrong-place-moves-the-whole-rule"><code>UNTIL</code> has a <code>Z</code></a></td></tr><tr><td>5. <code>Date</code></td><td><a href="#date-objects">the calendar&#39;s</a>, reading its UTC fields</td><td>reads its UTC fields, and guesses all-day</td></tr></tbody></table></div>
+<h2 id="why-the-code-is-like-this"><a href="#why-the-code-is-like-this">Why the code is like this</a></h2>
+<p>This isn&#39;t sloppy design. Two limits shaped it:</p>
+<p><strong>rrule.js has no real time-zone support.</strong> It does all its math on the UTC fields of a <code>Date</code>. <code>TZID</code> looks supported, but its results depend on the computer&#39;s own zone:</p>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span>rrule 2.8.1 alone, DTSTART;TZID=America/New_York:20261030T013000</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>on a computer set to UTC            2026-10-30 05:30Z    right</span></span>
+<span class="line"><span>on a computer set to Los Angeles    2026-10-29 22:30Z    wrong, and the day before</span></span></code></pre></figure>
+<p><strong>Our core had nowhere to put an exact moment.</strong> Until August 2026, every event time was only a reading on the calendar&#39;s clock. Single events can now hold an exact moment, but a recurrence plugin still can&#39;t return one:</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/preact/src/events/recurring-event.ts">events/recurring-event.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">export</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> interface</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> RecurringType</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">&#x3C;</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">RecurringData</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">> {</span></span>
+<span class="line"><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">  expand</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">typeData</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> any</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">framingRange</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> DateRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dateEnv</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> DateEnv</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> DateMarker</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">[]</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">  //                                              only readings like "1:30" ^^^^^^^^^^</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<h2 id="what-goes-wrong-today"><a href="#what-goes-wrong-today">What goes wrong today</a></h2>
+<p>I ran each of these on the built package, with the calendar in New York unless it says otherwise.</p>
+<h3 id="tzid-isnt-recognized"><a href="#tzid-isnt-recognized">TZID isn&#39;t recognized</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">title</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'Standup'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART;TZID=America/New_York:20261025T093000</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>2026-11-01   all day</span></span>
+<span class="line"><span>2026-11-02   all day</span></span>
+<span class="line"><span>2026-11-03   all day</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>2026-11-01   9:30 AM</span></span>
+<span class="line"><span>2026-11-02   9:30 AM</span></span>
+<span class="line"><span>2026-11-03   9:30 AM</span></span></code></pre></figure>
+</div><p>The plugin looks for the exact text <code>DTSTART:</code>. With <code>;TZID=…</code> in between, it finds no start, so it decides there&#39;s no time of day:</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/rrule/src/recurring-type.ts">recurring-type.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">str.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">replace</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">/</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\b</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">(DTSTART:)(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">[</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">^</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">\n]</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">*</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">)/</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, processMatch)   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// misses DTSTART;TZID=…:</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">str.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">replace</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">/</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\b</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">(EXDATE:)(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">[</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">^</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">\n]</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">*</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">)/</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, processMatch)    </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// misses EXDATE;TZID=…:</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">str.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">replace</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">/</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\b</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">(UNTIL=)(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">[</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">^</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">;\n]</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">*</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">)/</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, processMatch)</span></span></code></pre></figure>
+<p>Setting <code>allDay: false</code> gets the time back, but it&#39;s rrule.js&#39;s time, which depends on the computer.</p>
+<p><strong>Objects have the same problem.</strong> There, rrule.js&#39;s <code>tzid</code> option names the zone:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'weekly'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">byweekday</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'mo'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">], </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-10-19T21:00:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">tzid</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'America/New_York'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<div class="table"><table><thead><tr><th>In a calendar set to New York</th><th>7.1.5 shows</th></tr></thead><tbody><tr><td>on a computer in New York</td><td>Mondays, 9 PM (right)</td></tr><tr><td>on a computer in Tokyo</td><td>Tuesdays, 10 AM</td></tr></tbody></table></div>
+<p>The fix below covers both forms.</p>
+<h3 id="offset-rules-repeat-on-utcs-clock"><a href="#offset-rules-repeat-on-utcs-clock">Offset rules repeat on UTC&#39;s clock</a></h3>
+<p>So anything in the rule that names a day, a month or an hour can come out wrong. One example:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>The calendar is in Paris</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'weekly'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">byweekday</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'mo'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">], </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-06-01T01:30:00+02:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> } }</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Tuesday, June 9, 1:30 AM</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Monday, June 8, 1:30 AM</span></span></code></pre></figure>
+</div><p>1:30 AM Monday in Paris is still Sunday in UTC. We turn the start into UTC before applying the rule, so rrule.js looks for Mondays <strong>in UTC</strong>.</p>
+<h3 id="a-z-in-the-wrong-place-moves-the-whole-rule"><a href="#a-z-in-the-wrong-place-moves-the-whole-rule">A Z in the wrong place moves the whole rule</a></h3>
+<p>The rule is floating, at 9:30. Only its end date has a <code>Z</code>:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART:20261025T093000</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY;UNTIL=20261104T140000Z'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Oct 31   5:30 AM</span></span>
+<span class="line"><span>Nov 1    4:30 AM</span></span>
+<span class="line"><span>Nov 2    4:30 AM</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Oct 31   9:30 AM</span></span>
+<span class="line"><span>Nov 1    9:30 AM</span></span>
+<span class="line"><span>Nov 2    9:30 AM</span></span></code></pre></figure>
+</div><p>We check whether <strong>any</strong> date in the rule names a zone, and then treat them all that way:</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/rrule/src/recurring-type.ts">recurring-type.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">isTimeZoneSpecified </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> isTimeZoneSpecified </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">||</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> result.instantMs </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">!==</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> undefined</span></span></code></pre></figure>
+<p>Strictly, RFC 5545 doesn&#39;t allow this mix. But apps write it, and moving every event by 4 or 5 hours is a bad way to say so.</p>
+<h3 id="several-exdates-on-one-line-throw-an-error"><a href="#several-exdates-on-one-line-throw-an-error">Several EXDATEs on one line throw an error</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>Valid iCalendar text</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART:20261025T093000</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">EXDATE:20261102T093000,20261103T093000'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>TypeError: Cannot read properties of null (reading 'timeZoneOffset')</span></span></code></pre></figure>
+<h3 id="z-rules-are-an-hour-early-once-a-year"><a href="#z-rules-are-an-hour-early-once-a-year">Z rules are an hour early once a year</a></h3>
+<p>This rule happens at 06:30 UTC every day. On November 1 in New York, 1:30 AM happens twice, and 06:30 UTC is the <strong>second</strong> one:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{ </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'DTSTART:20261025T063000Z</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">\n</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">RRULE:FREQ=DAILY'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Oct 31   2:30 AM EDT   06:30Z</span></span>
+<span class="line"><span>Nov 1    1:30 AM EDT   05:30Z   an hour early</span></span>
+<span class="line"><span>Nov 2    1:30 AM EST   06:30Z</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Oct 31   2:30 AM EDT   06:30Z</span></span>
+<span class="line"><span>Nov 1    1:30 AM EST   06:30Z</span></span>
+<span class="line"><span>Nov 2    1:30 AM EST   06:30Z</span></span></code></pre></figure>
+</div><p>The plugin has the right moment, but it can only hand us &quot;1:30&quot;, so we pick the first one.</p>
+<h3 id="icalendar-feeds-lose-their-zone"><a href="#icalendar-feeds-lose-their-zone">iCalendar feeds lose their zone</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>Three kinds of time in an .ics file</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">DTSTART:20260610T160000Z</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">DTSTART</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">;TZID=America/Los_Angeles:20260610T090000</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">DTSTART:20260610T090000</span></span></code></pre></figure>
+<p>We pass each time on as text, and ical.js leaves the zone out of it:</p>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span>event.startDate.toString()</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>2026-06-10T16:00:00Z</span></span>
+<span class="line"><span>2026-06-10T09:00:00       the zone is gone</span></span>
+<span class="line"><span>2026-06-10T09:00:00       so it looks the same as this one</span></span></code></pre></figure>
+<p>A 9:00 AM Los Angeles meeting then shows at 9:00 AM in New York. It should show at noon.</p>
+<figure class="code today"><figcaption><span class="kind">Today</span><span><a href="../../standard/packages/icalendar/src/event-source-def.ts">event-source-def.ts</a></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">expanded.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">push</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">({</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  ...</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">buildNonDateProps</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(iCalEvent),</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  start: iCalEvent.startDate.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">toString</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(),</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">})</span></span></code></pre></figure>
+<h2 id="the-rules-id-use"><a href="#the-rules-id-use">The rules I&#39;d use</a> <span class="chip decided">Decided</span></h2>
+<h3 id="rrule-each-rule-runs-on-its-own-clock"><a href="#rrule-each-rule-runs-on-its-own-clock">rrule: each rule runs on its own clock</a> <span class="chip decided">Decided</span></h3>
+<ol>
+<li><strong>Find the rule&#39;s clock from <code>dtstart</code> alone.</strong> A <code>Z</code> on <code>UNTIL</code> or <code>EXDATE</code> no longer affects it.</li>
+<li><strong>Let rrule.js do the part it&#39;s good at.</strong> Take the zone off and give it plain clock readings.</li>
+<li><strong>Turn the results into moments ourselves</strong>, using the same <code>TimeZone</code> object as the rest of the calendar.</li>
+</ol>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">function</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> expandRule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rule</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ParsedRule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">range</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> RecurringStart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">[] {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  const</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> readings</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> rule.rruleSet.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">between</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">/* plain clock readings */</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">!</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">rule.clock) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">    return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> readings.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">map</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">((</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> ({ kind: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'plain'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start }))   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// floating: the calendar decides</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  }</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> readings</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    .</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">map</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">((</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">reading</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> rule.clock.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">toZoned</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(reading))   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 9:30 in New York is this moment</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    .</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">filter</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">((</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">      (rule.until </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">==</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> null</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> ||</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> start </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x3C;=</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> rule.until) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">&#x26;&#x26;</span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E"> // exact limits are compared as moments</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">      !</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">rule.exdates.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">includes</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(start)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    ))</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    .</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">map</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">((</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> ({ kind: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'zoned'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start }))</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p><code>rule.clock</code> is UTC, a named zone or a fixed offset. One path handles all of them, and the result never depends on the computer&#39;s zone.</p>
+<p>Core&#39;s side changes so that a plugin can return a moment:</p>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">type</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> RecurringStart</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> =</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">kind</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF"> 'plain'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> PlainMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// "9:30"</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  |</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">kind</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF"> 'zoned'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ZonedMs</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// "13:30 UTC"</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">expand</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">typeData</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">framingRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">timeZone</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=></span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> RecurringStart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">[]</span></span></code></pre></figure>
+<p>A small line parser replaces the three regexes. It would handle <code>;TZID=…</code>, <code>;VALUE=DATE</code>, <code>RDATE</code>, and <code>EXDATE</code> with several values.</p>
+<section class="box decided" id="rrule-path">
+<p class="box-title"><span class="tag">Decided</span> Should each rrule run on the clock its dtstart names?</p>
+<p><strong>Answer: yes, it&#39;s what the standard says</strong></p><p><strong>Plain-clock math first, then the rule&#39;s own zone.</strong> It&#39;s your original approach, with the rule&#39;s zone in place of the calendar&#39;s. This fixes all five rrule problems above. The output changes only where it&#39;s wrong today, so I&#39;d call them bug fixes in the changelog. <code>Z</code> rules keep their UTC time of day, and floating rules keep the calendar&#39;s clock.</p>
+</section><h3 id="what-about-offsets"><a href="#what-about-offsets">What about offsets?</a> <span class="chip decided">Decided</span></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'weekly'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">byweekday</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'mo'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">], </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-10-19T21:00:00-04:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span></code></pre></figure>
+<p>The standard has never allowed this. <strong>Do we support it? Partly, and more by accident than by design:</strong></p>
+<ul>
+<li><strong>As an object, like above:</strong> accepted since v4, because <code>dtstart</code> takes any date FullCalendar can read. 7.1.5 reads the whole rule on UTC&#39;s clock, where 9 PM in New York is already 1 AM the next day. The table below shows what goes wrong.</li>
+<li><strong>As a string,</strong> <code>DTSTART:20261019T210000-0400</code>: never worked properly. 7.1.5 throws <code>Invalid UNTIL value</code>, which comes from rrule.js.</li>
+<li><strong>In the docs and tests:</strong> neither mentions an offset in a rule. A comment in the code says &quot;only Z allowed&quot;.</li>
+<li><strong>People use it:</strong> <a href="https://github.com/fullcalendar/fullcalendar/issues/6815">#6815</a> (confirmed, still open) and <a href="https://github.com/fullcalendar/fullcalendar/issues/7926">#7926</a> both report the wrong weekday.</li>
+</ul>
+<p><strong>The weekday is only the part people reported.</strong> The real problem is the clock the rule is read on. These all have a start ending in <code>-04:00</code>:</p>
+<div class="table"><table><thead><tr><th>Rule</th><th>7.1.5 shows</th><th>Should show</th></tr></thead><tbody><tr><td>Daily or weekly, with no days named</td><td>correct</td><td></td></tr><tr><td>Mondays, 9 PM</td><td>Sundays, 9 PM</td><td>Mondays, 9 PM</td></tr><tr><td>The 1st of the month, 9 PM</td><td>the last day of the month, 9 PM</td><td>the 1st, 9 PM</td></tr><tr><td>Monthly, starting April 30, 9 PM</td><td>April 30, then <strong>May 31</strong></td><td>April 30, then May 30</td></tr><tr><td>Daily, only in June, 9 PM</td><td>skips June 30 and shows May 31</td><td>all of June</td></tr><tr><td>Daily, <code>byhour: [9, 17]</code></td><td>5 AM and 1 PM</td><td>9 AM and 5 PM</td></tr></tbody></table></div>
+<p>Reading the whole rule on the offset&#39;s own clock fixes every row. I ran these on 7.1.5&#39;s rrule plugin.</p>
+<p>The clock has also changed over time. From reading the old code: v4 and early v5 turned the start into the calendar&#39;s time and repeated from there, so 9 PM stayed at 9 PM. They did the same with <code>Z</code>, which doesn&#39;t match the standard. Since v5.4.0 (November 2020), both repeat on UTC&#39;s clock.</p>
+<div class="table"><table><thead><tr><th></th><th>Oct 26</th><th>Nov 2</th></tr></thead><tbody><tr><td>7.1.5</td><td><strong>Sunday</strong> 9 PM</td><td><strong>Sunday</strong> 8 PM</td></tr><tr><td><strong>The offset&#39;s own clock:</strong> always <code>-04:00</code>, like a small zone with no daylight saving</td><td>Monday 9 PM</td><td>Monday 8 PM</td></tr><tr><td><strong>The calendar&#39;s clock:</strong> the offset only sets the first one</td><td>Monday 9 PM</td><td>Monday 9 PM</td></tr><tr><td><strong>Reject it</strong></td><td>no event</td><td>no event</td></tr></tbody></table></div>
+<section class="box decided" id="offset-clock">
+<p class="box-title"><span class="tag">Decided</span> What should we do with an offset in a rule?</p>
+<p><strong>Answer: the offset&#39;s own clock, for objects only</strong></p><p><strong>The standard can&#39;t decide this,</strong> because it forbids offsets. But of the options that keep these events, the one we chose is the closest to it: the standard does allow a custom zone that always has the same offset, and this gives the same result.</p>
+<ul>
+<li><strong>The offset&#39;s own clock, for objects only:</strong> it fixes every row in the table above, and rules that show correctly today stay the same. An app that worked around the bug, for example by writing its <code>byhour</code> in UTC, would have to undo that. It needs no extra code, because Temporal accepts <code>-04:00</code> as the name of a zone. We won&#39;t promote it. The docs will say to give a zone name, with <code>tzid</code>.</li>
+<li><strong>Not chosen, the calendar&#39;s clock:</strong> often what the author meant. But it moves events in existing apps by an hour for half the year, and the same rule would give different moments in calendars with different zones.</li>
+<li><strong>Not chosen for v7, rejecting it:</strong> the closest to the standard. But apps whose rules work today would lose their events, so it has to wait for v8. It&#39;s in the ticket drafted under <a href="#later-be-stricter-about-rules">Later: be stricter about rules</a>.</li>
+</ul>
+<p>Strings with an offset stay invalid, as in the standard. We&#39;ll only give a clearer error.</p>
+<p><strong>Changelog (draft):</strong> FIX: When an rrule object&#39;s <code>dtstart</code> has an offset, the rule&#39;s days, months and hours are now read in that offset instead of in UTC. If you adjusted a rule to work around this, such as writing <code>byhour</code> in UTC, undo that adjustment (#6815, #7926)</p>
+</section><h3 id="icalendar-say-what-each-time-is"><a href="#icalendar-say-what-each-time-is">iCalendar: say what each time is</a> <span class="chip decided">Decided</span></h3>
+<p>Instead of text, pass on what ical.js already knows:</p>
+<figure class="code proposed"><figcaption><span class="kind">Proposed sketch</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">function</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> readIcalTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">time</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">:</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657"> ICAL</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">Time</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (time.isDate) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">    return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { date: time.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">toString</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(), allDay: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">true</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }       </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a date</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  }</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  if</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">isFloating</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(time)) {</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">    return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { date: time.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">toString</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(), allDay: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }      </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// the calendar's clock</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  }</span></span>
+<span class="line"><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">  return</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> { date: time.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">toUnixTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">() </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">*</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> 1000</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, allDay: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// an exact moment</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<p>Files usually include a definition of each zone they use, and ical.js reads those correctly. When a file only gives a name like <code>America/New_York</code>, ical.js falls back to the computer&#39;s zone, so we&#39;d look the name up with our own <code>TimeZone</code>. If the name means nothing to us, we&#39;d read the time as floating, as today.</p>
+<section class="box decided" id="ical-tzid">
+<p class="box-title"><span class="tag">Decided</span> Should iCalendar feeds respect TZID?</p>
+<p><strong>Answer: yes, it&#39;s what the standard says</strong></p><p>It moves events in existing calendars to their correct times, so some users will see a change. It has some of the most-reported tickets in this area. We&#39;d fix it as a bug.</p>
+</section><h2 id="date-objects"><a href="#date-objects">Date objects</a> <span class="chip decided">Decided</span></h2>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'daily'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Date</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(Date.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">UTC</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">2026</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">25</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">30</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)) }</span></span></code></pre></figure>
+<p>A <code>Date</code> normally means an exact moment. But rrule.js has its own convention: the <strong>UTC fields are the clock reading</strong>, so this means &quot;9:30&quot;, not &quot;09:30 UTC&quot;. Its docs tell people to write it this way.</p>
+<div class="table"><table><thead><tr><th>With <code>allDay: false</code></th><th>The example shows in New York as</th></tr></thead><tbody><tr><td><strong>As today:</strong> the UTC fields are a reading</td><td>9:30 AM</td></tr><tr><td><strong>As a moment:</strong> like any other <code>Date</code></td><td>5:30 AM in summer</td></tr></tbody></table></div>
+<section class="box decided" id="date-dtstart">
+<p class="box-title"><span class="tag">Decided</span> How should a Date in an rrule be read?</p>
+<p><strong>Answer: as today, the UTC fields are a reading</strong></p><p><strong>Your reason:</strong> our plugin more or less advertises that it hands the rule to rrule.js. So a <code>Date</code> should mean what it means there.</p>
+<ul>
+<li><strong>As today:</strong> follows rrule.js&#39;s documentation, and nobody&#39;s events move.</li>
+<li><strong>Not chosen, as a moment:</strong> consistent with the rest of FullCalendar, but it shifts every rule written this way by the calendar&#39;s offset.</li>
+</ul>
+<p><strong>The standard can&#39;t decide this either.</strong> It only describes text, and has no <code>Date</code> objects.</p>
+<p>Neon preferred the second, but it would break correct code.</p>
+<p>We may stop accepting <code>Date</code> objects here one day. See <a href="#later-be-stricter-about-rules">Later: be stricter about rules</a>.</p>
+<p>The related complaint, that these rules are guessed to be all-day (<a href="https://github.com/fullcalendar/fullcalendar/issues/6689">#6689</a>), is a separate feature request. Adding <code>allDay: false</code> already solves it.</p>
+</section><h2 id="which-library"><a href="#which-library">Which library?</a> <span class="chip decided">Decided</span></h2>
+<p>You asked whether rrule.js is defunct. <strong>Nearly: it&#39;s in maintenance mode.</strong> Its last release was in November 2023. Since November 23, 2026, <a href="https://github.com/jkbrzt/rrule">its README</a> says &quot;No new features are planned, and pull requests and issues may not be reviewed&quot;, and tells new projects to use rrule-temporal.</p>
+<div class="table"><table><thead><tr><th></th><th>rrule.js 2.8.1</th><th><a href="https://github.com/ggaabe/rrule-temporal">rrule-temporal</a> 2.3.1</th></tr></thead><tbody><tr><td>Last release</td><td>November 2023</td><td>December 4, 2026</td></tr><tr><td>Downloads a week</td><td>6.0 million</td><td>4.9 million</td></tr><tr><td>Size, min+gzip</td><td><strong>13.6 KB</strong></td><td><strong>53.6 KB</strong></td></tr><tr><td>Time zones</td><td>broken, so we strip them first</td><td>right, but with its own copy of the math</td></tr><tr><td>Temporal</td><td>not used</td><td>uses the browser&#39;s, or else <strong>its own built-in copy of temporal-polyfill</strong></td></tr><tr><td>Who maintains it</td><td>no new features, and bugs may not get fixed</td><td>mostly one person, since April 2025</td></tr><tr><td>Switching</td><td></td><td>a rewrite for us, and apps have to install a different package</td></tr></tbody></table></div>
+<p><strong>Our approach doesn&#39;t need a library that knows time zones.</strong> It only needs one that can expand &quot;every Monday at 9 PM&quot; on a plain clock, and rrule.js does that correctly: that&#39;s what the 1,451 matching rules show. So we also avoid having the time-zone math twice, which you were worried about.</p>
+<p>rrule-temporal would work the same way: we&#39;d give it plain times in UTC, and never use its zone code. But apps would download 40 KB more.</p>
+<p><strong>About 19 KB of that is a second temporal-polyfill.</strong> It&#39;s not a peer dependency: the package has a copy built in, and uses it when the browser has no <code>Temporal</code> of its own. FullCalendar already has temporal-polyfill as a peer dependency, so apps would carry both. The copy is part of rrule-temporal&#39;s one file, so a bundler can&#39;t remove it, even for apps that only target new browsers.</p>
+<section class="box decided" id="rrule-library">
+<p class="box-title"><span class="tag">Decided</span> Should we replace rrule.js?</p>
+<p><strong>Answer: not now. This v7 minor release keeps it, and a ticket covers replacing it later</strong></p><p><strong>Both can follow the standard,</strong> so this is about size and upkeep. rrule.js&#39;s README names one real difference: it leaves out a start that doesn&#39;t fit its own rule, such as a Wednesday start for &quot;every Monday&quot;. The standard calls that result &quot;undefined&quot;, and rrule-temporal and ical.js leave it out too.</p>
+<ul>
+<li><strong>Keeping rrule.js for now:</strong> it&#39;s small, it&#39;s right for the part we use, and apps already have it installed. The risk is that a new bug in it may never get fixed. Its part of our code would be one function that takes a rule and gives plain clock times, so it&#39;s easy to swap.</li>
+<li><strong>Not chosen, moving to rrule-temporal now:</strong> it&#39;s actively maintained. It isn&#39;t perfect either: it skips the 2:30 above, where the standard says 3:30. And it adds 40 KB, and every app that uses the plugin has to change its install. That&#39;s a breaking change, so it belongs in v8.</li>
+<li><strong>Not chosen, writing our own:</strong> no dependency, and it could be smaller than either. But it&#39;s a lot of rules to get right and to maintain.</li>
+</ul>
+</section><p>The ticket, to be created <a href="2-event-dates-and-time-zones.html#how-decisions-get-recorded">when the plan is ported</a>:</p>
+<figure class="code draft"><figcaption><span class="kind">Draft</span><span>planning/features/replace-rrule-js.md</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold"># Replace rrule.js in the rrule plugin?</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Status:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> open. The next v7 minor release keeps rrule.js. Nothing is decided after that.</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Found in:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> deciding recurrence (document 3 of </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`planning/decisions/`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Related:**</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> `stricter-rrule-input.md`</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">rrule.js is in maintenance mode. Its last release was in November 2023, and since November 2026</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">its README says issues may not be reviewed, and points new projects to rrule-temporal.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">We kept it because it's small, and correct for the one thing we use it for: expanding a rule on</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">a plain clock. Our own code does the time zones.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## Options (measured December 2026)</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">| | Size, min+gzip | Notes |</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">|---|---|---|</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">| rrule.js 2.8.1 | 13.6 KB | a new bug may never get fixed |</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">| rrule-temporal 2.3.1 | 53.6 KB | about 19 KB is its own copy of temporal-polyfill, which a bundler can't remove |</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">| our own | not known | no dependency, but many rules to get right and maintain |</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## What would make us switch</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> A bug in rrule.js that affects our users and won't get fixed.</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> rrule-temporal dropping its built-in polyfill, or getting much smaller.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## What to watch out for</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold"> **It's a breaking change.**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Apps install the rrule library themselves, so it belongs in a major</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  release.</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold"> **</span><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">`Date`</span><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold"> objects in a rule follow rrule.js's convention**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> (the UTC fields are a clock reading).</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  Another library may read them differently. See </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`stricter-rrule-input.md`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold"> **Times skipped by daylight saving:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> rrule-temporal 2.3.1 leaves out a 2:30 AM that doesn't</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  exist that day. The standard says 3:30. Giving it plain times in UTC, as we do with rrule.js,</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  avoids this.</span></span></code></pre></figure>
+<h2 id="later-be-stricter-about-rules"><a href="#later-be-stricter-about-rules">Later: be stricter about rules</a></h2>
+<p>Two kinds of start stay accepted in v7, but are easy to get wrong. v8 might reject both:</p>
+<div class="table"><table><thead><tr><th>In an rrule object</th><th>What&#39;s wrong with it</th><th>What to write instead</th></tr></thead><tbody><tr><td><strong>An offset,</strong> <code>&#39;…T21:00:00-04:00&#39;</code></td><td>It doesn&#39;t say when the clocks change. The standard forbids it.</td><td>a zone name, with <code>tzid</code></td></tr><tr><td><strong>A <code>Date</code> object</strong></td><td>It means a clock reading here, and an exact moment everywhere else in FullCalendar</td><td>a string</td></tr></tbody></table></div>
+<p>This isn&#39;t part of the current plan. The ticket below is created <a href="2-event-dates-and-time-zones.html#how-decisions-get-recorded">when the plan is ported</a>, next to the one about <a href="2-event-dates-and-time-zones.html#later-require-a-zone">requiring a zone on events</a>.</p>
+<figure class="code draft"><figcaption><span class="kind">Draft</span><span>planning/features/stricter-rrule-input.md</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold"># Be stricter about the dates in an rrule</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Status:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> open. Nothing here is decided, and rejecting anything has to wait for v8.</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Found in:**</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> deciding recurrence (document 3 of </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`planning/decisions/`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-light-font-weight:bold;--shiki-dark:#E6EDF3;--shiki-dark-font-weight:bold">**Related:**</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> `require-event-time-zone.md`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, the same idea for ordinary events</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">v7 accepts two kinds of </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`dtstart`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> and </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`until`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> that are easy to get wrong. We may want to stop</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">accepting them in rrule objects.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## 1. Offsets</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```js</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'weekly'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">byweekday</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'mo'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">], </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-10-19T21:00:00-04:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> }</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">An offset doesn't say when the clocks change, so this shows at 9 PM in summer and 8 PM in winter.</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">The iCalendar standard forbids it (RFC 5545, and RFC 2445 before it). Offsets in rrule strings</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">are already invalid.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">v7 reads the whole rule on the offset's own clock. The docs recommend a zone name instead.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## 2. Date objects</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```js</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">rrule</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">freq</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'daily'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">dtstart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">new</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF"> Date</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(Date.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">UTC</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">2026</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">25</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">9</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">30</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)) }</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">```</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">rrule.js reads the UTC fields as a clock reading, so this means "9:30", not "09:30 UTC".</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">Everywhere else in FullCalendar, a </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`Date`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> is an exact moment. v7 keeps rrule.js's meaning,</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">because our plugin hands the rule to that library.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">The same clock reading as a string is </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`'2026-10-25T09:30:00'`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">This meaning belongs to rrule.js. If we ever switch to another library, we'd have to imitate it</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">or drop it, so decide this together with that.</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## To decide</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Reject them in v8, or only warn?</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Should v7 warn first? Both work in existing apps.</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> Does the same apply to </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`exdate`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">?</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-light-font-weight:bold;--shiki-dark:#79C0FF;--shiki-dark-font-weight:bold">## Needed first</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">-</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> The </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">`tzid`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> option has to work, since it's what we'd tell people to use instead of an offset:</span></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">  `{ dtstart: '2026-10-19T21:00:00', tzid: 'America/New_York' }`</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">. In 7.1.5 the result depends on</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  the computer's own zone. The recurrence plan fixes that.</span></span></code></pre></figure>
+<h2 id="how-this-connects-to-the-other-documents"><a href="#how-this-connects-to-the-other-documents">How this connects to the other documents</a></h2>
+<ul>
+<li><strong>Zone changes.</strong> Floating rules, and simple rules such as <code>daysOfWeek</code>, remember the zone they were made in. That matches <a href="2-event-dates-and-time-zones.html#zone-change">what&#39;s decided for other events</a>: they keep their moment.</li>
+<li><strong>Floating times in an <code>.ics</code> file</strong> are the exception. RFC 5545 says they show the same clock time in every zone, so they&#39;d always be read in the current zone.</li>
+<li><strong>Occurrence identity.</strong> <a href="1-data-model.html#recurring-events">Occurrences get new internal IDs whenever you navigate</a>, which breaks <code>EventApi</code> objects. That fix doesn&#39;t depend on anything here.</li>
+<li><strong>Order.</strong> The rrule part needs the new date types, so it comes after step 3 of the date model. The iCalendar part comes after that. The <code>EXDATE</code> error could be fixed on its own at any time.</li>
+</ul>
+<h2 id="the-tickets"><a href="#the-tickets">The tickets</a></h2>
+<p>&quot;Present&quot; means the cause is still in the code. I haven&#39;t reproduced every ticket. Each one gets a failing test before its fix.</p>
+<div class="table"><table><thead><tr><th>Cause</th><th>Tickets</th><th>Status</th></tr></thead><tbody><tr><td><code>TZID</code> not recognized</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/6932">#6932</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7921">#7921</a> (both open)</td><td>Present</td></tr><tr><td><code>TZID</code> rules missing occurrences</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/6834">#6834</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7190">#7190</a> (both open), <a href="https://github.com/fullcalendar/fullcalendar/issues/6833">#6833</a></td><td>Probably the same cause, not confirmed</td></tr><tr><td>Offset rules repeat on UTC&#39;s clock (reported as the wrong weekday)</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/6815">#6815</a> (open), <a href="https://github.com/fullcalendar/fullcalendar/issues/7926">#7926</a></td><td>Present</td></tr><tr><td>iCalendar <code>TZID</code> lost</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/7364">#7364</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7805">#7805</a> (both open), <a href="https://github.com/fullcalendar/fullcalendar/issues/7456">#7456</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/6870">#6870</a></td><td>Present</td></tr><tr><td>UTC <code>UNTIL</code> drops the last occurrence</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/7805">#7805</a> (open)</td><td>Present</td></tr><tr><td>Recurring events ignored a zone change</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/5273">#5273</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7704">#7704</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7635">#7635</a></td><td>Fixed</td></tr><tr><td><code>Z</code> rules keep their UTC time across daylight saving</td><td><a href="https://github.com/fullcalendar/fullcalendar/issues/5973">#5973</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/5985">#5985</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/6729">#6729</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/6999">#6999</a>, <a href="https://github.com/fullcalendar/fullcalendar/issues/7680">#7680</a></td><td>Intended</td></tr></tbody></table></div>
+<p>The longer technical version, with Neon&#39;s review, is in <a href="../rrule-ical-time-zones.md"><code>planning/rrule-ical-time-zones.md</code></a>.</p>
+<h2 id="how-decisions-get-recorded"><a href="#how-decisions-get-recorded">How decisions get recorded</a></h2>
+<p><strong>Done: everything was ported on December 13, 2026.</strong> The plan files are now the ones to follow, and these documents are a record of why:</p>
+<ul>
+<li><code>planning/date-model-plan.md</code> and <code>planning/rrule-ical-time-zones.md</code>: documents 2, 3 and 4</li>
+<li><code>planning/data-model-plan.md</code>: document 1</li>
+<li>three tickets for v8, in fullcalendar-architecture&#39;s <code>planning/features/</code>: <code>require-event-time-zone.md</code>, <code>stricter-rrule-input.md</code> and <code>replace-rrule-js.md</code></li>
+<li>the docs changes, in fullcalendar-evals&#39; <code>queues/docs-changes.md</code></li>
+</ul>
+<p>The steps below are how it worked until then.</p>
+<p><strong>Decide everything in these four documents first. The plan files come last.</strong></p>
+<ol>
+<li><strong>Decide here.</strong> Go through the open decisions in all four documents. Tell the LLM your answer, or ask it questions, and it updates these documents.</li>
+<li><strong>Repeat until nothing is open</strong> in any of the four. An answer can be &quot;not now&quot;, as long as it&#39;s written down.</li>
+<li><strong>Then port, once.</strong> Only at that point, ask an LLM to carry all the decisions into the plan files.</li>
+</ol>
+<p>Don&#39;t edit anything in <code>planning/</code> before step 3, not even for a decision that looks final. An answer in one document can change another, and a half-updated plan is hard to trust. Until then, if the plan and these documents disagree, these documents are right.</p>
+<section class="box decided">
+<p class="box-title">Ready to port: everything is decided</p><ul>
+<li><a href="1-data-model.html">Data model and change detection</a>: all decided</li>
+<li><a href="2-event-dates-and-time-zones.html">Event dates and time zones</a>: all decided</li>
+<li><a href="3-recurrence.html">Recurrence: rrule and iCalendar</a>: all decided</li>
+<li><a href="4-daylight-saving.html">Daylight saving</a>: all decided</li>
+</ul>
+</section><h3 id="suggested-reading-order"><a href="#suggested-reading-order">Suggested reading order</a></h3>
+<ol>
+<li><a href="1-data-model.html">Data model and change detection</a>, because the time-zone question builds on it.</li>
+<li><a href="2-event-dates-and-time-zones.html">Event dates and time zones</a>. It has the biggest decision.</li>
+<li><a href="4-daylight-saving.html">Daylight saving</a>. It&#39;s short, with two small decisions.</li>
+<li><a href="3-recurrence.html">Recurrence</a>. It can wait, and it uses ideas from the other three.</li>
+</ol>
+<h3 id="what-to-tell-the-llm-when-all-four-are-done"><a href="#what-to-tell-the-llm-when-all-four-are-done">What to tell the LLM when all four are done</a></h3>
+<figure class="code "><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>All decisions in planning/decisions/*.html are final. Check that none are still open.</span></span>
+<span class="line"><span>Then port them:</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>- Documents 2, 3 and 4 go into planning/date-model-plan.md. Rewrite the sections</span></span>
+<span class="line"><span>  that a decision changes, and empty its "Open decisions" section.</span></span>
+<span class="line"><span>- Update planning/rrule-ical-time-zones.md to match document 3.</span></span>
+<span class="line"><span>- Document 1 is separate work. Write it up as planning/data-model-plan.md.</span></span>
+<span class="line"><span>  Include its "Changelog and docs" section, and add the docs changes to</span></span>
+<span class="line"><span>  fullcalendar-evals/queues/docs-changes.md. Do the same for document 2's.</span></span>
+<span class="line"><span>- Create the ticket that document 2 drafts under "Later: require a zone", in</span></span>
+<span class="line"><span>  fullcalendar-architecture's planning/features/. It's separate from this plan.</span></span>
+<span class="line"><span>  Keep its two leading ideas at the top: warning only when timeZone changes, and</span></span>
+<span class="line"><span>  the eventTimeZone option.</span></span>
+<span class="line"><span>- Create the two tickets that document 3 drafts, in the same folder: one under</span></span>
+<span class="line"><span>  "Later: be stricter about rules", and one under "Which library?".</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>Show me what changed before you build anything.</span></span></code></pre></figure>
+<h3 id="for-the-llm-editing-these-documents"><a href="#for-the-llm-editing-these-documents">For the LLM editing these documents</a></h3>
+<ul>
+<li>The HTML files are generated. Edit the Markdown in <code>planning/decisions/src</code>, then run <code>npm install</code> once and <code>npm run build</code> there.</li>
+<li>To record a decision, change its <code>::: open id | title | my pick</code> line to <code>::: decided id | title | the answer</code>. Keep the options below it, and add the reason if the owner gave one. The lists and counts update themselves.</li>
+<li>If an answer makes another decision pointless, mark that one decided as &quot;Not needed&quot;, with the reason.</li>
+<li>Update the rest of the text, in all four documents, where an answer changes it.</li>
+<li>Don&#39;t touch the plan files until the owner says all four are done.</li>
+</ul>
+
+<footer><a href="2-event-dates-and-time-zones.html"><small>Previous</small>Event dates and time zones</a><a href="4-daylight-saving.html"><small>Next</small>Daylight saving</a></footer>
+</main>
+<script>
+// marks the section being read in the sidebar, and closes the small-screen menu on a jump
+const links = new Map([...document.querySelectorAll('nav .current ul a')].map((a) => [a.hash.slice(1), a]))
+const headings = [...document.querySelectorAll('main h2')]
+
+function markCurrent() {
+  let current = headings[0]
+  for (const heading of headings) {
+    if (heading.getBoundingClientRect().top < innerHeight * 0.3) {
+      current = heading
+    }
+  }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+    current = headings[headings.length - 1]
+  }
+  for (const [id, link] of links) {
+    link.classList.toggle('reading', current && id === current.id)
+  }
+}
+
+addEventListener('scroll', markCurrent, { passive: true })
+addEventListener('resize', markCurrent)
+document.querySelector('nav').addEventListener('click', (ev) => {
+  if (ev.target.closest('a')) {
+    document.getElementById('menu').checked = false
+  }
+})
+markCurrent()
+</script>
+</body>
+</html>

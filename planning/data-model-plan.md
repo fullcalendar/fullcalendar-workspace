@@ -11,6 +11,8 @@ the owner's go-ahead. This is separate from `date-model-plan.md`. They meet in a
 the work in `input-processing-plan.md`: one `isInputEqual` for options and parsed events, and
 `keepEqualEvents` after parsing.
 
+The research behind the decisions, with examples and the options not chosen, is in `decisions/` (document 1).
+
 ## The problems
 
 An app changes one title in an array of 100 events with `events.map(…)`, so 99 objects are the same as

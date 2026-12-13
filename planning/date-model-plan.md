@@ -15,7 +15,11 @@ found and where it went.
 
 **Status (2026-12-13): every decision is made, and nothing is built yet.** The steps wait only for the
 owner's go-ahead. Matching events to their earlier selves and skipping unchanged ones is separate work,
-in `data-model-plan.md`. The two meet in one place, "Remembering the zone".
+in `data-model-plan.md`. That plan's "How it fits with the date model" lists where the two meet, and the
+best order across both.
+
+The research behind the decisions, with examples and the options not chosen, is in `decisions/`
+(documents 2, 3 and 4).
 
 ## Decided with the owner (2026-12-11)
 

@@ -5,6 +5,7 @@ fits `date-model-plan.md`. Issues are on `fullcalendar/fullcalendar`; open ones 
 
 **Status (2026-12-13): everything here is decided, and nothing is built yet.** rrule's part is step 4 of
 `date-model-plan.md`, and iCalendar's is step 8. "7.1.5" below is the latest stable release.
+The research behind the decisions, with examples, is in `decisions/` (document 3).
 
 ## Decided with the owner (2026-12-13)
 
