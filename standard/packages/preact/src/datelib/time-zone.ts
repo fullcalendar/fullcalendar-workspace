@@ -38,11 +38,14 @@ export class TimeZone {
 
   // every instant that reads `p`, in order: none if a clock change skips it, two if one repeats it
   occurrences(p: PlainMs): ZonedMs[] {
-    // the offsets on either side of any clock change near the reading. the one before comes first,
-    // since a reading repeats when the offset drops
-    let candidates = [-MS_PER_DAY, MS_PER_DAY].map((ms) => p - this.offsetAt(p + ms as ZonedMs) as ZonedMs)
+    // what it'd be with the offsets on either side of any clock change near the reading. in order, since
+    // a reading repeats when the offset drops
+    let before = p - this.offsetAt(p - MS_PER_DAY as ZonedMs) as ZonedMs
+    let after = p - this.offsetAt(p + MS_PER_DAY as ZonedMs) as ZonedMs
 
-    return candidates.filter((z, i) => this.toPlain(z) === p && z !== candidates[i - 1])
+    return before === after
+      ? [before] // no clock change. no other offsets to ask for, and remember, for each slot of a timeline
+      : [before, after].filter((z) => this.toPlain(z) === p)
   }
 
   /*

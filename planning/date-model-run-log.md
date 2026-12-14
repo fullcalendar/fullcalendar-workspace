@@ -68,10 +68,16 @@ inside the call, over three interleaved runs:
 
 - `TimeZone` gains `occurrences`, `nearest` and `nextTransition`. `toZoned` is now the first of `occurrences`.
 - The now timer and the timeline's axis lose their own versions, and `DateEnv.offsetForMarker` is gone.
-- **The timeline resolves every slot with `occurrences`,** with no shortcut for a window whose offset doesn't
-  change. A week of half-hour slots takes about 0.1 ms when it's been seen before and 2 ms the first time, in a
-  named zone.
+- **The timeline resolves every slot with `occurrences`,** which returns early when the offsets a day before and
+  after are equal.
 - The now timer searches for a clock change within a day, not two: it never waits longer than a day.
 - `formatting-interface.ts` still subtracts an instant from its marker: it has no time zone, only the pair.
   Step 3 changes the pair.
 - `timestampToMarker` stays until step 3, for the instants that are still typed as plain `number`s.
+- `now-indicator/timer.unit.ts` checks when the now timer wakes around clock changes, which nothing did.
+
+**Verified:** all suites pass in both runtimes. DOM snapshots identical.
+
+**Sizes:** `fullcalendar` 92,105 B (26 B more), scheduler 35,620 B (saved 103 B).
+
+**Timings:** the same as step 1's (181 ms over all Preact scenarios, against 218 before 4c).

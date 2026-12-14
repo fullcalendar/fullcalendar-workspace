@@ -167,11 +167,14 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
       newNowDate = dateEnv.startOf(unroundedNow, unit) // aka currentUnitStart
       newNowMs = zone.nearest(newNowDate, unroundedNowMs)
       let nextUnitStart = dateEnv.add(newNowDate, createDuration(1, unit))
-      waitMs = zone.nearest(nextUnitStart, unroundedNowMs) - unroundedNowMs
+      waitMs = Math.min(
+        zone.nearest(nextUnitStart, unroundedNowMs) - unroundedNowMs,
+        MS_PER_DAY, // setTimeout has a max (https://stackoverflow.com/a/3468650/96342)
+      )
 
       // a clock change before then also changes the display: where an hour repeats, the clock goes back to
       // an earlier unit's start, and no unit ends. Computing again there gets the new offset
-      let transitionMs = zone.nextTransition(unroundedNowMs, Math.min(waitMs, MS_PER_DAY))
+      let transitionMs = zone.nextTransition(unroundedNowMs, waitMs)
       if (transitionMs != null) {
         waitMs = transitionMs - unroundedNowMs
       }
@@ -180,10 +183,6 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
       newNowMs = unroundedNowMs
       waitMs = 1000 * 60 // 1 minute
     }
-
-    // there is a max setTimeout ms value (https://stackoverflow.com/a/3468650/96342)
-    // ensure no longer than a day
-    waitMs = Math.min(MS_PER_DAY, waitMs)
 
     return {
       nowDate: newNowDate,

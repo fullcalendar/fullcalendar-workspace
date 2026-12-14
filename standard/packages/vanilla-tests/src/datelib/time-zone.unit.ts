@@ -88,9 +88,21 @@ describe('TimeZone', () => {
       .toBe(zoned('2026-03-08T03:00-04:00'))
   })
 
-  it.each(['America/New_York', 'local'])('finds the next clock change in %s', (id) => {
+  it('finds the start of a day whose midnight repeats', () => {
+    const timeZone = new TimeZone('America/Havana') // 1:00 becomes 0:00
+    const midnight = plain('2026-11-01T00:00')
+    expect(timeZone.nearest(midnight, zoned('2026-11-01T00:30-04:00'))).toBe(zoned('2026-11-01T00:00-04:00'))
+    expect(timeZone.nearest(midnight, zoned('2026-11-01T00:30-05:00'))).toBe(zoned('2026-11-01T00:00-05:00'))
+  })
+
+  it.each([
+    ['America/New_York', '2026-11-01T01:00-05:00'],
+    ['America/New_York', '2026-03-08T03:00-04:00'],
+    ['local', '2026-11-01T01:00-05:00'],
+    ['Australia/Lord_Howe', '2026-04-05T01:30+10:30'],
+  ])('finds the next clock change in %s, at %s', (id, changeStr) => {
     const timeZone = new TimeZone(id)
-    const change = zoned('2026-11-01T01:00-05:00')
+    const change = zoned(changeStr)
     expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, DAY)).toBe(change)
     expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, 5 * MINUTE)).toBe(change)
     expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, 5 * MINUTE - 1)).toBe(null)
