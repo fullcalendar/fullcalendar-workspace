@@ -1,4 +1,4 @@
-import { PlainMs, DateProfile, SlicedProps, DayRange } from '@fullcalendar/preact/protected-api'
+import { PlainMs, DateProfile, SlicedProps, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from '../timeline-date-profile'
 import { TimelineRange } from '../TimelineLaneSlicer'
 
@@ -8,7 +8,7 @@ export interface TimelineLayoutProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   slicedProps: SlicedProps<TimelineRange>
   canvasWidth: number | undefined

@@ -1,9 +1,11 @@
 import { EventDef } from './event-def'
-import { EventInstance, createEventInstance } from './event-instance'
+import { EventInstance } from './event-instance'
+import { buildDatesFromStart } from './default-event-end'
 import { DateRange } from '../datelib/date-range'
+import { DateValueRange, toZonedRange } from '../datelib/date-value'
 import { DateEnv } from '../datelib/env'
 import { Duration } from '../datelib/duration'
-import { PlainMs, startOfDay } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { EventStore } from './event-store'
 import { CalendarContext } from '../context/CalendarContext'
 import { filterHash, keepEqualValues, isItemEqual } from '../util/object'
@@ -59,10 +61,15 @@ export function parseRecurring(
 
 /*
 An occurrence is named by its event and its start, so it has the same id, and is the same object, however
-often the event is expanded: its element, its selection and an EventApi object for it stay across navigation
+often the event is expanded: its element, its selection and an EventApi object for it stay across navigation.
+`keepsEdits`: those already in the store also stay at the dates the API or a drag gave them
 */
-export function expandRecurring(eventStore: EventStore, framingRange: DateRange, context: CalendarContext): EventStore {
-  let { dateEnv, pluginHooks, options } = context
+export function expandRecurring(
+  eventStore: EventStore,
+  framingRange: DateRange,
+  context: CalendarContext,
+  keepsEdits?: boolean,
+): EventStore {
   let { defs, instances } = eventStore
   let nameCnts: { [name: string]: number } = {}
 
@@ -71,29 +78,14 @@ export function expandRecurring(eventStore: EventStore, framingRange: DateRange,
   instances = filterHash(instances, (instance: EventInstance) => !defs[instance.defId].recurringDef)
 
   for (let defId in defs) {
-    let def = defs[defId]
-
-    if (def.recurringDef) {
-      let { duration } = def.recurringDef
-
-      if (!duration) {
-        duration = def.allDay ?
-          options.defaultAllDayEventDuration :
-          options.defaultTimedEventDuration
-      }
-
-      let starts = expandRecurringRanges(def, duration, framingRange, dateEnv, pluginHooks.recurringTypes)
-
-      for (let start of starts) {
-        let name = `${defId}:${def.allDay ? start : dateEnv.zone.toZoned(start)}`
+    if (defs[defId].recurringDef) {
+      for (let { range } of expandRecurringDef(defs[defId], framingRange, context)) {
+        let name = `${defId}:${range.start}`
         let repeatCnt = nameCnts[name] || 0 // a rule may give several all-day ones on one day
         let instanceId = repeatCnt ? `${name}:${repeatCnt}` : name
 
         nameCnts[name] = repeatCnt + 1
-        instances[instanceId] = createEventInstance(defId, {
-          start,
-          end: dateEnv.add(start, duration),
-        }, instanceId)
+        instances[instanceId] = (keepsEdits && eventStore.instances[instanceId]) || { instanceId, defId, range }
       }
     }
   }
@@ -101,30 +93,29 @@ export function expandRecurring(eventStore: EventStore, framingRange: DateRange,
   return { defs, instances: keepEqualValues(eventStore.instances, instances, isItemEqual) }
 }
 
-/*
-Event MUST have a recurringDef
-*/
-function expandRecurringRanges(
-  eventDef: EventDef,
-  duration: Duration,
-  framingRange: DateRange,
-  dateEnv: DateEnv,
-  recurringTypes: RecurringType<any>[],
-): PlainMs[] {
-  let typeDef = recurringTypes[eventDef.recurringDef.typeId]
-  let markers = typeDef.expand(
-    eventDef.recurringDef.typeData,
+// the dates of a recurring event's occurrences
+export function expandRecurringDef(def: EventDef, framingRange: DateRange, context: CalendarContext): DateValueRange[] {
+  let { dateEnv, options, pluginHooks } = context
+  let { allDay } = def
+  let { typeId, typeData, duration } = def.recurringDef
+
+  if (!def.hasEnd || !duration) { // setAllDay may have cleared the end
+    duration = allDay ? options.defaultAllDayEventDuration : options.defaultTimedEventDuration
+  }
+
+  return pluginHooks.recurringTypes[typeId].expand(
+    typeData,
     {
       start: dateEnv.subtract(framingRange.start, duration), // for when event starts before framing range and goes into
       end: framingRange.end,
     },
-    dateEnv,
-  )
-
-  // the recurrence plugins don't guarantee that all-day events are start-of-day, so we have to
-  if (eventDef.allDay) {
-    markers = markers.map(startOfDay)
-  }
-
-  return markers
+    (allDay && typeData.dateEnv) || dateEnv, // an all-day one is on the same day in every time zone
+  ).map((start) => (
+    allDay
+      ? buildDatesFromStart({ kind: 'plain', ms: start }, allDay, duration, context)
+      : {
+        kind: 'zoned',
+        range: toZonedRange({ kind: 'plain', range: { start, end: dateEnv.add(start, duration) } }, dateEnv.zone),
+      }
+  ))
 }

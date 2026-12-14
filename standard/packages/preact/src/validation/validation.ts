@@ -1,5 +1,6 @@
 import { DateSpan } from '../events/date-span'
-import { buildEventInstanceRange, instanceRangesIntersect } from '../events/event-instance'
+import { getEventDates } from '../events/event-instance'
+import { dateValueRangesIntersect, toPlainRange } from '../datelib/date-value'
 import { rangeContainsRange } from '../datelib/date-range'
 import { EventImpl } from '../api/EventImpl'
 import { compileEventUis } from '../event-segs/event-ranges'
@@ -20,9 +21,12 @@ export function isInteractionValid(
   dateProfile: DateProfile,
   context: CalendarContext,
 ) {
-  let { instances } = interaction.mutatedEvents
+  let { defs, instances } = interaction.mutatedEvents
   for (let instanceId in instances) {
-    if (!rangeContainsRange(dateProfile.validRange, instances[instanceId].range)) {
+    let instance = instances[instanceId]
+    let dates = getEventDates(defs[instance.defId], instance)
+
+    if (!rangeContainsRange(dateProfile.validRange, toPlainRange(dates, context.dateEnv.zone))) {
       return false
     }
   }
@@ -34,7 +38,7 @@ export function isDateSelectionValid(
   dateProfile: DateProfile,
   context: CalendarContext,
 ) {
-  if (!rangeContainsRange(dateProfile.validRange, dateSelection.range)) {
+  if (!rangeContainsRange(dateProfile.validRange, toPlainRange(dateSelection, context.dateEnv.zone))) {
     return false
   }
   return isNewPropsValid({ dateSelection }, context)
@@ -99,12 +103,12 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
 
   for (let subjectInstanceId in subjectInstances) {
     let subjectInstance = subjectInstances[subjectInstanceId]
-    let subjectRange = subjectInstance.range
     let subjectConfig = subjectConfigs[subjectInstance.defId]
     let subjectDef = subjectDefs[subjectInstance.defId]
+    let subjectDates = getEventDates(subjectDef, subjectInstance)
 
     // constraint
-    if (!allConstraintsPass(subjectConfig.constraints, subjectRange, otherEventStore, state.businessHours, context)) {
+    if (!allConstraintsPass(subjectConfig.constraints, subjectDates, otherEventStore, state.businessHours, context)) {
       return false
     }
 
@@ -115,10 +119,10 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
 
     for (let otherInstanceId in otherInstances) {
       let otherInstance = otherInstances[otherInstanceId]
+      let otherDates = getEventDates(otherDefs[otherInstance.defId], otherInstance)
 
-      // intersect! evaluate (exact-instant-aware: fold-compressed civil readings must
-      // not falsely collide across the two passes of a repeated hour)
-      if (instanceRangesIntersect(subjectRange, otherInstance.range, context.dateEnv)) {
+      // intersect! evaluate
+      if (dateValueRangesIntersect(subjectDates, otherDates, context.dateEnv.zone)) {
         let otherOverlap = otherConfigs[otherInstance.defId].overlap
 
         // consider the other event's overlap. only do this if the subject event is a "real" event
@@ -146,7 +150,7 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
     for (let subjectAllow of subjectConfig.allows) {
       let subjectDateSpan: DateSpan = {
         ...dateSpanMeta,
-        range: subjectInstance.range,
+        ...subjectDates,
         allDay: subjectDef.allDay,
       }
 
@@ -181,11 +185,6 @@ function isDateSelectionPropsValid(state: SplittableProps, context: CalendarCont
   let relevantInstances = relevantEventStore.instances
 
   let selection = state.dateSelection
-  // carry the span's exact instants (stamped by instant-aware views) into range checks
-  let selectionRange = buildEventInstanceRange(
-    selection.range.start, selection.range.end,
-    selection.instantStartMs, selection.instantEndMs,
-  )
   let { selectionConfig } = context.getCurrentData()
 
   if (filterConfig) {
@@ -193,7 +192,7 @@ function isDateSelectionPropsValid(state: SplittableProps, context: CalendarCont
   }
 
   // constraint
-  if (!allConstraintsPass(selectionConfig.constraints, selectionRange, relevantEventStore, state.businessHours, context)) {
+  if (!allConstraintsPass(selectionConfig.constraints, selection, relevantEventStore, state.businessHours, context)) {
     return false
   }
 
@@ -204,9 +203,10 @@ function isDateSelectionPropsValid(state: SplittableProps, context: CalendarCont
 
   for (let relevantInstanceId in relevantInstances) {
     let relevantInstance = relevantInstances[relevantInstanceId]
+    let relevantDates = getEventDates(relevantDefs[relevantInstance.defId], relevantInstance)
 
     // intersect! evaluate
-    if (instanceRangesIntersect(selectionRange, relevantInstance.range, context.dateEnv)) {
+    if (dateValueRangesIntersect(selection, relevantDates, context.dateEnv.zone)) {
       if (selectionConfig.overlap === false) {
         return false
       }

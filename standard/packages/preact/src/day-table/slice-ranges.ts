@@ -1,5 +1,6 @@
 import { DateRange, intersectRanges } from '../datelib/date-range'
 import { Duration } from '../datelib/duration'
+import { TimeZone } from '../datelib/time-zone'
 import { EventStore, createEmptyEventStore } from '../events/event-store'
 import { EventDef, EventDefHash } from '../events/event-def'
 import { EventInstanceHash } from '../events/event-instance'
@@ -14,11 +15,9 @@ import { DayGridRange, buildDayGridRanges } from './day-grid-range'
 import { TimeGridRange } from './time-grid-range'
 import {
   buildBusinessHourRanges,
-  computeActiveRange,
-  intersectDateSpan,
+  buildFraming,
   sliceDateSpanToSegs,
   sliceEventRangesToSegs,
-  sliceMutatedRanges,
 } from '../event-segs/slicing'
 import { DayCol } from './model'
 import { DaySeries } from './day-series'
@@ -50,6 +49,7 @@ export function sliceDayTableEvents(
   lane: DayTableLane,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,
+  zone: TimeZone,
 ): DayTableEventSegs {
   let laneStore = lane.allDayFilter
     ? filterEventStore(eventStore, (def) => isDefInLane(def, lane)) || EMPTY_EVENT_STORE
@@ -57,7 +57,8 @@ export function sliceDayTableEvents(
   let rangeRes = sliceEventStore(
     laneStore,
     eventUiBases,
-    computeActiveRange(dateProfile, Boolean(nextDayThreshold)),
+    buildFraming(dateProfile, Boolean(nextDayThreshold)),
+    zone,
     nextDayThreshold,
   )
 
@@ -77,7 +78,7 @@ export function sliceDayTableBusinessHours(
   context: CalendarContext,
 ): DayTableSeg[] {
   return sliceEventRanges(
-    buildBusinessHourRanges(businessHours, dateProfile, nextDayThreshold, context),
+    buildBusinessHourRanges(businessHours, buildFraming(dateProfile, Boolean(nextDayThreshold)), nextDayThreshold, context),
     daySeries, dayCols, lane,
   )
 }
@@ -94,8 +95,8 @@ export function sliceDayTableDateSelection(
   context: CalendarContext,
 ): DayTableSeg[] {
   return sliceDateSpanToSegs(
-    dateSelection, dateProfile, nextDayThreshold, eventUiBases, context, intersectDateSpan,
-    (span) => sliceRangeToCoords(span.range, daySeries, dayCols, lane),
+    dateSelection, buildFraming(dateProfile, Boolean(nextDayThreshold)), eventUiBases, context,
+    (range) => sliceRangeToCoords(range, daySeries, dayCols, lane),
   )
 }
 
@@ -113,6 +114,7 @@ export function sliceDayTableInteraction(
   lane: DayTableLane,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,
+  zone: TimeZone,
 ): SlicedEventInteraction<DayTableRange> | null {
   if (!interaction) {
     return null
@@ -133,8 +135,12 @@ export function sliceDayTableInteraction(
     mutatedEvents = mutatedSubset || EMPTY_EVENT_STORE
   }
 
+  let { fg } = sliceEventStore(
+    mutatedEvents, eventUiBases, buildFraming(dateProfile, Boolean(nextDayThreshold)), zone, nextDayThreshold,
+  )
+
   return {
-    segs: sliceEventRanges(sliceMutatedRanges(mutatedEvents, eventUiBases, dateProfile, nextDayThreshold), daySeries, dayCols, lane),
+    segs: sliceEventRanges(fg, daySeries, dayCols, lane),
     affectedInstances: affectedEvents.instances,
     isEvent: interaction.isEvent,
   }

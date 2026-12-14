@@ -10,7 +10,7 @@ export class ViewImpl implements ViewApi {
   constructor(
     public type: string,
     private getCurrentData: () => CalendarData,
-    private dateEnv: DateEnv,
+    public dateEnv: DateEnv, // for sliceEvents
   ) {
   }
 

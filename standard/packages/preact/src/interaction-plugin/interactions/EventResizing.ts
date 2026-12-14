@@ -6,15 +6,14 @@ import type { Duration } from '../../datelib/duration'
 import type { Hit } from '../../interactions/hit'
 import { computeHitDelta } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
-import { addDeltaToRangeEdge, applyMutationToEventStore, rebaseInteractionEvents } from '../../events/event-mutation'
-import type { EventInstanceRange } from '../../events/event-instance'
-import { getRangeInstantStartMs, getRangeInstantEndMs } from '../../events/event-instance'
+import { applyMutationToEventStore, getDeltaDuration, joinMovedDates, moveDate, rebaseInteractionEvents } from '../../events/event-mutation'
+import { getEventDates } from '../../events/event-instance'
+import type { DateValue } from '../../datelib/date-value'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import type { EventStore } from '../../events/event-store'
 import { getRelevantEvents, createEmptyEventStore } from '../../events/event-store'
 import { enableCursor, disableCursor } from '../../util/dom-manip'
 import { getElEventRange } from '../../events/components/el-event-range'
-import { createDuration } from '../../datelib/duration'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidSegDownEl } from '../../interactions/hit-target'
@@ -119,7 +118,6 @@ export class EventResizing extends Interaction {
     let { context } = this.target
     let relevantEvents = this.relevantEvents!
     let initialHit = this.hitDragging.initialHit!
-    let eventInstance = this.eventRange.instance!
     let mutation: EventMutation | null = null
     let mutatedRelevantEvents: EventStore | null = null
     let isInvalid = false
@@ -135,7 +133,7 @@ export class EventResizing extends Interaction {
           initialHit,
           hit,
           (ev.subjectEl as HTMLElement).classList.contains(classNames.internalEventResizerStart),
-          eventInstance.range,
+          this.eventRange,
         )
       }
     }
@@ -226,8 +224,8 @@ export class EventResizing extends Interaction {
       context.emitter.trigger('eventResize', {
         ...eventChangeData,
         el: this.draggingSegEl,
-        startDelta: this.validMutation.startDelta || createDuration(0),
-        endDelta: this.validMutation.endDelta || createDuration(0),
+        startDelta: getDeltaDuration(this.validMutation.startDelta),
+        endDelta: getDeltaDuration(this.validMutation.endDelta),
         jsEvent: ev.origEvent as MouseEvent,
         view: context.viewApi,
       })
@@ -254,51 +252,16 @@ function computeMutation(
   hit0: Hit,
   hit1: Hit,
   isFromStart: boolean,
-  instanceRange: EventInstanceRange,
+  { def, instance }: EventRenderRange,
 ): EventMutation | null {
-  const { context } = hit0
-  let date0 = hit0.dateSpan.range.start
-  let date1 = hit1.dateSpan.range.start
-  const { delta, instantDeltaMs } = computeHitDelta(hit0, hit1, {
-    date0,
-    date1,
-    largeUnit: hit0.largeUnit,
-  })
+  let { dateEnv } = hit0.context
+  let delta = computeHitDelta(hit0, hit1, hit0.largeUnit)
+  let { kind, range } = getEventDates(def, instance)
+  let start = { kind, ms: range.start } as DateValue
+  let end = { kind, ms: range.end } as DateValue
 
-  // validate with the SAME baseline the mutation will apply with (addDeltaToRangeEdge
-  // bases instant deltas off the edge's stored instant). on the exact path, real-time
-  // order is the truth — the mutation re-expresses fold-compressed civil markers itself
   if (isFromStart) {
-    const newStart = addDeltaToRangeEdge(
-      instanceRange.start, instanceRange.instantStartMs, delta, instantDeltaMs ?? undefined, context,
-    )
-
-    if (
-      newStart.instantMs != null
-        ? newStart.instantMs < getRangeInstantEndMs(instanceRange, context.dateEnv)
-        : newStart.marker < instanceRange.end
-    ) {
-      return {
-        startDelta: delta,
-        ...(instantDeltaMs != null ? { instantStartDeltaMs: instantDeltaMs } : {}),
-      }
-    }
-  } else {
-    const newEnd = addDeltaToRangeEdge(
-      instanceRange.end, instanceRange.instantEndMs, delta, instantDeltaMs ?? undefined, context,
-    )
-
-    if (
-      newEnd.instantMs != null
-        ? newEnd.instantMs > getRangeInstantStartMs(instanceRange, context.dateEnv)
-        : newEnd.marker > instanceRange.start
-    ) {
-      return {
-        endDelta: delta,
-        ...(instantDeltaMs != null ? { instantEndDeltaMs: instantDeltaMs } : {}),
-      }
-    }
+    return joinMovedDates(moveDate(start, delta, dateEnv), end, dateEnv.zone) && { startDelta: delta }
   }
-
-  return null
+  return joinMovedDates(start, moveDate(end, delta, dateEnv), dateEnv.zone) && { endDelta: delta }
 }

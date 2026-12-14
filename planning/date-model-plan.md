@@ -811,8 +811,8 @@ on its own at any time.
 
 ## Changelog and docs
 
-Drafts. Each entry goes into `standard/CHANGELOG.md` (the timeline one into `premium/CHANGELOG.md`) in the
-commit that builds it. The docs changes are in fullcalendar-evals' `queues/docs-changes.md`, under "Dates,
+Drafts. Each entry goes into `standard/CHANGELOG.md` (the premium one only points to it) in the commit that
+builds it. The docs changes are in fullcalendar-evals' `queues/docs-changes.md`, under "Dates,
 time zones and recurrence", and go live on release day.
 
 Step 3:
@@ -820,10 +820,9 @@ Step 3:
 ```md
 - FIX: After a `timeZone` change, changing one event in the `events` array moved others. An event whose time has no zone or offset (`2026-06-10T09:00:00`) is read in the calendar's time zone when you first give it, and now stays at that moment until you change its `start`, `end` or `allDay`
 - FIX: An event that starts in the hour skipped by daylight saving was drawn at that nonexistent time. It's now drawn at the time its text says, an hour later
-- FIX: Moving an event to another resource during the hour repeated by daylight saving changed its time
+- FIX: Resource TimeGrid: moving an event to another resource during the hour repeated by daylight saving changed its time
 - FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
-- FIX: In a timeline, an all-day event dropped on the second of two repeated hours landed on the first
-- FIX: After a `timeZone` change, a recurring event that belongs in the view in the new time zone was missing until you navigated
+- FIX: An all-day event dragged from another calendar to a timeline, onto the second of two repeated hours, landed on the first
 - FIX: Calling `setAllDay` on one occurrence of a recurring event left the others with times, and gave part of a day after navigating
 - FIX: An external element with a `startTime`, dropped on a day, made an all-day event with a time. It now makes a timed event (#6598)
 - FIX: An external element with a `duration` shorter than a day, dropped on a day, made an all-day event that ended partway through it. It now lasts the whole day (#5755)
@@ -835,6 +834,7 @@ Step 4:
 
 ```md
 - FIX: After a `timeZone` change, navigating could move all-day recurring events to another day
+- FIX: After a `timeZone` change, a recurring event that belongs in the view in the new time zone could be missing
 - FIX: A recurring event with a `duration` lasted an hour too long or too short if daylight saving changed during it. An `endTime` still names a time on the clock
 ```
 

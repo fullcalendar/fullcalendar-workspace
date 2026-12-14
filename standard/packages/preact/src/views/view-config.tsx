@@ -81,7 +81,7 @@ TODO: converge with ViewContainer
 function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentInfo>) {
   return function ViewHookComponent(viewProps: ViewProps) {
     const context = useViewContext()
-    const { options, viewSpec } = context
+    const { options, viewSpec, dateEnv } = context
     const { headerToolbar, footerToolbar } = options
     const toolbarOptions = useMemo(() => ({ headerToolbar, footerToolbar }), [headerToolbar, footerToolbar])
     const contentDateProfile = useMemo(
@@ -89,8 +89,8 @@ function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentI
       [viewProps.dateProfile],
     )
     const contentDateSelection = useMemo(
-      () => buildViewContentDateSpan(viewProps.dateSelection),
-      [viewProps.dateSelection],
+      () => buildViewContentDateSpan(viewProps.dateSelection, dateEnv.zone),
+      [viewProps.dateSelection, dateEnv.zone],
     )
     const renderProps: ViewContentInfo = {
       // the "extra" props, for sliceEvents...

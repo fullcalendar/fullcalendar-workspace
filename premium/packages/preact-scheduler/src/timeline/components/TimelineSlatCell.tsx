@@ -7,6 +7,7 @@ import {
   useRenderHookEl,
   useViewContext,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import { memo, useMemo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -15,11 +16,11 @@ import { applyExactSlotMeta } from '../timeline-time-axis'
 
 export interface TimelineSlatCellProps {
   date: PlainMs
-  startMs: number | null
+  startMs: ZonedMs | null
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   isMajor: boolean
   borderStart: boolean

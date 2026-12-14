@@ -1,6 +1,9 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { EventStore } from '../events/event-store'
-import { EventInstance } from '../events/event-instance'
+import { EventInstance, getEventDates } from '../events/event-instance'
+import { toPlainRange } from '../datelib/date-value'
+import { TimeZone } from '../datelib/time-zone'
+import type { ViewImpl } from '../api/ViewImpl'
 import { EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange } from '../event-segs/event-ranges'
 import { DateSpan } from '../events/date-span'
@@ -59,8 +62,8 @@ export type ViewContentEventRange = Omit<EventRenderRange, 'range' | 'instance'>
 
 export type ViewContentDateSpan = Omit<DateSpan, 'range'> & { range: UtcDateRange }
 
-export function buildViewContentDateSpan(dateSpan: DateSpan | null): ViewContentDateSpan | null {
-  return dateSpan && { ...dateSpan, range: rangeToUtcDates(dateSpan.range) }
+export function buildViewContentDateSpan(dateSpan: DateSpan | null, zone: TimeZone): ViewContentDateSpan | null {
+  return dateSpan && { ...dateSpan, kind: 'plain', range: rangeToUtcDates(toPlainRange(dateSpan, zone)) }
 }
 
 // each content date profile's date profile, for sliceEvents
@@ -108,21 +111,26 @@ export function sliceEvents(
 ): ViewContentEventRange[] {
   // from the given date profile, which a custom view may have copied or changed
   const { activeRange } = props.dateProfile
+  const { zone } = (props.view as ViewImpl).dateEnv
 
   return sliceEventStore(
     props.eventStore,
     props.eventUiBases,
-    activeRange && {
-      start: markerFromUtcDate(activeRange.start),
-      end: markerFromUtcDate(activeRange.end),
+    {
+      kind: 'plain',
+      range: activeRange && {
+        start: markerFromUtcDate(activeRange.start),
+        end: markerFromUtcDate(activeRange.end),
+      },
     },
+    zone,
     allDay ? props.nextDayThreshold : null,
   ).fg.map((eventRange) => ({
     ...eventRange,
-    range: rangeToUtcDates(eventRange.range),
+    range: rangeToUtcDates(eventRange.range as DateRange),
     instance: eventRange.instance && {
       ...eventRange.instance,
-      range: rangeToUtcDates(eventRange.instance.range),
+      range: rangeToUtcDates(toPlainRange(getEventDates(eventRange.def, eventRange.instance), zone)),
     },
   }))
 }

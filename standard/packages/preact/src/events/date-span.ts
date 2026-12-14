@@ -1,14 +1,12 @@
-import { DateRange, rangesEqual, OpenDateRange } from '../datelib/date-range'
+import { DateRange, rangesEqual } from '../datelib/date-range'
+import { DateValue, DateValueRange, joinDates, toPlainMs, toPlainRange, toZonedRange } from '../datelib/date-value'
 import { DateInput, DateEnv } from '../datelib/env'
 import { Duration } from '../datelib/duration'
-import {
-  addDurationToEdge, buildRangeEdgeOutput, buildValidInstanceRange, createEventInstance,
-  EventInstanceRange, resolveEdgeInstantMs,
-} from './event-instance'
 import { parseEventDef, refineEventDef } from './event-parse'
 import { EventRenderRange, compileEventUi } from '../event-segs/event-ranges'
 import { EventUiBases } from './event-ui'
 import { CalendarContext } from '../context/CalendarContext'
+import { guid } from '../util/misc'
 import { refineProps, identity, Identity } from '../options/refine'
 
 /*
@@ -18,34 +16,20 @@ Contains other metadata like allDay, and anything else Components might like to 
 TODO: in future, put otherProps in own object.
 */
 
-export interface OpenDateSpanInput {
-  start?: DateInput
-  end?: DateInput
+export interface DateSpanInput {
+  start: DateInput
+  end: DateInput
   allDay?: boolean
   [otherProp: string]: any
 }
 
-export interface DateSpanInput extends OpenDateSpanInput {
-  start: DateInput
-  end: DateInput
-}
-
-export interface OpenDateSpan {
-  range: OpenDateRange
-  allDay: boolean
-  // Exact epoch instants, stamped by instant-aware views (e.g. timed timeline axes) when
-  // producing hits/selections. Transient interaction data (event data persists its own
-  // instants on EventInstanceRange, fed from parse/mutation; external drops copy the span's
-  // start instant over). Needed because a PlainMs alone cannot distinguish repeated civil
-  // times during a fall-back DST transition. When absent, derive via dateEnv.toDate()
-  // (resolves ambiguity deterministically). See getDateSpanInstantStartMs/getDateSpanInstantEndMs.
-  instantStartMs?: number
-  instantEndMs?: number
+/*
+Its dates are moments on an axis of moments (the timeline's), and readings on an axis of clock times or
+days, where two places may be the same moment
+*/
+export type DateSpan = DateValueRange & {
+  allDay: boolean // always readings
   [otherProp: string]: any
-}
-
-export interface DateSpan extends OpenDateSpan {
-  range: DateRange
 }
 
 export interface RangeApi {
@@ -75,99 +59,41 @@ const STANDARD_PROPS = {
   allDay: Boolean,
 }
 
-export function parseDateSpan(raw: DateSpanInput, dateEnv: DateEnv, defaultDuration?: Duration): DateSpan | null {
-  let span = parseOpenDateSpan(raw, dateEnv)
+// null if there's no start, or if the dates are moments and not in order
+export function parseDateSpan(raw: DateSpanInput, dateEnv: DateEnv, defaultDuration: Duration): DateSpan | null {
+  let { refined, extra } = refineProps(raw, STANDARD_PROPS)
+  let startInput = refined.start != null ? dateEnv.createMarkerMeta(refined.start) : null
+  let endInput = refined.end != null ? dateEnv.createMarkerMeta(refined.end) : null
 
-  if (!span) {
+  if (!startInput) {
     return null
   }
 
-  let { range } = span
-
-  if (range.start == null) {
-    return null
-  }
-
-  if (range.end == null) {
-    if (defaultDuration == null) {
-      return null
-    }
-
-    const endEdge = addDurationToEdge(
-      { marker: range.start, instantMs: span.instantStartMs },
-      defaultDuration,
-      dateEnv,
-    )
-
-    range.end = endEdge.marker
-
-    if (endEdge.instantMs != null) {
-      span.instantEndMs = endEdge.instantMs
-    }
-  }
-
-  return span as DateSpan
-}
-
-/*
-TODO: somehow combine with parseRange?
-Will return null if the start/end props were present but parsed invalidly.
-*/
-export function parseOpenDateSpan(raw: OpenDateSpanInput, dateEnv: DateEnv): OpenDateSpan | null {
-  let { refined: standardProps, extra } = refineProps(raw, STANDARD_PROPS)
-  let startMeta = standardProps.start != null ? dateEnv.createMarkerMeta(standardProps.start) : null
-  let endMeta = standardProps.end != null ? dateEnv.createMarkerMeta(standardProps.end) : null
-  let { allDay } = standardProps
-
-  if (allDay == null) {
-    allDay = (startMeta && startMeta.isTimeUnspecified) &&
-      (!endMeta || endMeta.isTimeUnspecified)
-  }
-
-  let range: OpenDateRange = {
-    start: startMeta ? startMeta.marker : null,
-    end: endMeta ? endMeta.marker : null,
-  }
-
-  if (!allDay && startMeta && endMeta && (startMeta.instantMs != null || endMeta.instantMs != null)) {
-    const validRange = buildValidInstanceRange(
-      { marker: startMeta.marker, instantMs: startMeta.instantMs },
-      { marker: endMeta.marker, instantMs: endMeta.instantMs },
-      dateEnv,
-    )
-
-    if (!validRange && startMeta.instantMs != null && endMeta.instantMs != null) {
-      return null
-    }
-
-    if (validRange) {
-      range = { start: validRange.start, end: validRange.end }
-    }
-  }
-
-  const span: OpenDateSpan = {
-    range,
-    allDay,
-    ...extra,
-  }
+  let allDay = refined.allDay ?? (startInput.isTimeUnspecified && (!endInput || endInput.isTimeUnspecified))
+  let { zone } = dateEnv
+  let start: DateValue = startInput
+  let end: DateValue | null = endInput
 
   if (allDay) {
-    delete span.instantStartMs
-    delete span.instantEndMs
-  } else {
-    if (startMeta?.instantMs != null) {
-      span.instantStartMs = startMeta.instantMs
-    }
-    if (endMeta?.instantMs != null) {
-      span.instantEndMs = endMeta.instantMs
-    }
+    start = { kind: 'plain', ms: toPlainMs(start, zone) }
+    end = end && { kind: 'plain', ms: toPlainMs(end, zone) }
   }
 
-  return span
+  if (!end) {
+    end = start.kind === 'zoned'
+      ? { kind: 'zoned', ms: dateEnv.addZoned(start.ms, defaultDuration) }
+      : { kind: 'plain', ms: dateEnv.add(start.ms, defaultDuration) }
+  }
+
+  let dates: DateValueRange | null = start.kind === 'plain' && end.kind === 'plain'
+    ? { kind: 'plain', range: { start: start.ms, end: end.ms } }
+    : joinDates(start, end, zone)
+
+  return dates && { ...extra, ...dates, allDay }
 }
 
 export function isDateSpansEqual(span0: DateSpan, span1: DateSpan): boolean {
-  return rangesEqual(span0.range, span1.range) &&
+  return rangesEqual<number>(span0.range, span1.range) &&
     span0.allDay === span1.allDay &&
     isSpanPropsEqual(span0, span1)
 }
@@ -195,42 +121,38 @@ function isSpanPropsEqual(span0: DateSpan, span1: DateSpan): boolean {
 
 export function buildDateSpanApi(span: DateSpan, dateEnv: DateEnv): DateSpanApi {
   return {
-    ...buildRangeApi(span.range, dateEnv, span.allDay, span),
+    ...buildRangeApi(span, dateEnv, span.allDay),
     allDay: span.allDay,
   }
 }
 
 export function buildRangeApiWithTimeZone(range: DateRange, dateEnv: DateEnv, omitTime?: boolean): RangeApiWithTimeZone {
   return {
-    ...buildRangeApi(range, dateEnv, omitTime),
+    ...buildRangeApi({ kind: 'plain', range }, dateEnv, omitTime),
     timeZone: dateEnv.timeZone,
   }
 }
 
-export function buildRangeApi(range: DateRange, dateEnv: DateEnv, omitTime?: boolean, rangeMeta?: { instantStartMs?: number, instantEndMs?: number }): RangeApi {
-  // exact instants may ride on a span (rangeMeta) or on the range itself
-  const instantStartMs = rangeMeta?.instantStartMs ?? (range as EventInstanceRange).instantStartMs
-  const instantEndMs = rangeMeta?.instantEndMs ?? (range as EventInstanceRange).instantEndMs
-  const start = buildRangeEdgeOutput(range.start, instantStartMs, dateEnv, omitTime)
-  const end = buildRangeEdgeOutput(range.end, instantEndMs, dateEnv, omitTime)
+export function buildRangeApi(dates: DateValueRange, dateEnv: DateEnv, omitTime?: boolean): RangeApi {
+  let { start, end } = toZonedRange(dates, dateEnv.zone)
+  let plainRange = omitTime && toPlainRange(dates, dateEnv.zone)
 
   return {
-    start: start.date,
-    end: end.date,
-    startStr: start.dateStr,
-    endStr: end.dateStr,
+    start: new Date(start),
+    end: new Date(end),
+    startStr: plainRange ? dateEnv.formatIso(plainRange.start, { omitTime }) : dateEnv.formatZonedIso(start),
+    endStr: plainRange ? dateEnv.formatIso(plainRange.end, { omitTime }) : dateEnv.formatZonedIso(end),
   }
 }
 
-export function getDateSpanInstantStartMs(dateSpan: DateSpan, dateEnv: DateEnv): number {
-  return resolveEdgeInstantMs(dateSpan.range.start, dateSpan.instantStartMs, dateEnv)
-}
-
-export function getDateSpanInstantEndMs(dateSpan: DateSpan, dateEnv: DateEnv): number {
-  return resolveEdgeInstantMs(dateSpan.range.end, dateSpan.instantEndMs, dateEnv)
-}
-
-export function fabricateEventRange(dateSpan: DateSpan, eventUiBases: EventUiBases, context: CalendarContext): EventRenderRange {
+// the selection as an event's render range. `dates`: the part of it in the view, of its axis's kind
+export function fabricateEventRange(
+  dateSpan: DateSpan,
+  dates: DateValueRange,
+  eventUiBases: EventUiBases,
+  context: CalendarContext,
+): EventRenderRange {
+  let { zone } = context.dateEnv
   let res = refineEventDef({ editable: false }, context)
   let def = parseEventDef(
     res.refined,
@@ -242,10 +164,14 @@ export function fabricateEventRange(dateSpan: DateSpan, eventUiBases: EventUiBas
   )
 
   return {
+    ...dates,
     def,
     ui: compileEventUi(def, eventUiBases),
-    instance: createEventInstance(def.defId, dateSpan.range),
-    range: dateSpan.range,
+    instance: {
+      instanceId: guid(),
+      defId: def.defId,
+      range: dateSpan.allDay ? toPlainRange(dates, zone) : toZonedRange(dates, zone),
+    },
     isStart: true,
     isEnd: true,
   }

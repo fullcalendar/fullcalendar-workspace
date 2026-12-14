@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useState, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { PlainMs, DateProfile, RefMap, setRef, useLatest, useViewOptions, useAfterSize, DayRange } from '@fullcalendar/preact/protected-api'
+import { PlainMs, DateProfile, RefMap, setRef, useLatest, useViewOptions, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
 import { TimelineHeaderCell } from './TimelineHeaderCell'
@@ -10,7 +10,7 @@ export interface TimelineHeaderRowProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   rowLevel: number // 0 is closest to divider (like "ground floor")
   cells: TimelineHeaderCellData[]

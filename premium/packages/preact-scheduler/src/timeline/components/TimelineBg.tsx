@@ -5,13 +5,13 @@ import {
   DateEnv,
   ViewOptionsRefined,
   getEventRangeMeta,
-  PlainMs,
   Dictionary,
   buildEventRangeKey,
   EventRangeProps,
   useDateEnv,
   useViewOptions,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { computeSegHorizontals } from '../timeline-positioning'
@@ -21,8 +21,7 @@ import { TimelineDateProfile } from '../timeline-date-profile'
 
 export interface TimelineBgProps {
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   // content
@@ -61,7 +60,7 @@ function renderSegs(
   segs: (TimelineRange & EventRangeProps)[],
   fillType: string,
 ) {
-  const { tDateProfile, todayRange, nowDate } = props
+  const { tDateProfile, todayRange } = props
   const clipStart = props.clipStart ?? 0
   const clipEnd = props.clipEnd ?? Infinity
   // fills follow the same assumed-then-measured path as events, so the first
@@ -96,7 +95,7 @@ function renderSegs(
                     isEnd={seg.isEnd}
                     isVertical={false}
                     renderProps={props.renderProps}
-                    {...getEventRangeMeta(seg.eventRange, todayRange, nowDate, props.nowMs)}
+                    {...getEventRangeMeta(seg.eventRange, todayRange, dateEnv.zone, props.nowMs)}
                   />
                 ) : (
                   renderFill(fillType, options)

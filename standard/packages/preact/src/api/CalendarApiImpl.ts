@@ -1,6 +1,7 @@
 import { markerFromUtcDate, PlainMs } from '../datelib/marker'
 import { FormatterInput, createFormatter } from '../datelib/formatting'
 import { createDuration } from '../datelib/duration'
+import { toPlainMs, toZonedMs } from '../datelib/date-value'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { PointerDragEvent } from '../interactions/pointer-types'
 import type { CalendarStore } from '../store/CalendarStore'
@@ -231,41 +232,35 @@ export class CalendarApiImpl implements CalendarApi {
 
   formatDate(d: DateInput, formatter: FormatterInput): string {
     let { dateEnv } = this.getCurrentData()
-    let dateMeta = dateEnv.createMarkerMeta(d)
 
     return joinDateTimeFormatParts(
-      dateEnv.formatToParts(
-        dateMeta.marker,
-        createFormatter(formatter),
-        { instantMs: dateMeta.instantMs },
-      ),
+      dateEnv.formatZonedToParts(toZonedMs(dateEnv.createMarkerMeta(d), dateEnv.zone), createFormatter(formatter)),
     )
   }
 
   // `settings` is for formatter AND isEndExclusive
   formatRange(d0: DateInput, d1: DateInput, settings: any): string { // TODO: settings type
     let { dateEnv } = this.getCurrentData()
-    let startMeta = dateEnv.createMarkerMeta(d0)
-    let endMeta = dateEnv.createMarkerMeta(d1)
 
     return joinDateTimeFormatParts(
       dateEnv.formatRangeToParts(
-        startMeta.marker,
-        endMeta.marker,
-        createFormatter(settings),
         {
-          isEndExclusive: settings.isEndExclusive,
-          startInstantMs: startMeta.instantMs,
-          endInstantMs: endMeta.instantMs,
+          start: toZonedMs(dateEnv.createMarkerMeta(d0), dateEnv.zone),
+          end: toZonedMs(dateEnv.createMarkerMeta(d1), dateEnv.zone),
         },
+        createFormatter(settings),
+        settings.isEndExclusive,
       ),
     )
   }
 
   formatIso(d: DateInput, omitTime?: boolean): string {
     let { dateEnv } = this.getCurrentData()
+    let date = dateEnv.createMarkerMeta(d)
 
-    return dateEnv.formatIso(dateEnv.createMarkerMeta(d).marker, { omitTime })
+    return omitTime
+      ? dateEnv.formatIso(toPlainMs(date, dateEnv.zone), { omitTime })
+      : dateEnv.formatZonedIso(toZonedMs(date, dateEnv.zone))
   }
 
   // Date Selection / Event Selection / DayClick
@@ -352,7 +347,7 @@ export class CalendarApiImpl implements CalendarApi {
       eventSource = sourceApi.internalEventSource
     }
 
-    let tuple = parseEvent(eventInput, eventSource, state, false)
+    let tuple = parseEvent(eventInput, eventSource, state)
 
     if (tuple) {
       let newEventApi = new EventImpl(

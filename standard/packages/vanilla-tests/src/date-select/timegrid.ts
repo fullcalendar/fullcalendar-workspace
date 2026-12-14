@@ -162,7 +162,7 @@ describe('selecting dates in timeGrid', () => {
   describe('across DST', () => {
     const dstOptions = { ...options, timeZone: 'America/New_York', initialView: 'timeGridDay' }
 
-    it('gives selection edges in the spring-forward gap the instants of their Dates', async () => {
+    it('moves a selection starting in the spring-forward gap past it, keeping its length', async () => {
       const select = vi.fn()
       const calendar = initCalendar({ ...dstOptions, initialDate: '2024-03-10', select })
       await waitForSettle()
@@ -173,8 +173,8 @@ describe('selecting dates in timeGrid', () => {
 
       // 02:30 doesn't exist, and resolves forward to 03:30 EDT
       const info = select.mock.calls[0][0]
-      expect([info.startStr, info.endStr]).toEqual(['2024-03-10T03:30:00-04:00', '2024-03-10T03:30:00-04:00'])
-      expect([info.start.toISOString(), info.end.toISOString()]).toEqual(['2024-03-10T07:30:00.000Z', '2024-03-10T07:30:00.000Z'])
+      expect([info.startStr, info.endStr]).toEqual(['2024-03-10T03:30:00-04:00', '2024-03-10T04:30:00-04:00'])
+      expect([info.start.toISOString(), info.end.toISOString()]).toEqual(['2024-03-10T07:30:00.000Z', '2024-03-10T08:30:00.000Z'])
     })
 
     it('resolves an ambiguous fall-back edge to the first occurrence', async () => {

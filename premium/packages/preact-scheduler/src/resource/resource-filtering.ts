@@ -1,7 +1,7 @@
 import { Duration } from '@fullcalendar/preact/public-api'
 import {
-  DateRange, DayCol, EventDefHash, EventInstanceHash, EventStore,
-  addDays, computeVisibleDayRange, filterHash, rangesIntersect,
+  DateRange, DayCol, EventDefHash, EventInstanceHash, EventStore, TimeZone,
+  addDays, computeVisibleDayRange, filterHash, getEventDates, rangesIntersect, toPlainRange,
 } from '@fullcalendar/preact/protected-api'
 import { ResourceHash } from './resource'
 
@@ -40,12 +40,13 @@ export function filterResourceStore(
   doFilterResourcesWithEvents: boolean,
   eventStore: EventStore,
   activeRange: DateRange,
+  zone: TimeZone,
 ): ResourceHash {
   if (!doFilterResourcesWithEvents) {
     return resourceStore
   }
 
-  let instancesInRange = filterEventInstancesInRange(eventStore.instances, activeRange)
+  let instancesInRange = filterEventInstancesInRange(eventStore, activeRange, zone)
   let hasEvents = computeHasEvents(instancesInRange, eventStore.defs)
 
   Object.assign(hasEvents, computeAncestorHasEvents(hasEvents, resourceStore))
@@ -53,8 +54,10 @@ export function filterResourceStore(
   return filterHash(resourceStore, (resource, resourceId) => hasEvents[resourceId])
 }
 
-function filterEventInstancesInRange(eventInstances: EventInstanceHash, activeRange: DateRange) {
-  return filterHash(eventInstances, (eventInstance) => rangesIntersect(eventInstance.range, activeRange))
+function filterEventInstancesInRange({ defs, instances }: EventStore, activeRange: DateRange, zone: TimeZone) {
+  return filterHash(instances, (instance) => (
+    rangesIntersect(toPlainRange(getEventDates(defs[instance.defId], instance), zone), activeRange)
+  ))
 }
 
 function computeHasEvents(eventInstances: EventInstanceHash, eventDefs: EventDefHash) {
@@ -118,6 +121,7 @@ export function computeHasEventsByDate(
   eventStore: EventStore,
   resourceStore: ResourceHash,
   dayCols: DayCol[],
+  zone: TimeZone,
   nextDayThreshold: Duration | null = null,
 ): HasEventsByDate {
   let hasEventsByDate: HasEventsByDate = dayCols.map(() => ({}))
@@ -128,10 +132,13 @@ export function computeHasEventsByDate(
 
   for (let instanceId in eventStore.instances) {
     let instance = eventStore.instances[instanceId]
-    let { allDay, resourceIds } = eventStore.defs[instance.defId]
-    let range = (!allDay && nextDayThreshold)
-      ? computeVisibleDayRange(instance.range, nextDayThreshold) as DateRange
-      : instance.range
+    let def = eventStore.defs[instance.defId]
+    let { allDay, resourceIds } = def
+    let range = toPlainRange(getEventDates(def, instance), zone)
+
+    if (!allDay && nextDayThreshold) {
+      range = computeVisibleDayRange(range, nextDayThreshold) as DateRange
+    }
 
     for (let dateI = 0; dateI < dayCols.length; dateI += 1) {
       if (rangesIntersect(range, allDay ? civilDayRanges[dateI] : dayCols[dateI].range)) {

@@ -1,4 +1,4 @@
-import { CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, multiplyDuration, ScrollTarget, startOfDay } from '@fullcalendar/preact/protected-api'
+import { CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
 import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
@@ -123,7 +123,7 @@ export function dateToCoord( // pixels
 
 // for TIMED axes only (tDateProfile.timeAxis must be populated)
 export function msToCoord( // pixels
-  dateMs: number,
+  dateMs: ZonedMs,
   tDateProfile: TimelineDateProfile,
   slotWidth: number,
 ): number {
@@ -182,13 +182,6 @@ export function computeSegHorizontals(
   }
 }
 
-export interface TimelineSnapRange {
-  start: PlainMs
-  end: PlainMs
-  startMs: number | null // populated for timed axes
-  endMs: number | null // populated for timed axes
-}
-
 export interface TimelineHitData {
   slatIndex: number
   dateSpan: DateSpan
@@ -229,20 +222,15 @@ export function computeTimelineHitData(
   return {
     slatIndex,
     dateSpan: {
-      range: { start: snap.start, end: snap.end },
+      ...snap,
       allDay: !tDateProfile.isTimeScale,
-      ...(snap.startMs != null ? {
-        instantStartMs: snap.startMs,
-        instantEndMs: snap.endMs,
-      } : {}),
     },
     rect: { left, right },
   }
 }
 
 /*
-The date range of a single snap-cell, for hit-detection.
-Timed axes read the canonical instant-based axis; whole-day axes use civil-marker arithmetic.
+The dates of a single snap-cell, for hit-detection: moments on a timed axis, otherwise readings.
 Returns null when the snap has no real span (e.g. the tail of a slot truncated by a DST
 transition, which renders at full width but represents a shorter real duration).
 */
@@ -251,7 +239,7 @@ export function computeSnapRange(
   localSnapIndex: number, // the snap # relative to start of slat
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
-): TimelineSnapRange | null {
+): DateValueRange | null {
   const { timeAxis } = tDateProfile
 
   if (timeAxis) {
@@ -260,19 +248,10 @@ export function computeSnapRange(
     }
 
     const slot = timeAxis.slots[slatIndex]
-    const startMs = slot.startMs + (localSnapIndex * timeAxis.snapStepMs)
-    const endMs = Math.min(startMs + timeAxis.snapStepMs, slot.endMs)
+    const start = slot.startMs + (localSnapIndex * timeAxis.snapStepMs) as ZonedMs
+    const end = Math.min(start + timeAxis.snapStepMs, slot.endMs) as ZonedMs
 
-    if (startMs >= endMs) {
-      return null
-    }
-
-    return {
-      start: dateEnv.timestampToMarker(startMs),
-      end: dateEnv.timestampToMarker(endMs),
-      startMs,
-      endMs,
-    }
+    return start < end ? { kind: 'zoned', range: { start, end } } : null
   }
 
   if (slatIndex >= tDateProfile.slotDates.length) {
@@ -284,10 +263,5 @@ export function computeSnapRange(
     multiplyDuration(tDateProfile.snapDuration, localSnapIndex),
   )
 
-  return {
-    start,
-    end: dateEnv.add(start, tDateProfile.snapDuration),
-    startMs: null,
-    endMs: null,
-  }
+  return { kind: 'plain', range: { start, end: dateEnv.add(start, tDateProfile.snapDuration) } }
 }

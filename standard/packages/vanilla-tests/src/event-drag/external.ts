@@ -57,12 +57,35 @@ describe('dragging external elements onto the calendar', () => {
       makeDraggable(externalEl, { startTime: '05:00' })
       await dragExternalEl(externalEl, () => new DayGridModel(calendar.el).pointForDate('2014-11-13'))
 
-      expect(calendar.getEvents()[0].startStr).toBe('2014-11-13T05:00:00Z')
+      // https://github.com/fullcalendar/fullcalendar/issues/6598: a timed event, not an all-day one
+      const [event] = calendar.getEvents()
+      expect([event.startStr, event.end, event.allDay]).toEqual(['2014-11-13T05:00:00Z', null, false])
 
       // https://github.com/fullcalendar/fullcalendar/issues/2955: drop reports the day, not the startTime
       expect(drop).toHaveBeenCalledOnce()
       expect(drop.mock.calls[0][0].dateStr).toBe('2014-11-13')
       expect(drop.mock.calls[0][0].allDay).toBe(true)
+    })
+
+    // https://github.com/fullcalendar/fullcalendar/issues/5755
+    it.each<[string, object, (string | null | boolean)[]]>([
+      ['a duration shorter than a day, for one whole day', { duration: '02:00' }, ['2014-11-13', '2014-11-14', true]],
+      ['a duration in days', { duration: { days: 2 } }, ['2014-11-13', '2014-11-15', true]],
+      [
+        'a startTime and a duration, for a timed event',
+        { startTime: '05:00', duration: '02:00' },
+        ['2014-11-13T05:00:00Z', '2014-11-13T07:00:00Z', false],
+      ],
+    ])('applies %s', async (_desc, eventData, expectedDates) => {
+      const calendar = initCalendar(options)
+      await waitForSettle()
+
+      const externalEl = createExternalEl()
+      makeDraggable(externalEl, eventData)
+      await dragExternalEl(externalEl, () => new DayGridModel(calendar.el).pointForDate('2014-11-13'))
+
+      const [event] = calendar.getEvents()
+      expect([event.startStr, event.endStr, event.allDay]).toEqual(expectedDates)
     })
 
     // https://github.com/fullcalendar/fullcalendar/issues/4597

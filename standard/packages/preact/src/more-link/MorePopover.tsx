@@ -1,5 +1,5 @@
 import { DayRange } from '../datelib/date-range'
-import { PlainMs } from '../datelib/marker'
+import { DateValueRange, toPlainRange } from '../datelib/date-value'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Hit } from '../interactions/hit'
@@ -25,8 +25,7 @@ import { findDayNumberText, findMonthText, findWeekdayText } from '../util/date-
 export interface MorePopoverProps {
   id: string
   titleId: string
-  startDate: PlainMs
-  endDate: PlainMs
+  dates: DateValueRange
   dateProfile: DateProfile
   alignEl: HTMLElement
   alignParentTop?: string
@@ -46,7 +45,8 @@ const CLOSE_RENDER_PROPS = {}
 export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
   let context = useViewContext()
   let { options, dateEnv, viewApi } = context
-  let { startDate, todayRange, dateProfile } = props
+  let { dates, todayRange, dateProfile } = props
+  let startDate = toPlainRange(dates, dateEnv.zone).start
   let dateMeta = useMemo(
     () => getDateMeta(startDate, dateEnv, dateProfile, todayRange),
     [startDate, dateEnv, dateProfile, todayRange],
@@ -108,11 +108,8 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
         return {
           dateProfile: props.dateProfile,
           dateSpan: {
+            ...dates,
             allDay: !props.forceTimed,
-            range: {
-              start: props.startDate,
-              end: props.endDate,
-            },
             ...props.dateSpanProps,
           },
           getDayEl: () => rootElRef.current,

@@ -87,7 +87,7 @@ describe('DateEnv', () => {
         ['just a month', '2018-06', new Date(Date.UTC(2018, 5, 1)), true],
       ])('parses %s', (_desc, input, expectedDate, expectedTimeUnspecified) => {
         const meta = env.createMarkerMeta(input)
-        expect(env.toDate(meta.marker)).toEqual(expectedDate)
+        expect(new Date(meta.ms)).toEqual(expectedDate) // UTC, where a reading is its moment
         expect(meta.isTimeUnspecified).toBe(expectedTimeUnspecified)
       })
     })
@@ -243,12 +243,12 @@ describe('markers from fields', () => {
   })
 
   it('truncates a number\'s fraction', () => {
-    expect(env.createMarkerMeta(1.5)).toEqual({ marker: 1, instantMs: 1, isTimeUnspecified: false })
+    expect(env.createMarkerMeta(1.5)).toEqual({ kind: 'zoned', ms: 1, isTimeUnspecified: false })
   })
 
   it('accepts 0, the first moment of 1970', () => {
-    expect(env.createMarkerMeta(0)).toEqual({ marker: 0, instantMs: 0, isTimeUnspecified: false })
-    expect(env.createMarkerMeta('1970-01-01')).toMatchObject({ marker: 0, isTimeUnspecified: true })
+    expect(env.createMarkerMeta(0)).toEqual({ kind: 'zoned', ms: 0, isTimeUnspecified: false })
+    expect(env.createMarkerMeta('1970-01-01')).toMatchObject({ kind: 'plain', ms: 0, isTimeUnspecified: true })
   })
 
   it('floors times before 1970 to their own day', () => {

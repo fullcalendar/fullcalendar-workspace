@@ -5,10 +5,12 @@ import type { EventChangeInfo, EventAddInfo, EventRemoveInfo } from '../../event
 import type { EventRenderRange } from '../../event-segs/event-ranges'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import type { Hit } from '../../interactions/hit'
-import { computeHitDelta } from '../../interactions/hit'
+import { computeHitDelta, getHitStart } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
-import { applyMutationToEventStore, rebaseInteractionEvents } from '../../events/event-mutation'
-import { startOfDay, PlainMs } from '../../datelib/marker'
+import { applyMutationToEventStore, getDeltaDuration, rebaseInteractionEvents } from '../../events/event-mutation'
+import { getEventDates } from '../../events/event-instance'
+import { toPlainMs, toPlainRange } from '../../datelib/date-value'
+import { startOfDay, timeAsMs } from '../../datelib/marker'
 import type { EventStore } from '../../events/event-store'
 import { getRelevantEvents, createEmptyEventStore } from '../../events/event-store'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
@@ -174,7 +176,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
         mutation = computeEventMutation(
           initialHit,
           hit,
-          this.eventRange.instance.range.start,
+          this.eventRange,
           receivingContext.getCurrentData().pluginHooks.eventDragMutationMassagers,
         )
 
@@ -184,6 +186,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
             receivingContext.getCurrentData().eventUiBases,
             mutation,
             receivingContext,
+            initialContext.dateEnv.zone,
           )
           interaction.mutatedEvents = mutatedRelevantEvents
 
@@ -300,7 +303,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
             ...eventChangeData,
             ...transformed,
             el: ev.subjectEl as HTMLElement,
-            delta: validMutation.datesDelta!,
+            delta: getDeltaDuration(validMutation.datesDelta),
             jsEvent: ev.origEvent as MouseEvent, // bad
             view: initialView,
           })
@@ -440,43 +443,31 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 function computeEventMutation(
   hit0: Hit,
   hit1: Hit,
-  eventInstanceStart: PlainMs,
+  eventRange: EventRenderRange,
   massagers: EventDragMutationMassager[],
 ): EventMutation {
-  let dateSpan0 = hit0.dateSpan
-  let dateSpan1 = hit1.dateSpan
-  let date0 = dateSpan0.range.start
-  let date1 = dateSpan1.range.start
+  let { zone } = hit0.context.dateEnv
+  let { allDay } = hit1.dateSpan
   let standardProps = {} as any
+  let date0 = getHitStart(hit0)
 
-  if (dateSpan0.allDay !== dateSpan1.allDay) {
-    standardProps.allDay = dateSpan1.allDay
+  if (hit0.dateSpan.allDay !== allDay) {
+    standardProps.allDay = allDay
     standardProps.hasEnd = hit1.context.options.allDayMaintainDuration
 
-    if (dateSpan1.allDay) {
-      // means date1 is already start-of-day,
-      // but date0 needs to be converted
-      date0 = startOfDay(eventInstanceStart)
-    } else {
-      // Moving from allDate->timed
-      // Doesn't matter where on the event the drag began, mutate the event's start-date to date1
-      date0 = eventInstanceStart
-    }
+    // Doesn't matter where on the event the drag began. An all-day event's start goes to the slot, and a timed
+    // event's day to the day
+    let plainStart = toPlainRange(getEventDates(eventRange.def, eventRange.instance), zone).start
+    date0 = { kind: 'plain', ms: allDay ? startOfDay(plainStart) : plainStart }
   }
 
-  const { delta, instantDeltaMs } = computeHitDelta(hit0, hit1, {
-    date0,
-    date1,
-    largeUnit: hit0.componentId === hit1.componentId ? hit0.largeUnit : null,
-  })
-
-  if (delta.milliseconds) { // has hours/minutes/seconds
+  // moved by more than whole days on the clock
+  if (timeAsMs(toPlainMs(date0, zone)) !== timeAsMs(toPlainMs(getHitStart(hit1), hit1.context.dateEnv.zone))) {
     standardProps.allDay = false
   }
 
   let mutation: EventMutation = {
-    datesDelta: delta,
-    ...(instantDeltaMs != null ? { instantDatesDeltaMs: instantDeltaMs } : {}),
+    datesDelta: computeHitDelta(hit0, hit1, hit0.componentId === hit1.componentId ? hit0.largeUnit : null, date0),
     standardProps,
   }
 

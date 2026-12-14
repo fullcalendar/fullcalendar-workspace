@@ -130,6 +130,7 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
       return {
         dateProfile: props.dateProfile,
         dateSpan: {
+          kind: 'plain',
           range: {
             start: cellStartDate,
             end: cellEndDate,

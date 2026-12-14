@@ -56,6 +56,27 @@ describe('event dragging in resource timeGrid', () => {
     expect(event.getResources().map((resource) => resource.id)).toEqual(['a'])
   })
 
+  it('keeps the time of an event in an hour repeated by daylight saving that only moves to another resource', async () => {
+    const calendar = initCalendar({
+      ...options,
+      initialView: 'resourceTimeGridDay',
+      initialDate: '2024-11-03',
+      timeZone: 'America/New_York',
+      events: [{ id: '1', start: '2024-11-03T01:30:00-05:00', end: '2024-11-03T02:30:00-05:00', resourceId: 'b' }], // EST
+    })
+    await waitForSettle()
+
+    await new TimeGridModel(calendar.el).dragEvent(
+      '1',
+      { date: '2024-11-03T01:30', resourceId: 'b' },
+      { date: '2024-11-03T01:30', resourceId: 'a' },
+    )
+
+    const event = calendar.getEventById('1')!
+    expect([event.startStr, event.endStr]).toEqual(['2024-11-03T01:30:00-05:00', '2024-11-03T02:30:00-05:00'])
+    expect(event.getResources().map((resource) => resource.id)).toEqual(['a'])
+  })
+
   describe('an event from a source with its own settings, dragged to another resource', () => {
     const sourceOptions = {
       ...options,

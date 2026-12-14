@@ -356,5 +356,46 @@ describe('event dragging in timeline', () => {
       expect(movedEvent.end!.toISOString()).toBe('2024-11-03T06:00:00.000Z')
       expectElSpansSlots(calendar.el, timeline.getEventEls('1')[0], FALL_BACK_FIRST_0130_SLOT, FALL_BACK_SECOND_0100_SLOT)
     })
+
+    it('keeps the time of an event in the repeated hour that only moves to another resource', async () => {
+      const eventDrop = vi.fn()
+      const calendar = initCalendar({
+        ...DST_TIMELINE_OPTIONS,
+        initialView: 'resourceTimelineDay',
+        resources: [{ id: 'a', title: 'Resource A' }, { id: 'b', title: 'Resource B' }],
+        editable: true,
+        dragScroll: false,
+        eventDrop,
+        events: [{ id: '1', resourceId: 'a', start: '2024-11-03T01:30:00-05:00', end: '2024-11-03T02:00:00-05:00' }],
+      })
+      await waitForSettle()
+
+      const timeline = new TimelineModel(calendar.el)
+      await pointer.press(getRectCenter(timeline.getEventEls('1')[0].getBoundingClientRect()), async () => {
+        await pointer.move(timeline.pointForSlot(FALL_BACK_SECOND_0130_SLOT, 'b'))
+        await waitForSettle()
+      })
+      await waitForSettle()
+
+      const { event } = eventDrop.mock.calls[0][0]
+      expect(getResourceIds(calendar, '1')).toEqual(['b'])
+      expect([event.startStr, event.endStr]).toEqual(['2024-11-03T01:30:00-05:00', '2024-11-03T02:00:00-05:00'])
+    })
+
+    it('drops an all-day event onto the second copy of a repeated time', async () => {
+      const calendar = initCalendar({
+        ...DST_TIMELINE_OPTIONS,
+        editable: true,
+        dragScroll: false,
+        events: [{ id: '1', start: '2024-11-03' }],
+      })
+      await waitForSettle()
+
+      const timeline = new TimelineModel(calendar.el)
+      await timeline.dragEvent('1', { date: '2024-11-03T00:00' }, () => timeline.pointForSlot(FALL_BACK_SECOND_0130_SLOT))
+
+      const event = calendar.getEventById('1')!
+      expect([event.startStr, event.allDay]).toEqual(['2024-11-03T01:30:00-05:00', false])
+    })
   })
 })

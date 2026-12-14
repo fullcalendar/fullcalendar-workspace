@@ -1,9 +1,8 @@
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
-import { arrayToHash, filterHash, isInputEqual, mapHash } from '../../util/object'
+import { arrayToHash, filterHash, isInputEqual } from '../../util/object'
 import { DateRange } from '../../datelib/date-range'
-import { DateEnv } from '../../datelib/env'
-import { parseSourceEvents, rezoneSourceEvents } from '../../events/event-entries'
+import { parseSourceEvents } from '../../events/event-entries'
 import { EventStore } from '../../events/event-store'
 import { EventInput } from '../../events/event-parse'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -121,13 +120,12 @@ export function reduceEventSources(
 export function reduceEventSourcesNewTimeZone(
   eventSources: EventSourceHash,
   dateProfile: DateProfile,
-  oldDateEnv: DateEnv,
   context: CalendarContext,
 ) {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
 
   return fetchSourcesByIds(
-    mapHash(eventSources, (eventSource) => rezoneSourceEvents(eventSource, oldDateEnv, context.dateEnv)),
+    eventSources,
     excludeStaticSources(eventSources, context),
     activeRange,
     true,

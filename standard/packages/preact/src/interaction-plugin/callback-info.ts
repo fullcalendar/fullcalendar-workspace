@@ -2,7 +2,7 @@ import { ViewApi } from '../api/ViewApi'
 import { EventApi } from '../api/EventApi'
 import type { DatePointApi } from '../events/date-span'
 import type { DateSpan } from '../events/date-span'
-import { buildRangeEdgeOutput } from '../events/event-instance'
+import { buildRangeApi } from '../events/date-span'
 import type { CalendarContext } from '../context/CalendarContext'
 import type { DateEnv } from '../datelib/env'
 
@@ -35,16 +35,11 @@ export function buildDatePointApiWithContext(dateSpan: DateSpan, context: Calend
 }
 
 export function buildDatePointApi(span: DateSpan, dateEnv: DateEnv): DatePointApi {
-  const start = buildRangeEdgeOutput(
-    span.range.start,
-    span.instantStartMs,
-    dateEnv,
-    span.allDay,
-  )
+  const { start, startStr } = buildRangeApi(span, dateEnv, span.allDay)
 
   return {
-    date: start.date,
-    dateStr: start.dateStr,
+    date: start,
+    dateStr: startStr,
     allDay: span.allDay,
   }
 }

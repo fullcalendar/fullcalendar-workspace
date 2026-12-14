@@ -4,13 +4,9 @@ import type { Hit } from '../../interactions/hit'
 import { hitTargetStore } from '../../interactions/hit-target'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import { parseEventDef } from '../../events/event-parse'
-import {
-  addDurationToEdge, buildEventInstanceRange, createEventInstance, EventRangeEdge,
-} from '../../events/event-instance'
 import type { EventTuple } from '../../events/event-parse'
 import { createEmptyEventStore, eventTupleToStore } from '../../events/event-store'
 import { config } from '../../plugins/global-config'
-import type { DateSpan } from '../../events/date-span'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
 import type { DragMetaInput, DragMeta } from '../../interactions/drag-meta'
 import { parseDragMeta } from '../../interactions/drag-meta'
@@ -18,10 +14,13 @@ import { enableCursor, disableCursor } from '../../util/dom-manip'
 import { isInteractionValid } from '../../validation/validation'
 import type { ElementDragging } from '../../interactions/ElementDragging'
 import type { CalendarContext } from '../../context/CalendarContext'
-import { computeDefaultEventEndEdge } from '../../events/default-event-end'
+import { getHitStart } from '../../interactions/hit'
+import type { EventInstance } from '../../events/event-instance'
+import { buildDatesFromStart } from '../../events/default-event-end'
 import { refineEventDef } from '../../events/event-parse'
 import { EventImpl } from '../../api/EventImpl'
 import classNames from '../../styles.module.css'
+import { guid } from '../../util/misc'
 import { HitDragging } from '../interactions/HitDragging'
 import { buildDatePointApiWithContext } from '../callback-info'
 
@@ -84,8 +83,8 @@ export class ExternalElementDragging {
       receivingContext = hit.context
 
       if (this.canDropElOnCalendar(ev.subjectEl as HTMLElement, receivingContext)) {
-        droppableEvent = computeEventForDateSpan(
-          hit.dateSpan,
+        droppableEvent = computeEventForHit(
+          hit,
           this.dragMeta!,
           receivingContext,
         )
@@ -221,11 +220,21 @@ export class ExternalElementDragging {
 // Utils for computing event store from the DragMeta
 // ----------------------------------------------------------------------------------------------------
 
-function computeEventForDateSpan(dateSpan: DateSpan, dragMeta: DragMeta, context: CalendarContext): EventTuple {
+function computeEventForHit(hit: Hit, dragMeta: DragMeta, context: CalendarContext): EventTuple {
+  let { dateSpan } = hit
   let defProps = { ...dragMeta.leftoverProps }
 
   for (let transform of context.pluginHooks.externalDefTransforms) {
     Object.assign(defProps, transform(dateSpan, dragMeta))
+  }
+
+  let start = getHitStart(hit)
+  let { allDay } = dateSpan
+
+  // the time, if the drop gives only a day. otherwise, we already know it
+  if (start.kind === 'plain' && allDay && dragMeta.startTime) {
+    start = { kind: 'plain', ms: context.dateEnv.add(start.ms, dragMeta.startTime) }
+    allDay = false
   }
 
   let { refined, extra } = refineEventDef(defProps, context)
@@ -233,36 +242,19 @@ function computeEventForDateSpan(dateSpan: DateSpan, dragMeta: DragMeta, context
     refined,
     extra,
     dragMeta.sourceId,
-    dateSpan.allDay,
+    allDay,
     context.options.forceEventDuration || Boolean(dragMeta.duration), // hasEnd
     context,
   )
 
-  let start = dateSpan.range.start
-
-  // only rely on time info if drop zone is all-day,
-  // otherwise, we already know the time
-  if (dateSpan.allDay && dragMeta.startTime) {
-    start = context.dateEnv.add(start, dragMeta.startTime)
+  return {
+    def,
+    instance: {
+      instanceId: guid(),
+      defId: def.defId,
+      range: buildDatesFromStart(start, allDay, dragMeta.duration, context).range as EventInstance['range'],
+    },
   }
-
-  // carry the drop span's exact instant when the start marker was used as-is
-  // (keeps identity during DST fall-back doubled slots)
-  let startEdge: EventRangeEdge = {
-    marker: start,
-    instantMs: !dateSpan.allDay ? dateSpan.instantStartMs : undefined,
-  }
-
-  // an exact start yields an exact derived end (real elapsed duration)
-  let endEdge = dragMeta.duration ?
-    addDurationToEdge(startEdge, dragMeta.duration, context.dateEnv) :
-    computeDefaultEventEndEdge(dateSpan.allDay, startEdge, context)
-
-  let instance = createEventInstance(def.defId, buildEventInstanceRange(
-    startEdge.marker, endEdge.marker, startEdge.instantMs, endEdge.instantMs,
-  ))
-
-  return { def, instance }
 }
 
 // Utils for extracting data from element

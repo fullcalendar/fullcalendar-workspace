@@ -1,9 +1,7 @@
 import { filterHash, mapHash, keepEqualValues, isItemEqual } from '../../util/object'
 import { EventDef } from '../../events/event-def'
-import {
-  buildEventInstanceRange, buildValidInstanceRange, EventInstance, EventInstanceHash,
-  getRangeInstantStartMs, getRangeInstantEndMs,
-} from '../../events/event-instance'
+import { EventInstance, EventInstanceHash } from '../../events/event-instance'
+import { applyMutationToEventInstance } from '../../events/event-mutation'
 import {
   EventStore,
   mergeEventStores,
@@ -15,8 +13,6 @@ import {
 import { Action } from '../actions'
 import { EventSourceHash, EventSource } from '../../event-sources/event-source'
 import { DateRange } from '../../datelib/date-range'
-import { DateEnv } from '../../datelib/env'
-import { addMs } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { CalendarContext } from '../../context/CalendarContext'
 import { expandRecurring } from '../../events/recurring-event'
@@ -54,7 +50,7 @@ export function reduceEventStore(
       return action.eventStore
 
     case 'MERGE_EVENTS': // already parsed and expanded
-      return mergeEventStores(eventStore, action.eventStore)
+      return mergeEventStores(switchOccurrences(eventStore, action.eventStore, context), action.eventStore)
 
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
@@ -124,60 +120,30 @@ function replaceSourceEvents(
     : { defs, instances }
 }
 
+/*
+A recurring event's occurrences share a def, so when a change to one makes it all-day, or timed, the others
+in the store change too
+*/
+function switchOccurrences(eventStore: EventStore, subset: EventStore, context: CalendarContext): EventStore {
+  return {
+    defs: eventStore.defs,
+    instances: mapHash(eventStore.instances, (instance) => {
+      let def = eventStore.defs[instance.defId]
+      let newDef = subset.defs[instance.defId] || def
+
+      return Boolean(newDef.allDay) !== Boolean(def.allDay)
+        ? applyMutationToEventInstance(instance, def, newDef, null, { standardProps: { hasEnd: newDef.hasEnd } }, context)
+        : instance
+    }),
+  }
+}
+
 function addEvent(eventStore: EventStore, subset: EventStore, expandRange: DateRange | null, context: CalendarContext): EventStore {
   if (expandRange) {
     subset = expandRecurring(subset, expandRange, context)
   }
 
   return mergeEventStores(eventStore, subset)
-}
-
-export function rezoneEventStoreDates(eventStore: EventStore, oldDateEnv: DateEnv, newDateEnv: DateEnv): EventStore {
-  let { defs } = eventStore
-
-  return {
-    defs,
-    instances: mapHash(eventStore.instances, (instance: EventInstance) => (
-      rezoneEventInstance(instance, defs[instance.defId], oldDateEnv, newDateEnv)
-    )),
-  }
-}
-
-export function rezoneEventInstance(
-  instance: EventInstance,
-  def: EventDef,
-  oldDateEnv: DateEnv,
-  newDateEnv: DateEnv,
-): EventInstance {
-  if (def.allDay) {
-    return instance // isn't dependent on timezone
-  }
-
-  // markers are zone-dependent, instants are not. recompute markers FROM the exact
-  // instants when present (correctly re-resolves DST-fold identity in the new zone).
-  // buildValidInstanceRange re-expresses ranges the new zone's fold civilly compresses
-  let { instantStartMs, instantEndMs } = instance.range
-  let start = instantStartMs != null ?
-    newDateEnv.timestampToMarker(instantStartMs) :
-    newDateEnv.createMarker(oldDateEnv.toDate(instance.range.start))
-  let end = instantEndMs != null ?
-    newDateEnv.timestampToMarker(instantEndMs) :
-    newDateEnv.createMarker(oldDateEnv.toDate(instance.range.end))
-
-  return {
-    ...instance,
-    range: buildValidInstanceRange(
-      { marker: start, instantMs: instantStartMs },
-      { marker: end, instantMs: instantEndMs },
-      newDateEnv,
-    ) ?? buildEventInstanceRange(
-      // mixed exact/civil edges whose real order degenerated in the new zone (rare):
-      // keep the exact start, apply the old real duration civilly
-      start,
-      addMs(start, getRangeInstantEndMs(instance.range, oldDateEnv) - getRangeInstantStartMs(instance.range, oldDateEnv)),
-      instantStartMs,
-    ),
-  }
 }
 
 function excludeEventsBySourceId(eventStore: EventStore, sourceId: string) {

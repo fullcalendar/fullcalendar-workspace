@@ -9,6 +9,8 @@ import { useViewOptions } from '../../context/useGranularContexts'
 import { memo, useMemo, type ReactNode } from 'react'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { PlainMs } from '../../datelib/marker'
+import { ZonedMs } from '../../datelib/time-zone'
+import { ViewContext } from '../../context/ViewContext'
 import { DayRange } from '../../datelib/date-range'
 import { formatDayString } from '../../datelib/formatting-utils'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -33,8 +35,7 @@ import { TimeGridNowIndicatorLine } from './TimeGridNowIndicatorLine'
 
 export interface TimeGridColProps {
   dateProfile: DateProfile
-  nowDate: PlainMs
-  nowMs?: number
+  nowMs: ZonedMs
   todayRange: DayRange
   date: PlainMs
   isMajor: boolean
@@ -78,8 +79,8 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
     [props.date, dateEnv, props.dateProfile, props.todayRange],
   )
   const sortedFgSegs = useMemo(
-    () => sortEventSegs(props.fgEventSegs, options.eventOrder),
-    [props.fgEventSegs, options.eventOrder],
+    () => sortEventSegs(props.fgEventSegs, options.eventOrder, dateEnv.zone),
+    [props.fgEventSegs, options.eventOrder, dateEnv.zone],
   )
 
   const baseClassName = joinClassNames(
@@ -137,9 +138,9 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
       style={baseStyle}
       renderProps={renderProps}
     >
-      {renderFillSegs(props, options, props.businessHourSegs, 'non-business')}
-      {renderFillSegs(props, options, props.bgEventSegs, 'bg-event')}
-      {renderFillSegs(props, options, props.dateSelectionSegs, 'highlight')}
+      {renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
+      {renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
+      {renderFillSegs(props, context, props.dateSelectionSegs, 'highlight')}
       <div
         // events and more-links are list items
         role={sortedFgSegs.length ? 'list' : undefined}
@@ -147,7 +148,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
       >
         {renderFgSegs(
           props,
-          options,
+          context,
           isStack,
           sortedFgSegs,
           /* isMirror = */ false,
@@ -160,7 +161,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
         >
           {renderFgSegs(
             props,
-            options,
+            context,
             isStack,
             mirrorSegs,
             /* isMirror = */ true,
@@ -174,27 +175,28 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
 
 function renderFgSegs(
   props: TimeGridColProps,
-  options: ViewOptionsRefined,
+  context: ViewContext,
   isStack: boolean,
   sortedFgSegs: (TimeGridRange & EventRangeProps)[],
   isMirror: boolean,
 ) {
   if (isStack) {
-    return renderPlainFgSegs(sortedFgSegs, props, isMirror)
+    return renderPlainFgSegs(sortedFgSegs, props, context, isMirror)
   }
 
   if (isMirror) {
-    return renderPositionedMirrorSegs(props, options, sortedFgSegs)
+    return renderPositionedMirrorSegs(props, context, sortedFgSegs)
   }
 
-  return renderPositionedFgSegs(props, options, sortedFgSegs)
+  return renderPositionedFgSegs(props, context, sortedFgSegs)
 }
 
 function renderPositionedFgSegs(
   props: TimeGridColProps,
-  options: ViewOptionsRefined,
+  context: ViewContext,
   segs: (TimeGridRange & EventRangeProps)[], // needs to be sorted
 ) {
+  let { options } = context
   let { eventMaxStack, eventOrderStrict } = options
 
   let segVerticals = computeSegVerticals(props, options, segs)
@@ -209,6 +211,7 @@ function renderPositionedFgSegs(
     <>
       {placements.map((placement) => renderPositionedSeg(
         props,
+        context,
         placement.seg,
         placement.segVertical,
         computeSegHStyle(options, placement),
@@ -223,13 +226,14 @@ function renderPositionedFgSegs(
 // Mirrors bypass normal-event admission so limits cannot hide them or create more links.
 function renderPositionedMirrorSegs(
   props: TimeGridColProps,
-  options: ViewOptionsRefined,
+  context: ViewContext,
   segs: (TimeGridRange & EventRangeProps)[],
 ) {
-  let segVerticals = computeSegVerticals(props, options, segs)
+  let segVerticals = computeSegVerticals(props, context.options, segs)
 
   return segs.map((seg, index) => renderPositionedSeg(
     props,
+    context,
     seg,
     segVerticals[index] || {},
     { left: 0, right: 0, zIndex: 0 }, // full column width
@@ -240,6 +244,7 @@ function renderPositionedMirrorSegs(
 
 function renderPositionedSeg(
   props: TimeGridColProps,
+  { dateEnv }: ViewContext,
   seg: TimeGridRange & EventRangeProps,
   segVertical: Partial<TimeGridSegVertical>,
   hStyle: { zIndex: number, [prop: string]: any },
@@ -287,7 +292,7 @@ function renderPositionedSeg(
         isShort={segVertical.isShort || false}
         isLiquid
         renderProps={props.renderProps}
-        {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+        {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
       />
     </div>
   )
@@ -322,7 +327,7 @@ NOTE: a group's coordinates come from computeFgSegVerticals, so eventMinHeight
 has already been applied to the segs it was formed from
 */
 function renderHiddenGroups(props: TimeGridColProps, hiddenGroups: TimeGridSegHiddenGroup[]) {
-  let { dateSpanProps, renderProps, dateProfile, todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, isNarrow, isMicro } = props
+  let { dateSpanProps, renderProps, dateProfile, todayRange, nowMs, eventSelection, eventDrag, eventResize, isNarrow, isMicro } = props
 
   return (
     <>
@@ -339,7 +344,6 @@ function renderHiddenGroups(props: TimeGridColProps, hiddenGroups: TimeGridSegHi
             renderProps={renderProps}
             dateProfile={dateProfile}
             todayRange={todayRange}
-            nowDate={nowDate}
             nowMs={nowMs}
             eventSelection={eventSelection}
             eventDrag={eventDrag}
@@ -353,10 +357,11 @@ function renderHiddenGroups(props: TimeGridColProps, hiddenGroups: TimeGridSegHi
 
 function renderFillSegs(
   props: TimeGridColProps,
-  options: ViewOptionsRefined,
+  context: ViewContext,
   segs: (TimeGridRange & EventRangeProps)[],
   fillType: string,
 ) {
+  let { options, dateEnv } = context
   let segVerticals = computeSegVerticals(props, options, segs)
 
   return (
@@ -390,7 +395,7 @@ function renderFillSegs(
                 isShort={segVertical.isShort || false}
                 isVertical={true}
                 renderProps={props.renderProps}
-                {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+                {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
               /> :
               renderFill(fillType, options)}
           </div>
@@ -476,15 +481,15 @@ function TimeGridColLane({ attrs, className, style, renderProps, children }: Tim
 
 export function renderPlainFgSegs(
   sortedFgSegs: (TimeGridRange & EventRangeProps)[],
-  { todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, renderProps }: {
+  { todayRange, nowMs, eventSelection, eventDrag, eventResize, renderProps }: {
     todayRange: DayRange
-    nowDate: PlainMs
-    nowMs?: number
+    nowMs: ZonedMs
     eventSelection: string
     eventDrag: SlicedEventInteraction<TimeGridRange> | null
     eventResize: SlicedEventInteraction<TimeGridRange> | null
     renderProps?: Dictionary
   },
+  { dateEnv }: ViewContext,
   isMirror: boolean,
 ) {
   return (
@@ -518,7 +523,7 @@ export function renderPlainFgSegs(
               isNarrow={false}
               disableResizing
               renderProps={renderProps}
-              {...getEventRangeMeta(eventRange, todayRange, nowDate, nowMs)}
+              {...getEventRangeMeta(eventRange, todayRange, dateEnv.zone, nowMs)}
             />
           </div>
         )

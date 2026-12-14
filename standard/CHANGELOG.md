@@ -34,7 +34,19 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: On a device with both touch and a mouse, after touching an event, selecting dates with the mouse in that part of the view did nothing
 - FIX: Where CSS turns off transitions (as many reduced-motion styles do), an event dropped where it wasn't allowed stayed hidden and its drag never ended
 - FIX: `eventMouseEnter` and `eventMouseLeave` came unpaired around a drag: an event hovered before the drag never reported the pointer leaving, so a tooltip shown on enter stayed
+- FIX: An external element with a `startTime`, dropped on a day, made an all-day event with a time. It now makes a timed event (#6598)
+- FIX: An external element with a `duration` shorter than a day, dropped on a day, made an all-day event that ended partway through it. It now lasts the whole day (#5755)
 - FIX: Every press that didn't start a drag or selection (any press on a date without a `dateClick` handler, for example) left scroll listeners attached
+
+### Time Zones and Daylight Saving
+
+- FIX: After a `timeZone` change, changing one event in the `events` array moved others. An event whose time has no zone or offset (`2026-06-10T09:00:00`) is read in the calendar's time zone when you first give it, and now stays at that moment until you change its `start`, `end` or `allDay`
+- FIX: An event that starts in the hour skipped by daylight saving was drawn at that nonexistent time. It's now drawn at the time its text says, an hour later. An event or selection that would then end too early keeps its length
+- FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
+- FIX: Resource TimeGrid: moving an event to another resource during the hour repeated by daylight saving changed its time
+- FIX: An all-day event dragged from another calendar to a timeline, onto the second of two repeated hours, landed on the first
+- FIX: An event with no `end` lasted an hour too long or too short if daylight saving changed during its default duration
+- FIX: `formatIso` gave the wrong offset for a time in the second of two repeated hours
 
 ### Resource Views
 
@@ -65,6 +77,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: A button's options in `buttons` replaced a theme's options for that button instead of combining with them, as top-level options do: an `iconContent` returning `true` rendered no icon instead of the theme's, and a `class`, `didMount` or `willUnmount` dropped the theme's. Now classes join, `iconContent` falls back to the theme's, and both callbacks run
 - FIX: A `validRange` function that depends on the current date (`validRange: (nowDate) => ({ start: nowDate })`, for example) wasn't applied again when the day changed: until the next navigation, the calendar kept yesterday's range. Now, at a new day, the function is called once and, if the range changed, the view updates as if navigated, fetching events and calling `datesSet`
 - FIX: The Event Object of a recurring event's occurrence stopped working after navigating, even if the occurrence was still on screen: its `setProp` and other methods did nothing. Such an occurrence now also keeps its element, so `eventDidMount` isn't called for it again
+- FIX: Calling `setAllDay` on one occurrence of a recurring event left the others with times, and gave part of a day after navigating
 - FIX: With `timeZone: 'local'` (the default), a time given without an offset lost its milliseconds: `event.start` for `'2026-06-10T09:00:00.500'` had none
 - FIX: An invalid `initialDate`, or an invalid date given to `gotoDate` or `changeView`, threw an error from inside the calendar. Now it's ignored
 - FIX: `changeView` ignored a date given as the timestamp `0`

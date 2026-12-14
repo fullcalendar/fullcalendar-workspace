@@ -1,4 +1,5 @@
 import { DateEnv, DateInput } from '../datelib/env'
+import { toZonedMs } from '../datelib/date-value'
 import { PlainMs } from '../datelib/marker'
 import { ZonedMs } from '../datelib/time-zone'
 
@@ -26,7 +27,7 @@ export function createNowManager(): CalendarNowManager {
   let currentDateEnv: DateEnv | undefined
   let resetListeners = new Set<() => void>()
   // technique 1
-  let nowAnchorDate: Date | undefined
+  let nowAnchorMs: number | undefined
   let nowAnchorQueried: number | undefined // epoch-milliseconds when nowAnchor created
   // technique 2
   let nowFn: (() => DateInput) | undefined
@@ -39,13 +40,10 @@ export function createNowManager(): CalendarNowManager {
         if (typeof nowInput === 'function') {
           nowFn = nowInput
         } else if (!oldDateEnv) { // first time?
-          // inputs that express an exact instant (ISO with offset, Date, epoch ms) keep their
-          // exact epoch (marker round-trips are ambiguous during DST folds). civil inputs
-          // resolve deterministically to the first occurrence.
-          nowAnchorDate = nowInput != null
-            ? resolveInputToDate(nowInput, dateEnv)
-            : new Date()
           nowAnchorQueried = Date.now()
+          nowAnchorMs = nowInput != null
+            ? toZonedMs(dateEnv.createMarkerMeta(nowInput), dateEnv.zone)
+            : nowAnchorQueried
         }
 
         currentDateEnv = dateEnv
@@ -72,21 +70,9 @@ export function createNowManager(): CalendarNowManager {
 
   function getEpochMs(): ZonedMs {
     return (
-      nowAnchorDate
-        ? nowAnchorDate.valueOf() + (Date.now() - nowAnchorQueried!)
-        : resolveInputToDate(nowFn!(), currentDateEnv!).valueOf()
+      nowAnchorMs !== undefined
+        ? nowAnchorMs + (Date.now() - nowAnchorQueried!)
+        : toZonedMs(currentDateEnv!.createMarkerMeta(nowFn!()), currentDateEnv!.zone)
     ) as ZonedMs
   }
-}
-
-/*
-Resolves a date input to an exact-instant Date. Prefers the instant the input itself
-expressed (unambiguous during DST folds); falls back to first-occurrence resolution.
-*/
-function resolveInputToDate(input: DateInput, dateEnv: DateEnv): Date {
-  const meta = dateEnv.createMarkerMeta(input)
-
-  return meta.instantMs != null
-    ? new Date(meta.instantMs)
-    : dateEnv.toDate(meta.marker)
 }

@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   useLatest, useDateEnv, useViewOptions,
-  getEventRangeMeta, DateEnv, PlainMs, DateProfile, Dictionary, sortEventSegs,
+  getEventRangeMeta, DateEnv, DateProfile, Dictionary, sortEventSegs,
   RefMap,
   EventRangeProps,
   setRef,
@@ -11,6 +11,7 @@ import {
   getSliceKey,
   useAfterSize,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -30,8 +31,7 @@ import { computeSegHorizontals } from '../timeline-positioning'
 export interface TimelineFgProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   // content
@@ -80,8 +80,8 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
     []
 
   let fgSegs = useMemo(
-    () => sortEventSegs(props.fgEventSegs, options.eventOrder),
-    [props.fgEventSegs, options.eventOrder],
+    () => sortEventSegs(props.fgEventSegs, options.eventOrder, dateEnv.zone),
+    [props.fgEventSegs, options.eventOrder, dateEnv],
   )
   const projectionSizing = resolveTimelineEventProjectionSizing(
     props.slotWidth,
@@ -159,6 +159,7 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
         placementResult.renderSlices,
         placementResult.sliceCoords,
         sliceHeightRefMap,
+        dateEnv,
       )}
       {renderMirrorSegs(props, options.eventMinWidth, dateEnv, mirrorSegs, placementResult.sliceCoords)}
       {renderMoreLinks(props, placementResult.moreLinks, moreLinkHeightRefMap)}
@@ -171,6 +172,7 @@ function renderEventSlices(
   renderSlices: Slice<TimelineSourceSeg>[],
   sliceCoords: ReadonlyMap<string, number>,
   sliceHeightRefMap: RefMap<string, number>,
+  dateEnv: DateEnv,
 ) {
   return (
     <>
@@ -212,7 +214,7 @@ function renderEventSlices(
               isMirror={false}
               isSelected={isSelected}
               renderProps={props.renderProps}
-              {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+              {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
             />
           </MeasuredHeightHarness>
         )
@@ -274,7 +276,7 @@ function renderMirrorSegs(
           isMirror
           isSelected={isSelected}
           renderProps={props.renderProps}
-          {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+          {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
         />
       </MeasuredHeightHarness>
     )
@@ -303,7 +305,6 @@ function renderMoreLinks(
           <TimelineLaneMoreLink
             hiddenSegs={moreLink.segs}
             dateProfile={props.dateProfile}
-            nowDate={props.nowDate}
             nowMs={props.nowMs}
             todayRange={props.todayRange}
             isTimeScale={props.tDateProfile.isTimeScale}

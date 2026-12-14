@@ -1,4 +1,5 @@
 import { PlainMs, DayMarker, addMs } from './marker'
+import type { ZonedMs } from './time-zone'
 import { DateEnv, DateInput } from './env'
 import type { DateRange } from '@fullcalendar/core/protected-api'
 
@@ -40,10 +41,17 @@ export function parseRange(input: DateRangeInput, dateEnv: DateEnv): OpenDateRan
   return { start, end }
 }
 
+// The functions below take two ranges of either kind, plain or zoned, but both of the same
+
+interface RangeOf<Ms> {
+  start: Ms
+  end: Ms
+}
+
 // SIDE-EFFECT: will mutate ranges.
 // Will return a new array result.
-export function invertRanges(ranges: DateRange[], constraintRange: DateRange): DateRange[] {
-  let invertedRanges: DateRange[] = []
+export function invertRanges<Ms extends number>(ranges: RangeOf<Ms>[], constraintRange: RangeOf<Ms>): RangeOf<Ms>[] {
+  let invertedRanges: RangeOf<Ms>[] = []
   let { start } = constraintRange // the end of the previous range. the start of the new range
   let i
   let dateRange
@@ -72,11 +80,11 @@ export function invertRanges(ranges: DateRange[], constraintRange: DateRange): D
   return invertedRanges
 }
 
-function compareRanges(range0: DateRange, range1: DateRange) {
+function compareRanges(range0: RangeOf<number>, range1: RangeOf<number>) {
   return range0.start - range1.start // earlier ranges go first
 }
 
-export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): OpenDateRange {
+export function intersectRanges<Ms extends PlainMs | ZonedMs>(range0: RangeOf<Ms | null>, range1: RangeOf<Ms | null>): RangeOf<Ms> | null {
   let { start, end } = range0
   let newRange = null
 
@@ -103,16 +111,16 @@ export function intersectRanges(range0: OpenDateRange, range1: OpenDateRange): O
   return newRange
 }
 
-export function rangesEqual(range0: OpenDateRange, range1: OpenDateRange): boolean {
+export function rangesEqual<Ms extends number>(range0: RangeOf<Ms | null>, range1: RangeOf<Ms | null>): boolean {
   return range0.start === range1.start && range0.end === range1.end
 }
 
-export function rangesIntersect(range0: OpenDateRange, range1: OpenDateRange): boolean {
+export function rangesIntersect<Ms extends number>(range0: RangeOf<Ms | null>, range1: RangeOf<Ms | null>): boolean {
   return (range0.end === null || range1.start === null || range0.end > range1.start) &&
     (range0.start === null || range1.end === null || range0.start < range1.end)
 }
 
-export function rangeContainsRange(outerRange: OpenDateRange, innerRange: OpenDateRange): boolean {
+export function rangeContainsRange<Ms extends number>(outerRange: RangeOf<Ms | null>, innerRange: RangeOf<Ms | null>): boolean {
   return (
     outerRange.start === null ||
     (innerRange.start !== null && innerRange.start >= outerRange.start)

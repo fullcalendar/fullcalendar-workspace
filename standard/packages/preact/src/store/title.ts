@@ -1,6 +1,7 @@
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { diffWholeDays } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
+import { toZonedRange } from '../datelib/date-value'
 import { DateEnv } from '../datelib/env'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { createFormatter } from '../datelib/formatting'
@@ -12,39 +13,37 @@ export function buildTitleParts(
   viewOptions: ViewOptionsRefined,
   dateEnv: DateEnv,
 ): DateTimeRangeFormatPartWithWeek[] {
-  let range: DateRange
+  let plainRange: DateRange
 
   // for views that span a large unit of time, show the proper interval, ignoring stray days before and after
   if (/^(year|month)$/.test(dateProfile.currentRangeUnit)) {
-    range = dateProfile.currentRange
+    plainRange = dateProfile.currentRange
   } else { // for day units or smaller, use the actual day range
-    range = dateProfile.activeRange
+    plainRange = dateProfile.activeRange
   }
 
   let parts: DateTimeRangeFormatPartWithWeek[]
-  const options = { isEndExclusive: dateProfile.isRangeAllDay }
+  const range = toZonedRange({ kind: 'plain', range: plainRange }, dateEnv.zone)
+  const isEndExclusive = dateProfile.isRangeAllDay
 
   if (viewOptions.titleFormat) {
     parts = dateEnv.formatRangeToParts(
-      range.start,
-      range.end,
+      range,
       createFormatter(viewOptions.titleFormat),
-      options,
+      isEndExclusive,
     )
   } else {
     parts = dateEnv.formatRangeToParts(
-      range.start,
-      range.end,
+      range,
       getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'long'),
-      options,
+      isEndExclusive,
     )
 
     if (hasTwoMonths(parts)) {
       parts = dateEnv.formatRangeToParts(
-        range.start,
-        range.end,
+        range,
         getTitleFormatter(dateProfile, viewOptions.disallowAmbigTitle, 'short'),
-        options,
+        isEndExclusive,
       )
     }
   }

@@ -1,5 +1,6 @@
 import { DateEnv } from './env'
 import { DateFormatting } from './date-formatting'
+import { toZonedMs } from './date-value'
 import { NativeDateFormatterOptions } from './formatting-native'
 import { joinDateTimeFormatParts } from './formatting-utils'
 import { createFormatter } from './formatting'
@@ -20,15 +21,13 @@ export interface FormatRangeOptions extends FormatDateOptions {
 export function formatDate(dateInput: DateInput, options: FormatDateOptions = {}): string {
   let dateEnv = buildDateEnv(options)
   let formatter = createFormatter(options)
-  let dateMeta = dateEnv.createMarkerMeta(dateInput)
+  let date = dateEnv.createMarkerMeta(dateInput)
 
-  if (!dateMeta) { // TODO: warning?
+  if (!date) { // TODO: warning?
     return ''
   }
 
-  return joinDateTimeFormatParts(dateEnv.formatToParts(dateMeta.marker, formatter, {
-    instantMs: dateMeta.instantMs,
-  }))
+  return joinDateTimeFormatParts(dateEnv.formatZonedToParts(toZonedMs(date, dateEnv.zone), formatter))
 }
 
 export function formatRange(
@@ -38,19 +37,19 @@ export function formatRange(
 ): string {
   let dateEnv = buildDateEnv(typeof options === 'object' && options ? options : {}) // pass in if non-null object
   let formatter = createFormatter(options)
-  let startMeta = dateEnv.createMarkerMeta(startInput)
-  let endMeta = dateEnv.createMarkerMeta(endInput)
+  let start = dateEnv.createMarkerMeta(startInput)
+  let end = dateEnv.createMarkerMeta(endInput)
 
-  if (!startMeta || !endMeta) { // TODO: warning?
+  if (!start || !end) { // TODO: warning?
     return ''
   }
 
   return joinDateTimeFormatParts(
-    dateEnv.formatRangeToParts(startMeta.marker, endMeta.marker, formatter, {
-      isEndExclusive: options.isEndExclusive,
-      startInstantMs: startMeta.instantMs,
-      endInstantMs: endMeta.instantMs,
-    }),
+    dateEnv.formatRangeToParts(
+      { start: toZonedMs(start, dateEnv.zone), end: toZonedMs(end, dateEnv.zone) },
+      formatter,
+      options.isEndExclusive,
+    ),
   )
 }
 

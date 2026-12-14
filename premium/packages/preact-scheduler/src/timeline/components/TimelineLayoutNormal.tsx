@@ -259,7 +259,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           />
           <TimelineBg
             tDateProfile={tDateProfile}
-            nowDate={nowDate}
             nowMs={props.nowMs}
             todayRange={todayRange}
             bgEventSegs={slicedProps.bgEventSegs}
@@ -272,7 +271,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           <TimelineFg
             dateProfile={props.dateProfile}
             tDateProfile={tDateProfile}
-            nowDate={nowDate}
             nowMs={props.nowMs}
             todayRange={todayRange}
             fgEventSegs={slicedProps.fgEventSegs}

@@ -1,4 +1,5 @@
 import { rangesEqual } from '../datelib/date-range'
+import { TimeZone } from '../datelib/time-zone'
 import { EventRenderRange, buildEventRangeKey } from '../event-segs/event-ranges'
 import { EventUi, EventUiBases } from '../events/event-ui'
 import { DayTableEventSegs } from './slice-ranges'
@@ -9,24 +10,26 @@ new ranges, but the event components are memoized on their eventRange, so its id
 often the *Class hooks run (planning/phase-7b-day-table-plan.md §1.4). Segs come by key: '' in the plain
 views, each resource's id and '' in the resource views. A key's range is reused when it comes from the
 same def and instance (or is the same inverse-background piece), under the same UI bases and key UI,
-with the same dates. Ranges missing from the latest slicing are forgotten
+in the same time zone, with the same dates. Ranges missing from the latest slicing are forgotten
 */
 export type EventRangeReuse = (
   segsByKey: { [key: string]: DayTableEventSegs },
   eventUiBases: EventUiBases,
   uiByKey: { [key: string]: EventUi | undefined },
+  zone: TimeZone,
 ) => void
 
 interface ReusableRange {
   eventRange: EventRenderRange
   eventUiBases: EventUiBases
   keyUi: EventUi | undefined
+  zone: TimeZone
 }
 
 export function createEventRangeReuse(): EventRangeReuse {
   let prevById: { [id: string]: ReusableRange } = {}
 
-  return (segsByKey, eventUiBases, uiByKey) => {
+  return (segsByKey, eventUiBases, uiByKey, zone) => {
     let byId: { [id: string]: ReusableRange } = {}
 
     for (let key in segsByKey) {
@@ -44,8 +47,9 @@ export function createEventRangeReuse(): EventRangeReuse {
             prev &&
             prev.eventUiBases === eventUiBases &&
             prev.keyUi === keyUi &&
+            prev.zone === zone &&
             isEventRangeSame(prev.eventRange, seg.eventRange)
-          ) ? prev : { eventRange: seg.eventRange, eventUiBases, keyUi }
+          ) ? prev : { eventRange: seg.eventRange, eventUiBases, keyUi, zone }
         }
 
         seg.eventRange = entry.eventRange
@@ -57,14 +61,9 @@ export function createEventRangeReuse(): EventRangeReuse {
 }
 
 function isEventRangeSame(eventRange0: EventRenderRange, eventRange1: EventRenderRange): boolean {
-  let range0 = eventRange0.range
-  let range1 = eventRange1.range
-
   return eventRange0.def === eventRange1.def &&
     eventRange0.instance === eventRange1.instance &&
     eventRange0.isStart === eventRange1.isStart &&
     eventRange0.isEnd === eventRange1.isEnd &&
-    rangesEqual(range0, range1) &&
-    range0.instantStartMs === range1.instantStartMs &&
-    range0.instantEndMs === range1.instantEndMs
+    rangesEqual<number>(eventRange0.range, eventRange1.range)
 }

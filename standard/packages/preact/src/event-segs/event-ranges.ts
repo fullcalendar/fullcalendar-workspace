@@ -1,9 +1,11 @@
-import { markerKey } from '../datelib/marker'
+import { PlainMs, markerKey } from '../datelib/marker'
 import { EventDef, EventDefHash } from '../events/event-def'
-import { buildEventInstanceRange, EventInstanceRange } from '../events/event-instance'
+import { getEventDates } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
 import { EventStore } from '../events/event-store'
-import { DateRange, invertRanges, intersectRanges } from '../datelib/date-range'
+import { invertRanges, intersectRanges } from '../datelib/date-range'
+import { DateValueRange, ZonedRange, convertRange, toPlainRange, toZonedRange } from '../datelib/date-value'
+import { TimeZone } from '../datelib/time-zone'
 import { Duration } from '../datelib/duration'
 import { compareByFieldSpecs, OrderSpec } from '../util/field-specs'
 import { computeVisibleDayRange } from '../util/date'
@@ -16,13 +18,10 @@ Events as render ranges: an event store sliced to a framing range (the three sta
 backgrounds), the event UIs compiled per def, and segs sorted by the event order
 */
 
-export interface EventRenderRange extends EventTuple {
+// its dates are the event's, clipped to the view, of the kind of the view's axis. If the view renders whole
+// days, they're all-day
+export type EventRenderRange = EventTuple & DateValueRange & {
   ui: EventUi
-
-  // a transformed version of eventInstance.range
-  // if view renders whole-days, `range` is all-day
-  // otherwise, `range` is timed (and may carry exact instants for unclipped edges)
-  range: EventInstanceRange
   isStart: boolean
   isEnd: boolean
 }
@@ -31,16 +30,28 @@ export interface EventRangeProps {
   eventRange: EventRenderRange
 }
 
+// the ranges below are all of the axis's kind, whichever it is
+type GenericRange = { start: PlainMs, end: PlainMs }
+type GenericDates = { kind: any, range: GenericRange }
+
 /*
 An event store's ranges in a framing range, in three stages: every def first (its UI, and the
 inverse-background groups), then the instances in store order, then the inverse complements, by group
-then by def. Specifying nextDayThreshold signals that all-day ranges should be sliced.
+then by def. The framing range is of the axis's kind. Specifying nextDayThreshold signals that all-day
+ranges should be sliced.
 */
-export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBases, framingRange: DateRange, nextDayThreshold?: Duration) {
+export function sliceEventStore(
+  eventStore: EventStore,
+  eventUiBases: EventUiBases,
+  framing: DateValueRange,
+  zone: TimeZone,
+  nextDayThreshold?: Duration,
+): { bg: EventRenderRange[], fg: EventRenderRange[] } {
+  let { kind, range: framingRange } = framing as GenericDates
   let { defs, instances } = eventStore
   let uiByDefId: { [defId: string]: EventUi } = {}
-  let inverseBgByGroupId: { [groupId: string]: DateRange[] } = {}
-  let inverseBgByDefId: { [defId: string]: DateRange[] } = {}
+  let inverseBgByGroupId: { [groupId: string]: GenericRange[] } = {}
+  let inverseBgByDefId: { [defId: string]: GenericRange[] } = {}
   let defByGroupId: { [groupId: string]: EventDef } = {}
   let bg: EventRenderRange[] = []
   let fg: EventRenderRange[] = []
@@ -66,11 +77,11 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
     let instance = instances[instanceId]
     let def = defs[instance.defId]
     let ui = uiByDefId[def.defId]
-    let origRange = instance.range
+    let { range: normalRange } = convertRange(getEventDates(def, instance), kind, zone) as GenericDates
 
-    let normalRange = (!def.allDay && nextDayThreshold) ?
-      computeVisibleDayRange(origRange, nextDayThreshold) :
-      origRange
+    if (!def.allDay && nextDayThreshold) {
+      normalRange = computeVisibleDayRange(normalRange, nextDayThreshold) as GenericRange
+    }
 
     let slicedRange = intersectRanges(normalRange, framingRange)
 
@@ -86,7 +97,8 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
           def,
           ui,
           instance,
-          range: buildSlicedEventRange(origRange, normalRange, slicedRange),
+          kind,
+          range: slicedRange,
           isStart: normalRange.start === slicedRange.start,
           isEnd: normalRange.end === slicedRange.end,
         })
@@ -98,13 +110,13 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
     let def = defByGroupId[groupId]
 
     for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], framingRange)) {
-      bg.push({ def, ui: uiByDefId[def.defId], instance: null, range: invertedRange, isStart: false, isEnd: false })
+      bg.push({ def, ui: uiByDefId[def.defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }
 
   for (let defId in inverseBgByDefId) {
     for (let invertedRange of invertRanges(inverseBgByDefId[defId], framingRange)) {
-      bg.push({ def: defs[defId], ui: uiByDefId[defId], instance: null, range: invertedRange, isStart: false, isEnd: false })
+      bg.push({ def: defs[defId], ui: uiByDefId[defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }
 
@@ -112,25 +124,23 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
 }
 
 /*
-Carries instant fields from the original event range onto the sliced range, per-edge, only
-for edges that were not clipped by the framing range. Only applies when the range was not
-day-normalized (normalRange === origRange, i.e. timed events not subject to nextDayThreshold).
+An event range's moments. An edge the view didn't clip, or round to a day, is the event's own, which its
+reading alone can't tell in an hour a clock change repeats
 */
-function buildSlicedEventRange(
-  origRange: EventInstanceRange,
-  normalRange: DateRange,
-  slicedRange: DateRange,
-): EventInstanceRange {
-  if (normalRange !== origRange) {
-    return slicedRange
+export function getEventRangeMoments(eventRange: EventRenderRange, zone: TimeZone): ZonedRange {
+  let { def, instance, range } = eventRange
+  let { start, end } = toZonedRange(eventRange, zone)
+
+  if (instance && eventRange.kind === 'plain') {
+    let dates = getEventDates(def, instance)
+    let plainRange = toPlainRange(dates, zone)
+    let zonedRange = toZonedRange(dates, zone)
+
+    start = range.start === plainRange.start ? zonedRange.start : start
+    end = range.end === plainRange.end ? zonedRange.end : end
   }
 
-  return buildEventInstanceRange(
-    slicedRange.start,
-    slicedRange.end,
-    slicedRange.start === origRange.start ? origRange.instantStartMs : undefined,
-    slicedRange.end === origRange.end ? origRange.instantEndMs : undefined,
-  )
+  return { start, end }
 }
 
 export function hasBgRendering(def: EventDef) {
@@ -173,30 +183,28 @@ export function compileEventUi(eventDef: EventDef, eventUiBases: EventUiBases) {
   return combineEventUis(uis)
 }
 
-export function sortEventSegs<S extends EventRangeProps>(segs: S[], eventOrderSpecs: OrderSpec<EventImpl>[]): S[] {
-  let objs = segs.map(buildSegCompareObj)
+export function sortEventSegs<S extends EventRangeProps>(segs: S[], eventOrderSpecs: OrderSpec<EventImpl>[], zone: TimeZone): S[] {
+  let objs = segs.map((seg) => buildSegCompareObj(seg, zone))
 
   objs.sort((obj0, obj1) => compareByFieldSpecs(obj0, obj1, eventOrderSpecs as any)) // !!!
 
   return objs.map((c) => c._seg)
 }
 
-// returns a object with all primitive props that can be compared
-export function buildSegCompareObj<S extends EventRangeProps>(seg: S) {
+// returns a object with all primitive props that can be compared. `start` and `end` are the event's moments
+export function buildSegCompareObj<S extends EventRangeProps>(seg: S, zone: TimeZone) {
   let { eventRange } = seg
-  let eventDef = eventRange.def
-  let range = eventRange.instance ? eventRange.instance.range : eventRange.range
-  let start = range.start ?? 0 // TODO: better support for open-range events
-  let end = range.end ?? 0 // "
+  let { def, instance } = eventRange
+  let { start, end } = toZonedRange(instance ? getEventDates(def, instance) : eventRange, zone)
 
   return {
-    ...eventDef.extendedProps,
-    ...eventDef,
-    id: eventDef.publicId,
+    ...def.extendedProps,
+    ...def,
+    id: def.publicId,
     start,
     end,
     duration: end - start,
-    allDay: Number(eventDef.allDay),
+    allDay: Number(def.allDay),
     _seg: seg, // for later retrieval
   }
 }
@@ -204,6 +212,6 @@ export function buildSegCompareObj<S extends EventRangeProps>(seg: S) {
 export function buildEventRangeKey(eventRange: EventRenderRange) {
   return eventRange.instance
     ? eventRange.instance.instanceId
-    : `${eventRange.def.defId}:${markerKey(eventRange.range.start)}`
+    : `${eventRange.def.defId}:${markerKey(eventRange.range.start as PlainMs)}`
   // inverse-background events don't have specific instances. TODO: better solution
 }

@@ -101,21 +101,23 @@ export interface DateRange<Marker extends PlainMs = PlainMs> {
   end: Marker
 }
 
-export interface DateMarkerMeta {
-  marker: PlainMs
-  isTimeUnspecified: boolean
-  // the exact epoch instant, present only when the input unambiguously expressed one
-  // (ISO string with offset, Date object, epoch ms). Civil strings/arrays leave it undefined.
-  // when present, always agrees with marker: timestampToMarker(instantMs) === marker
-  instantMs?: number
-}
+// a date of either kind
+export type DateValue =
+  { kind: 'plain', ms: PlainMs } |
+  { kind: 'zoned', ms: ZonedMs }
+
+/*
+What a date input says: an exact instant if it names one (a Date, epoch milliseconds, or an ISO string with
+an offset), otherwise a reading
+*/
+export type ParsedDate = DateValue & { isTimeUnspecified: boolean }
 
 // The parts of the calendar's date environment that plugins use
 export interface DateEnv {
   timeZone: string
   weekDow: number // which day begins the week
   createMarker(input: DateInput): PlainMs | null
-  createMarkerMeta(input: DateInput): DateMarkerMeta | null
+  createMarkerMeta(input: DateInput): ParsedDate | null
   toDate(marker: PlainMs): Date
   formatIso(marker: PlainMs, extraOptions?: any): string
 }
@@ -129,7 +131,7 @@ One point in time, expressed both ways formatters need it:
 */
 export interface ZonedInstant {
   marker: PlainMs
-  instantMs: number
+  instantMs: ZonedMs
 }
 
 /*

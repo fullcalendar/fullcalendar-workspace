@@ -1,5 +1,7 @@
 import { DateRange, intersectRanges } from '../datelib/date-range'
+import { DateValueRange, convertRange, toPlainRange, toZonedRange } from '../datelib/date-value'
 import { Duration } from '../datelib/duration'
+import { TimeZone } from '../datelib/time-zone'
 import { addMs, addDays } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
@@ -52,18 +54,18 @@ Event ranges as segs: each range sliced into coordinates, its isStart/isEnd AND-
 */
 export function sliceEventRangesToSegs<R>(
   eventRanges: EventRenderRange[],
-  sliceRange: (range: DateRange) => R[],
+  sliceRange: (range: any) => R[], // of the axis's kind
   forceDayIfListItem: boolean,
 ): (R & EventRangeProps)[] {
   let segs: (R & EventRangeProps)[] = []
 
   for (let eventRange of eventRanges) {
-    let dateRange: DateRange = eventRange.range
+    let dateRange: unknown = eventRange.range
 
-    if (forceDayIfListItem && eventRange.ui.display === 'list-item') {
+    if (forceDayIfListItem && eventRange.kind === 'plain' && eventRange.ui.display === 'list-item') {
       dateRange = {
-        start: dateRange.start,
-        end: addDays(dateRange.start, 1),
+        start: eventRange.range.start,
+        end: addDays(eventRange.range.start, 1),
       }
     }
 
@@ -78,10 +80,10 @@ export function sliceEventRangesToSegs<R>(
   return segs
 }
 
-// business hours as background event ranges in the active range
+// business hours as background event ranges in the framing range
 export function buildBusinessHourRanges(
   businessHours: EventStore | null,
-  dateProfile: DateProfile,
+  framing: DateValueRange,
   nextDayThreshold: Duration | null,
   context: CalendarContext,
 ): EventRenderRange[] {
@@ -89,52 +91,37 @@ export function buildBusinessHourRanges(
     return []
   }
 
-  let framingRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
+  let { zone } = context.dateEnv
 
   return sliceEventStore(
-    expandRecurring(businessHours, framingRange, context),
+    expandRecurring(businessHours, toPlainRange(framing, zone), context),
     EMPTY_EVENT_UI_BASES,
-    framingRange,
+    framing,
+    zone,
     nextDayThreshold,
   ).bg
 }
 
-// a drag's or resize's mirror ranges
-export function sliceMutatedRanges(
-  mutatedEvents: EventStore,
-  eventUiBases: EventUiBases,
-  dateProfile: DateProfile,
-  nextDayThreshold: Duration | null,
-): EventRenderRange[] {
-  return sliceEventStore(
-    mutatedEvents,
-    eventUiBases,
-    computeActiveRange(dateProfile, Boolean(nextDayThreshold)),
-    nextDayThreshold,
-  ).fg
-}
-
 /*
-A date span (the selection) clipped to the active range, as segs of one fabricated event range. The
+A date span (the selection) clipped to the framing range, as segs of one fabricated event range. The
 range has new ids, so this must only rerun when its inputs change: the instance id keys the select mirror
 */
 export function sliceDateSpanToSegs<R>(
   dateSpan: DateSpan | null,
-  dateProfile: DateProfile,
-  nextDayThreshold: Duration | null,
+  framing: DateValueRange,
   eventUiBases: EventUiBases,
   context: CalendarContext,
-  intersect: (dateSpan: DateSpan, activeRange: DateRange) => DateSpan | null,
-  sliceSpan: (dateSpan: DateSpan) => R[],
+  sliceRange: (range: any) => R[], // of the axis's kind
 ): (R & EventRangeProps)[] {
-  let slicedDateSpan = dateSpan && intersect(dateSpan, computeActiveRange(dateProfile, Boolean(nextDayThreshold)))
+  let dates = dateSpan && convertRange(dateSpan, framing.kind, context.dateEnv.zone)
+  let range = dates && intersectRanges(dates.range as DateRange, framing.range as DateRange)
 
-  if (!slicedDateSpan) {
+  if (!range) {
     return []
   }
 
-  let eventRange = fabricateEventRange(slicedDateSpan, eventUiBases, context)
-  let segs = sliceSpan(slicedDateSpan) as (R & EventRangeProps)[]
+  let eventRange = fabricateEventRange(dateSpan, { ...dates, range } as DateValueRange, eventUiBases, context)
+  let segs = sliceRange(range) as (R & EventRangeProps)[]
 
   for (let seg of segs) {
     seg.eventRange = eventRange
@@ -143,23 +130,15 @@ export function sliceDateSpanToSegs<R>(
   return segs
 }
 
-export function intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange): DateSpan | null {
-  const activeDateSpanRange = intersectRanges(dateSpan.range, activeRange)
+// what a view slices events to: the active range, as moments if its axis is one of moments
+export function buildFraming(
+  dateProfile: DateProfile,
+  isComponentAllDay: boolean,
+  zone?: TimeZone, // for an axis of moments
+): DateValueRange {
+  let dates: DateValueRange = { kind: 'plain', range: computeActiveRange(dateProfile, isComponentAllDay) }
 
-  if (activeDateSpanRange) {
-    const slicedDateSpan = { ...dateSpan, range: activeDateSpanRange }
-
-    if (activeDateSpanRange.start !== dateSpan.range.start) {
-      delete slicedDateSpan.instantStartMs
-    }
-    if (activeDateSpanRange.end !== dateSpan.range.end) {
-      delete slicedDateSpan.instantEndMs
-    }
-
-    return slicedDateSpan
-  }
-
-  return null
+  return zone ? { kind: 'zoned', range: toZonedRange(dates, zone) } : dates
 }
 
 /*

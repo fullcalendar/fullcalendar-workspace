@@ -1,14 +1,11 @@
 import {
   DateRange, intersectRanges, addMs, DateProfile,
-  DateProfileGenerator, DateEnv, PlainMs, DateSpan,
-  CoordRange, EventInstanceRange, CalendarContext,
+  DateProfileGenerator, DateEnv, PlainMs, DateSpan, DateValueRange, ZonedMs, ZonedRange,
+  CoordRange, CalendarContext,
   EventStore, EventUiBases, EventInteractionState, EventRangeProps,
   SliceableProps, SlicedProps, SlicedEventInteraction,
-  memoize, sliceEventStore, computeActiveRange, intersectDateSpan,
-  sliceEventRangesToSegs, buildBusinessHourRanges, sliceMutatedRanges, sliceDateSpanToSegs,
-  buildValidInstanceRange,
-  getDateSpanInstantStartMs, getDateSpanInstantEndMs,
-  getRangeInstantStartMs, getRangeInstantEndMs,
+  memoize, sliceEventStore, buildFraming,
+  sliceEventRangesToSegs, buildBusinessHourRanges, sliceDateSpanToSegs,
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
@@ -20,10 +17,9 @@ export interface TimelineRange {
   // because the date might have been rounded to the start of a week or a month
   startDate: PlainMs
   endDate: PlainMs
-  // Exact instants. Populated for ALL segs on timed axes (derived from the markers when the
-  // source doesn't carry instants). Absent on whole-day axes.
-  startMs?: number
-  endMs?: number
+  // the moments. only on timed axes, and on all their segs
+  startMs?: ZonedMs
+  endMs?: ZonedMs
   isStart: boolean
   isEnd: boolean
 }
@@ -40,8 +36,8 @@ type Axis = [
 
 /*
 Slices a timeline lane's props into the axis' coordinates, memoized per part. One per lane.
-Timed axes (tDateProfile.timeAxis) slice in instant (epoch-ms) space so DST gaps/folds
-position correctly. Whole-day axes slice in civil-marker space.
+Timed axes (tDateProfile.timeAxis) slice by moments, so DST gaps/folds position correctly.
+Whole-day axes slice by wall-clock readings.
 */
 export class TimelineLaneSlicer {
   private sliceBusinessHours = memoize(sliceBusinessHours)
@@ -79,7 +75,7 @@ function sliceBusinessHours(
   context: CalendarContext,
   ...axis: Axis
 ): TimelineSeg[] {
-  return sliceRanges(buildBusinessHourRanges(businessHours, axis[0], nextDayThreshold, context), axis)
+  return sliceRanges(buildBusinessHourRanges(businessHours, buildAxisFraming(nextDayThreshold, axis), nextDayThreshold, context), axis)
 }
 
 function sliceEvents(
@@ -92,12 +88,7 @@ function sliceEvents(
     return { bg: [], fg: [] }
   }
 
-  let rangeRes = sliceEventStore(
-    eventStore,
-    eventUiBases,
-    computeActiveRange(axis[0], Boolean(nextDayThreshold)),
-    nextDayThreshold,
-  )
+  let rangeRes = sliceStore(eventStore, eventUiBases, nextDayThreshold, axis)
 
   return {
     bg: sliceRanges(rangeRes.bg, axis),
@@ -112,7 +103,7 @@ function sliceInteraction(
   ...axis: Axis
 ): SlicedEventInteraction<TimelineRange> | null {
   return interaction ? {
-    segs: sliceRanges(sliceMutatedRanges(interaction.mutatedEvents, eventUiBases, axis[0], nextDayThreshold), axis),
+    segs: sliceRanges(sliceStore(interaction.mutatedEvents, eventUiBases, nextDayThreshold, axis).fg, axis),
     affectedInstances: interaction.affectedEvents.instances,
     isEvent: interaction.isEvent,
   } : null
@@ -127,12 +118,21 @@ function sliceDateSelection(
 ): TimelineSeg[] {
   return sliceDateSpanToSegs(
     dateSpan,
-    axis[0],
-    nextDayThreshold,
+    buildAxisFraming(nextDayThreshold, axis),
     eventUiBases,
     context,
-    (span, activeRange) => intersectTimelineDateSpan(span, activeRange, ...axis),
-    (span) => sliceTimelineDateSpan(span, ...axis),
+    (range) => sliceTimelineRange(range, ...axis),
+  )
+}
+
+// on a timed axis, of moments
+function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateValueRange {
+  return buildFraming(axis[0], Boolean(nextDayThreshold), axis[2].timeAxis ? axis[3].zone : undefined)
+}
+
+function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayThreshold: Duration | null, axis: Axis) {
+  return sliceEventStore(
+    eventStore, eventUiBases, buildAxisFraming(nextDayThreshold, axis), axis[3].zone, nextDayThreshold,
   )
 }
 
@@ -140,89 +140,19 @@ function sliceRanges(eventRanges: EventRenderRange[], axis: Axis): TimelineSeg[]
   return sliceEventRangesToSegs(eventRanges, (range) => sliceTimelineRange(range, ...axis), false)
 }
 
-function intersectTimelineDateSpan(
-  dateSpan: DateSpan,
-  activeRange: DateRange,
-  dateProfile: DateProfile,
-  dateProfileGenerator: DateProfileGenerator,
-  tDateProfile: TimelineDateProfile,
-  dateEnv: DateEnv,
-): DateSpan | null {
-  if (!tDateProfile.timeAxis) {
-    return intersectDateSpan(dateSpan, activeRange)
-  }
-
-  const startMs = Math.max(
-    getDateSpanInstantStartMs(dateSpan, dateEnv),
-    dateEnv.zone.toZoned(activeRange.start),
-  )
-  const endMs = Math.min(
-    getDateSpanInstantEndMs(dateSpan, dateEnv),
-    dateEnv.zone.toZoned(activeRange.end),
-  )
-
-  if (startMs < endMs) {
-    const range = buildValidInstanceRange(
-      { marker: dateEnv.timestampToMarker(startMs), instantMs: startMs },
-      { marker: dateEnv.timestampToMarker(endMs), instantMs: endMs },
-      dateEnv,
-    )
-
-    if (!range) {
-      return null
-    }
-
-    return {
-      ...dateSpan,
-      range: { start: range.start, end: range.end },
-      instantStartMs: startMs,
-      instantEndMs: endMs,
-    }
-  }
-
-  return null
-}
-
-function sliceTimelineDateSpan(
-  dateSpan: DateSpan,
-  dateProfile: DateProfile,
-  dateProfileGenerator: DateProfileGenerator,
-  tDateProfile: TimelineDateProfile,
-  dateEnv: DateEnv,
-): TimelineRange[] {
-  if (!tDateProfile.timeAxis) {
-    return sliceTimelineRange(dateSpan.range, dateProfile, dateProfileGenerator, tDateProfile, dateEnv)
-  }
-
-  return sliceInstantSpan(
-    getDateSpanInstantStartMs(dateSpan, dateEnv),
-    getDateSpanInstantEndMs(dateSpan, dateEnv),
-    dateProfile,
-    dateProfileGenerator,
-    tDateProfile,
-    dateEnv,
-  )
-}
-
+// the range is of the framing's kind
 function sliceTimelineRange(
-  origRange: EventInstanceRange,
+  origRange: DateRange | ZonedRange,
   dateProfile: DateProfile,
   dateProfileGenerator: DateProfileGenerator,
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
 ): TimelineRange[] {
   if (tDateProfile.timeAxis) {
-    return sliceInstantSpan(
-      getRangeInstantStartMs(origRange, dateEnv),
-      getRangeInstantEndMs(origRange, dateEnv),
-      dateProfile,
-      dateProfileGenerator,
-      tDateProfile,
-      dateEnv,
-    )
+    return sliceMoments(origRange as ZonedRange, dateProfile, dateProfileGenerator, tDateProfile, dateEnv)
   }
 
-  let normalRange = normalizeRange(origRange, tDateProfile, dateEnv)
+  let normalRange = normalizeRange(origRange as DateRange, tDateProfile, dateEnv)
   let segs: TimelineRange[] = []
 
   // protect against when the span is entirely in an invalid date region
@@ -248,9 +178,8 @@ function sliceTimelineRange(
   return segs
 }
 
-function sliceInstantSpan(
-  origStartMs: number,
-  origEndMs: number,
+function sliceMoments(
+  origRange: ZonedRange,
   dateProfile: DateProfile,
   dateProfileGenerator: DateProfileGenerator,
   tDateProfile: TimelineDateProfile,
@@ -264,26 +193,27 @@ function sliceInstantSpan(
   }
 
   // intersect the footprint's range with the grid's range
-  const startMs = Math.max(origStartMs, axisStartMs)
-  const endMs = Math.min(origEndMs, axisEndMs)
+  const startMs = Math.max(origRange.start, axisStartMs) as ZonedMs
+  const endMs = Math.min(origRange.end, axisEndMs) as ZonedMs
 
   if (
     startMs < endMs &&
     // protect against when the span is entirely in an invalid date region
     computeMsSlotCoverage(startMs, tDateProfile) < computeMsSlotCoverage(endMs, tDateProfile)
   ) {
-    const startDate = dateEnv.timestampToMarker(startMs)
-    const endDate = dateEnv.timestampToMarker(endMs)
+    const { zone } = dateEnv
+    const startDate = zone.toPlain(startMs)
+    const endDate = zone.toPlain(endMs)
 
     return [{
       startDate,
       endDate,
       startMs,
       endMs,
-      isStart: startMs === origStartMs
+      isStart: startMs === origRange.start
         && isValidDate(startDate, tDateProfile, dateProfile, dateProfileGenerator),
-      isEnd: endMs === origEndMs
-        && isValidDate(dateEnv.timestampToMarker(endMs - 1), tDateProfile, dateProfile, dateProfileGenerator),
+      isEnd: endMs === origRange.end
+        && isValidDate(zone.toPlain(endMs - 1 as ZonedMs), tDateProfile, dateProfile, dateProfileGenerator),
     }]
   }
 

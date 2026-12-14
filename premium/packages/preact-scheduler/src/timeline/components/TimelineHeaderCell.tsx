@@ -15,6 +15,7 @@ import {
   useReportedSize,
   useViewContext,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import { memo, useMemo, useRef, useState, type Ref } from 'react'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
@@ -28,7 +29,7 @@ export interface TimelineHeaderCellProps {
   cell: TimelineHeaderCellData
   todayRange: DayRange
   nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   isFirst: boolean
 
   // dimensions

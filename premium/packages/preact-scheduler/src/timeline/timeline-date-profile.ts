@@ -10,6 +10,7 @@ import {
   rangeContainsMarker,
   joinDateTimeFormatParts,
   markerKey,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'
 
@@ -44,7 +45,7 @@ export interface TimelineHeaderCellData {
   key: string // rowUnit + the slot's slotKey. stable identity for virtualizers and React keys
 
   date: PlainMs
-  startMs: number | null // exact instant for timed-axis cells
+  startMs: ZonedMs | null // exact instant for timed-axis cells
   isMajor: boolean
   text: string
   textParts: DateTimeFormatPartWithWeek[]
@@ -683,24 +684,21 @@ function buildCellRows(
 /*
 startMs is null for every cell of a non-timed timeline (slot unit of day or coarser),
 where cells are civil dates without an exact instant. Timed-axis cells always carry one,
-keeping their labels fold-correct during DST. Passing undefined lets DateEnv resolve the
-marker first-occurrence — the occurrence choice can't affect a date-only label.
+keeping their labels fold-correct during DST.
 */
 function formatCell(
   date: PlainMs,
-  startMs: number | null,
+  startMs: ZonedMs | null,
   format: any,
   dateEnv: DateEnv,
 ): DateTimeFormatPartWithWeek[] {
-  return dateEnv.formatToParts(date, format, {
-    instantMs: startMs ?? undefined,
-  })
+  return startMs === null ? dateEnv.formatToParts(date, format) : dateEnv.formatZonedToParts(startMs, format)
 }
 
 function buildCellObject(
   key: string,
   date: PlainMs,
-  startMs: number | null,
+  startMs: ZonedMs | null,
   isMajor: boolean,
   textParts: DateTimeFormatPartWithWeek[],
   rowUnit: string,

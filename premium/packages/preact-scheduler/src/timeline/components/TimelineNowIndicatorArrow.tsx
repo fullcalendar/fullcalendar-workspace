@@ -1,13 +1,13 @@
 import { memo } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { useDateEnv, NowIndicatorHeaderContainer } from '@fullcalendar/preact/protected-api'
+import { useDateEnv, NowIndicatorHeaderContainer, ZonedMs } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
 import { dateToCoord, msToCoord } from '../timeline-positioning'
 
 export interface TimelineNowIndicatorArrowProps {
   tDateProfile: TimelineDateProfile
-  nowMs: number // exact instant. unlike a marker, unambiguous during DST folds
+  nowMs: ZonedMs // exact instant. unlike a marker, unambiguous during DST folds
 
   // dimensions
   slotWidth: number | undefined

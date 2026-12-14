@@ -34,6 +34,7 @@ export const ResourceTimeGridView = createViewComponent(ResourceTimeGridViewBody
 function ResourceTimeGridViewBody(props: ResourceViewProps) {
   const context = useViewContext()
   const { options } = context
+  const { zone } = context.dateEnv
   const { dateProfile } = props
   const plainModel = useTimeGridModel(dateProfile)
   const { dayCols } = plainModel
@@ -45,8 +46,9 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
       options.filterResourcesWithEvents,
       props.rawEventStore,
       dateProfile.activeRange,
+      zone,
     ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange],
+    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
   )
   const resourceOrderSpecs = options.resourceOrder || DEFAULT_RESOURCE_ORDER
   const resources = useMemo(
@@ -58,9 +60,9 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
   const isFilteredByDate = options.filterResourcesWithEvents && dayCols.length > 1
   const hasEventsByDate = useMemo(
     () => isFilteredByDate
-      ? computeHasEventsByDate(props.rawEventStore, resourceStore, dayCols)
+      ? computeHasEventsByDate(props.rawEventStore, resourceStore, dayCols, zone)
       : null,
-    [isFilteredByDate, props.rawEventStore, resourceStore, dayCols],
+    [isFilteredByDate, props.rawEventStore, resourceStore, dayCols, zone],
   )
 
   const { datesAboveResources } = options

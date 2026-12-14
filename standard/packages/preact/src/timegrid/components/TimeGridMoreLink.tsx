@@ -5,7 +5,8 @@ import { memo } from 'react'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayRange } from '../../datelib/date-range'
-import { PlainMs } from '../../datelib/marker'
+import { ZonedMs } from '../../datelib/time-zone'
+import { useViewContext } from '../../context/useViewContext'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import classNames from '../../styles.module.css'
@@ -20,8 +21,7 @@ export interface TimeGridMoreLinkProps {
   renderProps?: Dictionary // so can include a resource
   dateProfile: DateProfile
   todayRange: DayRange
-  nowDate: PlainMs
-  nowMs?: number
+  nowMs: ZonedMs
   eventSelection: string
   eventDrag: SlicedEventInteraction<TimeGridRange>
   eventResize: SlicedEventInteraction<TimeGridRange>
@@ -30,6 +30,8 @@ export interface TimeGridMoreLinkProps {
 }
 
 export const TimeGridMoreLink = memo(function TimeGridMoreLink(props: TimeGridMoreLinkProps) {
+  const context = useViewContext()
+
   return (
     <div // the "harness"
       role='listitem'
@@ -54,7 +56,7 @@ export const TimeGridMoreLink = memo(function TimeGridMoreLink(props: TimeGridMo
         renderProps={props.renderProps}
         dateProfile={props.dateProfile}
         todayRange={props.todayRange}
-        popoverContent={() => renderPlainFgSegs(props.hiddenSegs, props, /* isMirror = */ false)}
+        popoverContent={() => renderPlainFgSegs(props.hiddenSegs, props, context, /* isMirror = */ false)}
         forceTimed={true}
         isNarrow={props.isNarrow}
         isMicro={props.isMicro}

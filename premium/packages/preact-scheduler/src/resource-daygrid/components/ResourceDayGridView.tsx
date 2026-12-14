@@ -27,6 +27,7 @@ export const ResourceDayGridView = createViewComponent(ResourceDayGridViewBody)
 function ResourceDayGridViewBody(props: ResourceViewProps) {
   const context = useViewContext()
   const { options } = context
+  const { zone } = context.dateEnv
   const { dateProfile } = props
 
   const resourceStore = useMemo(
@@ -35,8 +36,9 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
       options.filterResourcesWithEvents,
       props.rawEventStore,
       dateProfile.activeRange,
+      zone,
     ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange],
+    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
   )
   const resourceOrderSpecs = options.resourceOrder || DEFAULT_RESOURCE_ORDER
   const resources = useMemo(
@@ -52,9 +54,9 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
   const isFilteredByDate = options.filterResourcesWithEvents && dayCols.length > 1 && plainModel.rowCount === 1
   const hasEventsByDate = useMemo(
     () => isFilteredByDate
-      ? computeHasEventsByDate(props.rawEventStore, resourceStore, dayCols, options.nextDayThreshold)
+      ? computeHasEventsByDate(props.rawEventStore, resourceStore, dayCols, zone, options.nextDayThreshold)
       : null,
-    [isFilteredByDate, props.rawEventStore, resourceStore, dayCols, options.nextDayThreshold],
+    [isFilteredByDate, props.rawEventStore, resourceStore, dayCols, zone, options.nextDayThreshold],
   )
 
   const { datesAboveResources } = options

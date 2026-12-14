@@ -12,7 +12,8 @@ import { getInitialDate, reduceCurrentDate } from './reducers/current-date'
 import { reduceDynamicOptionOverrides } from './reducers/dynamic-options'
 import { reduceDateProfile } from './reducers/date-profile'
 import { reduceEventSources, initEventSources, reduceEventSourcesNewTimeZone, computeEventSourcesLoading } from './reducers/event-sources'
-import { reduceEventStore, rezoneEventStoreDates } from './reducers/event-store'
+import { reduceEventStore } from './reducers/event-store'
+import { expandRecurring } from '../events/recurring-event'
 import { reduceDateSelection } from './reducers/date-selection'
 import { reduceSelectedEvent } from './reducers/selected-event'
 import { reduceEventDrag } from './reducers/event-drag'
@@ -702,8 +703,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   }
 
   /*
-  After the data is built: a time zone change refetches (per source, as in stage 5) and rezones both
-  stores, writing into the new state and data, then the change handlers of the options that changed run
+  After the data is built: a time zone change refetches (per source, as in stage 5) and expands the
+  recurring events again, since the view's dates are other moments now, writing into the new state and data, then the change handlers of the options that changed run
   with the new data (getCurrentData() still returns the previous), each handler once
   */
   function reduceLate(
@@ -718,9 +719,11 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     if (prevData) {
       if (prevData.calendarOptions.timeZone !== optionsData.calendarOptions.timeZone) {
         // HACK
-        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, prevData.dateEnv, newData)
-        newState.eventStore = newData.eventStore = rezoneEventStoreDates(newData.eventStore, prevData!.dateEnv, newData.dateEnv)
-        newState.renderableEventStore = newData.renderableEventStore = rezoneEventStoreDates(newData.renderableEventStore, prevData!.dateEnv, newData.dateEnv)
+        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
+
+        for (let name of ['eventStore', 'renderableEventStore']) {
+          newState[name] = newData[name] = expandRecurring(newData[name], dateProfile.activeRange, newData, true)
+        }
       }
 
       let calledHandlers = []

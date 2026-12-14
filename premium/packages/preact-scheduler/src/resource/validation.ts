@@ -1,4 +1,4 @@
-import { SplittableProps, EventUi, isPropsValid, Constraint, EventStore, mergeEventStores, CalendarContext } from '@fullcalendar/preact/protected-api'
+import { SplittableProps, EventUi, isPropsValid, Constraint, mergeEventStores, CalendarContext } from '@fullcalendar/preact/protected-api'
 import { ResourceSplitter } from './ResourceSplitter'
 
 export function isPropsValidWithResources(combinedProps: SplittableProps, context: CalendarContext): boolean {
@@ -37,13 +37,11 @@ function filterConfig(resourceId, config: EventUi) {
 
 function filterConstraints(resourceId: string, constraints: Constraint[]) {
   return constraints.map((constraint) => {
-    let defs = (constraint as EventStore).defs
-    if (defs) { // we are dealing with an EventStore
+    if (Array.isArray(constraint)) { // events
       // if any of the events define constraints to resources that are NOT this resource,
       // then this resource is unconditionally prohibited, which is what a `false` value does.
-      for (let defId in defs) {
-        let resourceIds = defs[defId].resourceIds
-        if (resourceIds.length && resourceIds.indexOf(resourceId) === -1) { // TODO: use a hash?!!! (for other reasons too)
+      for (let { def } of constraint) {
+        if (def.resourceIds.length && def.resourceIds.indexOf(resourceId) === -1) { // TODO: use a hash?!!! (for other reasons too)
           return false
         }
       }

@@ -1,5 +1,7 @@
-import { EventRenderRange } from '../../event-segs/event-ranges'
-import { buildRangeEdgeOutput } from '../../events/event-instance'
+import { EventRenderRange, getEventRangeMoments } from '../../event-segs/event-ranges'
+import { getEventDates } from '../event-instance'
+import { DateValue, toPlainMs, toZonedRange } from '../../datelib/date-value'
+import { TimeZone, ZonedMs } from '../../datelib/time-zone'
 import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
 import { addMs, PlainMs, startOfDay } from '../../datelib/marker'
@@ -99,66 +101,55 @@ export function buildEventRangeTimeText(
   defaultDisplayEventEnd = true,
 ): string {
   const { dateEnv, options } = context
-  const { def } = eventRange
-  const { range } = eventRange.instance
-  const canonicalStart = buildRangeEdgeOutput(range.start, range.instantStartMs, dateEnv)
-  const canonicalEnd = buildRangeEdgeOutput(range.end, range.instantEndMs, dateEnv)
+  const { zone } = dateEnv
+  const { def, instance } = eventRange
   let { displayEventTime, displayEventEnd } = options
 
   if (displayEventTime == null) { displayEventTime = defaultDisplayEventTime !== false }
   if (displayEventEnd == null) { displayEventEnd = defaultDisplayEventEnd !== false }
 
-  const startDate = (
+  if (!displayEventTime || def.allDay) {
+    return ''
+  }
+
+  let { start, end } = toZonedRange(getEventDates(def, instance), zone)
+
+  if (
     !isStart &&
     slicedStart != null &&
     // if seg is the first seg, but start-date cut-off by slotMinTime, (technically isStart=false)
     // we still want to display the original start-time
-    startOfDay(slicedStart) !== startOfDay(canonicalStart.marker)
-  )
-    ? slicedStart
-    : canonicalStart.marker
+    startOfDay(slicedStart) !== startOfDay(zone.toPlain(start))
+  ) {
+    start = zone.toZoned(slicedStart)
+  }
 
-  const endDate = (
+  if (
     !isEnd &&
     slicedEnd != null &&
     // See above HACK, but for end-time
-    startOfDay(addMs(slicedEnd, -1)) !== startOfDay(addMs(canonicalEnd.marker, -1))
-  )
-    ? slicedEnd
-    : canonicalEnd.marker
-  const startInstantMs = startDate === canonicalStart.marker ? canonicalStart.date.valueOf() : undefined
-  const endInstantMs = endDate === canonicalEnd.marker ? canonicalEnd.date.valueOf() : undefined
-
-  if (displayEventTime && !def.allDay) {
-    if (displayEventEnd && (isStart || isEnd) && def.hasEnd) {
-      const rangeParts = dateEnv.formatRangeToParts(startDate, endDate, timeFormat, {
-        startInstantMs,
-        endInstantMs,
-      })
-      const multiDaySeparator = detectMultiDayTimes(rangeParts)
-      // NOTE: produces strings like '12:00pm - 1:00pm', without condensing dayPeriod,
-      // but that's okay since it's technically a different dayPeriod on a different day
-      if (multiDaySeparator != null) {
-        return joinDateTimeFormatParts(dateEnv.formatToParts(startDate, timeFormat, {
-          instantMs: startInstantMs,
-        })) +
-          multiDaySeparator +
-          joinDateTimeFormatParts(dateEnv.formatToParts(endDate, timeFormat, {
-            instantMs: endInstantMs,
-          }))
-      }
-
-      return joinDateTimeFormatParts(rangeParts)
-    }
-
-    if (isStart) {
-      return joinDateTimeFormatParts(dateEnv.formatToParts(startDate, timeFormat, {
-        instantMs: startInstantMs,
-      }))
-    }
+    startOfDay(addMs(slicedEnd, -1)) !== startOfDay(addMs(zone.toPlain(end), -1))
+  ) {
+    end = zone.toZoned(slicedEnd)
   }
 
-  return ''
+  if (displayEventEnd && (isStart || isEnd) && def.hasEnd) {
+    const rangeParts = dateEnv.formatRangeToParts({ start, end }, timeFormat)
+    const multiDaySeparator = detectMultiDayTimes(rangeParts)
+    // NOTE: produces strings like '12:00pm - 1:00pm', without condensing dayPeriod,
+    // but that's okay since it's technically a different dayPeriod on a different day
+    if (multiDaySeparator != null) {
+      return joinDateTimeFormatParts(dateEnv.formatZonedToParts(start, timeFormat)) +
+        multiDaySeparator +
+        joinDateTimeFormatParts(dateEnv.formatZonedToParts(end, timeFormat))
+    }
+
+    return joinDateTimeFormatParts(rangeParts)
+  }
+
+  return isStart
+    ? joinDateTimeFormatParts(dateEnv.formatZonedToParts(start, timeFormat))
+    : ''
 }
 
 const dateUnits = new Set(['year', 'month', 'day']) // TODO: DRY
@@ -178,25 +169,22 @@ function detectMultiDayTimes(parts: DateTimeRangeFormatPartWithWeek[]): string |
   return hasDatePart ? sharedPart.value : undefined
 }
 
+// where an event range is from now. Without `nowMs`, from today
 export function getEventRangeMeta(
   eventRange: EventRenderRange,
   todayRange: DayRange,
-  nowDate?: PlainMs,
-  nowMs?: number,
+  zone: TimeZone,
+  nowMs?: ZonedMs,
 ) {
-  let segRange = eventRange.range
+  let { start, end } = getEventRangeMoments(eventRange, zone)
+  let startDate = toPlainMs({ kind: eventRange.kind, ms: eventRange.range.start } as DateValue, zone)
 
   return {
-    isPast: segRange.instantEndMs != null && nowMs != null
-      ? segRange.instantEndMs <= nowMs
-      : segRange.end <= (nowDate ?? todayRange.start),
-    isFuture: segRange.instantStartMs != null && nowMs != null
-      ? segRange.instantStartMs >= nowMs
-      : segRange.start >= (nowDate ?? todayRange.end),
-    isToday: todayRange && rangeContainsMarker(todayRange, segRange.start),
+    isPast: end <= (nowMs ?? zone.toZoned(todayRange.start)),
+    isFuture: start >= (nowMs ?? zone.toZoned(todayRange.end)),
+    isToday: rangeContainsMarker(todayRange, startDate),
   }
 }
-
 
 export function getEventTagAndAttrs(eventRange: EventRenderRange, context: ViewContext): [
   tag: string,

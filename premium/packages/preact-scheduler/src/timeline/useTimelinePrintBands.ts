@@ -24,8 +24,8 @@ export function useTimelinePrintBands(
   const [printHeights] = useState(() => new TimelinePrintHeights(scheduleRerender))
 
   const fgSegs = useMemo(
-    () => sortEventSegs(fgEventSegs, options.eventOrder),
-    [fgEventSegs, options.eventOrder],
+    () => sortEventSegs(fgEventSegs, options.eventOrder, dateEnv.zone),
+    [fgEventSegs, options.eventOrder, dateEnv],
   )
   const projectionSizing = resolveTimelineEventProjectionSizing(
     slotWidth,

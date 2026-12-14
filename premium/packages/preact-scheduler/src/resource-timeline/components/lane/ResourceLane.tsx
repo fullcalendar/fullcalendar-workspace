@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, PlainMs, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -14,8 +14,7 @@ import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria
 export interface ResourceLaneProps extends AriaCellInput {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   borderBottom: boolean
   role?: string // aria
@@ -102,7 +101,6 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
       <TimelineFg
         dateProfile={props.dateProfile}
         tDateProfile={props.tDateProfile}
-        nowDate={props.nowDate}
         nowMs={props.nowMs}
         todayRange={props.todayRange}
 
@@ -217,8 +215,7 @@ export type ResourceLaneParts = ReturnType<typeof useResourceLane>
 
 interface ResourceLaneAxisProps {
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   slotWidth: number | undefined
 }
@@ -242,7 +239,6 @@ export function renderResourceLaneInner(
   const bg = (
     <TimelineBg
       tDateProfile={axis.tDateProfile}
-      nowDate={axis.nowDate}
       nowMs={axis.nowMs}
       todayRange={axis.todayRange}
 

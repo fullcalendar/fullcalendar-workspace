@@ -1,5 +1,6 @@
 import { Duration } from '../../datelib/duration'
 import { PlainMs } from '../../datelib/marker'
+import { ZonedMs } from '../../datelib/time-zone'
 import { DayRange } from '../../datelib/date-range'
 import { ViewOptions } from '../../options/options'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -30,7 +31,7 @@ export interface TimeGridLayoutProps {
 
   dateProfile: DateProfile
   nowDate: PlainMs
-  nowMs?: number
+  nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
   forPrint: boolean

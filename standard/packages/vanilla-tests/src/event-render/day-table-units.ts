@@ -19,6 +19,7 @@ describe('day-table units', () => {
     const DEF = { defId: 'd0' }
     const INSTANCE = { instanceId: 'i0', defId: 'd0' }
     const BASES = {}
+    const ZONE = {} as any
 
     function makeSeg(start = '2024-01-01', fields = {}) {
       return {
@@ -34,12 +35,12 @@ describe('day-table units', () => {
       }
     }
 
-    function reuseOne(reuse, seg, key = '', bases = BASES, uiByKey = {}) {
-      reuse({ [key]: { fg: [seg], bg: [] } }, bases, uiByKey)
+    function reuseOne(reuse, seg, key = '', bases = BASES, uiByKey = {}, zone = ZONE) {
+      reuse({ [key]: { fg: [seg], bg: [] } }, bases, uiByKey, zone)
       return seg.eventRange
     }
 
-    it('gives a reslice the previous range when its def, instance, bases and dates match', () => {
+    it('gives a reslice the previous range when its def, instance, bases, dates and zone match', () => {
       let reuse = createEventRangeReuse()
       let first = reuseOne(reuse, makeSeg())
       let second = reuseOne(reuse, makeSeg())
@@ -47,7 +48,7 @@ describe('day-table units', () => {
       expect(second).toBe(first)
     })
 
-    it('keeps a new range when the dates, the bases or the key\'s UI differ', () => {
+    it('keeps a new range when the dates, the bases, the key\'s UI or the zone differ', () => {
       let reuse = createEventRangeReuse()
       let first = reuseOne(reuse, makeSeg())
 
@@ -58,13 +59,17 @@ describe('day-table units', () => {
 
       let byBases = reuseOne(reuse, makeSeg(), 'a')
       expect(reuseOne(reuse, makeSeg(), 'a', BASES, { a: {} })).not.toBe(byBases)
+
+      // a range's times are read on the calendar's clock
+      let byUi = reuseOne(reuse, makeSeg(), 'a')
+      expect(reuseOne(reuse, makeSeg(), 'a', BASES, {}, {} as any)).not.toBe(byUi)
     })
 
     it('forgets a range missing from the latest slicing', () => {
       let reuse = createEventRangeReuse()
       let first = reuseOne(reuse, makeSeg())
 
-      reuse({ '': { fg: [], bg: [] } }, BASES, {})
+      reuse({ '': { fg: [], bg: [] } }, BASES, {}, ZONE)
 
       expect(reuseOne(reuse, makeSeg())).not.toBe(first)
     })
@@ -74,13 +79,13 @@ describe('day-table units', () => {
       let segA = makeSeg()
       let segB = makeSeg()
 
-      reuse({ a: { fg: [segA], bg: [] }, b: { fg: [segB], bg: [] } }, BASES, {})
+      reuse({ a: { fg: [segA], bg: [] }, b: { fg: [segB], bg: [] } }, BASES, {}, ZONE)
 
       let segA2 = makeSeg()
       let segA2Piece = { eventRange: segA2.eventRange }
       let segB2 = makeSeg()
 
-      reuse({ a: { fg: [segA2, segA2Piece], bg: [] }, b: { fg: [segB2], bg: [] } }, BASES, {})
+      reuse({ a: { fg: [segA2, segA2Piece], bg: [] }, b: { fg: [segB2], bg: [] } }, BASES, {}, ZONE)
 
       expect(segA2.eventRange).toBe(segA.eventRange)
       expect(segA2Piece.eventRange).toBe(segA.eventRange)
@@ -210,7 +215,7 @@ describe('day-table units', () => {
         let nextDayThreshold = laneName === 'timed' ? null : createDuration(data.options.nextDayThreshold)
         let eventStore = data.renderableEventStore
         let res = sliceDayTableEvents(
-          eventStore, data.eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold,
+          eventStore, data.eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, dateEnv.zone,
         )
         let framing = laneName === 'timed'
           ? {
@@ -218,7 +223,9 @@ describe('day-table units', () => {
             end: addMs(dateProfile.activeRange.end, dateProfile.slotMaxTime.milliseconds - 864e5),
           }
           : dateProfile.activeRange
-        let oracle = sliceEventStore(laneStore(eventStore, laneName), data.eventUiBases, framing, nextDayThreshold)
+        let oracle = sliceEventStore(
+          laneStore(eventStore, laneName), data.eventUiBases, { kind: 'plain', range: framing }, dateEnv.zone, nextDayThreshold,
+        )
 
         expect(describeRanges(rangesOfSegs(res.fg)), 'fg')
           .toEqual(describeRanges(oracle.fg.filter((range) => sliceRangeToCoords(range.range, model.daySeries, model.dayCols, lane).length)))
@@ -267,6 +274,7 @@ describe('day-table units', () => {
       let keyUi = ui({ color: 'blue', className: 'key' })
       let slice = (bases) => sliceDayTableEvents(
         data.renderableEventStore, bases, model.daySeries, model.dayCols, DAY_GRID_LANE, data.dateProfile, createDuration('00:00'),
+        data.dateEnv.zone,
       )
       let res = {
         a: slice(buildSectionEventUiBases(data.eventUiBases, undefined)), // without its own ui, the view's bases

@@ -1,14 +1,12 @@
 import { EventDef } from '../events/event-def'
 import { EVENT_NON_DATE_REFINERS, EVENT_DATE_REFINERS } from '../events/event-parse'
-import {
-  buildRangeEdgeOutput, canonicalRangeEndMarker, EventInstance,
-  getRangeInstantStartMs, getRangeInstantEndMs,
-} from '../events/event-instance'
+import { EventInstance, getEventDates } from '../events/event-instance'
+import { RangeApi, buildRangeApi } from '../events/date-span'
 import { EVENT_UI_REFINERS, EventUiBases } from '../events/event-ui'
-import { EventMutation, applyMutationToEventStore } from '../events/event-mutation'
+import { DateDelta, EventMutation, applyMutationToEventStore, isDeltasEqual } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
-import { createDuration, durationsEqual } from '../datelib/duration'
-import { DateMarkerMeta } from '../datelib/env'
+import { createDuration } from '../datelib/duration'
+import { DateValue, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../datelib/date-value'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
@@ -95,52 +93,23 @@ export class EventImpl implements EventApi {
 
   setStart(startInput: DateInput, options: { granularity?: string, maintainDuration?: boolean } = {}): void {
     this.takeCurrent()
-    let { dateEnv } = this._context
-    let startMeta = dateEnv.createMarkerMeta(startInput)
+    let start = this._context.dateEnv.createMarkerMeta(startInput)
 
-    if (startMeta && this._instance) { // TODO: warning if parsed bad
-      let instanceRange = this._instance.range
-      let startDelta = diffDates(instanceRange.start, startMeta.marker, dateEnv, options.granularity) // what if parsed bad!?
-      let instantDeltaMs = computeInstantDeltaMs(
-        startMeta,
-        getRangeInstantStartMs(instanceRange, dateEnv),
-        options.granularity,
-      )
+    if (start && this._instance) { // TODO: warning if parsed bad
+      let delta = this.computeDelta('start', start, options.granularity)
 
-      if (options.maintainDuration) {
-        this.mutate({ datesDelta: startDelta, instantDatesDeltaMs: instantDeltaMs })
-      } else {
-        this.mutate({ startDelta, instantStartDeltaMs: instantDeltaMs })
-      }
+      this.mutate(options.maintainDuration ? { datesDelta: delta } : { startDelta: delta })
     }
   }
 
   setEnd(endInput: DateInput | null, options: { granularity?: string } = {}): void {
     this.takeCurrent()
-    let { dateEnv } = this._context
-    let endMeta = null
-
-    if (endInput != null) {
-      endMeta = dateEnv.createMarkerMeta(endInput)
-
-      if (!endMeta) {
-        return // TODO: warning if parsed bad
-      }
-    }
+    let end = endInput != null ? this._context.dateEnv.createMarkerMeta(endInput) : null
 
     if (this._instance) {
-      if (endMeta) {
-        let instanceRange = this._instance.range
-        // canonical base: matches what a civil delta will be applied to
-        let endDelta = diffDates(canonicalRangeEndMarker(instanceRange, dateEnv), endMeta.marker, dateEnv, options.granularity)
-        let instantDeltaMs = computeInstantDeltaMs(
-          endMeta,
-          getRangeInstantEndMs(instanceRange, dateEnv),
-          options.granularity,
-        )
-
-        this.mutate({ endDelta, instantEndDeltaMs: instantDeltaMs })
-      } else {
+      if (end) {
+        this.mutate({ endDelta: this.computeDelta('end', end, options.granularity) })
+      } else if (endInput == null) { // TODO: warning if parsed bad
         this.mutate({ standardProps: { hasEnd: false } })
       }
     }
@@ -149,67 +118,58 @@ export class EventImpl implements EventApi {
   setDates(startInput: DateInput, endInput: DateInput | null, options: { allDay?: boolean, granularity?: string } = {}): void {
     this.takeCurrent()
     let { dateEnv } = this._context
-    let standardProps = { allDay: options.allDay } as any
-    let startMeta = dateEnv.createMarkerMeta(startInput)
-    let endMeta = null
+    let { allDay, granularity } = options
+    let standardProps = { allDay } as any
+    let start = dateEnv.createMarkerMeta(startInput)
+    let end = endInput != null ? dateEnv.createMarkerMeta(endInput) : null
 
-    if (!startMeta) {
+    if (!start || (endInput != null && !end) || !this._instance) {
       return // TODO: warning if parsed bad
     }
 
-    if (endInput != null) {
-      endMeta = dateEnv.createMarkerMeta(endInput)
+    let startDelta = this.computeDelta('start', start, granularity, allDay)
 
-      if (!endMeta) { // TODO: warning if parsed bad
-        return
-      }
+    if (!end) { // means "clear the end"
+      standardProps.hasEnd = false
+      this.mutate({ datesDelta: startDelta, standardProps })
+      return
     }
 
-    if (this._instance) {
-      let instanceRange = this._instance.range
+    let endDelta = this.computeDelta('end', end, granularity, allDay)
 
-      // converting to all-day is civil-only: exact instants don't survive day-alignment
-      let skipInstants = options.allDay === true
-      let instantStartDeltaMs = skipInstants ? undefined : computeInstantDeltaMs(
-        startMeta,
-        getRangeInstantStartMs(instanceRange, dateEnv),
-        options.granularity,
-      )
-      let instantEndDeltaMs = (skipInstants || !endMeta) ? undefined : computeInstantDeltaMs(
-        endMeta,
-        getRangeInstantEndMs(instanceRange, dateEnv),
-        options.granularity,
-      )
-
-      // when computing the diff for an event being converted to all-day,
-      // compute diff off of the all-day values the way event-mutation does.
-      if (options.allDay === true) {
-        instanceRange = computeAlignedDayRange(instanceRange)
-      }
-
-      // canonical bases: match what civil deltas will be applied to
-      let startDelta = diffDates(instanceRange.start, startMeta.marker, dateEnv, options.granularity)
-
-      if (endMeta) {
-        let endDelta = diffDates(canonicalRangeEndMarker(instanceRange, dateEnv), endMeta.marker, dateEnv, options.granularity)
-
-        if (durationsEqual(startDelta, endDelta) && instantStartDeltaMs === instantEndDeltaMs) {
-          this.mutate({ datesDelta: startDelta, instantDatesDeltaMs: instantStartDeltaMs, standardProps })
-        } else {
-          this.mutate({ startDelta, endDelta, instantStartDeltaMs, instantEndDeltaMs, standardProps })
-        }
-      } else { // means "clear the end"
-        standardProps.hasEnd = false
-        this.mutate({ datesDelta: startDelta, instantDatesDeltaMs: instantStartDeltaMs, standardProps })
-      }
+    // an all-day event moved to a moment keeps its number of days, which may not reach this end
+    if (isDeltasEqual(startDelta, endDelta) && !(this._def.allDay && startDelta.kind === 'elapsed')) {
+      this.mutate({ datesDelta: startDelta, standardProps })
+    } else {
+      this.mutate({ startDelta, endDelta, standardProps })
     }
+  }
+
+  /*
+  How far an edge is from where it should be: in real time if that's an exact moment, unless it moves by whole
+  units (`granularity`) or becomes a day
+  */
+  private computeDelta(edge: 'start' | 'end', date: DateValue, granularity?: string, toAllDay?: boolean): DateDelta {
+    let { dateEnv } = this._context
+    let { zone } = dateEnv
+    let dates = getEventDates(this._def, this._instance)
+
+    if (toAllDay) { // from the days the event is given first (see applyMutationToEventInstance)
+      dates = { kind: 'plain', range: computeAlignedDayRange(toPlainRange(dates, zone)) }
+    }
+
+    let fromDate = { kind: dates.kind, ms: dates.range[edge] } as DateValue
+
+    return date.kind === 'zoned' && !granularity && !toAllDay
+      ? { kind: 'elapsed', ms: date.ms - toZonedMs(fromDate, zone) }
+      : { kind: 'civil', duration: diffDates(toPlainMs(fromDate, zone), toPlainMs(date, zone), dateEnv, granularity) }
   }
 
   moveStart(deltaInput: DurationInput): void {
     let delta = createDuration(deltaInput)
 
     if (delta) { // TODO: warning if parsed bad
-      this.mutate({ startDelta: delta })
+      this.mutate({ startDelta: { kind: 'civil', duration: delta } })
     }
   }
 
@@ -217,7 +177,7 @@ export class EventImpl implements EventApi {
     let delta = createDuration(deltaInput)
 
     if (delta) { // TODO: warning if parsed bad
-      this.mutate({ endDelta: delta })
+      this.mutate({ endDelta: { kind: 'civil', duration: delta } })
     }
   }
 
@@ -225,7 +185,7 @@ export class EventImpl implements EventApi {
     let delta = createDuration(deltaInput)
 
     if (delta) { // TODO: warning if parsed bad
-      this.mutate({ datesDelta: delta })
+      this.mutate({ datesDelta: { kind: 'civil', duration: delta } })
     }
   }
 
@@ -247,23 +207,14 @@ export class EventImpl implements EventApi {
 
   formatRange(formatInput: FormatterInput): string {
     let { dateEnv } = this._context
-    let instance = this._instance
     let formatter = createFormatter(formatInput)
-    let start = buildRangeEdgeOutput(instance.range.start, instance.range.instantStartMs, dateEnv)
+    let range = toZonedRange(getEventDates(this._def, this._instance), dateEnv.zone)
 
-    if (this._def.hasEnd) {
-      let end = buildRangeEdgeOutput(instance.range.end, instance.range.instantEndMs, dateEnv)
-
-      return joinDateTimeFormatParts(
-        dateEnv.formatRangeToParts(start.marker, end.marker, formatter, {
-          startInstantMs: start.date.valueOf(),
-          endInstantMs: end.date.valueOf(),
-        }),
-      )
-    }
-    return joinDateTimeFormatParts(dateEnv.formatToParts(start.marker, formatter, {
-      instantMs: start.date.valueOf(),
-    }))
+    return joinDateTimeFormatParts(
+      this._def.hasEnd
+        ? dateEnv.formatRangeToParts(range, formatter)
+        : dateEnv.formatZonedToParts(range.start, formatter),
+    )
   }
 
   mutate(mutation: EventMutation): void { // meant to be private. but plugins need access
@@ -350,55 +301,24 @@ export class EventImpl implements EventApi {
   }
 
   get start(): Date | null {
-    let instance = this._instance
-    if (instance) {
-      return buildRangeEdgeOutput(
-        instance.range.start,
-        instance.range.instantStartMs,
-        this._context.dateEnv,
-        this._def.allDay,
-      ).date
-    }
-    return null
+    return this._instance ? this.buildRangeApi().start : null
   }
 
   get end(): Date | null {
-    let instance = this._instance
-    if (instance && this._def.hasEnd) {
-      return buildRangeEdgeOutput(
-        instance.range.end,
-        instance.range.instantEndMs,
-        this._context.dateEnv,
-        this._def.allDay,
-      ).date
-    }
-    return null
+    return this._instance && this._def.hasEnd ? this.buildRangeApi().end : null
   }
 
   get startStr(): string {
-    let instance = this._instance
-    if (instance) {
-      return buildRangeEdgeOutput(
-        instance.range.start,
-        instance.range.instantStartMs,
-        this._context.dateEnv,
-        this._def.allDay,
-      ).dateStr
-    }
-    return ''
+    return this._instance ? this.buildRangeApi().startStr : ''
   }
 
   get endStr(): string {
-    let instance = this._instance
-    if (instance && this._def.hasEnd) {
-      return buildRangeEdgeOutput(
-        instance.range.end,
-        instance.range.instantEndMs,
-        this._context.dateEnv,
-        this._def.allDay,
-      ).dateStr
-    }
-    return ''
+    return this._instance && this._def.hasEnd ? this.buildRangeApi().endStr : ''
+  }
+
+  private buildRangeApi(): RangeApi {
+    let { _def: def } = this
+    return buildRangeApi(getEventDates(def, this._instance), this._context.dateEnv, def.allDay)
   }
 
   // computable props that all access the def
@@ -486,21 +406,6 @@ export class EventImpl implements EventApi {
   toJSON(): Dictionary {
     return this.toPlainObject()
   }
-}
-
-/*
-The exact-ms counterpart of a civil delta, present when the input expressed an exact
-instant (ISO with offset, Date, epoch ms). Undefined means the mutation applies only the
-civil delta. Skipped when a granularity is requested (whole-unit semantics).
-*/
-function computeInstantDeltaMs(
-  meta: DateMarkerMeta,
-  fromInstantMs: number,
-  granularity: string | undefined,
-): number | undefined {
-  return (meta.instantMs != null && !granularity)
-    ? meta.instantMs - fromInstantMs
-    : undefined
 }
 
 export function eventApiToStore(eventApi: EventImpl): EventStore {

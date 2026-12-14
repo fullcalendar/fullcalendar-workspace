@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import {
-  PlainMs, DateProfile, Dictionary, EventRangeProps, SlicedEventInteraction, getEventRangeMeta, MoreLinkContainer,
-  DayRange,
+  DateProfile, Dictionary, EventRangeProps, SlicedEventInteraction, getEventRangeMeta, MoreLinkContainer,
+  DayRange, ZonedMs, useDateEnv,
 } from '@fullcalendar/preact/protected-api'
 import { TimelineRange } from '../TimelineLaneSlicer'
 import { TimelineEvent } from './TimelineEvent'
@@ -9,8 +9,7 @@ import { TimelineEvent } from './TimelineEvent'
 export interface TimelineLaneMoreLinkProps {
   dateProfile: DateProfile
   isTimeScale: boolean
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   // content
@@ -23,6 +22,7 @@ export interface TimelineLaneMoreLinkProps {
 }
 
 export const TimelineLaneMoreLink = memo(function TimelineLaneMoreLink(props: TimelineLaneMoreLinkProps) {
+  const dateEnv = useDateEnv()
   let { hiddenSegs } = props
 
   return (
@@ -62,7 +62,7 @@ export const TimelineLaneMoreLink = memo(function TimelineLaneMoreLink(props: Ti
                   isMirror={false}
                   isSelected={instanceId === props.eventSelection}
                   renderProps={props.renderProps}
-                  {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+                  {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
                 />
               </div>
             )

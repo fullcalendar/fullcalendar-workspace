@@ -7,6 +7,7 @@ import {
   constrainPoint, intersectRects, getRectCenter, diffPoints, pointInsideRect, translateRect, type Point,
 } from '../../util/geom'
 import { rangeContainsRange } from '../../datelib/date-range'
+import { toPlainRange } from '../../datelib/date-value'
 import type { Hit } from '../../interactions/hit'
 import type { HitTarget, HitTargetStore } from '../../interactions/hit-target'
 import type { ElementDragging } from '../../interactions/ElementDragging'
@@ -170,7 +171,7 @@ export class HitDragging {
         if (
           localHit &&
           // make sure the hit is within activeRange, meaning it's not a dead cell
-          rangeContainsRange(localHit.dateProfile.activeRange, localHit.dateSpan.range) &&
+          rangeContainsRange(localHit.dateProfile.activeRange, toPlainRange(localHit.dateSpan, target.context.dateEnv.zone)) &&
           // Ensure the component we are querying for the hit is accessibly my the pointer
           // Prevents obscured calendars (ex: under a modal dialog) from accepting hit
           // https://github.com/fullcalendar/fullcalendar/issues/5026

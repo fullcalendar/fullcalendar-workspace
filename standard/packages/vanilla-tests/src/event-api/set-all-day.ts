@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CalendarOptions, EventApi } from 'fullcalendar'
+import { Calendar, CalendarOptions, EventApi } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 
 /*
@@ -57,6 +57,61 @@ describe('EventApi.setAllDay', () => {
       const event = getEvent({ ...options, events: [timedEvent] })
       event.setAllDay(true, arg)
       expect(getDates(event)).toEqual(['2018-09-03', '2018-09-05', true])
+    })
+  })
+
+  describe('on one occurrence of a recurring event', () => {
+    const options = {
+      initialView: 'timeGridWeek',
+      initialDate: '2018-09-03',
+      events: [{ id: '1', daysOfWeek: [1, 3], startTime: '09:00', endTime: '12:00' }],
+    }
+    const getAllDates = (calendar: Calendar) => calendar.getEvents().map(getDates)
+    const timedDates = [
+      ['2018-09-03T09:00:00Z', '2018-09-03T12:00:00Z', false],
+      ['2018-09-05T09:00:00Z', '2018-09-05T12:00:00Z', false],
+    ]
+    const allDayDates = [
+      ['2018-09-03', null, true],
+      ['2018-09-05', null, true],
+    ]
+
+    it('changes them all, and those navigated to', () => {
+      const calendar = initCalendar(options)
+      expect(getAllDates(calendar)).toEqual(timedDates)
+
+      calendar.getEvents()[0].setAllDay(true)
+      expect(getAllDates(calendar)).toEqual(allDayDates)
+
+      calendar.next()
+      expect(getAllDates(calendar)).toEqual([
+        ['2018-09-10', null, true],
+        ['2018-09-12', null, true],
+      ])
+    })
+
+    it('is undone for them all by revert()', () => {
+      const calendar = initCalendar({
+        ...options,
+        eventChange(info) {
+          info.revert()
+        },
+      })
+      calendar.getEvents()[0].setAllDay(true)
+      expect(getAllDates(calendar)).toEqual(timedDates)
+    })
+
+    it('changes them all back to timed, at the starts of their days', () => {
+      const calendar = initCalendar({
+        ...options,
+        events: [{ id: '1', daysOfWeek: [1, 3] }],
+      })
+      expect(getAllDates(calendar)).toEqual(allDayDates)
+      calendar.getEvents()[1].setAllDay(false)
+      expect(getAllDates(calendar)).toEqual([
+        ['2018-09-03T00:00:00Z', null, false],
+        ['2018-09-05T00:00:00Z', null, false],
+      ])
     })
   })
 })

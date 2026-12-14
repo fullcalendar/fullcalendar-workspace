@@ -990,7 +990,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                   />
                   <TimelineBg
                     tDateProfile={tDateProfile}
-                    nowDate={props.nowDate}
                     nowMs={props.nowMs}
                     todayRange={props.todayRange}
 
@@ -1075,7 +1074,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         resource={resource}
                         dateProfile={dateProfile}
                         tDateProfile={tDateProfile}
-                        nowDate={props.nowDate}
                         nowMs={props.nowMs}
                         todayRange={props.todayRange}
                         businessHours={resource.businessHours || fallbackBusinessHours}

@@ -1,5 +1,5 @@
 import { EventImpl } from '../api/EventImpl'
-import { DateRange, DayRange } from '../datelib/date-range'
+import { DayRange } from '../datelib/date-range'
 import { addDays, PlainMs, markerKey } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
@@ -18,9 +18,9 @@ import { useForwardedElRef } from '../hooks/useForwardedElRef'
 import { generateClassName } from '../render-hook/render-hook-types'
 import { ElAttrsProps } from '../render-hook/el-props'
 import { createAriaClickAttrs } from '../util/dom-event'
-import { EventRangeProps } from '../event-segs/event-ranges'
-import { computeEarliestStart, computeLatestEnd, SlicedCoordRange } from '../event-segs/coord-range'
-import { buildRangeEdgeOutput } from '../events/event-instance'
+import { EventRangeProps, getEventRangeMoments } from '../event-segs/event-ranges'
+import { computeSegsDates, SlicedCoordRange } from '../event-segs/coord-range'
+import { DateValueRange, toPlainRange, toZonedRange } from '../datelib/date-value'
 import classNames from '../styles.module.css'
 
 /*
@@ -132,12 +132,12 @@ export const MoreLinkTrigger = memo(function MoreLinkTrigger(props: MoreLinkTrig
 
 export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLinkContainerProps) {
   const context = useViewContext()
-  const { options, baseId } = context
+  const { options, baseId, dateEnv } = context
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const [linkElRef, handleLinkEl] = useForwardedElRef(props.elRef)
   const moreCnt = props.hiddenSegs.length
-  const range = computeRange(props)
-  const popoverId = baseId + 'popover-' + markerKey(range.start)
+  const dates = computeDates(props)
+  const popoverId = baseId + 'popover-' + markerKey(toPlainRange(dates, dateEnv.zone).start)
   const renderProps = buildMoreLinkRenderProps(
     moreCnt,
     props.isNarrow,
@@ -149,19 +149,16 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
   const hint = formatWithOrdinals(options.moreLinkHint, [moreCnt], renderProps.longText)
 
   const handleClick = (ev: MouseEvent) => {
-    let { dateEnv } = context
     let { moreLinkClick } = options
-    let date = computeRange(props).start
 
     function buildPublicSeg(seg: SlicedCoordRange & EventRangeProps) {
-      let { def, instance, range } = seg.eventRange
-      const start = buildRangeEdgeOutput(range.start, range.instantStartMs, dateEnv)
-      const end = buildRangeEdgeOutput(range.end, range.instantEndMs, dateEnv)
+      let { def, instance } = seg.eventRange
+      let { start, end } = getEventRangeMoments(seg.eventRange, dateEnv.zone)
 
       return {
         event: new EventImpl(context, def, instance),
-        start: start.date,
-        end: end.date,
+        start: new Date(start),
+        end: new Date(end),
         isStart: seg.isStart,
         isEnd: seg.isEnd,
       }
@@ -169,7 +166,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
 
     if (typeof moreLinkClick === 'function') {
       moreLinkClick = moreLinkClick({
-        date: dateEnv.toDate(date),
+        date: new Date(toZonedRange(dates, dateEnv.zone).start),
         allDay: props.allDayDate != null,
         allSegs: props.segs.map(buildPublicSeg),
         hiddenSegs: props.hiddenSegs.map(buildPublicSeg),
@@ -181,7 +178,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
     if (!moreLinkClick || moreLinkClick === 'popover') {
       setIsPopoverOpen(true)
     } else if (typeof moreLinkClick === 'string') { // a view name
-      context.calendarApi.zoomToMarker(date, moreLinkClick)
+      context.calendarApi.zoomToMarker(toPlainRange(dates, dateEnv.zone).start, moreLinkClick)
     }
   }
 
@@ -221,8 +218,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
         <MorePopover
           id={popoverId}
           titleId={popoverId + '-title'}
-          startDate={range.start}
-          endDate={range.end}
+          dates={dates}
           dateProfile={props.dateProfile}
           todayRange={props.todayRange}
           dateSpanProps={props.dateSpanProps}
@@ -267,15 +263,15 @@ function buildMoreLinkRenderProps(
   }
 }
 
-function computeRange(props: MoreLinkContainerProps): DateRange {
+function computeDates(props: MoreLinkContainerProps): DateValueRange {
   if (props.allDayDate != null) {
     return {
-      start: props.allDayDate,
-      end: addDays(props.allDayDate, 1),
+      kind: 'plain',
+      range: {
+        start: props.allDayDate,
+        end: addDays(props.allDayDate, 1),
+      },
     }
   }
-  return {
-    start: computeEarliestStart(props.hiddenSegs),
-    end: computeLatestEnd(props.hiddenSegs),
-  }
+  return computeSegsDates(props.hiddenSegs)
 }

@@ -81,3 +81,37 @@ inside the call, over three interleaved runs:
 **Sizes:** `fullcalendar` 92,105 B (26 B more), scheduler 35,620 B (saved 103 B).
 
 **Timings:** the same as step 1's (181 ms over all Preact scenarios, against 218 before 4c).
+
+## Step 3: one kind per stored value
+
+- A timed event is stored as moments and an all-day one as readings. Nothing keeps both any more:
+  `EventInstanceRange`, `EventRangeEdge`, the `instant*Ms` fields on spans and mutations, and the dozen helpers
+  that kept them in step are gone. `datelib/date-value.ts` has the two kinds and what goes between them.
+- A view slices to a framing range of its axis's kind: moments for a timeline with times, readings for the rest.
+  The timeline no longer has its own intersecting and slicing of selections.
+- **`datesKey` and `readIn` are on the event def,** not on the entry as planned, so that an event added with
+  `addEvent` and then given in `events` is covered too. The comparison with the store ignores them.
+- **Only events given directly remember their zone.** Fetched ones are read in the zone the fetch asked for, as
+  before.
+- A selection follows the gap rule too. One from 02:30 to 03:30 on a spring-forward day had no length.
+- **A simple recurring rule can still miss an occurrence after a zone change.** Both stores are expanded again
+  right away, but the rule's days come from the calendar's clock until step 4. Its changelog entry moved there.
+- Two drafted changelog entries were narrower than written: the resource move only went wrong in Resource
+  TimeGrid, and the all-day drop only from another calendar. The specs for both fail on the previous commit,
+  as do 13 others.
+- `premium/CHANGELOG.md` only points to the standard one, so everything went there.
+
+**Verified:** all suites pass in both runtimes (standard 2,357, scheduler 968; React 2,370 and 980). DOM snapshots
+identical (176 fixtures), with the same hook calls. Vue and Angular pass.
+
+**Sizes:** `fullcalendar` 92,513 B (saved 361 B), scheduler 35,951 B (saved 54 B).
+
+**Timings,** median ms inside the call, two interleaved runs each:
+
+| Scenario | Before 4c | Data step 4 | Step 3 |
+|---|---|---|---|
+| Preact, all scenarios | 197–202 | 168–169 | 160–170 |
+| React, all scenarios | 474 | 450–465 | 441–449 |
+| Preact, `resourceTimelineWeek` next/prev | 25.2 | 24.7 | 23.4 |
+| the same, `'local'` | 25.7 | 25.2 | 23.4 |
+| the same, New York | 38.1 | 24.5 | 23.0 |

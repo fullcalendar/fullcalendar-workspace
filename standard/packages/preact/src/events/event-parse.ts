@@ -1,14 +1,14 @@
 import { DateInput } from '../datelib/env'
 import { startOfDay } from '../datelib/marker'
+import { DateValue, OpenDateValueRange, joinDates, toPlainMs, toZonedRange } from '../datelib/date-value'
+import { TimeZone, getTimeZone } from '../datelib/time-zone'
 import { EventRefiners, RefinedOptionsFromRefiners, RawOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { guid } from '../util/misc'
 import { parseRecurring } from './recurring-event'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventDef } from './event-def'
-import {
-  addDurationToEdge, buildEventInstanceRange, buildValidInstanceRange,
-  createEventInstance, EventInstance, EventInstanceRange,
-} from './event-instance'
+import { EventInstance } from './event-instance'
+import { buildDatesFromStart } from './default-event-end'
 import { EventSource } from '../event-sources/event-source'
 import { identity, Identity, refineProps, GenericRefiners } from '../options/refine'
 import { Dictionary } from '../util/object'
@@ -58,15 +58,52 @@ export interface EventTuple { // TODO: not an array-style tuple!
 export type EventInputTransformer = (input: EventInput) => EventInput
 export type EventDefMemberAdder = (refined: EventRefined) => Partial<EventDef>
 
+// an event as it was given: a wall-clock one isn't resolved to moments, and an edge may be missing
+export interface ParsedEvent {
+  def: EventDef
+  dates: OpenDateValueRange | null // null for a recurring one
+  zone: TimeZone // that its dates are read in
+}
+
 export function parseEvent(
+  raw: EventInput,
+  eventSource: EventSource<any> | null,
+  context: CalendarContext,
+  refiners?: GenericRefiners,
+  id?: string, // of the def, and of a single event's instance
+  prevDef?: EventDef,
+): EventTuple | null {
+  let parsed = parseEventDates(raw, eventSource, context, false, refiners, id, prevDef)
+
+  if (!parsed) {
+    return null
+  }
+
+  let { def, dates, zone } = parsed
+  let { defId } = def
+
+  return {
+    def,
+    instance: dates && {
+      instanceId: defId,
+      defId,
+      range: (def.allDay ? dates.range : toZonedRange(dates, zone)) as EventInstance['range'],
+    },
+  }
+}
+
+export function parseEventDates(
   raw: EventInput,
   eventSource: EventSource<any> | null,
   context: CalendarContext,
   allowOpenRange: boolean,
   refiners = buildEventRefiners(context),
-  id = guid(), // of the def, and of a single event's instance
-): EventTuple | null {
+  id = guid(),
+  prevDef?: EventDef, // of the same event, when it was last given
+): ParsedEvent | null {
   let { refined, extra } = refineEventDef(raw, context, refiners)
+  let sourceId = eventSource ? eventSource.sourceId : ''
+  let { zone } = context.dateEnv
 
   let defaultAllDay = computeIsDefaultAllDay(eventSource, context)
   let recurringRes = parseRecurring(
@@ -77,32 +114,34 @@ export function parseEvent(
   )
 
   if (recurringRes) {
-    let def = parseEventDef(
-      refined,
-      extra,
-      eventSource ? eventSource.sourceId : '',
-      recurringRes.allDay,
-      Boolean(recurringRes.duration),
-      context,
-      id,
-    )
+    let { allDay, ...recurringDef } = recurringRes
+    let def = parseEventDef(refined, extra, sourceId, allDay, Boolean(recurringDef.duration), context, id)
 
-    def.recurringDef = { // don't want all the props from recurringRes. TODO: more efficient way to do this
-      typeId: recurringRes.typeId,
-      typeData: recurringRes.typeData,
-      duration: recurringRes.duration,
-    }
+    def.recurringDef = recurringDef
 
-    return { def, instance: null }
+    return { def, dates: null, zone }
   }
 
-  let singleRes = parseSingle(refined, defaultAllDay, context, allowOpenRange)
+  // An event given directly, not fetched, stays at its moment when the calendar's time zone changes. So when
+  // it's given again with the same dates, they're read in the same zone
+  let isRemembered = !eventSource || context.pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange
+  let datesKey = isRemembered ? JSON.stringify([refined.start ?? refined.date, refined.end, refined.allDay]) : ''
+
+  if (datesKey && prevDef && prevDef.datesKey === datesKey) {
+    zone = getTimeZone(prevDef.readIn)
+  }
+
+  let singleRes = parseSingle(refined, defaultAllDay, context, zone, allowOpenRange)
 
   if (singleRes) {
-    let def = parseEventDef(refined, extra, eventSource ? eventSource.sourceId : '', singleRes.allDay, singleRes.hasEnd, context, id)
-    let instance = createEventInstance(id, singleRes.range, id)
+    let def = parseEventDef(refined, extra, sourceId, singleRes.allDay, singleRes.hasEnd, context, id)
 
-    return { def, instance }
+    if (datesKey) {
+      def.datesKey = datesKey
+      def.readIn = zone.id
+    }
+
+    return { def, dates: singleRes.dates, zone }
   }
 
   return null
@@ -138,6 +177,8 @@ export function parseEventDef(
     publicId: refined.id || '',
     url: refined.url || '',
     recurringDef: null,
+    datesKey: '',
+    readIn: '',
     defId,
     sourceId,
     allDay,
@@ -161,87 +202,57 @@ export function parseEventDef(
   return def
 }
 
-function parseSingle(refined: EventRefined, defaultAllDay: boolean | null, context: CalendarContext, allowOpenRange?: boolean) {
-  let { allDay } = refined
-  let startMeta
-  let startMarker = null
-  let hasEnd = false
-  let endMeta
-  let endMarker = null
+function parseSingle(
+  refined: EventRefined,
+  defaultAllDay: boolean | null,
+  context: CalendarContext,
+  zone: TimeZone,
+  allowOpenRange: boolean,
+): { allDay: boolean, hasEnd: boolean, dates: OpenDateValueRange } | null {
+  let { dateEnv, options } = context
+  let startInput = dateEnv.createMarkerMeta(refined.start ?? refined.date)
+  let endInput = refined.end != null ? dateEnv.createMarkerMeta(refined.end) : null
 
-  let startInput = refined.start != null ? refined.start : refined.date
-  startMeta = context.dateEnv.createMarkerMeta(startInput)
-
-  if (startMeta) {
-    startMarker = startMeta.marker
-  } else if (!allowOpenRange) {
+  if (!startInput && !allowOpenRange) {
     return null
   }
 
-  if (refined.end != null) {
-    endMeta = context.dateEnv.createMarkerMeta(refined.end)
+  // fall back to the date props LAST
+  let allDay = refined.allDay ?? defaultAllDay ?? (
+    (!startInput || startInput.isTimeUnspecified) &&
+    (!endInput || endInput.isTimeUnspecified)
+  )
+  let start: DateValue | null = startInput
+  let end: DateValue | null = endInput
+
+  if (allDay) {
+    start = start && { kind: 'plain', ms: startOfDay(toPlainMs(start, zone)) }
+    end = end && { kind: 'plain', ms: startOfDay(toPlainMs(end, zone)) }
   }
 
-  if (allDay == null) {
-    if (defaultAllDay != null) {
-      allDay = defaultAllDay
-    } else {
-      // fall back to the date props LAST
-      allDay = (!startMeta || startMeta.isTimeUnspecified) &&
-        (!endMeta || endMeta.isTimeUnspecified)
+  if (start && end) {
+    let dates = joinDates(start, end, zone)
+
+    if (dates) {
+      return { allDay, hasEnd: true, dates }
     }
   }
 
-  if (allDay && startMarker !== null) {
-    startMarker = startOfDay(startMarker)
-  }
+  if (allowOpenRange) {
+    let { kind } = start || end || { kind: 'plain' }
 
-  // exact instants are stamped when the input expressed them (ISO with offset, Date,
-  // epoch ms) and the marker was used as-is. allDay truncation invalidates instants.
-  let startInstantMs = (!allDay && startMeta) ? startMeta.instantMs : undefined
-  let range: EventInstanceRange | null = null
-
-  if (endMeta) {
-    endMarker = allDay ? startOfDay(endMeta.marker) : endMeta.marker
-
-    if (startMarker === null) { // open start (allowOpenRange)
-      range = buildEventInstanceRange(startMarker, endMarker, undefined, allDay ? undefined : endMeta.instantMs)
-    } else if (allDay) {
-      if (endMarker > startMarker) {
-        range = buildEventInstanceRange(startMarker, endMarker)
-      }
-    } else {
-      // rejects ends invalid in real time; real ranges that a DST fall-back fold civilly
-      // compresses keep their exact end, re-expressed in the start's offset reading
-      range = buildValidInstanceRange(
-        { marker: startMarker, instantMs: startInstantMs },
-        { marker: endMarker, instantMs: endMeta.instantMs },
-        context.dateEnv,
-      )
+    return {
+      allDay,
+      hasEnd: !start && Boolean(end),
+      dates: { kind, range: { start: start && start.ms, end: start ? null : end && end.ms } } as OpenDateValueRange,
     }
   }
 
-  if (range) {
-    hasEnd = true
-  } else if (allowOpenRange) {
-    range = buildEventInstanceRange(startMarker, null, startInstantMs)
-  } else {
-    hasEnd = context.options.forceEventDuration || false
-
-    // exact starts get an exact derived end (real elapsed duration), so the end can't
-    // re-resolve to the wrong side of a DST fold
-    let endEdge = addDurationToEdge(
-      { marker: startMarker, instantMs: startInstantMs },
-      allDay ?
-        context.options.defaultAllDayEventDuration :
-        context.options.defaultTimedEventDuration,
-      context.dateEnv,
-    )
-
-    range = buildEventInstanceRange(startMarker, endEdge.marker, startInstantMs, endEdge.instantMs)
+  return {
+    allDay,
+    hasEnd: options.forceEventDuration || false,
+    dates: buildDatesFromStart(start, allDay, null, context, zone),
   }
-
-  return { allDay, hasEnd, range }
 }
 
 function computeIsDefaultAllDay(eventSource: EventSource<any> | null, context: CalendarContext): boolean | null {

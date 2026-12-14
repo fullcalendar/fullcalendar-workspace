@@ -1,28 +1,31 @@
-import { PlainMs, startOfDay } from '../datelib/marker'
+import { Duration } from '../datelib/duration'
+import { DateValue, DateValueRange, toPlainMs, toZonedMs } from '../datelib/date-value'
+import { addDays, startOfDay } from '../datelib/marker'
+import { TimeZone } from '../datelib/time-zone'
 import { CalendarContext } from '../context/CalendarContext'
-import { addDurationToEdge, EventRangeEdge } from './event-instance'
 
-// Given an event's allDay status and start date, return what its fallback end date should be
-export function computeDefaultEventEnd(allDay: boolean, marker: PlainMs, context: CalendarContext): PlainMs {
-  let { dateEnv, options } = context
-  let end = marker
-
+/*
+An event's dates from its start and how long it lasts, or the default if that's not given. An all-day event
+is at least one whole day
+*/
+export function buildDatesFromStart(
+  start: DateValue,
+  allDay: boolean,
+  duration: Duration | null | undefined,
+  { dateEnv, options }: CalendarContext,
+  zone: TimeZone = dateEnv.zone, // that the start is read in
+): DateValueRange {
   if (allDay) {
-    end = startOfDay(end)
-    end = dateEnv.add(end, options.defaultAllDayEventDuration)
-  } else {
-    end = dateEnv.add(end, options.defaultTimedEventDuration)
+    let startDay = startOfDay(toPlainMs(start, zone))
+    let endDay = startOfDay(dateEnv.add(startDay, duration || options.defaultAllDayEventDuration))
+
+    return { kind: 'plain', range: { start: startDay, end: endDay > startDay ? endDay : addDays(startDay, 1) } }
   }
 
-  return end
-}
+  let startMs = toZonedMs(start, zone)
 
-// like computeDefaultEventEnd, but edge-based: an exact start yields an exact derived end
-// (real elapsed duration), so the end can't re-resolve to the wrong side of a DST fold
-export function computeDefaultEventEndEdge(allDay: boolean, start: EventRangeEdge, context: CalendarContext): EventRangeEdge {
-  if (allDay) {
-    return { marker: computeDefaultEventEnd(true, start.marker, context) }
+  return {
+    kind: 'zoned',
+    range: { start: startMs, end: dateEnv.addZoned(startMs, duration || options.defaultTimedEventDuration, zone) },
   }
-
-  return addDurationToEdge(start, context.options.defaultTimedEventDuration, context.dateEnv)
 }

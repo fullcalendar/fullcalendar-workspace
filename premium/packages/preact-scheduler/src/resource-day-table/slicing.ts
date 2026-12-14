@@ -16,6 +16,7 @@ import {
   SlicedEventInteraction,
   SlicedProps,
   TimeGridRange,
+  TimeZone,
   buildSectionEventUiBases,
   createEventRangeReuse,
   isDefInLane,
@@ -58,7 +59,8 @@ export function useResourceDayTableSegs<R extends DayTableRange>(
 ): SlicedProps<R> {
   const [caches] = useState(createCaches)
   const { eventStore, eventUiBases, dateSelection } = props
-  const events = caches.events(eventStore, eventUiBases, model, lane, dateProfile, nextDayThreshold)
+  const { zone } = context.dateEnv
+  const events = caches.events(eventStore, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone)
   const selectionKey = getDateSelectionKey(dateSelection, model, lane)
   const selectionSegs = caches.dateSelection(
     selectionKey === null ? null : dateSelection,
@@ -72,8 +74,8 @@ export function useResourceDayTableSegs<R extends DayTableRange>(
     bgEventSegs: caches.bg(events.bg) as any,
     businessHourSegs: caches.businessHours(props.businessHours, model, lane, dateProfile, nextDayThreshold, context) as any,
     dateSelectionSegs: caches.projectDateSelection(selectionSegs, selectionKey, model, lane) as any,
-    eventDrag: caches.eventDrag(props.eventDrag, eventUiBases, model, lane, dateProfile, nextDayThreshold) as any,
-    eventResize: caches.eventResize(props.eventResize, eventUiBases, model, lane, dateProfile, nextDayThreshold) as any,
+    eventDrag: caches.eventDrag(props.eventDrag, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone) as any,
+    eventResize: caches.eventResize(props.eventResize, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone) as any,
     eventSelection: caches.eventSelection(props.eventSelection, eventStore, model, lane),
   }
 }
@@ -89,15 +91,16 @@ function createCaches() {
       lane: DayTableLane,
       dateProfile: DateProfile,
       nextDayThreshold: Duration | null,
+      zone: TimeZone,
     ) => {
       const storesByKey = splitEventStore(eventStore, model)
       const segsByKey = mapKeys(model, (key, resource) => sliceDayTableEvents(
         storesByKey[key],
         buildSectionEventUiBases(eventUiBases, resource && resource.ui),
-        model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold,
+        model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
       ))
 
-      reuse(segsByKey, eventUiBases, mapKeys(model, (key, resource) => resource && resource.ui))
+      reuse(segsByKey, eventUiBases, mapKeys(model, (key, resource) => resource && resource.ui), zone)
 
       return {
         fg: projectSegs(mapKeys(model, (key) => segsByKey[key].fg), model, lane, false, false),
@@ -189,6 +192,7 @@ function sliceInteraction(
   lane: DayTableLane,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,
+  zone: TimeZone,
 ): SlicedEventInteraction<DayTableRange> | null {
   if (!interaction) {
     return null
@@ -199,7 +203,7 @@ function sliceInteraction(
       interaction,
       (def) => isDefInLane(def, lane) && getDefKeys(def).indexOf(key) !== -1,
       buildSectionEventUiBases(eventUiBases, resource && resource.ui),
-      model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold,
+      model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
     )),
     model,
     lane,

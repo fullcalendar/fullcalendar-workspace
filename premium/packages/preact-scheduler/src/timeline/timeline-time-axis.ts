@@ -122,7 +122,7 @@ because the civil marker alone is ambiguous during a DST fall-back: both 01:00 s
 a marker, so the render-prop date and past/future must come from real instants. Used by
 header cells and slot lanes — keep them consistent.
 */
-export function applyExactSlotMeta(dateMeta: DateMeta, startMs: number | null, nowMs: number): DateMeta {
+export function applyExactSlotMeta(dateMeta: DateMeta, startMs: ZonedMs | null, nowMs: ZonedMs): DateMeta {
   if (startMs == null) {
     return dateMeta
   }

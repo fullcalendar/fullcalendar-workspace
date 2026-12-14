@@ -1,7 +1,7 @@
-import { createDuration, Duration } from '../datelib/duration'
-import { PlainMs } from '../datelib/marker'
+import { DateValue, toZonedMs } from '../datelib/date-value'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { DateSpan } from '../events/date-span'
+import type { DateDelta } from '../events/event-mutation'
 import { diffDates } from '../util/date'
 import { Rect } from '../util/geom'
 import { ViewContext } from '../context/ViewContext'
@@ -18,40 +18,24 @@ export interface Hit {
 }
 
 /*
-When both hits come from an instant-aware component (their dateSpans carry exact instants),
-returns the drag distance in absolute ms. Otherwise null, and callers should fall back to
-civil-duration diffing.
+How far it is from one hit to another, or between other dates in their place: in real time if either is a
+moment, otherwise on the clock
 */
-export function computeHitInstantDeltaMs(hit0: Hit, hit1: Hit): number | null {
-  const startMs0 = hit0.dateSpan.allDay ? null : hit0.dateSpan.instantStartMs
-  const startMs1 = hit1.dateSpan.allDay ? null : hit1.dateSpan.instantStartMs
-
-  if (startMs0 != null && startMs1 != null) {
-    return startMs1 - startMs0
-  }
-
-  return null
-}
-
-interface HitDeltaOptions {
-  date0?: PlainMs
-  date1?: PlainMs
-  largeUnit?: string | null
-}
-
 export function computeHitDelta(
   hit0: Hit,
   hit1: Hit,
-  options: HitDeltaOptions = {},
-): { delta: Duration, instantDeltaMs: number | null } {
-  const instantDeltaMs = computeHitInstantDeltaMs(hit0, hit1)
-  const date0 = options.date0 ?? hit0.dateSpan.range.start
-  const date1 = options.date1 ?? hit1.dateSpan.range.start
+  largeUnit: string | null | undefined,
+  date0 = getHitStart(hit0),
+): DateDelta {
+  const { zone } = hit0.context.dateEnv
+  const { dateEnv } = hit1.context
+  const date1 = getHitStart(hit1)
 
-  return {
-    delta: instantDeltaMs != null
-      ? createDuration(instantDeltaMs)
-      : diffDates(date0, date1, hit0.context.dateEnv, options.largeUnit),
-    instantDeltaMs,
-  }
+  return date0.kind === 'zoned' || date1.kind === 'zoned'
+    ? { kind: 'elapsed', ms: toZonedMs(date1, dateEnv.zone) - toZonedMs(date0, zone) }
+    : { kind: 'civil', duration: diffDates(date0.ms, date1.ms, dateEnv, largeUnit) }
+}
+
+export function getHitStart({ dateSpan }: Hit): DateValue {
+  return { kind: dateSpan.kind, ms: dateSpan.range.start } as DateValue
 }

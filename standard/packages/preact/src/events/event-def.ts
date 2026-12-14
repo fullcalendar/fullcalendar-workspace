@@ -15,6 +15,11 @@ export interface EventDef { // TODO: add recurring type here?
   ui: EventUi
   interactive?: boolean
   extendedProps: Dictionary
+
+  // of a single event given directly, not fetched: its dates as text, and the time zone they were read in.
+  // empty for others
+  datesKey: string
+  readIn: string
 }
 
 export type EventDefHash = { [defId: string]: EventDef }

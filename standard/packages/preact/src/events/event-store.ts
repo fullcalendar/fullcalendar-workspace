@@ -1,7 +1,8 @@
 import { EventDef, EventDefHash } from './event-def'
-import { EventInstanceRange, EventInstance, EventInstanceHash } from './event-instance'
+import { EventInstance, EventInstanceHash, getEventDates } from './event-instance'
+import type { DateValueRange } from '../datelib/date-value'
 import { EventInput, parseEvent, EventTuple, buildEventRefiners } from './event-parse'
-import { filterHash } from '../util/object'
+import { filterHash, hashValuesToArray } from '../util/object'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventSource } from '../event-sources/event-source'
 
@@ -20,13 +21,12 @@ export function parseEvents(
   rawEvents: EventInput[],
   eventSource: EventSource<any> | null,
   context: CalendarContext,
-  allowOpenRange?: boolean,
 ): EventStore {
   let eventStore = createEmptyEventStore()
   let eventRefiners = buildEventRefiners(context)
 
   for (let rawEvent of rawEvents) {
-    let tuple = parseEvent(rawEvent, eventSource, context, allowOpenRange, eventRefiners)
+    let tuple = parseEvent(rawEvent, eventSource, context, eventRefiners)
 
     if (tuple) {
       eventTupleToStore(tuple, eventStore)
@@ -118,14 +118,9 @@ export function excludeSubEventStore(master: EventStore, sub: EventStore): Event
   }
 }
 
-// every instance's range
-export function eventStoreToRanges(eventStore: EventStore): EventInstanceRange[] {
-  let { instances } = eventStore
-  let ranges: EventInstanceRange[] = []
-
-  for (let instanceId in instances) {
-    ranges.push(instances[instanceId].range)
-  }
-
-  return ranges
+// every instance's dates
+export function getEventStoreDates({ defs, instances }: EventStore): DateValueRange[] {
+  return hashValuesToArray(instances).map((instance: EventInstance) => (
+    getEventDates(defs[instance.defId], instance)
+  ))
 }

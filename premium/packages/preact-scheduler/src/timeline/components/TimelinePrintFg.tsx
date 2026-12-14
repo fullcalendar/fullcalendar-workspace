@@ -1,6 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  PlainMs,
   DateProfile,
   Dictionary,
   EventRangeProps,
@@ -10,6 +9,8 @@ import {
   RefMap,
   MeasuredHeightHarness,
   DayRange,
+  ZonedMs,
+  useDateEnv,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type TimelineDateProfile } from '../timeline-date-profile'
@@ -23,8 +24,7 @@ import { TimelineLaneMoreLink } from './TimelineLaneMoreLink'
 export interface TimelinePrintFgProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   // content
@@ -54,7 +54,6 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
           heightRefMap={printHeights.segHeightRefMap}
           dateProfile={props.dateProfile}
           tDateProfile={props.tDateProfile}
-          nowDate={props.nowDate}
           nowMs={props.nowMs}
           todayRange={props.todayRange}
           eventSelection={props.eventSelection}
@@ -69,7 +68,6 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
           heightRefMap={printHeights.moreLinkHeightRefMap}
           dateProfile={props.dateProfile}
           tDateProfile={props.tDateProfile}
-          nowDate={props.nowDate}
           nowMs={props.nowMs}
           todayRange={props.todayRange}
           eventSelection={props.eventSelection}
@@ -85,8 +83,7 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
 interface TimelinePrintBandBaseProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
   eventSelection: string
   dateSpanProps?: Dictionary
@@ -101,6 +98,7 @@ export interface TimelinePrintEventBandProps extends TimelinePrintBandBaseProps 
 
 /** Renders one independently page-breakable Timeline print event band. */
 export function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
+  const dateEnv = useDateEnv()
   const { band } = props
 
   return (
@@ -139,7 +137,7 @@ export function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
               isMirror={false}
               isSelected={isSelected}
               renderProps={props.renderProps}
-              {...getEventRangeMeta(eventRange, props.todayRange, props.nowDate, props.nowMs)}
+              {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone, props.nowMs)}
             />
           </MeasuredHeightHarness>
         )
@@ -176,7 +174,6 @@ export function TimelinePrintMoreLinkBand(props: TimelinePrintMoreLinkBandProps)
           <TimelineLaneMoreLink
             hiddenSegs={group.hiddenSlices.map((slice) => slice.sourceSeg)}
             dateProfile={props.dateProfile}
-            nowDate={props.nowDate}
             nowMs={props.nowMs}
             todayRange={props.todayRange}
             isTimeScale={props.tDateProfile.isTimeScale}

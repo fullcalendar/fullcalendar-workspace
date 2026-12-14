@@ -4,6 +4,7 @@ import { DayRange } from '../../datelib/date-range'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
+import { useViewContext } from '../../context/useViewContext'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { DayGridEvent } from './DayGridEvent'
@@ -31,6 +32,8 @@ export interface DayGridMoreLinkProps {
 }
 
 export const DayGridMoreLink = memo(function DayGridMoreLink(props: DayGridMoreLinkProps) {
+  const { dateEnv } = useViewContext()
+
   return (
     <MoreLinkContainer
       display='row'
@@ -75,7 +78,7 @@ export const DayGridMoreLink = memo(function DayGridMoreLink(props: DayGridMoreL
                   defaultDisplayEventEnd={false}
                   isListItemResizable
                   renderProps={props.renderProps}
-                  {...getEventRangeMeta(eventRange, props.todayRange)}
+                  {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone)}
                 />
               </div>
             )

@@ -1,12 +1,12 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  PlainMs,
   DateProfile,
   SplittableProps,
   generateClassName,
   useRenderHookEl,
   useViewOptions,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import { memo, type ReactNode } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -32,8 +32,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
 
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   colSpecs: ColSpec[]
@@ -58,7 +57,6 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
   const timelineBandProps = {
     dateProfile: props.dateProfile,
     tDateProfile: props.tDateProfile,
-    nowDate: props.nowDate,
     nowMs: props.nowMs,
     todayRange: props.todayRange,
     eventSelection: slicedProps.eventSelection,

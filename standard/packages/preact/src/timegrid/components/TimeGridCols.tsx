@@ -1,5 +1,5 @@
 import { Duration, addDurations, multiplyDuration, wholeDivideDurations } from '../../datelib/duration'
-import { PlainMs } from '../../datelib/marker'
+import { ZonedMs } from '../../datelib/time-zone'
 import { DayRange } from '../../datelib/date-range'
 import { joinClassNames } from '../../util/html'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
@@ -17,8 +17,7 @@ import { TimeGridCol } from './TimeGridCol'
 
 export interface TimeGridColsProps {
   dateProfile: DateProfile
-  nowDate: PlainMs
-  nowMs?: number
+  nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
   slatCnt: number
@@ -80,6 +79,7 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
       return {
         dateProfile,
         dateSpan: {
+          kind: 'plain',
           range: { start, end },
           allDay: false,
           ...cell.dateSpanProps,
@@ -105,7 +105,6 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
         <TimeGridCol
           key={cell.key}
           dateProfile={props.dateProfile}
-          nowDate={props.nowDate}
           nowMs={props.nowMs}
           todayRange={props.todayRange}
           date={cell.date}

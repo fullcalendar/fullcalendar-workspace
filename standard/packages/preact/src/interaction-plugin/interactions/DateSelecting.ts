@@ -1,10 +1,8 @@
-import { compareNumbers } from '../../util/field-specs'
 import { enableCursor, disableCursor } from '../../util/dom-manip'
 import type { DateSelectionJoinTransformer } from '../../plugins/plugin-types'
 import type { Hit } from '../../interactions/hit'
 import type { DateSpan } from '../../events/date-span'
-import { getDateSpanInstantStartMs, getDateSpanInstantEndMs } from '../../events/date-span'
-import { buildValidInstanceRange } from '../../events/event-instance'
+import { convertRange } from '../../datelib/date-value'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidDateDownEl } from '../../interactions/hit-target'
@@ -132,24 +130,8 @@ function getTouchDelay(target: HitTarget): number {
 function joinHitsIntoSelection(hit0: Hit, hit1: Hit, dateSelectionTransformers: DateSelectionJoinTransformer[]): DateSpan | null {
   let dateSpan0 = hit0.dateSpan
   let dateSpan1 = hit1.dateSpan
-
-  // Only instant-aware components (currently timed timeline axes) may sort by instant, which
-  // orders repeated civil times during DST fall-back correctly. For civil-only components,
-  // deriving instants would reorder nonexistent spring-forward times (a civil 02:30 resolves
-  // to instant 03:30, past a civil 03:00), so their edges must keep the civil marker sort.
-  let hasInstants = dateSpan0.instantStartMs != null || dateSpan1.instantStartMs != null
-  let entries = [
-    { date: dateSpan0.range.start, ms: getDateSpanInstantStartMs(dateSpan0, hit0.context.dateEnv) },
-    { date: dateSpan0.range.end, ms: getDateSpanInstantEndMs(dateSpan0, hit0.context.dateEnv) },
-    { date: dateSpan1.range.start, ms: getDateSpanInstantStartMs(dateSpan1, hit1.context.dateEnv) },
-    { date: dateSpan1.range.end, ms: getDateSpanInstantEndMs(dateSpan1, hit1.context.dateEnv) },
-  ]
-
-  entries.sort(hasInstants
-    ? (entry0, entry1) => compareNumbers(entry0.ms, entry1.ms)
-    : (entry0, entry1) => entry0.date - entry1.date)
-
-  let props = {} as DateSpan
+  let { zone } = hit0.context.dateEnv
+  let props: any = {}
 
   for (let transformer of dateSelectionTransformers) {
     let res = transformer(hit0, hit1)
@@ -163,27 +145,18 @@ function joinHitsIntoSelection(hit0: Hit, hit1: Hit, dateSelectionTransformers: 
     }
   }
 
-  if (hasInstants) {
-    const validRange = buildValidInstanceRange(
-      { marker: entries[0].date, instantMs: entries[0].ms },
-      { marker: entries[3].date, instantMs: entries[3].ms },
-      hit0.context.dateEnv,
-    )
+  // readings are compared as readings. A skipped one's moment is later than those of readings after it
+  let kind = dateSpan0.kind === 'zoned' ? dateSpan0.kind : dateSpan1.kind
+  let range0 = convertRange(dateSpan0, kind, zone).range
+  let range1 = convertRange(dateSpan1, kind, zone).range
 
-    if (!validRange) {
-      return null
-    }
-
-    props.range = { start: validRange.start, end: validRange.end }
-  } else {
-    props.range = { start: entries[0].date, end: entries[3].date }
+  return {
+    ...props,
+    kind,
+    range: {
+      start: Math.min(range0.start, range1.start),
+      end: Math.max(range0.end, range1.end),
+    },
+    allDay: dateSpan0.allDay,
   }
-  props.allDay = dateSpan0.allDay
-
-  if (hasInstants) {
-    props.instantStartMs = entries[0].ms
-    props.instantEndMs = entries[3].ms
-  }
-
-  return props
 }

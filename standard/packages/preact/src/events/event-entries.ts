@@ -1,12 +1,10 @@
 import { EventSource } from '../event-sources/event-source'
 import { CalendarContext } from '../context/CalendarContext'
-import { DateEnv } from '../datelib/env'
 import { Entry, reconcileList } from '../data-sources/reconcile'
 import { isArraysEqual } from '../util/array'
 import { isItemEqual } from '../util/object'
 import { EventStore } from './event-store'
 import { EventInput, EventTuple, buildEventRefiners, parseEvent } from './event-parse'
-import { rezoneEventInstance } from '../store/reducers/event-store'
 
 /*
 What an event source remembers of the events it gave: each one's input and what it was parsed into, so
@@ -32,22 +30,32 @@ export function parseSourceEvents(
     getCurrentEntries(eventSource, eventStore),
     raws,
     inputs,
-    (input, id) => parseEvent(input, eventSource, context, false, refiners, id),
+    (input, id) => parseEvent(input, eventSource, context, refiners, id, eventStore.defs[id]),
     mayBeEdited,
     !isArraysEqual(parseInputs, eventSource.parseInputs),
     raws !== inputs,
   )
 
   // the def and instance in the store where the new one is equal, so the views re-render only what
-  // changed: '10:00' and '10:00:00' are the same time, or the app may have saved what the API changed
+  // changed: the app may have saved what the API changed
   for (let entry of entries) {
     if (entry.item) {
       let { def, instance } = entry.item
       let storeDef = eventStore.defs[entry.id]
       let storeInstance = eventStore.instances[entry.id]
 
+      if (storeDef) {
+        // '10:00' and '10:00:00' are the same time, so the new text isn't a change. But it's the one to
+        // recognize the next time
+        let { datesKey, readIn } = def
+
+        if (isItemEqual(storeDef, { ...def, datesKey: storeDef.datesKey, readIn: storeDef.readIn })) {
+          def = Object.assign(storeDef, { datesKey, readIn })
+        }
+      }
+
       entry.item = {
-        def: isItemEqual(storeDef, def) ? storeDef : def,
+        def,
         instance: isItemEqual(storeInstance, instance) ? storeInstance : instance,
       }
     }
@@ -65,8 +73,7 @@ function getParseInputs(eventSource: EventSource<any>, context: CalendarContext)
     eventSource.defaultAllDay,
     // without a transform, the same object is the same input. With one, or before, it isn't
     Boolean(eventSource.eventDataTransform || options.eventDataTransform),
-    // fetched events are read in the zone the fetch asked for. Those given directly stay at the moment
-    // they were first read as
+    // fetched events are read in the zone the fetch asked for. Those given directly remember theirs
     pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange ? null : dateEnv.zone,
   ]
 }
@@ -142,22 +149,4 @@ function transformEvents(
   }
 
   return { raws, inputs }
-}
-
-// TODO: remove once an instance holds moments, not readings
-export function rezoneSourceEvents(eventSource: EventSource<any>, oldDateEnv: DateEnv, newDateEnv: DateEnv): EventSource<any> {
-  return {
-    ...eventSource,
-    entries: eventSource.entries.map((entry) => (
-      entry.item && entry.item.instance
-        ? {
-          ...entry,
-          item: {
-            ...entry.item,
-            instance: rezoneEventInstance(entry.item.instance, entry.item.def, oldDateEnv, newDateEnv),
-          },
-        }
-        : entry
-    )),
-  }
 }

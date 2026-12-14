@@ -52,6 +52,7 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
       return {
         dateProfile: props.dateProfile,
         dateSpan: {
+          kind: 'plain',
           range: {
             start: cellStartDate,
             end: cellEndDate,

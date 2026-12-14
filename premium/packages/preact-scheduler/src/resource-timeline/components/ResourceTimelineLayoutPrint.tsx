@@ -214,7 +214,6 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
         />
         <TimelineBg
           tDateProfile={tDateProfile}
-          nowDate={nowDate}
           nowMs={props.nowMs}
           todayRange={todayRange}
           bgEventSegs={bgSlicedProps.bgEventSegs}
@@ -316,7 +315,6 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
                   isNotLast={isNotLast}
                   dateProfile={dateProfile}
                   tDateProfile={tDateProfile}
-                  nowDate={nowDate}
                   nowMs={props.nowMs}
                   todayRange={todayRange}
                   colSpecs={colSpecs}

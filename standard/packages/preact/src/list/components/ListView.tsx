@@ -37,7 +37,8 @@ Responsible for the scroller, and forwarding event-related actions into the "gri
 */
 function ListViewBody(props: ViewProps) {
   const context = useViewContext()
-  const { options } = context
+  const { options, dateEnv } = context
+  const { zone } = dateEnv
   const rootElRef = useRef<HTMLElement | null>(null)
 
   useHitTarget(rootElRef, {}) // for event clicking and hovering
@@ -49,12 +50,13 @@ function ListViewBody(props: ViewProps) {
       sliceEventStore(
         props.eventStore,
         props.eventUiBases,
-        activeRange,
+        { kind: 'plain', range: activeRange },
+        zone,
         options.nextDayThreshold, // activates all-day slicing
       ).fg,
       dayRanges,
     ),
-    [props.eventStore, props.eventUiBases, dayRanges, activeRange, options.nextDayThreshold],
+    [props.eventStore, props.eventUiBases, dayRanges, activeRange, zone, options.nextDayThreshold],
   )
   const verticalScrolling = !props.forPrint && !getIsHeightAuto(options)
 
@@ -98,7 +100,7 @@ function ListViewBody(props: ViewProps) {
 The days with events. Its own component so that only it re-renders when the day changes
 */
 function ListDays(props: { segs: (ListSeg & EventRangeProps)[], dayDates: PlainMs[], forPrint: boolean }) {
-  const { nowDate, nowMs, todayRange } = useNow('day')
+  const { nowMs, todayRange } = useNow('day')
   const segsByDay = groupSegsByDay(props.segs) // sparse array
   const dayNodes: ReactElement[] = []
   const populatedDayCount = segsByDay.reduce(
@@ -120,7 +122,6 @@ function ListDays(props: { segs: (ListSeg & EventRangeProps)[], dayDates: PlainM
         <ListDay
           key={key}
           dayDate={dayDate}
-          nowDate={nowDate}
           nowMs={nowMs}
           todayRange={todayRange}
           segs={daySegs}
@@ -156,7 +157,7 @@ function eventRangeToSegs(
   fullDayEventRange: EventRenderRange,
   dayRanges: DateRange[],
 ): (ListSeg & EventRangeProps)[] {
-  let fullDayRange = fullDayEventRange.range
+  let fullDayRange = fullDayEventRange.range as DateRange
   let dayIndex: number
   let segs: (ListSeg & EventRangeProps)[] = []
 

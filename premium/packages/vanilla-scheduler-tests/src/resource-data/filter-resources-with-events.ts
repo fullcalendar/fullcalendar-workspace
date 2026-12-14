@@ -40,6 +40,23 @@ describe('filterResourcesWithEvents', () => {
       expect(getEventEls(calendar.el)).toHaveLength(2)
     })
 
+    it('goes by the dates in the calendar\'s time zone', async () => {
+      const calendar = initCalendar({
+        ...options,
+        initialView,
+        timeZone: 'America/New_York',
+        resources,
+        events: [
+          { title: 'event 1', start: '2016-12-03T20:00:00', resourceId: 'a' }, // Dec 4 in UTC
+          { title: 'event 2', start: '2016-12-04T20:00:00', resourceId: 'b' }, // Dec 5 in UTC
+        ],
+      })
+      await waitForSettle()
+
+      expect(getRenderedResourceIds(calendar)).toEqual(['b'])
+      expect(getEventEls(calendar.el)).toHaveLength(1)
+    })
+
     it('shows all resources when off', async () => {
       const calendar = initCalendar({
         ...options,

@@ -55,8 +55,10 @@ describe('DateEnv formatting', () => {
 
     expect(
       env.formatRangeToParts(
-        markerFromIso('2024-01-15T00:00:00'),
-        markerFromIso('2024-01-16T00:00:00'),
+        {
+          start: env.zone.toZoned(markerFromIso('2024-01-15T00:00:00')),
+          end: env.zone.toZoned(markerFromIso('2024-01-16T00:00:00')),
+        },
         formatter,
       ),
     ).toEqual([{ source: 'shared', type: 'literal', value: 'joined-range' }])
@@ -66,8 +68,10 @@ describe('DateEnv formatting', () => {
     const env = makeEnv((_cmd, data) => `${data.start.day}/${data.end!.day}`)
     const formatter = new CmdDateFormatter('range')
     const parts = env.formatRangeToParts(
-      markerFromIso('2024-01-15T00:00:00'),
-      markerFromIso('2024-01-16T00:00:00'),
+      {
+        start: env.zone.toZoned(markerFromIso('2024-01-15T00:00:00')),
+        end: env.zone.toZoned(markerFromIso('2024-01-16T00:00:00')),
+      },
       formatter,
     )
 

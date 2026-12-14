@@ -16,9 +16,10 @@ import {
 } from './formatting-interface'
 import { buildIsoString } from './formatting-utils'
 import { parse } from './parsing'
+import { DateValue, ZonedRange, toPlainMs } from './date-value'
 import { isInt } from './utils'
 import type {
-  DateInput, DateMarkerMeta, DateEnv as PluginDateEnv,
+  DateInput, ParsedDate, DateEnv as PluginDateEnv,
 } from '@fullcalendar/core/protected-api'
 
 export type WeekNumberCalculation = 'local' | 'ISO' | ((m: Date) => number)
@@ -30,7 +31,7 @@ export interface DateEnvSettings {
   firstDay?: number, // will override what the locale wants
 }
 
-export type { DateInput, DateMarkerMeta }
+export type { DateInput, ParsedDate }
 
 /*
 Date math in the calendar's time zone and calendar system: creating and parsing dates, adding,
@@ -71,59 +72,42 @@ export class DateEnv implements PluginDateEnv {
 
   // Creating / Parsing
 
-  createMarker(input: DateInput): PlainMs {
-    let meta = this.createMarkerMeta(input)
-    if (meta === null) {
-      return null
-    }
-    return meta.marker
+  createMarker(input: DateInput): PlainMs | null {
+    let date = this.createMarkerMeta(input)
+    return date && toPlainMs(date, this.zone)
   }
 
   createNowMarker(): PlainMs {
     return this.timestampToMarker(new Date().valueOf())
   }
 
-  createMarkerMeta(input: DateInput): DateMarkerMeta {
+  createMarkerMeta(input: DateInput): ParsedDate | null {
     if (typeof input === 'string') {
       return this.parse(input)
     }
 
-    let marker = null
-    let instantMs: number | undefined
+    let date: DateValue | null = null
 
     if (typeof input === 'number' || input instanceof Date) {
-      let ms = toValidMs(input.valueOf())
-
-      if (ms !== null) {
-        marker = this.timestampToMarker(ms)
-        instantMs = ms
-      }
+      date = { kind: 'zoned', ms: toValidMs(input.valueOf()) as ZonedMs }
     } else if (Array.isArray(input)) {
-      marker = arrayToMarker(input)
+      date = { kind: 'plain', ms: arrayToMarker(input) }
     }
 
-    if (marker === null) {
-      return null
-    }
-
-    return { marker, isTimeUnspecified: false, instantMs }
+    return date && date.ms !== null ? { ...date, isTimeUnspecified: false } : null
   }
 
-  parse(s: string): DateMarkerMeta | null {
+  parse(s: string): ParsedDate | null {
     let parts = parse(s)
     if (parts === null) {
       return null
     }
 
-    let { marker } = parts
-    let instantMs: number | undefined
+    let { marker, timeZoneOffset, isTimeUnspecified } = parts
 
-    if (parts.timeZoneOffset !== null) {
-      instantMs = marker - parts.timeZoneOffset * 60 * 1000
-      marker = this.timestampToMarker(instantMs)
-    }
-
-    return { marker, isTimeUnspecified: parts.isTimeUnspecified, instantMs }
+    return timeZoneOffset === null
+      ? { kind: 'plain', ms: marker, isTimeUnspecified }
+      : { kind: 'zoned', ms: marker - timeZoneOffset * 60000 as ZonedMs, isTimeUnspecified }
   }
 
   // Accessors
@@ -148,6 +132,17 @@ export class DateEnv implements PluginDateEnv {
       marker = this.calendarSystem.addYearsMonths(marker, dur.years, dur.months)
     }
     return addMs(addDays(marker, dur.days), dur.milliseconds)
+  }
+
+  /*
+  A duration after a moment. Days and longer go by the clock in `zone`, then the time is real time, as the
+  iCalendar standard says (RFC 5545, 3.3.6)
+  */
+  addZoned(z: ZonedMs, dur: Duration, zone = this.zone): ZonedMs {
+    if (dur.years || dur.months || dur.days) {
+      z = zone.toZoned(this.add(zone.toPlain(z), { ...dur, milliseconds: 0 }))
+    }
+    return z + dur.milliseconds as ZonedMs
   }
 
   subtract(marker: PlainMs, dur: Duration): PlainMs {
@@ -327,52 +322,30 @@ export class DateEnv implements PluginDateEnv {
     return weekOfYear(marker, this.weekDow, this.weekDoy)
   }
 
-  formatToParts(
-    marker: PlainMs,
-    formatter: DateFormatter,
-    dateOptions: { instantMs?: number } = {},
-  ): DateTimeFormatPartWithWeek[] {
-    return formatter.formatToParts(
-      this.toZonedInstant(marker, dateOptions.instantMs),
-      this,
-    )
+  // Formatting. Formatters get the moment, with what the clock reads then
+
+  formatToParts(marker: PlainMs, formatter: DateFormatter): DateTimeFormatPartWithWeek[] {
+    return this.formatZonedToParts(this.zone.toZoned(marker), formatter)
+  }
+
+  formatZonedToParts(z: ZonedMs, formatter: DateFormatter): DateTimeFormatPartWithWeek[] {
+    return formatter.formatToParts(this.buildZonedInstant(z), this)
   }
 
   formatRangeToParts(
-    start: PlainMs,
-    end: PlainMs,
+    range: ZonedRange,
     formatter: DateFormatter,
-    dateOptions: {
-      isEndExclusive?: boolean
-      startInstantMs?: number
-      endInstantMs?: number
-    } = {},
+    isEndExclusive?: boolean,
   ): DateTimeRangeFormatPartWithWeek[] {
-    let { endInstantMs } = dateOptions
-
-    if (dateOptions.isEndExclusive) {
-      end = addMs(end, -1)
-      if (endInstantMs != null) {
-        endInstantMs -= 1
-      }
-    }
-
     return formatter.formatRangeToParts(
-      this.toZonedInstant(start, dateOptions.startInstantMs),
-      this.toZonedInstant(end, endInstantMs),
+      this.buildZonedInstant(range.start),
+      this.buildZonedInstant(isEndExclusive ? range.end - 1 as ZonedMs : range.end),
       this,
     )
   }
 
-  // pairs a wall-clock marker with its real epoch instant (first occurrence when the
-  // wall-clock is ambiguous), unless an exact instant is supplied. the marker is
-  // re-derived from the instant so the pair always agrees, even when the given marker
-  // was nonexistent (DST gap) or expressed in a different offset's reading
-  private toZonedInstant(marker: PlainMs, instantMs?: number): ZonedInstant {
-    if (instantMs == null) {
-      instantMs = this.zone.toZoned(marker)
-    }
-    return { marker: this.timestampToMarker(instantMs), instantMs }
+  private buildZonedInstant(z: ZonedMs): ZonedInstant {
+    return { marker: this.zone.toPlain(z), instantMs: z }
   }
 
   /*
@@ -387,6 +360,10 @@ export class DateEnv implements PluginDateEnv {
     }
 
     return buildIsoString(marker, timeZoneOffset, extraOptions.omitTime)
+  }
+
+  formatZonedIso(z: ZonedMs): string {
+    return buildIsoString(this.zone.toPlain(z), this.zone.offsetAt(z) / 60000)
   }
 
   // TimeZone

@@ -1,5 +1,6 @@
 import { PlainMs } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
+import { TimeZone } from '../datelib/time-zone'
 import { useMemo, useState } from 'react'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { CalendarContext } from '../context/CalendarContext'
@@ -41,7 +42,8 @@ export function useDayTableSegs<R extends DayTableRange>(
   const [caches] = useState(createDayTableSegCaches)
   const { daySeries, dayCols } = model
   const { eventUiBases, dateSelection } = props
-  const events = caches.events(props.eventStore, eventUiBases, model, lane, dateProfile, nextDayThreshold)
+  const { zone } = context.dateEnv
+  const events = caches.events(props.eventStore, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone)
 
   return {
     fgEventSegs: caches.fg(events.fg) as any,
@@ -53,8 +55,8 @@ export function useDayTableSegs<R extends DayTableRange>(
       dateSelection && isSpanInLane(dateSelection, lane) ? dateSelection : null,
       eventUiBases, daySeries, dayCols, lane, dateProfile, nextDayThreshold, context,
     ) as any,
-    eventDrag: caches.eventDrag(props.eventDrag, eventUiBases, model, lane, dateProfile, nextDayThreshold) as any,
-    eventResize: caches.eventResize(props.eventResize, eventUiBases, model, lane, dateProfile, nextDayThreshold) as any,
+    eventDrag: caches.eventDrag(props.eventDrag, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone) as any,
+    eventResize: caches.eventResize(props.eventResize, eventUiBases, model, lane, dateProfile, nextDayThreshold, zone) as any,
     eventSelection: props.eventSelection,
   }
 }
@@ -70,12 +72,13 @@ function createDayTableSegCaches() {
       lane: DayTableLane,
       dateProfile: DateProfile,
       nextDayThreshold: Duration | null,
+      zone: TimeZone,
     ) => {
       const segs = sliceDayTableEvents(
-        eventStore, eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold,
+        eventStore, eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
       )
 
-      reuse({ '': segs }, eventUiBases, {})
+      reuse({ '': segs }, eventUiBases, {}, zone)
 
       return segs
     }),
@@ -109,11 +112,12 @@ function sliceInteraction(
   lane: DayTableLane,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,
+  zone: TimeZone,
 ) {
   return sliceDayTableInteraction(
     interaction,
     lane.allDayFilter ? (def) => isDefInLane(def, lane) : null,
-    eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold,
+    eventUiBases, model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
   )
 }
 

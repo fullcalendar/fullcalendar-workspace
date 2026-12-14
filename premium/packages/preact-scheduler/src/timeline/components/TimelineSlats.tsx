@@ -4,6 +4,7 @@ import {
   PlainMs,
   DateProfile,
   DayRange,
+  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
@@ -13,7 +14,7 @@ export interface TimelineSlatsProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowDate: PlainMs
-  nowMs: number
+  nowMs: ZonedMs
   todayRange: DayRange
 
   // virtualization (optional)

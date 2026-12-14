@@ -39,6 +39,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   const context = useViewContext()
   const { dateProfile } = props
   const { options } = context
+  const { zone } = context.dateEnv
 
   const [colWidthOverrides, setColWidthOverrides] = useState<SiblingDimConfig[] | undefined>(undefined)
   const [spreadsheetClientWidth, handleSpreadsheetClientWidth] = useMeasuredState() // pixel-width of scroll inner area
@@ -97,8 +98,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
       options.filterResourcesWithEvents,
       props.rawEventStore,
       dateProfile.activeRange,
+      zone,
     ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange],
+    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
   )
   const resourceHierarchy = useMemo(
     () => buildResourceHierarchy(

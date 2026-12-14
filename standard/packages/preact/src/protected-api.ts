@@ -4,8 +4,11 @@ export { Identity, identity, refineProps } from './options/refine'
 export { Dictionary, keepEqualValues, isItemEqual } from './util/object'
 
 export type { EventDef, EventDefHash } from './events/event-def'
-export type { EventInstanceHash, EventInstanceRange, EventRangeEdge } from './events/event-instance'
-export { buildValidInstanceRange, getRangeInstantStartMs, getRangeInstantEndMs } from './events/event-instance'
+export type { EventInstanceHash } from './events/event-instance'
+export { getEventDates } from './events/event-instance'
+export type { DateValue, DateValueRange, ZonedRange } from './datelib/date-value'
+export { toPlainRange, toZonedRange } from './datelib/date-value'
+export type { TimeZone } from './datelib/time-zone'
 export type { EventRefined } from './events/event-parse'
 export { parseBusinessHours } from './events/business-hours'
 
@@ -88,7 +91,6 @@ export type { ViewProps } from './views/view-props'
 export type { DateProfile } from './date-profile/DateProfileGenerator'
 export { DateProfileGenerator, computeMajorUnit, isMajorUnit } from './date-profile/DateProfileGenerator'
 export type { DateSpan } from './events/date-span'
-export { getDateSpanInstantStartMs, getDateSpanInstantEndMs } from './events/date-span'
 
 // Shared seg-placement engine. Only what premium Timeline consumes is exposed.
 export type {
@@ -175,7 +177,7 @@ export { Scroller } from './scrollgrid/Scroller'
 
 export type { SliceableProps, SlicedProps, SplittableProps } from './event-segs/slicing'
 export {
-  sliceEventRangesToSegs, buildBusinessHourRanges, sliceMutatedRanges, sliceDateSpanToSegs, intersectDateSpan,
+  sliceEventRangesToSegs, buildBusinessHourRanges, sliceDateSpanToSegs, buildFraming,
   computeActiveRange,
 } from './event-segs/slicing'
 

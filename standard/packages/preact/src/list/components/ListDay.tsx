@@ -3,6 +3,7 @@ import { joinClassNames } from '../../util/html'
 import { useViewContext } from '../../context/useViewContext'
 import { buildDateStr } from '../../views/nav-link'
 import type { PlainMs } from '../../datelib/marker'
+import type { ZonedMs } from '../../datelib/time-zone'
 import type { DayRange } from '../../datelib/date-range'
 import type { EventRangeProps } from '../../event-segs/event-ranges'
 import { generateClassName } from '../../render-hook/render-hook-types'
@@ -25,8 +26,7 @@ export interface ListSeg {
 
 export interface ListDayProps {
   dayDate: PlainMs
-  nowDate: PlainMs
-  nowMs?: number
+  nowMs: ZonedMs
   todayRange: DayRange
   segs: (ListSeg & EventRangeProps)[]
   isFirst: boolean
@@ -36,14 +36,15 @@ export interface ListDayProps {
 
 export const ListDay = memo(function ListDay(props: ListDayProps) {
   const context = useViewContext()
-  const { nowDate, todayRange } = props
+  const { todayRange } = props
   const { options, dateEnv } = context
+  const { zone } = dateEnv
 
   const dateMeta = useMemo(
     () => getDateMeta(props.dayDate, dateEnv, undefined, todayRange),
     [props.dayDate, dateEnv, todayRange],
   )
-  const segs = useMemo(() => sortEventSegs(props.segs, options.eventOrder), [props.segs, options.eventOrder])
+  const segs = useMemo(() => sortEventSegs(props.segs, options.eventOrder, zone), [props.segs, options.eventOrder, zone])
   const fullDateStr = buildDateStr(context, props.dayDate)
   const listDayData = {
     ...dateMeta,
@@ -95,7 +96,7 @@ export const ListDay = memo(function ListDay(props: ListDayProps) {
                 isResizing={false}
                 isMirror={false}
                 isSelected={false}
-                {...getEventRangeMeta(seg.eventRange, todayRange, nowDate, props.nowMs)}
+                {...getEventRangeMeta(seg.eventRange, todayRange, zone, props.nowMs)}
               />
             </div>
           )

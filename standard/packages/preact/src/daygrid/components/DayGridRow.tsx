@@ -166,8 +166,8 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
 
   const weekDateMarker = props.cells[0].date
   const fgEventSegs = useMemo(
-    () => sortEventSegs(props.fgEventSegs, options.eventOrder),
-    [props.fgEventSegs, options.eventOrder],
+    () => sortEventSegs(props.fgEventSegs, options.eventOrder, context.dateEnv.zone),
+    [props.fgEventSegs, options.eventOrder, context.dateEnv.zone],
   )
   const printPlan: DayGridPrintPlan | null = useMemo(
     () => props.forPrint
@@ -352,11 +352,12 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
         let fg: ReactElement[]
 
         if (printPlan) {
-          fg = renderPrintBandSlots(props, printColumns![col], measures.printSegHeightRefMap)
+          fg = renderPrintBandSlots(props, context, printColumns![col], measures.printSegHeightRefMap)
         } else {
           fg = [
             ...renderLevelFgSegs(
               props,
+              context,
               screenMainOffsetsByCol[col],
               screenRenderSlices!,
               screenSliceCoords,
@@ -364,6 +365,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
             ),
             ...renderMirrorFgSegs(
               props,
+              context,
               col,
               screenMainOffsetsByCol[col],
               screenSliceCoords,
@@ -432,6 +434,7 @@ function incrementCounter(n: number): number {
 /** Mirrors align with kernel coordinates but bypass admission and measurement. */
 function renderMirrorFgSegs(
   props: DayGridRowProps,
+  context: ViewContext,
   col: number,
   mainOffset: number | undefined,
   sliceCoords: ReadonlyMap<string, number>,
@@ -473,7 +476,7 @@ function renderMirrorFgSegs(
         }}
         heightRef={null}
       >
-        {renderEventContent(props, seg, eventRange, {
+        {renderEventContent(props, context, seg, eventRange, {
           isDragging,
           isResizing,
           isMirror: true,
@@ -489,6 +492,7 @@ function renderMirrorFgSegs(
 /** Renders every kernel slice with its own measurement ref. */
 function renderLevelFgSegs(
   props: DayGridRowProps,
+  context: ViewContext,
   mainOffset: number | undefined,
   slices: Slice<DayGridSourceSeg>[],
   sliceCoords: ReadonlyMap<string, number>,
@@ -533,7 +537,7 @@ function renderLevelFgSegs(
         }}
         heightRef={sliceHeightRefMap.createRef(key)}
       >
-        {renderEventContent(props, slice, eventRange, {
+        {renderEventContent(props, context, slice, eventRange, {
           isDragging,
           isResizing,
           isSelected,
@@ -552,6 +556,7 @@ function renderLevelFgSegs(
 */
 function renderEventContent(
   props: DayGridRowProps,
+  { dateEnv }: ViewContext,
   range: SlicedCoordRange,
   eventRange: EventRangeProps['eventRange'],
   interaction: {
@@ -578,7 +583,7 @@ function renderEventContent(
       defaultDisplayEventEnd={props.cells.length === 1}
       forcedTimeText={props.cellIsMicro ? '' : undefined}
       renderProps={cellRenderProps}
-      {...getEventRangeMeta(eventRange, props.todayRange)}
+      {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone)}
     />
   )
 }
@@ -586,6 +591,7 @@ function renderEventContent(
 /** Renders aligned print slots with in-flow event wrappers that can paginate with their bands. */
 function renderPrintBandSlots(
   props: DayGridRowProps,
+  context: ViewContext,
   slots: DayGridPrintBandSlot[],
   printSegHeightRefMap: RefMap<string, number>,
 ): ReactElement[] {
@@ -610,7 +616,7 @@ function renderPrintBandSlots(
           heightRef={printSegHeightRefMap.createRef(sliceKey)}
         >
           {/* print has no interaction state at all */}
-          {renderEventContent(props, slice, slice.sourceSeg.eventRange, {})}
+          {renderEventContent(props, context, slice, slice.sourceSeg.eventRange, {})}
         </MeasuredHeightHarness>
       )
     }
@@ -672,7 +678,7 @@ function appendFillSegs(
             isNarrow={props.cellIsNarrow}
             isVertical={false}
             renderProps={props.cells[seg.start]?.renderProps}
-            {...getEventRangeMeta(seg.eventRange, todayRange)}
+            {...getEventRangeMeta(seg.eventRange, todayRange, context.dateEnv.zone)}
           /> : (
             renderFill(fillType, context.options)
           )

@@ -1,36 +1,35 @@
-import { Duration } from '../datelib/duration'
-import { startOfDay, PlainMs } from '../datelib/marker'
-import { EventStore, createEmptyEventStore, getRelevantEvents } from './event-store'
+import { Duration, createDuration, durationsEqual } from '../datelib/duration'
+import { diffDays, startOfDay } from '../datelib/marker'
+import { DateValue, DateValueRange, joinDates, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../datelib/date-value'
+import { DateEnv } from '../datelib/env'
+import { TimeZone, ZonedMs } from '../datelib/time-zone'
+import { EventStore, createEmptyEventStore, filterEventStoreDefs, getRelevantEvents, mergeEventStores } from './event-store'
 import { EventDef } from './event-def'
-import {
-  buildEventInstanceRange, buildValidInstanceRange,
-  EventInstance, EventInstanceRange, EventRangeEdge, resolveEdgeInstantMs,
-} from './event-instance'
+import { EventInstance, getEventDates } from './event-instance'
 import { computeAlignedDayRange } from '../util/date'
 import { EventUiBases, EventUi } from './event-ui'
 import { compileEventUis } from '../event-segs/event-ranges'
 import { CalendarContext } from '../context/CalendarContext'
-import { computeDefaultEventEndEdge } from './default-event-end'
+import { buildDatesFromStart } from './default-event-end'
+
+/*
+How far a date moves: on the clock and the calendar, or in real time
+*/
+export type DateDelta =
+  { kind: 'civil', duration: Duration } |
+  { kind: 'elapsed', ms: number }
 
 /*
 A data structure for how to modify an EventDef/EventInstance within an EventStore
 */
-
 export interface EventMutation {
-  datesDelta?: Duration // body start+end moving together. for dragging
-  startDelta?: Duration // for resizing
-  endDelta?: Duration // for resizing
-  // When hits carry exact instants (instant-aware views like timed timeline), the delta is also
-  // expressed in absolute ms so DST gaps/folds don't get reinterpreted through civil-marker
-  // arithmetic. Takes precedence over the corresponding Duration when present.
-  instantDatesDeltaMs?: number
-  instantStartDeltaMs?: number
-  instantEndDeltaMs?: number
+  datesDelta?: DateDelta // body start+end moving together. for dragging
+  startDelta?: DateDelta // for resizing
+  endDelta?: DateDelta // for resizing
   standardProps?: any // for the def. should not include extendedProps
   extendedProps?: any // for the def
 }
 
-// applies the mutation to ALL defs/instances within the event store
 /*
 The dragged or resized events as they are at the drop, and with the interaction's mutation applied
 again. A refetch during the interaction may have changed them (they keep their ids across one). The
@@ -48,16 +47,25 @@ export function rebaseInteractionEvents(
   if (eventStore.instances[instanceId]) {
     relevantEvents = getRelevantEvents(eventStore, instanceId)
     mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, eventUiBases, mutation, context)
+
+    // a recurring event's other occurrences too, if they change to or from all-day with it (see
+    // MERGE_EVENTS), so that reverting puts them back
+    let { defs } = mutatedRelevantEvents
+    relevantEvents = mergeEventStores(relevantEvents, filterEventStoreDefs(eventStore, ({ defId, allDay }) => (
+      defs[defId] && defs[defId].allDay !== allDay
+    )))
   }
 
   return { relevantEvents, mutatedRelevantEvents }
 }
 
+// applies the mutation to ALL defs/instances within the event store
 export function applyMutationToEventStore(
   eventStore: EventStore,
   eventConfigBase: EventUiBases,
   mutation: EventMutation,
   context: CalendarContext,
+  fromZone?: TimeZone, // of the calendar the events come from, if another
 ): EventStore {
   let eventConfigs = compileEventUis(eventStore.defs, eventConfigBase)
   let dest = createEmptyEventStore()
@@ -70,9 +78,11 @@ export function applyMutationToEventStore(
 
   for (let instanceId in eventStore.instances) {
     let instance = eventStore.instances[instanceId]
-    let def = dest.defs[instance.defId] // important to grab the newly modified def
+    let { defId } = instance
 
-    dest.instances[instanceId] = applyMutationToEventInstance(instance, def, eventConfigs[instance.defId], mutation, context)
+    dest.instances[instanceId] = applyMutationToEventInstance(
+      instance, eventStore.defs[defId], dest.defs[defId], eventConfigs[defId], mutation, context, fromZone,
+    )
   }
 
   return dest
@@ -115,107 +125,113 @@ function applyMutationToEventDef(eventDef: EventDef, eventConfig: EventUi, mutat
   return copy
 }
 
-function applyMutationToEventInstance(
+export function applyMutationToEventInstance(
   eventInstance: EventInstance,
-  eventDef: EventDef, // must first be modified by applyMutationToEventDef
-  eventConfig: EventUi,
+  oldDef: EventDef,
+  newDef: EventDef, // modified by applyMutationToEventDef
+  eventConfig: EventUi | null, // null if there are no deltas
   mutation: EventMutation,
   context: CalendarContext,
+  fromZone?: TimeZone,
 ): EventInstance {
-  let forceAllDay = mutation.standardProps && mutation.standardProps.allDay === true
-  let clearEnd = mutation.standardProps && mutation.standardProps.hasEnd === false
-  let copy = { ...eventInstance } as EventInstance
+  let { zone } = context.dateEnv
+  let { datesDelta, startDelta, endDelta } = mutation
+  let allDay = Boolean(newDef.allDay)
+  let dates = getEventDates(oldDef, eventInstance)
 
-  if (forceAllDay) {
-    copy.range = computeAlignedDayRange(copy.range) // fresh plain range: instants stripped
+  if (allDay && !oldDef.allDay) {
+    dates = { kind: 'plain', range: computeAlignedDayRange(toPlainRange(dates, fromZone || zone)) }
   }
 
-  if (mutation.datesDelta && eventConfig.startEditable) {
-    copy.range = buildInstanceRange(
-      addDeltaToRangeEdge(copy.range.start, copy.range.instantStartMs, mutation.datesDelta, mutation.instantDatesDeltaMs, context),
-      addDeltaToRangeEdge(copy.range.end, copy.range.instantEndMs, mutation.datesDelta, mutation.instantDatesDeltaMs, context),
-    )
+  let start = { kind: dates.kind, ms: dates.range.start } as DateValue
+  let end = { kind: dates.kind, ms: dates.range.end } as DateValue
+  let move = (date: DateValue, delta: DateDelta | undefined) => moveDate(date, delta, context.dateEnv, fromZone)
+
+  if (eventConfig && eventConfig.startEditable) {
+    start = move(start, datesDelta)
+
+    // an all-day event that becomes timed keeps its number of days
+    end = datesDelta && datesDelta.kind === 'elapsed' && !allDay && dates.kind === 'plain'
+      ? { kind: 'zoned', ms: context.dateEnv.addZoned(
+        toZonedMs(start, zone),
+        createDuration({ days: diffDays(dates.range.start, dates.range.end) }),
+      ) }
+      : move(end, datesDelta)
   }
 
-  if (mutation.startDelta && eventConfig.durationEditable) {
-    copy.range = buildInstanceRange(
-      addDeltaToRangeEdge(copy.range.start, copy.range.instantStartMs, mutation.startDelta, mutation.instantStartDeltaMs, context),
-      { marker: copy.range.end, instantMs: copy.range.instantEndMs },
-    )
+  if (eventConfig && eventConfig.durationEditable) {
+    start = move(start, startDelta)
+    end = move(end, endDelta)
   }
 
-  if (mutation.endDelta && eventConfig.durationEditable) {
-    copy.range = buildInstanceRange(
-      { marker: copy.range.start, instantMs: copy.range.instantStartMs },
-      addDeltaToRangeEdge(copy.range.end, copy.range.instantEndMs, mutation.endDelta, mutation.instantEndDeltaMs, context),
-    )
+  let newDates: DateValueRange | null = null
+
+  // `hasEnd: false` clears the end
+  if (!mutation.standardProps || mutation.standardProps.hasEnd !== false) {
+    newDates = allDay
+      ? joinDates(toDay(start, zone), toDay(end, zone), zone) // the event may be all-day but not the deltas
+      : joinMovedDates(start, end, zone)
   }
 
-  if (clearEnd) {
-    const startEdge: EventRangeEdge = { marker: copy.range.start, instantMs: copy.range.instantStartMs }
-    copy.range = buildInstanceRange(startEdge, computeDefaultEventEndEdge(eventDef.allDay, startEdge, context))
+  if (!newDates) { // invalid
+    newDates = buildDatesFromStart(start, allDay, null, context)
   }
 
-  // in case event was all-day but the supplied deltas were not
-  // better util for this?
-  if (eventDef.allDay) {
-    copy.range = {
-      start: startOfDay(copy.range.start),
-      end: startOfDay(copy.range.end),
-    }
-  }
-
-  // handle invalid durations. a timed range can be invalid civilly or in real time.
-  // a real range that a DST fall-back fold civilly compresses is re-expressed (end in the
-  // start's offset reading) rather than repaired away
-  if (eventDef.allDay) {
-    if (copy.range.end <= copy.range.start) {
-      const startEdge: EventRangeEdge = { marker: copy.range.start }
-      copy.range = buildInstanceRange(startEdge, computeDefaultEventEndEdge(true, startEdge, context))
-    }
-  } else {
-    const startEdge: EventRangeEdge = { marker: copy.range.start, instantMs: copy.range.instantStartMs }
-    copy.range = buildValidInstanceRange(
-      startEdge,
-      { marker: copy.range.end, instantMs: copy.range.instantEndMs },
-      context.dateEnv,
-    ) ?? buildInstanceRange(startEdge, computeDefaultEventEndEdge(false, startEdge, context))
-  }
-
-  return copy
+  return { ...eventInstance, range: allDay ? newDates.range : toZonedRange(newDates, zone) }
 }
 
 /*
-When instantDeltaMs is given, moves the edge by an exact instant amount, basing off the
-edge's stored instant when present (preserves identity through DST fall-back doubled times).
-The resulting marker is always a real local time in the current timeZone; ambiguous civil
-times resolve deterministically. Civil (Duration-only) deltas invalidate any stored instant.
+A moved date is a reading if it moved on the clock, and a moment if it moved in real time. One that didn't
+move is the same date, so an event keeps its exact moment when only its resource changes
 */
-export function addDeltaToRangeEdge(
-  marker: PlainMs,
-  instantMs: number | undefined,
-  delta: Duration,
-  instantDeltaMs: number | undefined,
-  context: CalendarContext,
-): EventRangeEdge {
-  if (instantDeltaMs != null) {
-    const newInstantMs = resolveEdgeInstantMs(marker, instantMs, context.dateEnv) + instantDeltaMs
-    return {
-      marker: context.dateEnv.timestampToMarker(newInstantMs),
-      instantMs: newInstantMs,
-    }
+export function moveDate(
+  date: DateValue,
+  delta: DateDelta | undefined,
+  dateEnv: DateEnv,
+  fromZone = dateEnv.zone,
+): DateValue {
+  if (!delta) {
+    return date
   }
 
-  // civil deltas apply to the edge's canonical civil form — a fold-compressed end's
-  // stored marker is representational and must not enter civil arithmetic
-  return {
-    marker: context.dateEnv.add(
-      instantMs != null ? context.dateEnv.timestampToMarker(instantMs) : marker,
-      delta,
-    ),
+  if (delta.kind === 'elapsed') {
+    return { kind: 'zoned', ms: toZonedMs(date, fromZone) + delta.ms as ZonedMs }
   }
+
+  let plainMs = toPlainMs(date, fromZone)
+  let newMs = dateEnv.add(plainMs, delta.duration)
+
+  return newMs === plainMs && fromZone === dateEnv.zone ? date : { kind: 'plain', ms: newMs }
 }
 
-function buildInstanceRange(start: EventRangeEdge, end: EventRangeEdge): EventInstanceRange {
-  return buildEventInstanceRange(start.marker, end.marker, start.instantMs, end.instantMs)
+/*
+An event's start and end, one or both of which moved, or null if they're not in order. Where a moment can be
+told by its reading, it's compared as that, so a start moved into the hour a clock change skips stays
+before an end after it
+*/
+export function joinMovedDates(start: DateValue, end: DateValue, zone: TimeZone): DateValueRange | null {
+  return joinDates(toReading(start, zone), toReading(end, zone), zone)
+}
+
+function toReading(date: DateValue, zone: TimeZone): DateValue {
+  let ms = toPlainMs(date, zone)
+  return zone.toZoned(ms) === toZonedMs(date, zone) ? { kind: 'plain', ms } : date
+}
+
+function toDay(date: DateValue, zone: TimeZone): DateValue {
+  return { kind: 'plain', ms: startOfDay(toPlainMs(date, zone)) }
+}
+
+export function isDeltasEqual(delta0: DateDelta, delta1: DateDelta): boolean {
+  return delta0.kind === 'elapsed'
+    ? delta1.kind === 'elapsed' && delta0.ms === delta1.ms
+    : delta1.kind === 'civil' && durationsEqual(delta0.duration, delta1.duration)
+}
+
+// for the API's callbacks
+export function getDeltaDuration(delta: DateDelta | undefined): Duration {
+  if (delta && delta.kind === 'civil') {
+    return delta.duration
+  }
+  return createDuration(delta ? (delta as { ms: number }).ms : 0)
 }

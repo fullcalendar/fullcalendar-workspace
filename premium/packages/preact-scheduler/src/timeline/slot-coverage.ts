@@ -1,4 +1,4 @@
-import { DateEnv, PlainMs, isInt } from '@fullcalendar/preact/protected-api'
+import { DateEnv, PlainMs, ZonedMs, isInt } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 
 /*
@@ -46,7 +46,7 @@ Interpolates within each slot's real instant span, so slots keep their rendered 
 when a DST transition makes their real spans unequal. Instants between visible slots
 (hidden times) collapse to the boundary coordinate.
 */
-export function computeMsSlotCoverage(dateMs: number, tDateProfile: TimelineDateProfile): number {
+export function computeMsSlotCoverage(dateMs: ZonedMs, tDateProfile: TimelineDateProfile): number {
   const { slots } = tDateProfile.timeAxis
 
   if (!slots.length || dateMs <= slots[0].startMs) {
@@ -68,7 +68,7 @@ export function computeMsSlotCoverage(dateMs: number, tDateProfile: TimelineDate
 Binary search for the largest index whose slot starts at-or-before dateMs.
 Caller must ensure dateMs is within (slots[0].startMs, axis end).
 */
-function findLastSlotIndex(slots: { startMs: number }[], dateMs: number): number {
+function findLastSlotIndex(slots: { startMs: ZonedMs }[], dateMs: number): number {
   let lo = 0
   let hi = slots.length - 1
 

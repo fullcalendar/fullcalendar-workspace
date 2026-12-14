@@ -84,6 +84,26 @@ describe('custom views', () => {
     expect(content).not.toHaveBeenCalled()
   })
 
+  it('gets its dates on the calendar\'s clock, in a named time zone', async () => {
+    const content = vi.fn((_props: any) => 'content')
+    const calendar = initCalendar({
+      views: { custom: { content, duration: { days: 1 } } },
+      initialView: 'custom',
+      initialDate: '2014-12-25',
+      timeZone: 'America/New_York',
+      events: [{ start: '2014-12-25T22:00:00', end: '2014-12-25T23:00:00' }], // the next day, in UTC
+    })
+    calendar.select('2014-12-25T21:00:00', '2014-12-25T22:00:00')
+    await waitForSettle()
+
+    const props = content.mock.lastCall![0]
+    const eventRanges = sliceEvents(props)
+    expect(eventRanges).toHaveLength(1)
+    expect(eventRanges[0].range.start.toISOString()).toBe('2014-12-25T22:00:00.000Z')
+    expect(eventRanges[0].instance.range.end.toISOString()).toBe('2014-12-25T23:00:00.000Z')
+    expect(props.dateSelection.range.start.toISOString()).toBe('2014-12-25T21:00:00.000Z')
+  })
+
   it('can\'t have a type that references itself', () => {
     expect(() => {
       initCalendar({

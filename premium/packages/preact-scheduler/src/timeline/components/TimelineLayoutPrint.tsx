@@ -78,7 +78,6 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
         />
         <TimelineBg
           tDateProfile={tDateProfile}
-          nowDate={nowDate}
           nowMs={props.nowMs}
           todayRange={todayRange}
           bgEventSegs={slicedProps.bgEventSegs}
@@ -149,7 +148,6 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
               <TimelinePrintFg
                 dateProfile={props.dateProfile}
                 tDateProfile={tDateProfile}
-                nowDate={nowDate}
                 nowMs={props.nowMs}
                 todayRange={todayRange}
                 fgEventSegs={slicedProps.fgEventSegs}
