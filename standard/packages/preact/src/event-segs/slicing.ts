@@ -1,5 +1,5 @@
 import { DateRange, intersectRanges } from '../datelib/date-range'
-import { DateValueRange, convertRange, toPlainRange, toZonedRange } from '../datelib/date-value'
+import { DateValueRange, convertRange, toZonedRange } from '../datelib/date-value'
 import { Duration } from '../datelib/duration'
 import { TimeZone } from '../datelib/time-zone'
 import { addMs, addDays } from '../datelib/marker'
@@ -94,7 +94,7 @@ export function buildBusinessHourRanges(
   let { zone } = context.dateEnv
 
   return sliceEventStore(
-    expandRecurring(businessHours, toPlainRange(framing, zone), context),
+    expandRecurring(businessHours, framing, context),
     EMPTY_EVENT_UI_BASES,
     framing,
     zone,

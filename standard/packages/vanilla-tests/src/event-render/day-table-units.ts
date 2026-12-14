@@ -3,7 +3,7 @@ import {
   createEventRangeReuse, buildDaySeries, buildDayGridRanges, buildDayGridModel,
   sliceDayTableEvents, sliceEventStore, sliceRangeToCoords, sliceDayTableNowIndicator,
   DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE, createDuration, buildSectionEventUiBases,
-  dayOfWeek, markerKey, addMs, addDays, type PlainMs,
+  dayOfWeek, markerKey, addMs, addDays, type DateRange, type PlainMs,
 } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 
@@ -18,10 +18,10 @@ describe('day-table units', () => {
   describe('event range reuse', () => {
     const DEF = { defId: 'd0' }
     const INSTANCE = { instanceId: 'i0', defId: 'd0' }
-    const BASES = {}
+    const BASES = {} as any
     const ZONE = {} as any
 
-    function makeSeg(start = '2024-01-01', fields = {}) {
+    function makeSeg(start = '2024-01-01', fields = {}): any {
       return {
         eventRange: {
           def: DEF,
@@ -228,9 +228,9 @@ describe('day-table units', () => {
         )
 
         expect(describeRanges(rangesOfSegs(res.fg)), 'fg')
-          .toEqual(describeRanges(oracle.fg.filter((range) => sliceRangeToCoords(range.range, model.daySeries, model.dayCols, lane).length)))
+          .toEqual(describeRanges(oracle.fg.filter((range) => sliceRangeToCoords(range.range as DateRange, model.daySeries, model.dayCols, lane).length)))
         expect(describeRanges(rangesOfSegs(res.bg)), 'bg')
-          .toEqual(describeRanges(oracle.bg.filter((range) => sliceRangeToCoords(range.range, model.daySeries, model.dayCols, lane).length)))
+          .toEqual(describeRanges(oracle.bg.filter((range) => sliceRangeToCoords(range.range as DateRange, model.daySeries, model.dayCols, lane).length)))
 
         // the single event (parsed first) comes before the recurring instance of the same time
         let tieIds = res.fg.filter((seg) => seg.eventRange.def.title === 'Tie').map((seg) => seg.eventRange.def.publicId)

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   type DateEnv,
+  type PlainMs,
+  type ZonedMs,
   RefMap,
   getSliceKey,
 } from '@fullcalendar/preact/protected-api'
@@ -20,22 +22,22 @@ const EMPTY_DATE_ENV = {} as DateEnv
 
 describe('Timeline production placement adapter', () => {
   it('projects whole-day civil coordinates without reviving hidden dates', () => {
-    const start = new Date('2026-01-01T00:00:00Z')
+    const start = Date.UTC(2026, 0, 1)
     const profile = wholeDayProfile(start)
     const dateEnv = {
-      countDurationsBetween(axisStart: Date, date: Date) {
-        return (date.valueOf() - axisStart.valueOf()) / MS_PER_DAY
+      countDurationsBetween(axisStart: PlainMs, date: PlainMs) {
+        return (date - axisStart) / MS_PER_DAY
       },
     } as Partial<DateEnv> as DateEnv // a stub of the one method used
     const spanning = makeSeg(
       'spanning',
       start,
-      new Date(start.valueOf() + 3 * MS_PER_DAY),
+      start + 3 * MS_PER_DAY,
     )
     const hiddenOnly = makeSeg(
       'hidden-only',
-      new Date(start.valueOf() + MS_PER_DAY),
-      new Date(start.valueOf() + 2 * MS_PER_DAY),
+      start + MS_PER_DAY,
+      start + 2 * MS_PER_DAY,
     )
     const sources = buildTimelineSegSources(
       [spanning, hiddenOnly],
@@ -470,21 +472,21 @@ function place(
   )
 }
 
-function wholeDayProfile(start: Date): TimelineDateProfile {
+function wholeDayProfile(start: number): TimelineDateProfile {
   return {
     slotDuration: duration({ days: 1 }),
     snapDuration: duration({ days: 1 }),
     snapsPerSlot: 1,
     normalizedRange: {
       start,
-      end: new Date(start.valueOf() + 3 * MS_PER_DAY),
+      end: start + 3 * MS_PER_DAY,
     },
     timeAxis: null,
     snapDiffToIndex: [0, 0.5, 1],
     snapCnt: 2,
     slotCnt: 2,
     isTimeScale: false,
-  } as TimelineDateProfile
+  } as unknown as TimelineDateProfile // only the fields that placement reads
 }
 
 function uniformTimedProfile(slotCount: number): TimelineDateProfile {
@@ -501,7 +503,7 @@ function timedProfile(slots: number[][]): TimelineDateProfile {
     snapsPerSlot: 1,
     timeAxis: {
       slots: slots.map(([startMs, endMs]) => ({
-        date: new Date(startMs),
+        date: startMs,
         key: String(startMs),
         startMs,
         endMs,
@@ -512,7 +514,7 @@ function timedProfile(slots: number[][]): TimelineDateProfile {
     snapDiffToIndex: [],
     snapCnt: slots.length,
     slotCnt: slots.length,
-  } as TimelineDateProfile
+  } as unknown as TimelineDateProfile // only the fields that placement reads
 }
 
 function duration(input: Partial<{
@@ -541,16 +543,16 @@ function makeTimedSeg(
   endMs: number,
 ): TimelineEventSeg {
   return {
-    ...makeSeg(key, new Date(startMs), new Date(endMs)),
-    startMs,
-    endMs,
+    ...makeSeg(key, startMs, endMs),
+    startMs: startMs as ZonedMs,
+    endMs: endMs as ZonedMs,
   }
 }
 
 function makeSeg(
   key: string,
-  startDate: Date,
-  endDate: Date,
+  startDate: number,
+  endDate: number,
 ): TimelineEventSeg {
   return {
     startDate,
@@ -561,7 +563,7 @@ function makeSeg(
       instance: { instanceId: key },
       range: { start: startDate, end: endDate },
     },
-  } as TimelineEventSeg
+  } as unknown as TimelineEventSeg // only the fields that placement reads
 }
 
 function segKey(seg: TimelineEventSeg): string {

@@ -1,7 +1,6 @@
 import { EventStore, getEventStoreDates, filterEventStoreDefs } from '../events/event-store'
 import { expandRecurring, expandRecurringDef } from '../events/recurring-event'
-import { DateRange } from '../datelib/date-range'
-import { DateValueRange, OpenDateValueRange, dateValueRangeContains, toPlainRange } from '../datelib/date-value'
+import { DateValueRange, OpenDateValueRange, dateValueRangeContains } from '../datelib/date-value'
 import { EventInput, ParsedEvent, parseEventDates } from '../events/event-parse'
 import { DateSpanApi } from '../events/date-span'
 import { EventImpl } from '../api/EventImpl'
@@ -34,24 +33,22 @@ export function allConstraintsPass(
   businessHoursUnexpanded: EventStore,
   context: CalendarContext,
 ): boolean {
-  let { zone } = context.dateEnv
-
   return constraints.every((constraint) => (
-    getConstraintDates(constraint, toPlainRange(subjectDates, zone), otherEventStore, businessHoursUnexpanded, context)
-      .some((dates) => dateValueRangeContains(dates, subjectDates, zone))
+    getConstraintDates(constraint, subjectDates, otherEventStore, businessHoursUnexpanded, context)
+      .some((dates) => dateValueRangeContains(dates, subjectDates, context.dateEnv.zone))
   ))
 }
 
 function getConstraintDates(
   constraint: Constraint,
-  subjectRange: DateRange, // for expanding a recurring constraint, or expanding business hours
+  subjectDates: DateValueRange, // for expanding a recurring constraint, or expanding business hours
   otherEventStore: EventStore, // for if constraint is an even group ID
   businessHoursUnexpanded: EventStore, // for if constraint is 'businessHours'
   context: CalendarContext, // for expanding businesshours
 ): OpenDateValueRange[] {
   if (constraint === 'businessHours') {
     return getEventStoreDates(
-      expandRecurring(businessHoursUnexpanded, subjectRange, context),
+      expandRecurring(businessHoursUnexpanded, subjectDates, context),
     )
   }
 
@@ -62,6 +59,6 @@ function getConstraintDates(
   }
 
   return (constraint || []).flatMap(({ def, dates }) => ( // if it's false, none
-    dates || expandRecurringDef(def, subjectRange, context).map((occurrence) => occurrence.dates)
+    dates || expandRecurringDef(def, subjectDates, context).map((occurrence) => occurrence.dates)
   ))
 }

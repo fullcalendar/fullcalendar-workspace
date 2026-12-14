@@ -61,7 +61,7 @@ export function reduceEventStore(
     case 'CHANGE_VIEW_TYPE':
     case 'REFRESH_DATE_PROFILE':
       if (dateProfile) {
-        return expandRecurring(eventStore, dateProfile.activeRange, context)
+        return expandRecurring(eventStore, { kind: 'plain', range: dateProfile.activeRange }, context)
       }
       return eventStore
 
@@ -105,7 +105,7 @@ function replaceSourceEvents(
   }
 
   if (expandRange) {
-    newEventStore = expandRecurring(newEventStore, expandRange, context)
+    newEventStore = expandRecurring(newEventStore, { kind: 'plain', range: expandRange }, context)
   }
 
   newEventStore = mergeEventStores(
@@ -125,7 +125,8 @@ function replaceSourceEvents(
 
 /*
 A recurring event's occurrences share a def, so when a change to one makes it all-day, or timed, the others
-in the store change too. Those that become timed get the times their rule says
+in the store change too. Those that become timed get the times their rule says, and the view may then have
+more of them: one can start the night before it
 */
 function switchOccurrences(
   eventStore: EventStore,
@@ -136,26 +137,28 @@ function switchOccurrences(
   let { defs, instances } = eventStore
   let timedDefs = filterHash(subset.defs, ({ defId, allDay }) => !allDay && defs[defId] && defs[defId].allDay)
   let { instances: timedInstances } = expandRecurring(
-    { defs: timedDefs, instances: {} }, dateProfile.activeRange, context,
+    { defs: timedDefs, instances: {} }, { kind: 'plain', range: dateProfile.activeRange }, context,
   )
 
   return {
     defs,
-    instances: mapHash(instances, (instance, instanceId) => {
-      let def = defs[instance.defId]
-      let newDef = subset.defs[instance.defId] || def
+    instances: {
+      ...mapHash(instances, (instance) => {
+        let def = defs[instance.defId]
+        let newDef = subset.defs[instance.defId] || def
 
-      return Boolean(newDef.allDay) !== Boolean(def.allDay)
-        ? timedInstances[instanceId] ||
-          applyMutationToEventInstance(instance, def, newDef, null, { standardProps: { hasEnd: newDef.hasEnd } }, context)
-        : instance
-    }),
+        return Boolean(newDef.allDay) !== Boolean(def.allDay)
+          ? applyMutationToEventInstance(instance, def, newDef, null, { standardProps: { hasEnd: newDef.hasEnd } }, context)
+          : instance
+      }),
+      ...timedInstances,
+    },
   }
 }
 
 function addEvent(eventStore: EventStore, subset: EventStore, expandRange: DateRange | null, context: CalendarContext): EventStore {
   if (expandRange) {
-    subset = expandRecurring(subset, expandRange, context)
+    subset = expandRecurring(subset, { kind: 'plain', range: expandRange }, context)
   }
 
   return mergeEventStores(eventStore, subset)

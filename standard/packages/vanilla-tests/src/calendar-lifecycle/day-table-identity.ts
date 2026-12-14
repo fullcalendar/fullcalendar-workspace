@@ -51,6 +51,7 @@ const BASE_OPTIONS: CalendarOptions = {
   selectable: true,
   selectMirror: true,
   nowIndicator: true,
+  now: '2026-06-10T10:00:30Z', // half a minute before the next tick, so none falls in a spec
   dayMaxEvents: 3, // the 17th has four events in dayGridMonth, so a more-link
   eventMaxStack: 1, // the 17th's overlapping timed events make a timeGrid more-link
   events: EVENTS,
@@ -175,7 +176,7 @@ describe('day-table identity', () => {
     it('a day tick across midnight re-executes the view body without lifecycle calls', async () => {
       useFakeClock(new Date('2024-01-17T23:59:00Z'))
 
-      const { calendar, counts } = await initCounted(viewOptions, select)
+      const { calendar, counts } = await initCounted({ ...viewOptions, now: undefined }, select)
 
       expect(getTodayCellDates(calendar)).toEqual(['2024-01-17'])
 
@@ -244,7 +245,7 @@ describe('day-table identity', () => {
     it('a minute tick re-executes the view body without lifecycle calls', async () => {
       useFakeClock(new Date('2024-01-17T10:15:30Z'))
 
-      const { calendar, counts } = await initCounted(viewOptions, select)
+      const { calendar, counts } = await initCounted({ ...viewOptions, now: undefined }, select)
       const lineTopBefore = getNowIndicatorLineTop(calendar)
 
       vi.advanceTimersByTime(60 * 1000)

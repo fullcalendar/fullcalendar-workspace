@@ -161,7 +161,8 @@ identical.
 - rrule: each rule is expanded on its clock by rrule.js, without its `UNTIL`, `RDATE`s and `EXDATE`s, which are
   compared as moments afterwards. rrule.js still gets an `UNTIL` a day late, to know where to stop.
   - The time zone of a day (`tzid` with `dtstart: '2026-01-05'`) is ignored: a day is the same everywhere.
-  - A `Date` in an `exdate` or `until` is a moment if `dtstart` has an offset, as in 7.1.5. Otherwise it's a reading.
+  - A `Date` in an `until` is a moment if `dtstart` has an offset, as in 7.1.5. Otherwise it's a reading. The same
+    goes for one in `exdate`, which threw an error in 7.1.5.
   - An `exrule` with no `dtstart` uses the rule's. It used to start now.
   - `DTSTART=` works, which wasn't planned (#7628): it only had to be read like the others.
   - The all-day guess is as before: timed if `dtstart`, `until`, or a date in `exdate` or `exrule` has a time. The
@@ -177,3 +178,31 @@ snapshots identical.
 **Sizes:** `fullcalendar` 92,858 B (212 B more), scheduler 35,962 B (the same).
 
 **Timings:** the same as step 3's (Preact 181 ms over all scenarios, React 434–450).
+
+### Review fixes
+
+- **Two occurrences could have the same id:** a start read on the calendar's clock, and an `RDATE` at a moment that
+  reads the same in UTC. The id now has the date's kind in it.
+- **A rule of days ignores the time zones of its other dates.** `UNTIL=20260110T235959Z` had an extra day in
+  calendars east of UTC, and `EXDATE:20260107T000000Z` or `EXDATE;TZID=…:20260107` excluded nothing in most zones.
+  They now mean the day they read.
+- A recurring constraint was looked up with the dragged event's readings, so it wasn't found in the second of two
+  repeated hours. `expandRecurring` now takes a range of either kind.
+- An occurrence a month long could be missing at the end of its month: subtracting a month isn't the reverse of
+  adding one. The range starts three days earlier.
+- Going back to timed adds the occurrence that starts the night before the view.
+- Apia's skipped day kept only one of two all-day occurrences. The rrule plugin no longer drops starts at the same
+  moment. Core does, for timed events.
+- **The specs have type errors no more.** Vitest doesn't check types, and steps 1 to 4 left errors in the two test
+  packages. Their type check is now part of the verification.
+- Not changed: `startRecur: 0` alone doesn't make an event recurring (as in 7.1.5), and a rule of days with `byhour`
+  and a `tzid`, which the standard doesn't allow, runs on the calendar's clock.
+
+**Verified:** 17 of the new specs fail on the previous commit (16 standard, 1 scheduler). The full run had 4 failures,
+none from this change: `lifecycle.tsx` (React) failed whenever it ran in the last second of a minute, since the
+now-indicator's timer was then too short to count, and one count in `day-table-identity.ts` was an extra body render,
+which fits a minute tick during the spec. Both now have a fixed `now`. `lifecycle.tsx` was checked at four points in
+the minute. The rest passed: standard 2,425 and 13 skipped, scheduler 972 and 13 skipped, React 2,439 and 984 with 1
+skipped. DOM snapshots identical in both runtimes.
+
+**Sizes:** `fullcalendar` 92,925 B (67 B more), scheduler 35,962 B (the same).

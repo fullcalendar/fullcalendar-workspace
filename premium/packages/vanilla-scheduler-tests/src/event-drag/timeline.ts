@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { AllowFunc } from 'fullcalendar'
+import { AllowFunc, PluginInput } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { getRectCenter, pointer, touchPointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { getEventEls, queryPart } from '@fullcalendar-tests/standard/src/lib/models/events'
@@ -380,6 +380,39 @@ describe('event dragging in timeline', () => {
       const { event } = eventDrop.mock.calls[0][0]
       expect(getResourceIds(calendar, '1')).toEqual(['b'])
       expect([event.startStr, event.endStr]).toEqual(['2024-11-03T01:30:00-05:00', '2024-11-03T02:00:00-05:00'])
+    })
+
+    it('moves an event within a recurring constraint in the second copy of the repeated hour', async () => {
+      // like an rrule in UTC: each start is a moment
+      const exactRule = {
+        name: 'exact-rule',
+        recurringTypes: [{
+          inputs: ['id'],
+          parse: ({ id }) => (
+            id === 'exact' ? { typeData: null, allDayGuess: false, duration: null, clock: 'UTC' } : null
+          ),
+          expand: () => [{ kind: 'zoned', ms: Date.UTC(2024, 10, 3, 6) }], // 01:00 again
+        }],
+      } as unknown as PluginInput
+      const calendar = initCalendar({
+        ...DST_TIMELINE_OPTIONS,
+        plugins: [exactRule],
+        initialView: 'resourceTimelineDay',
+        resources: [{ id: 'a', title: 'Resource A' }, { id: 'b', title: 'Resource B' }],
+        editable: true,
+        dragScroll: false,
+        eventConstraint: { id: 'exact' },
+        events: [{ id: '1', resourceId: 'a', start: '2024-11-03T01:15:00-05:00', end: '2024-11-03T01:45:00-05:00' }],
+      })
+      await waitForSettle()
+
+      const timeline = new TimelineModel(calendar.el)
+      await pointer.press(getRectCenter(timeline.getEventEls('1')[0].getBoundingClientRect()), async () => {
+        await pointer.move(timeline.pointForSlot(FALL_BACK_SECOND_0130_SLOT, 'b'))
+        await waitForSettle()
+      })
+      await waitForSettle()
+      expect(getResourceIds(calendar, '1')).toEqual(['b'])
     })
 
     it('drops an all-day event onto the second copy of a repeated time', async () => {

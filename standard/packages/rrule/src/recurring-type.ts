@@ -108,13 +108,12 @@ export const recurringType = {
 
   // the range is on the rule's clock
   expand({ clock, isExact, rules, rdates, exrules, exdates }: EventRRuleData, range: DateRange): DateValue[] {
-    let starts = new Map<ZonedMs, DateValue>() // by their moments. Two readings may be the same one
+    let starts: [ZonedMs, DateValue][] = [] // each with its moment. A start can be here twice
+    let excluded = new Set(exdates)
 
     for (let rule of rules) {
       for (let [zonedMs, plainMs] of expandRule(rule, range, clock)) {
-        if (!starts.has(zonedMs)) {
-          starts.set(zonedMs, isExact ? { kind: 'zoned', ms: zonedMs } : { kind: 'plain', ms: plainMs })
-        }
+        starts.push([zonedMs, isExact ? { kind: 'zoned', ms: zonedMs } : { kind: 'plain', ms: plainMs }])
       }
     }
 
@@ -122,23 +121,20 @@ export const recurringType = {
       let zonedMs = rdate.kind === 'zoned' ? rdate.ms : clock.toZoned(rdate.ms)
       let plainMs = clock.toPlain(zonedMs)
 
-      if (plainMs >= range.start && plainMs < range.end && !starts.has(zonedMs)) {
-        starts.set(zonedMs, rdate)
+      if (plainMs >= range.start && plainMs < range.end) {
+        starts.push([zonedMs, rdate])
       }
     }
 
     // TODO: exrule is deprecated. what to do? (https://icalendar.org/iCalendar-RFC-5545/a-3-deprecated-features.html)
     for (let exrule of exrules) {
       for (let [zonedMs] of expandRule(exrule, range, clock)) {
-        starts.delete(zonedMs)
+        excluded.add(zonedMs)
       }
     }
 
-    for (let exdate of exdates) {
-      starts.delete(exdate)
-    }
-
-    return [...starts.entries()]
+    return starts
+      .filter(([zonedMs]) => !excluded.has(zonedMs))
       .sort(([zonedMs0], [zonedMs1]) => zonedMs0 - zonedMs1)
       .map(([, start]) => start)
   },
@@ -153,6 +149,10 @@ function buildRuleData(input: RuleSetInput, dateEnv: DateEnv, calendarClock: Tim
   let dateObjectClock = start && start.kind === 'zoned' && !input.tzid ? dateEnv.getTimeZone('UTC') : clock
 
   let toMoment = (date: RuleDate, ruleClock: TimeZone): ZonedMs => {
+    // days have no moments to compare with, so it's what the text reads (ex: UNTIL=20260110T235959Z)
+    if (isDay(start) && date.kind === 'zoned') {
+      return ruleClock.toZoned(date.ms + date.offset * 60000 as PlainMs)
+    }
     if (date.kind === 'zoned') {
       return date.ms
     }
@@ -194,10 +194,14 @@ function buildRuleData(input: RuleSetInput, dateEnv: DateEnv, calendarClock: Tim
 
 // the clock that a rule's start names. A day is the same in every time zone, so it doesn't name one
 function getNamedClock({ start, tzid }: RuleInput | RuleSetInput, dateEnv: DateEnv): TimeZone | null {
-  if (tzid && !(start && start.isTimeUnspecified && !start.isDateObject)) {
+  if (tzid && !isDay(start)) {
     return dateEnv.getTimeZone(tzid)
   }
   return start && start.offset != null ? dateEnv.getTimeZone(start.offset) : null
+}
+
+function isDay(date: RuleDate | null | undefined): boolean {
+  return Boolean(date && date.isTimeUnspecified && !date.isDateObject)
 }
 
 // a rule's results in a range that's on another clock, each as a moment and as the rule's reading

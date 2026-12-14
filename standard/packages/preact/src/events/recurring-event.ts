@@ -71,14 +71,14 @@ export function parseRecurring(
 }
 
 /*
-An occurrence is named by its event and the start its rule gives, so it has the same id, and is the same
-object, however often the event is expanded: its element, its selection and an EventApi object for it stay
-across navigation, also when the event becomes all-day.
+An occurrence's id is its event's and the start its rule gives, so it's the same however often the event is
+expanded: its element, its selection and an EventApi object for it stay across navigation, also when the
+event becomes all-day.
 `keepsEdits`: those already in the store also stay at the dates the API or a drag gave them
 */
 export function expandRecurring(
   eventStore: EventStore,
-  framingRange: DateRange,
+  framing: DateValueRange,
   context: CalendarContext,
   keepsEdits?: boolean,
 ): EventStore {
@@ -90,9 +90,7 @@ export function expandRecurring(
 
   for (let defId in defs) {
     if (defs[defId].recurringDef) {
-      for (let { name, dates } of expandRecurringDef(defs[defId], framingRange, context)) {
-        let instanceId = `${defId}:${name}`
-
+      for (let { instanceId, dates } of expandRecurringDef(defs[defId], framing, context)) {
         instances[instanceId] = (keepsEdits && eventStore.instances[instanceId]) ||
           { instanceId, defId, range: dates.range }
       }
@@ -102,21 +100,24 @@ export function expandRecurring(
   return { defs, instances: keepEqualValues(eventStore.instances, instances, isItemEqual) }
 }
 
-// a recurring event's occurrences in a range on the calendar's clock
+// a recurring event's occurrences that touch a range
 export function expandRecurringDef(
   def: EventDef,
-  framingRange: DateRange,
+  framing: DateValueRange,
   context: CalendarContext,
-): { name: number, dates: DateValueRange }[] {
+): { instanceId: string, dates: DateValueRange }[] {
   let { dateEnv, options, pluginHooks } = context
   let { allDay } = def
   let { typeId, typeData, duration, isClockDuration, clock: clockId } = def.recurringDef
   let clock = getTimeZone(clockId)
   let zone = allDay ? getTimeZone(def.readIn) : dateEnv.zone // an all-day one is on the same days in every zone
-  let framing: DateValueRange = { kind: 'plain', range: framingRange }
-  let clockRange = clock === zone
-    ? framingRange
-    : toPlainRange({ kind: 'zoned', range: toZonedRange(framing, zone) }, clock)
+
+  if (allDay) {
+    framing = { kind: 'plain', range: toPlainRange(framing, dateEnv.zone) }
+  }
+
+  let framingMoments: DateValueRange = { kind: 'zoned', range: toZonedRange(framing, zone) }
+  let clockRange = toPlainRange(framingMoments, clock)
 
   if (!def.hasEnd || !duration) { // setAllDay may have cleared the end
     duration = allDay ? options.defaultAllDayEventDuration : options.defaultTimedEventDuration
@@ -124,14 +125,14 @@ export function expandRecurringDef(
   }
 
   let starts = pluginHooks.recurringTypes[typeId].expand(typeData, {
-    // for when it starts before the view and goes into it. And a day more, since daylight saving can make it
-    // longer, or start later
-    start: addDays(dateEnv.subtract(clockRange.start, duration), -1),
+    // for when it starts before the view and goes into it. A day more, since daylight saving can make it
+    // longer, or start later. And three more, since adding a month isn't the reverse of subtracting one
+    start: addDays(dateEnv.subtract(clockRange.start, duration), -4),
     end: addDays(clockRange.end, 1),
   })
 
   let moments = new Set<number>()
-  let occurrences: { name: number, dates: DateValueRange }[] = []
+  let occurrences: { instanceId: string, dates: DateValueRange }[] = []
 
   for (let start of starts) {
     let dates: DateValueRange = isClockDuration && !allDay && start.kind === 'plain'
@@ -142,11 +143,11 @@ export function expandRecurringDef(
       : buildDatesFromStart(start, allDay, duration, context, allDay ? zone : clock)
 
     if (
-      dateValueRangesIntersect(dates, framing, dateEnv.zone) &&
+      dateValueRangesIntersect(dates, allDay ? framing : framingMoments, zone) &&
       (allDay || !moments.has(dates.range.start)) // an hour that's skipped is the same moment as the next
     ) {
       moments.add(dates.range.start)
-      occurrences.push({ name: start.ms, dates })
+      occurrences.push({ instanceId: `${def.defId}:${start.kind}${start.ms}`, dates })
     }
   }
 

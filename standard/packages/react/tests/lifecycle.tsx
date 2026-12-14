@@ -14,6 +14,7 @@ const OPTIONS = {
   plugins: [dayGridPlugin, timeGridPlugin],
   initialView: 'timeGridWeek',
   nowIndicator: true, // a second timer, on top of the calendar's own day timer
+  now: '2026-06-10T10:00:30Z', // half a minute before that timer fires, so it's always a long one
 }
 
 // Long-timer tracking
@@ -268,7 +269,7 @@ describe.each([
     function App({ isShown }: { isShown: boolean }) {
       return (
         <Activity mode={isShown ? 'visible' : 'hidden'}>
-          <FullCalendar {...OPTIONS} initialView="dayGridMonth" initialDate="2024-01-15" />
+          <FullCalendar {...OPTIONS} now={undefined} initialView="dayGridMonth" initialDate="2024-01-15" />
         </Activity>
       )
     }

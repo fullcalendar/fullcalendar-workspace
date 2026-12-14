@@ -5,6 +5,7 @@ import type { DateFormattingContext, ZonedInstant } from '../../../preact/src/da
 import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import type { PlainMs } from '../../../preact/src/datelib/marker'
+import type { ZonedMs } from '../../../preact/src/datelib/time-zone'
 
 function makeLocale(code: string): Locale {
   return {
@@ -32,7 +33,7 @@ function makeContext(settings: Partial<DateFormattingSettings> = {}): DateFormat
 
 function makeMarker(isoString: string, timeZoneOffset = 0): ZonedInstant {
   const marker = new Date(isoString).valueOf() as PlainMs
-  return { marker, instantMs: new Date(isoString).valueOf() - timeZoneOffset * 60000 }
+  return { marker, instantMs: new Date(isoString).valueOf() - timeZoneOffset * 60000 as ZonedMs }
 }
 
 describe('formatting adapters', () => {

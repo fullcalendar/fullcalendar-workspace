@@ -8,6 +8,7 @@ import { NativeDateFormatter as NativeDateFormatterNew } from '../../../preact/s
 import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
 import type { PlainMs } from '../../../preact/src/datelib/marker'
+import type { ZonedMs } from '../../../preact/src/datelib/time-zone'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -51,7 +52,7 @@ that offset at that instant, since Intl derives all output from instantMs + zone
 */
 function makeMarker(isoString: string, tzOffsetMinutes: number): ZonedInstant {
   const marker = new Date(isoString).valueOf() as PlainMs
-  return { marker, instantMs: new Date(isoString).valueOf() - tzOffsetMinutes * 60000 }
+  return { marker, instantMs: new Date(isoString).valueOf() - tzOffsetMinutes * 60000 as ZonedMs }
 }
 
 function formatParts(

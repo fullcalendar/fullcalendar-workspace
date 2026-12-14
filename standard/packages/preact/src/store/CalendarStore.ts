@@ -722,7 +722,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
         newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
 
         let { eventStore, renderableEventStore } = newData
-        let expand = (store: EventStore) => expandRecurring(store, dateProfile.activeRange, newData, true)
+        let expand = (store: EventStore) => (
+          expandRecurring(store, { kind: 'plain', range: dateProfile.activeRange }, newData, true)
+        )
 
         newState.eventStore = newData.eventStore = expand(eventStore)
         newState.renderableEventStore = newData.renderableEventStore = renderableEventStore === eventStore

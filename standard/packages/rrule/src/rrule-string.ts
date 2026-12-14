@@ -17,7 +17,10 @@ export function parseRRuleString(str: string, dateEnv: DateEnv): RuleSetInput {
   for (let line of str.trim().split(/\s+/)) {
     let [, name, params, value] = line.match(/^(?:([A-Z-]+)(;[^:]*)?:)?(.*)$/i)
     let [, tzid] = /;TZID="?([^;"]+)/i.exec(params) || []
-    let parseDates = () => value.split(',').map((text): RuleDate => ({ ...parseDate(text, dateEnv), tzid }))
+    let parseDates = () => value.split(',').map((text): RuleDate => {
+      let date = parseDate(text, dateEnv)
+      return date.isTimeUnspecified ? date : { ...date, tzid } // a day is the same in every time zone
+    })
 
     switch (name ? name.toUpperCase() : 'RRULE') {
       case 'DTSTART':

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   type DateEnv,
+  type PlainMs,
+  type ZonedMs,
   groupLaterallyIntersecting,
 } from '@fullcalendar/preact/protected-api'
 import {
@@ -191,17 +193,17 @@ describe('Timeline print adapter', () => {
   })
 
   it('uses complete production-projected coordinates without viewport clipping', () => {
-    const start = new Date('2026-01-01T00:00:00Z')
+    const start = Date.UTC(2026, 0, 1)
     const profile = wholeDayProfile(start)
     const dateEnv = {
-      countDurationsBetween(axisStart: Date, date: Date) {
-        return (date.valueOf() - axisStart.valueOf()) / MS_PER_DAY
+      countDurationsBetween(axisStart: PlainMs, date: PlainMs) {
+        return (date - axisStart) / MS_PER_DAY
       },
     } as Partial<DateEnv> as DateEnv // a stub of the one method used
     const spanning = makeSeg(
       'spanning',
       start,
-      new Date(start.valueOf() + 3 * MS_PER_DAY),
+      start + 3 * MS_PER_DAY,
     )
     const printPlan = buildTimelinePrintPlan(
       [spanning],
@@ -231,21 +233,21 @@ describe('Timeline print adapter', () => {
   })
 })
 
-function wholeDayProfile(start: Date): TimelineDateProfile {
+function wholeDayProfile(start: number): TimelineDateProfile {
   return {
     slotDuration: duration({ days: 1 }),
     snapDuration: duration({ days: 1 }),
     snapsPerSlot: 1,
     normalizedRange: {
       start,
-      end: new Date(start.valueOf() + 3 * MS_PER_DAY),
+      end: start + 3 * MS_PER_DAY,
     },
     timeAxis: null,
     snapDiffToIndex: [0, 0.5, 1],
     snapCnt: 2,
     slotCnt: 2,
     isTimeScale: false,
-  } as TimelineDateProfile
+  } as unknown as TimelineDateProfile // only the fields that placement reads
 }
 
 function uniformTimedProfile(slotCount: number): TimelineDateProfile {
@@ -255,7 +257,7 @@ function uniformTimedProfile(slotCount: number): TimelineDateProfile {
     snapsPerSlot: 1,
     timeAxis: {
       slots: Array.from({ length: slotCount }, (_value, index) => ({
-        date: new Date(index * MS_PER_HOUR),
+        date: index * MS_PER_HOUR,
         key: String(index),
         startMs: index * MS_PER_HOUR,
         endMs: (index + 1) * MS_PER_HOUR,
@@ -266,7 +268,7 @@ function uniformTimedProfile(slotCount: number): TimelineDateProfile {
     snapDiffToIndex: [],
     snapCnt: slotCount,
     slotCnt: slotCount,
-  } as TimelineDateProfile
+  } as unknown as TimelineDateProfile // only the fields that placement reads
 }
 
 function duration(input: Partial<{
@@ -295,16 +297,16 @@ function makeTimedSeg(
   endMs: number,
 ): TimelineEventSeg {
   return {
-    ...makeSeg(key, new Date(startMs), new Date(endMs)),
-    startMs,
-    endMs,
+    ...makeSeg(key, startMs, endMs),
+    startMs: startMs as ZonedMs,
+    endMs: endMs as ZonedMs,
   }
 }
 
 function makeSeg(
   key: string,
-  startDate: Date,
-  endDate: Date,
+  startDate: number,
+  endDate: number,
 ): TimelineEventSeg {
   return {
     startDate,
@@ -315,5 +317,5 @@ function makeSeg(
       instance: { instanceId: key },
       range: { start: startDate, end: endDate },
     },
-  } as TimelineEventSeg
+  } as unknown as TimelineEventSeg // only the fields that placement reads
 }

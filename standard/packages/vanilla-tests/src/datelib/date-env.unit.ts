@@ -5,7 +5,7 @@ import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { formatTimeZoneOffset } from '../../../preact/src/datelib/formatting-utils'
 import {
-  addMs, diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay,
+  addMs, diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay, type PlainMs,
 } from '../../../preact/src/datelib/marker'
 
 /*
@@ -129,13 +129,13 @@ describe('DateEnv', () => {
       })
     })
 
-    describe.each<[string, (m0: Date, m1: Date) => number | null, [string, number, number, number | null][]]>([
-      ['diffWholeYears', (m0: Date, m1: Date) => env.diffWholeYears(m0, m1), [
+    describe.each<[string, (m0: PlainMs, m1: PlainMs) => number | null, [string, number, number, number | null][]]>([
+      ['diffWholeYears', (m0: PlainMs, m1: PlainMs) => env.diffWholeYears(m0, m1), [
         ['not whole', Date.UTC(2018, 5, 5, 12, 0), Date.UTC(2020, 5, 5, 12, 30), null],
         ['negative', Date.UTC(2020, 5, 5, 12, 0), Date.UTC(2018, 5, 5, 12, 0), -2],
         ['positive', Date.UTC(2018, 5, 5, 12, 0), Date.UTC(2020, 5, 5, 12, 0), 2],
       ]],
-      ['diffWholeMonths', (m0: Date, m1: Date) => env.diffWholeMonths(m0, m1), [
+      ['diffWholeMonths', (m0: PlainMs, m1: PlainMs) => env.diffWholeMonths(m0, m1), [
         ['not whole', Date.UTC(2018, 5, 5), Date.UTC(2020, 5, 6), null],
         ['negative', Date.UTC(2020, 9, 5), Date.UTC(2018, 5, 5), -28],
         ['positive', Date.UTC(2018, 5, 5), Date.UTC(2020, 9, 5), 28],

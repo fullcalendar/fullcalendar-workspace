@@ -165,6 +165,27 @@ describe('time zones of recurring events', () => {
     expect(getStarts(calendar)).toEqual(['2026-01-05T21:00:00-05:00', '2026-01-08T21:00:00-05:00'])
   })
 
+  describe.each(['UTC', 'America/New_York', 'Asia/Tokyo'])('a rule of days, in %s', (timeZone) => {
+    const options = { timeZone, initialDate: '2026-01-05', initialView: 'dayGridWeek' }
+    const initDays = (lines: string) => initRecurring({
+      rrule: `DTSTART;TZID=America/New_York;VALUE=DATE:20260105\nRRULE:FREQ=DAILY;${lines}`, allDay: true,
+    }, options)
+
+    it.each(['20260107', '20260107T000000Z', '20260107T235959Z'])('goes until the day that UNTIL=%s reads', (until) => {
+      expect(getStarts(initDays(`UNTIL=${until}`))).toEqual(['2026-01-05', '2026-01-06', '2026-01-07'])
+    })
+
+    it.each([
+      'EXDATE:20260106T000000Z', 'EXDATE;TZID=America/New_York:20260106', 'EXDATE;TZID=Asia/Tokyo;VALUE=DATE:20260106',
+    ])('leaves out the day of %s', (line) => {
+      expect(getStarts(initDays(`COUNT=3\n${line}`))).toEqual(['2026-01-05', '2026-01-07'])
+    })
+
+    it.each(['RDATE;TZID=Asia/Tokyo:20260108', 'RDATE:20260108T000000Z'])('has the day of %s', (line) => {
+      expect(getStarts(initDays(`COUNT=1\n${line}`))).toEqual(['2026-01-05', '2026-01-08'])
+    })
+  })
+
   // https://github.com/fullcalendar/fullcalendar/issues/7628
   it('accepts DTSTART= instead of DTSTART:', () => {
     const calendar = initRecurring({
@@ -237,6 +258,30 @@ describe('time zones of recurring events', () => {
     })
   })
 
+  it('has both a time on the calendar\'s clock and an RDATE that reads the same in UTC', () => {
+    const calendar = initRecurring({
+      rrule: 'DTSTART:20260105T090000\nRRULE:FREQ=DAILY;COUNT=1\nRDATE:20260105T090000Z',
+    }, { timeZone: 'America/New_York', initialDate: '2026-01-05' })
+    expect(getStarts(calendar)).toEqual(['2026-01-05T04:00:00-05:00', '2026-01-05T09:00:00-05:00'])
+  })
+
+  it('has every all-day occurrence in a zone that skipped a day', () => {
+    const calendar = initRecurring({
+      rrule: 'DTSTART;VALUE=DATE:20111229\nRRULE:FREQ=DAILY;COUNT=3',
+    }, { timeZone: 'Pacific/Apia', initialDate: '2011-12-29', initialView: 'dayGridWeek' })
+    expect(getStarts(calendar)).toEqual(['2011-12-29', '2011-12-30', '2011-12-31'])
+  })
+
+  it.each([
+    ['2025-03-01', ['2025-01-30', '2025-01-31']], // "February 30" and "February 31" are March 2 and 3
+    ['2025-03-31', ['2025-03-01']],
+  ])('has month-long occurrences that end in a view of %s', (initialDate, expectedStarts) => {
+    const calendar = initRecurring({
+      rrule: { dtstart: expectedStarts[0], freq: 'daily', count: expectedStarts.length }, duration: { months: 1 },
+    }, { timeZone: 'UTC', initialDate, initialView: 'dayGridDay' })
+    expect(getStarts(calendar)).toEqual(expectedStarts)
+  })
+
   describe('after a timeZone change', () => {
     const rules: [string, EventInput][] = [
       ['a simple rule', { id: 'a', startTime: '02:00' }],
@@ -261,7 +306,7 @@ describe('time zones of recurring events', () => {
       expect(calendar.getEvents()[0].title).toBe('changed')
 
       calendar.setOption('events', [event.rrule
-        ? { ...event, rrule: { ...event.rrule, dtstart: '2023-02-01T03:00:00' } }
+        ? { ...event, rrule: { ...event.rrule as {}, dtstart: '2023-02-01T03:00:00' } }
         : { ...event, startTime: '03:00' },
       ])
       expect(getStarts(calendar)).toEqual(['2023-02-07T03:00:00-10:00'])
@@ -300,5 +345,24 @@ describe('time zones of recurring events', () => {
     expect(getStarts(calendar).slice(0, 2)).toEqual(['2024-01-15T09:00:00-05:00', '2024-01-17T09:00:00-05:00'])
     calendar.prev()
     expect(getStarts(calendar)).toEqual(['2024-01-08T09:00:00-05:00', '2024-01-10T09:00:00-05:00'])
+  })
+
+  it('has an occurrence from the night before the view, after a revert to timed', async () => {
+    let revert: () => void
+    const calendar = initRecurring({ id: 'a', startTime: '22:00', duration: '08:00' }, {
+      timeZone: 'America/New_York',
+      initialDate: '2024-01-08',
+      editable: true,
+      dragScroll: false,
+      eventDrop: (info) => { revert = info.revert },
+    })
+    await waitForSettle()
+    const timeGrid = new TimeGridModel(calendar.el)
+    await timeGrid.dragEvent('a', '2024-01-09T02:00', () => timeGrid.allDay.pointForDate('2024-01-08'))
+    calendar.next()
+    calendar.next()
+    expect(getStarts(calendar)).not.toContain('2024-01-20')
+    revert!()
+    expect(getStarts(calendar)).toContain('2024-01-20T22:00:00-05:00')
   })
 })
