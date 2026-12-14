@@ -51,6 +51,21 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: With `selectMirror`, a selection in the second of two repeated hours gave the event hooks (`eventContent`, for example) times an hour early
 - FIX: An event with no `end` lasted an hour too long or too short if daylight saving changed during its default duration
 - FIX: `formatIso` gave the wrong offset for a time in the second of two repeated hours
+- FIX: After a `timeZone` change, a recurring event that belongs in the view in the new time zone could be missing until you navigated. An all-day one could move to another day
+- CHANGE: The hours in a recurring event's `duration` are now real time, as a single event's are. An event from 10 PM with `duration: '08:00'` ends at 5 AM on the night that daylight saving repeats an hour. `endTime` is still a time on the clock: for a shift that always ends at 6 AM, use `endTime: '30:00'`
+
+### Recurring Events (RRule)
+
+Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalendar standard says: UTC for a `Z`, the time zone for a `TZID` or `tzid`, and otherwise the calendar's.
+
+- FIX: A time zone in an rrule, either `DTSTART;TZID=America/New_York:…` in a string or `tzid` in an object, is now respected. Events were missing, showed as all-day, or were at times that depended on the computer's own time zone (#6932, #7921, #6833, #6834, #7190)
+- FIX: When an rrule object's `dtstart` has an offset, the rule's days, months and hours are now read in that offset instead of in UTC. If you adjusted a rule to work around this, such as writing `byhour` in UTC, undo that adjustment (#6815, #7926)
+- FIX: A `Z` on an rrule's `UNTIL` or `EXDATE` moved every event of a rule whose `DTSTART` has no time zone
+- FIX: An rrule string with several dates in one `EXDATE` threw an error if they had no `Z`. The time zone in `EXDATE;TZID=…` was ignored
+- FIX: `DTSTART=…` instead of `DTSTART:…` in an rrule string made all-day events (#7628)
+- FIX: An rrule event in UTC showed an hour early during the hour repeated by daylight saving
+- FIX: An hourly rrule showed an event twice when daylight saving skips an hour
+- CHANGE: `getEvents` no longer includes an rrule's occurrences from the day before and the day after the view
 
 ### Resource Views
 

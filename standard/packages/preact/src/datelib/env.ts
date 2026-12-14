@@ -14,7 +14,7 @@ import {
   DateTimeRangeFormatPartWithWeek,
   ZonedInstant,
 } from './formatting-interface'
-import { buildIsoString } from './formatting-utils'
+import { buildIsoString, formatTimeZoneOffset } from './formatting-utils'
 import { parse } from './parsing'
 import { DateValue, ZonedRange, toPlainMs } from './date-value'
 import { isInt } from './utils'
@@ -107,7 +107,12 @@ export class DateEnv implements PluginDateEnv {
 
     return timeZoneOffset === null
       ? { kind: 'plain', ms: marker, isTimeUnspecified }
-      : { kind: 'zoned', ms: marker - timeZoneOffset * 60000 as ZonedMs, isTimeUnspecified }
+      : { kind: 'zoned', ms: marker - timeZoneOffset * 60000 as ZonedMs, isTimeUnspecified, offset: timeZoneOffset }
+  }
+
+  // for plugins
+  getTimeZone(id: string | number): TimeZone {
+    return getTimeZone(typeof id === 'number' ? (id ? formatTimeZoneOffset(id, true) : 'UTC') : id)
   }
 
   // Accessors

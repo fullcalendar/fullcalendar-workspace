@@ -1,8 +1,9 @@
-import { startOfDay, addDays, PlainMs, dayOfWeek } from '../datelib/marker'
+import { startOfDay, addDays, addMs, PlainMs, dayOfWeek } from '../datelib/marker'
 import { Duration, subtractDurations } from '../datelib/duration'
 import { DateRange, intersectRanges } from '../datelib/date-range'
-import { DateEnv } from '../datelib/env'
-import { arrayToHash } from '../util/object'
+import { DateValue, toPlainMs } from '../datelib/date-value'
+import { DateEnv, DateInput } from '../datelib/env'
+import { TimeZone } from '../datelib/time-zone'
 import { RecurringType } from './recurring-event'
 import { EventRefined } from './event-parse'
 import { SIMPLE_RECURRING_REFINERS } from './recurring-event-simple-refiners'
@@ -16,62 +17,55 @@ An implementation of recurring events that only supports every-day or weekly rec
 interface SimpleRecurringData {
   daysOfWeek: number[] | null
   startTime: Duration | null
-  endTime: Duration | null
   startRecur: PlainMs | null
   endRecur: PlainMs | null
-  dateEnv: DateEnv // DateEnv when the recurring definition was created
 }
 
 let recurring: RecurringType<SimpleRecurringData> = {
+  inputs: Object.keys(SIMPLE_RECURRING_REFINERS),
 
-  parse(refined: EventRefined, dateEnv: DateEnv) {
-    if (refined.daysOfWeek || refined.startTime || refined.endTime || refined.startRecur || refined.endRecur) {
-      let recurringData: SimpleRecurringData = {
-        daysOfWeek: refined.daysOfWeek || null,
-        startTime: refined.startTime || null,
-        endTime: refined.endTime || null,
-        startRecur: refined.startRecur != null ? dateEnv.createMarker(refined.startRecur) : null,
-        endRecur: refined.endRecur != null ? dateEnv.createMarker(refined.endRecur) : null,
-        dateEnv,
-      }
+  parse(refined: EventRefined, dateEnv: DateEnv, zone: TimeZone) {
+    let { daysOfWeek, startTime, endTime, startRecur, endRecur } = refined
 
-      let duration: Duration
-
-      if (refined.duration) {
-        duration = refined.duration
-      }
-      if (!duration && refined.startTime && refined.endTime) {
-        duration = subtractDurations(refined.endTime, refined.startTime)
+    if (daysOfWeek || startTime || endTime || startRecur || endRecur) {
+      let parseReading = (input: DateInput | null | undefined): PlainMs | null => {
+        let date = input != null ? dateEnv.createMarkerMeta(input) : null
+        return date && toPlainMs(date, zone)
       }
 
       return {
-        allDayGuess: Boolean(!refined.startTime && !refined.endTime),
-        duration,
-        typeData: recurringData, // doesn't need endTime anymore but oh well
+        typeData: {
+          daysOfWeek: daysOfWeek ? daysOfWeek.map(Number) : null, // may be strings
+          startTime: startTime || null,
+          startRecur: parseReading(startRecur),
+          endRecur: parseReading(endRecur),
+        },
+        allDayGuess: !startTime && !endTime,
+        duration: refined.duration || (startTime && endTime ? subtractDurations(endTime, startTime) : null),
+        isClockDuration: !refined.duration,
       }
     }
 
     return null
   },
 
-  expand(typeData: SimpleRecurringData, framingRange: DateRange, dateEnv: DateEnv): PlainMs[] {
-    let clippedFramingRange = intersectRanges(
-      framingRange,
-      { start: typeData.startRecur, end: typeData.endRecur },
-    )
+  expand({ daysOfWeek, startTime, startRecur, endRecur }: SimpleRecurringData, framingRange: DateRange): DateValue[] {
+    let range = intersectRanges(framingRange, { start: startRecur, end: endRecur })
+    let starts: DateValue[] = []
 
-    if (clippedFramingRange) {
-      return expandRanges(
-        typeData.daysOfWeek,
-        typeData.startTime,
-        typeData.dateEnv,
-        dateEnv,
-        clippedFramingRange,
-      )
+    if (range) {
+      for (let day: PlainMs = startOfDay(range.start); day < range.end; day = addDays(day, 1)) {
+        if (!daysOfWeek || daysOfWeek.includes(dayOfWeek(day))) {
+          starts.push({
+            kind: 'plain',
+            ms: startTime ? addMs(addDays(day, startTime.days), startTime.milliseconds) : day,
+          })
+        }
+      }
     }
-    return []
-  },
 
+    return starts
+  },
 }
 
 export const simpleRecurringEventsPlugin = {
@@ -79,50 +73,3 @@ export const simpleRecurringEventsPlugin = {
   recurringTypes: [recurring],
   eventRefiners: SIMPLE_RECURRING_REFINERS,
 } as PluginInput
-
-function expandRanges(
-  daysOfWeek: number[] | null,
-  startTime: Duration | null,
-  eventDateEnv: DateEnv,
-  calendarDateEnv: DateEnv,
-  framingRange: DateRange,
-): PlainMs[] {
-  let dowHash: { [num: string]: true } | null = daysOfWeek ? arrayToHash(daysOfWeek) : null
-  let dayMarker = startOfDay(framingRange.start)
-  let endMarker = framingRange.end
-  let instanceStarts: PlainMs[] = []
-
-  // https://github.com/fullcalendar/fullcalendar/issues/7934
-  if (startTime) {
-    if (startTime.milliseconds < 0) {
-      // possible for next-day to have negative business hours that go into current day
-      endMarker = addDays(endMarker, 1)
-    } else if (startTime.milliseconds >= 1000 * 60 * 60 * 24) {
-      // possible for prev-day to have >24hr business hours that go into current day
-      dayMarker = addDays(dayMarker, -1)
-    }
-  }
-
-  while (dayMarker < endMarker) {
-    let instanceStart
-
-    // if everyday, or this particular day-of-week
-    if (!dowHash || dowHash[dayOfWeek(dayMarker)]) {
-      if (startTime) {
-        instanceStart = calendarDateEnv.add(dayMarker, startTime)
-      } else {
-        instanceStart = dayMarker
-      }
-
-      instanceStarts.push(
-        calendarDateEnv.createMarker(
-          eventDateEnv.toDate(instanceStart),
-        ),
-      )
-    }
-
-    dayMarker = addDays(dayMarker, 1)
-  }
-
-  return instanceStarts
-}

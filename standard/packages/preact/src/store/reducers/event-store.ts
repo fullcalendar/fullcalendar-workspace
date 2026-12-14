@@ -50,7 +50,10 @@ export function reduceEventStore(
       return action.eventStore
 
     case 'MERGE_EVENTS': // already parsed and expanded
-      return mergeEventStores(switchOccurrences(eventStore, action.eventStore, context), action.eventStore)
+      return mergeEventStores(
+        switchOccurrences(eventStore, action.eventStore, dateProfile, context),
+        action.eventStore,
+      )
 
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
@@ -122,17 +125,29 @@ function replaceSourceEvents(
 
 /*
 A recurring event's occurrences share a def, so when a change to one makes it all-day, or timed, the others
-in the store change too
+in the store change too. Those that become timed get the times their rule says
 */
-function switchOccurrences(eventStore: EventStore, subset: EventStore, context: CalendarContext): EventStore {
+function switchOccurrences(
+  eventStore: EventStore,
+  subset: EventStore,
+  dateProfile: DateProfile,
+  context: CalendarContext,
+): EventStore {
+  let { defs, instances } = eventStore
+  let timedDefs = filterHash(subset.defs, ({ defId, allDay }) => !allDay && defs[defId] && defs[defId].allDay)
+  let { instances: timedInstances } = expandRecurring(
+    { defs: timedDefs, instances: {} }, dateProfile.activeRange, context,
+  )
+
   return {
-    defs: eventStore.defs,
-    instances: mapHash(eventStore.instances, (instance) => {
-      let def = eventStore.defs[instance.defId]
+    defs,
+    instances: mapHash(instances, (instance, instanceId) => {
+      let def = defs[instance.defId]
       let newDef = subset.defs[instance.defId] || def
 
       return Boolean(newDef.allDay) !== Boolean(def.allDay)
-        ? applyMutationToEventInstance(instance, def, newDef, null, { standardProps: { hasEnd: newDef.hasEnd } }, context)
+        ? timedInstances[instanceId] ||
+          applyMutationToEventInstance(instance, def, newDef, null, { standardProps: { hasEnd: newDef.hasEnd } }, context)
         : instance
     }),
   }

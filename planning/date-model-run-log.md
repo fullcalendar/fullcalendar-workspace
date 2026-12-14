@@ -146,3 +146,34 @@ Not done:
 identical.
 
 **Sizes:** `fullcalendar` 92,646 B (133 B more), scheduler 35,962 B (11 B more).
+
+## Step 4: recurrence
+
+- A recurring def remembers its rule's clock. `expand` gets a range on that clock and returns readings of it, or
+  moments if the rule named the clock. Core does the rest: resolving, the end, what touches the view.
+- **An occurrence is named by the start its rule gives,** not by where it ended up. So the name survives the event
+  becoming all-day, two occurrences on one all-day day need no counter, and a fold's two hours can't swap.
+- **Occurrences that don't touch the view are dropped, also for rrules.** The plan kept the rrule plugin's extra
+  day on each side in the store. With the range now on the right clock, `getEvents()` would have had more of them
+  than before in some time zones, and an existing spec said so. `getEvents()` has a changelog entry.
+- **When occurrences become timed, they get their times from the rule.** They went to midnight until the next
+  navigation, for example after a late `revert()`.
+- rrule: each rule is expanded on its clock by rrule.js, without its `UNTIL`, `RDATE`s and `EXDATE`s, which are
+  compared as moments afterwards. rrule.js still gets an `UNTIL` a day late, to know where to stop.
+  - The time zone of a day (`tzid` with `dtstart: '2026-01-05'`) is ignored: a day is the same everywhere.
+  - A `Date` in an `exdate` or `until` is a moment if `dtstart` has an offset, as in 7.1.5. Otherwise it's a reading.
+  - An `exrule` with no `dtstart` uses the rule's. It used to start now.
+  - `DTSTART=` works, which wasn't planned (#7628): it only had to be read like the others.
+  - The all-day guess is as before: timed if `dtstart`, `until`, or a date in `exdate` or `exrule` has a time. The
+    standard would only look at `DTSTART`.
+- The facade has `getTimeZone`. The function that adds a duration can wait for the connector that needs it (step 8).
+- The business hours specs the plan asks for are in the scheduler's `resource-columns.ts`.
+- `TEST_TZ` runs the specs as another system time zone.
+
+**Verified:** 29 of the 37 new specs fail on the previous commit. They pass with the system in New York, Tokyo,
+Honolulu and UTC. All suites pass in both runtimes (standard 2,397, scheduler 971; React 2,410 and 983). DOM
+snapshots identical.
+
+**Sizes:** `fullcalendar` 92,858 B (212 B more), scheduler 35,962 B (the same).
+
+**Timings:** the same as step 3's (Preact 181 ms over all scenarios, React 434–450).

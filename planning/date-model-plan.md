@@ -529,8 +529,8 @@ expand: (typeData, framingRange, clock) => RecurringStart[] // framingRange is o
   the calendar's. Then it's widened back by the event's length on that clock (`endTime - startTime` for an
   `endTime`), **plus a day on each side.** The day covers clock changes, which can make an event longer than
   its duration reads.
-  - rrule has that day already, and its extra occurrences stay in the store, as today. For simple rules, core
-    drops the occurrences that don't touch the view, so `getEvents()` doesn't grow.
+  - Core drops the occurrences that don't touch the view, so `getEvents()` doesn't grow. (Built for rrules too,
+    whose extra ones stayed in the store before. See the run log.)
   - The conversion comes first, because a day isn't enough alone: Kiritimati and Pago Pago are 25 hours apart.
   - **A plain all-day rule skips the conversion.** Its occurrences are days, the same in every zone.
   - Constraint validation's subject ranges arrive projected (see "Comparing across kinds").

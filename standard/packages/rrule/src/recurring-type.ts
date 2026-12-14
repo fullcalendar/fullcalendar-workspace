@@ -3,177 +3,256 @@ import type {
   DateInput,
   DateEnv,
   DateRange,
+  DateValue,
+  ParsedDate,
   PlainMs,
+  TimeZone,
+  ZonedMs,
 } from '@fullcalendar/core/protected-api'
-import { RRuleInputObject } from './event-refiners'
+import { RRuleInput, RRuleInputObject } from './event-refiners'
+import { parseRRuleString } from './rrule-string'
+
+/*
+As the iCalendar standard says (RFC 5545), a rule repeats on one clock: the one its DTSTART names, or else the
+calendar's. Then each result is a moment, in that clock's time zone. rrule.js does the first part. Its dates
+have readings of the clock in their UTC fields
+*/
+interface Rule {
+  rrule: rruleLib.RRule // its UNTIL is a day late
+  clock: TimeZone
+  until: ZonedMs | null // the real one
+}
+
+export interface EventRRuleData {
+  clock: TimeZone
+  isExact: boolean // the clock is named, so the starts are moments, not readings of the calendar's clock
+  rules: Rule[]
+  rdates: DateValue[]
+  exrules: Rule[]
+  exdates: ZonedMs[]
+}
+
+// a date as it's written in a rule
+export type RuleDate = ParsedDate & {
+  tzid?: string
+  isDateObject?: boolean // its UTC fields are a reading, as rrule.js has it. It doesn't tell whether it has a time
+}
+
+// a rule as it's written. `start` and `tzid` only if it has its own
+export interface RuleInput {
+  options: Partial<rruleLib.Options>
+  start?: RuleDate | null
+  tzid?: string | null
+  until?: RuleDate | null
+}
+
+export interface RuleSetInput {
+  start?: RuleDate | null
+  tzid?: string | null
+  rules: RuleInput[]
+  rdates: RuleDate[]
+  exrules: RuleInput[]
+  exdates: RuleDate[]
+}
 
 const MS_PER_DAY = 86400000
 
-export interface EventRRuleData {
-  rruleSet: rruleLib.RRuleSet
-
-  // if a timezone in dtstart (only Z allowed), it's implicitly stored in the rruleSet
-  // if NOT, we need to record the original timezone here
-  dateEnv?: DateEnv
-}
-
 export const recurringType = {
-  parse(eventProps: any, dateEnv: DateEnv) {
-    if (eventProps.rrule != null) {
-      let eventRRuleData = parseEventRRule(eventProps, dateEnv)
+  inputs: ['rrule', 'exrule', 'exdate'],
 
-      if (eventRRuleData) {
-        return {
-          typeData: {
-            rruleSet: eventRRuleData.rruleSet,
-            dateEnv: eventRRuleData.isTimeZoneSpecified ? undefined : dateEnv,
-          },
-          allDayGuess: !eventRRuleData.isTimeSpecified,
-          duration: eventProps.duration,
+  parse(
+    { rrule, exrule, exdate, duration }: {
+      rrule?: RRuleInput
+      exrule?: RRuleInputObject | RRuleInputObject[]
+      exdate?: DateInput | DateInput[]
+      duration?: any
+    },
+    dateEnv: DateEnv,
+    calendarClock: TimeZone,
+  ) {
+    if (rrule == null) {
+      return null
+    }
+
+    let input: RuleSetInput
+
+    if (typeof rrule === 'string') {
+      input = parseRRuleString(rrule, dateEnv)
+    } else {
+      let rule = parseRuleObject(rrule, dateEnv)
+      input = { start: rule.start, tzid: rule.tzid, rules: [rule], rdates: [], exrules: [], exdates: [] }
+    }
+
+    for (let exruleInput of toArray(exrule)) {
+      input.exrules.push(parseRuleObject(exruleInput, dateEnv))
+    }
+    for (let exdateInput of toArray(exdate)) {
+      input.exdates.push(parseDate(exdateInput, dateEnv))
+    }
+
+    input.exdates = input.exdates.filter(Boolean) // without the invalid
+
+    let typeData = buildRuleData(input, dateEnv, calendarClock)
+
+    return {
+      typeData,
+      clock: typeData.clock.id,
+      allDayGuess: ![
+        input.start,
+        ...input.exdates,
+        ...[...input.rules, ...input.exrules].flatMap((rule) => [rule.start, rule.until]),
+      ].some((date) => date && !date.isTimeUnspecified),
+      duration,
+    }
+  },
+
+  // the range is on the rule's clock
+  expand({ clock, isExact, rules, rdates, exrules, exdates }: EventRRuleData, range: DateRange): DateValue[] {
+    let starts = new Map<ZonedMs, DateValue>() // by their moments. Two readings may be the same one
+
+    for (let rule of rules) {
+      for (let [zonedMs, plainMs] of expandRule(rule, range, clock)) {
+        if (!starts.has(zonedMs)) {
+          starts.set(zonedMs, isExact ? { kind: 'zoned', ms: zonedMs } : { kind: 'plain', ms: plainMs })
         }
       }
     }
 
-    return null
-  },
-  expand(
-    eventRRuleData: EventRRuleData,
-    framingRange: DateRange,
-    calendarDateEnv: DateEnv,
-  ): PlainMs[] {
-    return eventRRuleData.rruleSet.between(
-      // Add one-day leeway since rrule lib only operates in UTC,
-      // but the zoned variant of framingRange is not.
-      // Also overcomes this rrule bug:
-      // https://github.com/jakubroztocil/rrule/issues/84)
-      new Date(framingRange.start - MS_PER_DAY),
-      new Date(framingRange.end + MS_PER_DAY),
-    ).map((date) => {
-      let { dateEnv } = eventRRuleData
+    for (let rdate of rdates) {
+      let zonedMs = rdate.kind === 'zoned' ? rdate.ms : clock.toZoned(rdate.ms)
+      let plainMs = clock.toPlain(zonedMs)
 
-      return calendarDateEnv.createMarker(
-        dateEnv
-          // a floating rule's date holds the reading in the original time zone in its UTC fields
-          ? dateEnv.toDate(date.valueOf() as PlainMs)
-          : date, // an exact instant (the rule's dates gave a time zone)
-      )
-    })
-  },
-}
-
-/*
-The dates rrule works with are the exact instant when the input gave an offset, otherwise the wall-clock
-reading in UTC fields
-*/
-function parseEventRRule(eventProps: any, dateEnv: DateEnv) {
-  let rruleSet: rruleLib.RRuleSet
-  let isTimeSpecified = false
-  let isTimeZoneSpecified = false
-
-  if (typeof eventProps.rrule === 'string') {
-    let res = parseRRuleString(eventProps.rrule, dateEnv)
-    rruleSet = res.rruleSet
-    isTimeSpecified = res.isTimeSpecified
-    isTimeZoneSpecified = res.isTimeZoneSpecified
-  }
-
-  if (typeof eventProps.rrule === 'object' && eventProps.rrule) { // non-null object
-    let res = parseRRuleObject(eventProps.rrule, dateEnv)
-    rruleSet = new rruleLib.RRuleSet()
-    rruleSet.rrule(res.rrule)
-    isTimeSpecified = res.isTimeSpecified
-    isTimeZoneSpecified = res.isTimeZoneSpecified
-  }
-
-  // convery to arrays. TODO: general util?
-  let exdateInputs: DateInput[] = [].concat(eventProps.exdate || [])
-  let exruleInputs: RRuleInputObject[] = [].concat(eventProps.exrule || [])
-
-  for (let exdateInput of exdateInputs) {
-    if (typeof exdateInput === 'string') {
-      let res = dateEnv.createMarkerMeta(exdateInput)
-      isTimeSpecified = isTimeSpecified || !res.isTimeUnspecified
-      isTimeZoneSpecified = isTimeZoneSpecified || res.kind === 'zoned'
-      rruleSet.exdate(new Date(res.ms))
-    } else {
-      rruleSet.exdate(exdateInput as Date) // as a non-string dtstart is. TODO: what about number timestamps?
-    }
-  }
-
-  // TODO: exrule is deprecated. what to do? (https://icalendar.org/iCalendar-RFC-5545/a-3-deprecated-features.html)
-  for (let exruleInput of exruleInputs) {
-    let res = parseRRuleObject(exruleInput, dateEnv)
-    isTimeSpecified = isTimeSpecified || res.isTimeSpecified
-    isTimeZoneSpecified = isTimeZoneSpecified || res.isTimeZoneSpecified
-    rruleSet.exrule(res.rrule)
-  }
-
-  return { rruleSet, isTimeSpecified, isTimeZoneSpecified }
-}
-
-function parseRRuleObject(rruleInput: RRuleInputObject, dateEnv: DateEnv) {
-  let isTimeSpecified = false
-  let isTimeZoneSpecified = false
-
-  function processDateInput(dateInput: DateInput) {
-    if (typeof dateInput === 'string') {
-      let markerData = dateEnv.createMarkerMeta(dateInput)
-      if (markerData) {
-        isTimeSpecified = isTimeSpecified || !markerData.isTimeUnspecified
-        isTimeZoneSpecified = isTimeZoneSpecified || markerData.kind === 'zoned'
-        return new Date(markerData.ms)
+      if (plainMs >= range.start && plainMs < range.end && !starts.has(zonedMs)) {
+        starts.set(zonedMs, rdate)
       }
-      return null
     }
-    return dateInput as Date // TODO: what about number timestamps?
-  }
 
-  let rruleOptions: Partial<rruleLib.Options> = {
-    ...rruleInput,
-    dtstart: processDateInput(rruleInput.dtstart),
-    until: processDateInput(rruleInput.until),
-    freq: convertConstant(rruleInput.freq),
-    wkst: rruleInput.wkst == null
-      ? (dateEnv.weekDow - 1 + 7) % 7 // convert Sunday-first to Monday-first
-      : convertConstant(rruleInput.wkst),
-    byweekday: convertConstants(rruleInput.byweekday),
-  }
+    // TODO: exrule is deprecated. what to do? (https://icalendar.org/iCalendar-RFC-5545/a-3-deprecated-features.html)
+    for (let exrule of exrules) {
+      for (let [zonedMs] of expandRule(exrule, range, clock)) {
+        starts.delete(zonedMs)
+      }
+    }
 
-  return { rrule: new rruleLib.RRule(rruleOptions), isTimeSpecified, isTimeZoneSpecified }
+    for (let exdate of exdates) {
+      starts.delete(exdate)
+    }
+
+    return [...starts.entries()]
+      .sort(([zonedMs0], [zonedMs1]) => zonedMs0 - zonedMs1)
+      .map(([, start]) => start)
+  },
 }
 
-function parseRRuleString(str, dateEnv: DateEnv) {
-  let rruleSet = rruleLib.rrulestr(str, { forceset: true }) as rruleLib.RRuleSet
-  let analysis = analyzeRRuleString(str, dateEnv)
+function buildRuleData(input: RuleSetInput, dateEnv: DateEnv, calendarClock: TimeZone): EventRRuleData {
+  let { start } = input
+  let namedClock = getNamedClock(input, dateEnv)
+  let clock = namedClock || calendarClock
 
-  return { rruleSet, ...analysis }
-}
+  // with a start that's a moment, and no time zone, other Date objects are moments too
+  let dateObjectClock = start && start.kind === 'zoned' && !input.tzid ? dateEnv.getTimeZone('UTC') : clock
 
-function analyzeRRuleString(str, dateEnv: DateEnv) {
-  let isTimeSpecified = false
-  let isTimeZoneSpecified = false
-
-  function processMatch(whole: string, introPart: string, datePart: string) {
-    let result = dateEnv.createMarkerMeta(datePart)
-    isTimeSpecified = isTimeSpecified || !result.isTimeUnspecified
-    isTimeZoneSpecified = isTimeZoneSpecified || result.kind === 'zoned'
+  let toMoment = (date: RuleDate, ruleClock: TimeZone): ZonedMs => {
+    if (date.kind === 'zoned') {
+      return date.ms
+    }
+    if (date.tzid) {
+      return dateEnv.getTimeZone(date.tzid).toZoned(date.ms)
+    }
+    return (date.isDateObject ? dateObjectClock : ruleClock).toZoned(date.ms)
   }
 
-  str.replace(/\b(DTSTART:)([^\n]*)/, processMatch)
-  str.replace(/\b(EXDATE:)([^\n]*)/, processMatch)
-  str.replace(/\b(UNTIL=)([^;\n]*)/, processMatch)
+  let buildRule = (rule: RuleInput): Rule => {
+    let ruleStart = rule.start || start
+    let ruleClock = rule.start && getNamedClock(rule, dateEnv) || clock
+    let until = rule.until ? toMoment(rule.until, ruleClock) : null
 
-  return { isTimeSpecified, isTimeZoneSpecified }
+    return {
+      rrule: new rruleLib.RRule({
+        ...rule.options,
+        dtstart: ruleStart && new Date(ruleStart.kind === 'zoned' ? ruleClock.toPlain(ruleStart.ms) : ruleStart.ms),
+        until: until === null ? null : new Date(ruleClock.toPlain(until) + MS_PER_DAY),
+      }),
+      clock: ruleClock,
+      until,
+    }
+  }
+
+  return {
+    clock,
+    isExact: Boolean(namedClock),
+    rules: input.rules.map(buildRule),
+    rdates: input.rdates.map((date) => (
+      namedClock || date.tzid || date.kind === 'zoned'
+        ? { kind: 'zoned', ms: toMoment(date, clock) }
+        : { kind: 'plain', ms: date.ms as PlainMs }
+    )),
+    exrules: input.exrules.map(buildRule),
+    exdates: input.exdates.map((date) => toMoment(date, clock)),
+  }
 }
 
-function convertConstants(input): number | null | number[] | null[] {
+// the clock that a rule's start names. A day is the same in every time zone, so it doesn't name one
+function getNamedClock({ start, tzid }: RuleInput | RuleSetInput, dateEnv: DateEnv): TimeZone | null {
+  if (tzid && !(start && start.isTimeUnspecified && !start.isDateObject)) {
+    return dateEnv.getTimeZone(tzid)
+  }
+  return start && start.offset != null ? dateEnv.getTimeZone(start.offset) : null
+}
+
+// a rule's results in a range that's on another clock, each as a moment and as the rule's reading
+function expandRule({ rrule, clock, until }: Rule, range: DateRange, rangeClock: TimeZone): [ZonedMs, PlainMs][] {
+  let toRuleClock = (ms: PlainMs) => new Date(clock === rangeClock ? ms : clock.toPlain(rangeClock.toZoned(ms)))
+
+  return rrule
+    .between(toRuleClock(range.start), toRuleClock(range.end))
+    .map((date): [ZonedMs, PlainMs] => {
+      let plainMs = date.valueOf() as PlainMs
+      return [clock.toZoned(plainMs), plainMs]
+    })
+    .filter(([zonedMs]) => until === null || zonedMs <= until)
+}
+
+function parseRuleObject(input: RRuleInputObject, dateEnv: DateEnv): RuleInput {
+  let { dtstart, until, tzid, ...options } = input
+
+  return {
+    options: {
+      ...options,
+      freq: convertConstant(options.freq),
+      wkst: options.wkst == null
+        ? (dateEnv.weekDow - 1 + 7) % 7 // convert Sunday-first to Monday-first
+        : convertConstant(options.wkst),
+      byweekday: convertConstants(options.byweekday),
+    },
+    start: parseDate(dtstart, dateEnv),
+    tzid,
+    until: parseDate(until, dateEnv),
+  }
+}
+
+function parseDate(input: DateInput | null | undefined, dateEnv: DateEnv): RuleDate | null {
+  if (input == null) {
+    return null
+  }
+  if (typeof input === 'string' || Array.isArray(input)) {
+    return dateEnv.createMarkerMeta(input)
+  }
+  return { kind: 'plain', ms: input.valueOf() as PlainMs, isTimeUnspecified: true, isDateObject: true }
+}
+
+function toArray<Item>(input: Item | Item[] | null | undefined): Item[] {
+  return [].concat(input ?? [])
+}
+
+function convertConstants(input): any {
   if (Array.isArray(input)) {
     return input.map(convertConstant)
   }
   return convertConstant(input)
 }
 
-function convertConstant(input): number | null {
+function convertConstant(input): any {
   if (typeof input === 'string') {
     return rruleLib.RRule[input.toUpperCase()]
   }

@@ -123,6 +123,22 @@ describe('business hours in resource columns', () => {
       })
     })
 
+    // which of the two is right isn't decided
+    it('keeps the calendar\'s business hours on the clock after a timeZone change, and a resource\'s at their moments', async () => {
+      const calendar = initCalendar({
+        ...dayOptions,
+        timeZone: 'America/New_York',
+        resources: [{ id: 'a', title: 'Resource A' }, overriddenB],
+      })
+      calendar.setOption('timeZone', 'America/Denver') // 2 hours behind
+      await waitForSettle()
+
+      expect(getNonBusinessSpans(calendar)).toEqual({
+        '2015-11-18:a': NINE_TO_FIVE,
+        '2015-11-18:b': ['20:00-24:00'],
+      })
+    })
+
     it('shades a whole day for only the resource with business hours', async () => {
       const calendar = initCalendar({
         ...dayOptions,

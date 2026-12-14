@@ -110,7 +110,17 @@ export type DateValue =
 What a date input says: an exact instant if it names one (a Date, epoch milliseconds, or an ISO string with
 an offset), otherwise a reading
 */
-export type ParsedDate = DateValue & { isTimeUnspecified: boolean }
+export type ParsedDate = DateValue & {
+  isTimeUnspecified: boolean
+  offset?: number // in minutes, if a string has one. 0 for a Z
+}
+
+// converts between the two kinds of date
+export interface TimeZone {
+  readonly id: string
+  toPlain(z: ZonedMs): PlainMs
+  toZoned(p: PlainMs): ZonedMs
+}
 
 // The parts of the calendar's date environment that plugins use
 export interface DateEnv {
@@ -118,6 +128,7 @@ export interface DateEnv {
   weekDow: number // which day begins the week
   createMarker(input: DateInput): PlainMs | null
   createMarkerMeta(input: DateInput): ParsedDate | null
+  getTimeZone(id: string | number): TimeZone // an IANA name, or an offset in minutes
   toDate(marker: PlainMs): Date
   formatIso(marker: PlainMs, extraOptions?: any): string
 }

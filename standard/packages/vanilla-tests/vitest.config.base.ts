@@ -12,8 +12,8 @@ Shared by this package's vitest.config.ts and the premium test package's.
 // which keeps page.mouse coordinates equal to getBoundingClientRect coordinates.
 export const VIEWPORT = { width: 1280, height: 1696 }
 
-// Matches CI's TZ. Tests that use the `local` time zone depend on it.
-export const TIME_ZONE = 'America/New_York'
+// Matches CI's TZ. Tests that use the `local` time zone depend on it. TEST_TZ is for those that must pass in any
+export const TIME_ZONE = process.env.TEST_TZ || 'America/New_York'
 
 process.env.TZ = TIME_ZONE // for the Node project's workers, which inherit it
 

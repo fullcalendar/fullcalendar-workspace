@@ -62,6 +62,6 @@ function getConstraintDates(
   }
 
   return (constraint || []).flatMap(({ def, dates }) => ( // if it's false, none
-    dates || expandRecurringDef(def, subjectRange, context)
+    dates || expandRecurringDef(def, subjectRange, context).map((occurrence) => occurrence.dates)
   ))
 }

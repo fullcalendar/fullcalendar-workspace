@@ -106,29 +106,30 @@ export function parseEventDates(
   let { zone } = context.dateEnv
 
   let defaultAllDay = computeIsDefaultAllDay(eventSource, context)
-  let recurringRes = parseRecurring(
-    refined,
-    defaultAllDay,
-    context.dateEnv,
-    context.pluginHooks.recurringTypes,
-  )
-
-  if (recurringRes) {
-    let { allDay, ...recurringDef } = recurringRes
-    let def = parseEventDef(refined, extra, sourceId, allDay, Boolean(recurringDef.duration), context, id)
-
-    def.recurringDef = recurringDef
-
-    return { def, dates: null, zone }
-  }
+  let recurringRes = parseRecurring(refined, defaultAllDay, context, zone)
 
   // An event given directly, not fetched, stays at its moment when the calendar's time zone changes. So when
   // it's given again with the same dates, they're read in the same zone
   let isRemembered = !eventSource || context.pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange
-  let datesKey = isRemembered ? JSON.stringify([refined.start ?? refined.date, refined.end, refined.allDay]) : ''
+  let datesKey = isRemembered ? JSON.stringify([
+    refined.allDay,
+    ...(recurringRes ? recurringRes.inputs : [refined.start ?? refined.date, refined.end]),
+  ]) : ''
 
-  if (datesKey && prevDef && prevDef.datesKey === datesKey) {
+  if (datesKey && prevDef && prevDef.datesKey === datesKey && prevDef.readIn !== zone.id) {
     zone = getTimeZone(prevDef.readIn)
+    recurringRes = recurringRes && parseRecurring(refined, defaultAllDay, context, zone)
+  }
+
+  if (recurringRes) {
+    let { allDay, recurringDef } = recurringRes
+    let def = parseEventDef(refined, extra, sourceId, allDay, Boolean(recurringDef.duration), context, id)
+
+    def.recurringDef = recurringDef
+    def.datesKey = datesKey
+    def.readIn = zone.id
+
+    return { def, dates: null, zone }
   }
 
   let singleRes = parseSingle(refined, defaultAllDay, context, zone, allowOpenRange)
@@ -136,10 +137,8 @@ export function parseEventDates(
   if (singleRes) {
     let def = parseEventDef(refined, extra, sourceId, singleRes.allDay, singleRes.hasEnd, context, id)
 
-    if (datesKey) {
-      def.datesKey = datesKey
-      def.readIn = zone.id
-    }
+    def.datesKey = datesKey
+    def.readIn = zone.id
 
     return { def, dates: singleRes.dates, zone }
   }
