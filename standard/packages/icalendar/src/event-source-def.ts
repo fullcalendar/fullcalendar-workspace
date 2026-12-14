@@ -98,6 +98,8 @@ function formatDate(ms: number, isDay: boolean): string {
 }
 
 function buildNonDateProps(iCalEvent: ICAL.Event): EventInput {
+  let status = iCalEvent.component.getFirstPropertyValue('status') as string | null
+
   return {
     title: iCalEvent.summary,
     url: extractEventUrl(iCalEvent),
@@ -105,6 +107,7 @@ function buildNonDateProps(iCalEvent: ICAL.Event): EventInput {
       location: iCalEvent.location,
       organizer: iCalEvent.organizer,
       description: iCalEvent.description,
+      status: status && status.toUpperCase(), // feeds can write it in any case
     },
   }
 }
