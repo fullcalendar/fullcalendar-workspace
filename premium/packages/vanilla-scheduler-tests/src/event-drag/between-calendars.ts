@@ -65,4 +65,26 @@ describe('dragging events between resource timelines', () => {
     const event = calendar1.getEventById('1')!
     expect([event.startStr, event.allDay]).toEqual(['2024-11-03T01:30:00-05:00', false])
   })
+
+  it('drops an event in the second copy of a repeated hour at the pointer\'s time', async () => {
+    const els = [createCalendarElement(), createCalendarElement()]
+    const options = { ...DST_TIMELINE_OPTIONS, editable: true, droppable: true, dragScroll: false }
+    const calendar0 = initCalendar({
+      ...options,
+      initialView: 'dayGridDay',
+      height: 150,
+      events: [{ id: '1', start: '2024-11-03T01:30:00-05:00' }],
+    }, els[0])
+    const calendar1 = initCalendar({ ...options, timeZone: 'UTC', height: 200 }, els[1])
+    await waitForSettle()
+
+    const timeline = new TimelineModel(calendar1.el)
+    await new DayGridModel(calendar0.el).dragEvent(
+      '1',
+      FALL_BACK_DAY,
+      () => timeline.pointForDateTime({ date: '2024-11-03T10:00' }),
+    )
+
+    expect(calendar1.getEventById('1')!.startStr).toBe('2024-11-03T10:00:00Z')
+  })
 })

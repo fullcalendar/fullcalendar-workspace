@@ -37,6 +37,7 @@ export const TimelineLaneMoreLink = memo(function TimelineLaneMoreLink(props: Ti
       renderProps={props.renderProps}
       isNarrow={false}
       isMicro={false}
+      forceTimed={props.isTimeScale}
       popoverContent={() => (
         <>
           {hiddenSegs.map((seg) => {

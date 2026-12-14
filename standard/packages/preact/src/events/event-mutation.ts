@@ -138,6 +138,11 @@ export function applyMutationToEventInstance(
   let { datesDelta, startDelta, endDelta } = mutation
   let allDay = Boolean(newDef.allDay)
   let dates = getEventDates(oldDef, eventInstance)
+  let isEndCleared = mutation.standardProps && mutation.standardProps.hasEnd === false
+
+  if (!datesDelta && !startDelta && !endDelta && !isEndCleared && allDay === Boolean(oldDef.allDay)) {
+    return eventInstance
+  }
 
   if (allDay && !oldDef.allDay) {
     dates = { kind: 'plain', range: computeAlignedDayRange(toPlainRange(dates, fromZone || zone)) }
@@ -166,8 +171,7 @@ export function applyMutationToEventInstance(
 
   let newDates: DateValueRange | null = null
 
-  // `hasEnd: false` clears the end
-  if (!mutation.standardProps || mutation.standardProps.hasEnd !== false) {
+  if (!isEndCleared) {
     newDates = allDay
       ? joinDates(toDay(start, zone), toDay(end, zone), zone) // the event may be all-day but not the deltas
       : joinMovedDates(start, end, zone)

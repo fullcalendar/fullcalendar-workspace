@@ -31,6 +31,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: Dragging an event straight onto the same date and time in another calendar, beside or below it, left the event where it was (#8126, #4740)
 - FIX: `dateClick` fired after a selection was dragged to other dates and back to the first (#6405)
 - FIX: Touch: in a timeline without resources and in the "+more" popover, an event couldn't be resized, and a selected event still needed a long press to drag
+- FIX: Timeline: dragging an all-day event by whole days, in a view with time slots, made it a timed event. A slot for the same time on another day now keeps it all-day
+- FIX: Timeline: an event dragged out of the "+more" popover lost its `end`
 - FIX: On a device with both touch and a mouse, after touching an event, selecting dates with the mouse in that part of the view did nothing
 - FIX: Where CSS turns off transitions (as many reduced-motion styles do), an event dropped where it wasn't allowed stayed hidden and its drag never ended
 - FIX: `eventMouseEnter` and `eventMouseLeave` came unpaired around a drag: an event hovered before the drag never reported the pointer leaving, so a tooltip shown on enter stayed
@@ -45,6 +47,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
 - FIX: Resource TimeGrid: moving an event to another resource during the hour repeated by daylight saving changed its time
 - FIX: An all-day event dragged from another calendar to a timeline, onto the second of two repeated hours, landed on the first
+- FIX: An event in the second of two repeated hours, dragged from a DayGrid in one calendar to a timeline in another, landed an hour late
+- FIX: With `selectMirror`, a selection in the second of two repeated hours gave the event hooks (`eventContent`, for example) times an hour early
 - FIX: An event with no `end` lasted an hour too long or too short if daylight saving changed during its default duration
 - FIX: `formatIso` gave the wrong offset for a time in the second of two repeated hours
 

@@ -116,7 +116,27 @@ describe('daylight saving changes', () => {
     expect(calendar.formatIso('2024-11-03T01:30:00')).toBe('2024-11-03T01:30:00-04:00')
   })
 
+  it('gives the event hooks a selection\'s own times in the repeated hour', async () => {
+    const eventDidMount = vi.fn()
+    const calendar = initCalendar({ ...fallOptions, selectMirror: true, eventDidMount })
+    calendar.select('2024-11-03T01:15:00-05:00', '2024-11-03T01:45:00-05:00')
+    await waitForSettle()
+
+    const { event } = eventDidMount.mock.calls[0][0]
+    expect([event.startStr, event.endStr]).toEqual(['2024-11-03T01:15:00-05:00', '2024-11-03T01:45:00-05:00'])
+  })
+
   describe('setting dates', () => {
+    it('moves an all-day event by a day that\'s shorter than others, given a moment', () => {
+      const calendar = initCalendar({
+        ...springOptions,
+        initialView: 'dayGridMonth',
+        events: [{ id: 'a', start: '2024-03-10', end: '2024-03-12' }],
+      })
+      calendar.getEventById('a')!.setStart('2024-03-11T00:00:00-04:00', { maintainDuration: true })
+      expect(getDates(calendar)).toEqual(['2024-03-11', '2024-03-13'])
+    })
+
     const groupedEvents = [
       { id: 'a', groupId: 'g', start: '2024-11-02T09:00:00', end: '2024-11-02T10:00:00' },
       { id: 'b', groupId: 'g', start: '2024-11-03T00:30:00', end: '2024-11-03T04:00:00' }, // spans the repeated hour

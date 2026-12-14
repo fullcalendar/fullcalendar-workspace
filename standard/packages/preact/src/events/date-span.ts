@@ -3,7 +3,8 @@ import { DateValue, DateValueRange, joinDates, toPlainMs, toPlainRange, toZonedR
 import { DateInput, DateEnv } from '../datelib/env'
 import { Duration } from '../datelib/duration'
 import { parseEventDef, refineEventDef } from './event-parse'
-import { EventRenderRange, compileEventUi } from '../event-segs/event-ranges'
+import { EventInstance } from './event-instance'
+import { EventRenderRange, compileEventUi, getEventRangeMoments } from '../event-segs/event-ranges'
 import { EventUiBases } from './event-ui'
 import { CalendarContext } from '../context/CalendarContext'
 import { guid } from '../util/misc'
@@ -163,16 +164,23 @@ export function fabricateEventRange(
     context,
   )
 
-  return {
+  let instance: EventInstance = {
+    instanceId: guid(),
+    defId: def.defId,
+    range: dateSpan.allDay ? toPlainRange(dates, zone) : toZonedRange(dateSpan, zone),
+  }
+  let eventRange: EventRenderRange = {
     ...dates,
     def,
     ui: compileEventUi(def, eventUiBases),
-    instance: {
-      instanceId: guid(),
-      defId: def.defId,
-      range: dateSpan.allDay ? toPlainRange(dates, zone) : toZonedRange(dates, zone),
-    },
+    instance,
     isStart: true,
     isEnd: true,
   }
+
+  if (!dateSpan.allDay) {
+    instance.range = getEventRangeMoments(eventRange, zone) // only the part in the view
+  }
+
+  return eventRange
 }

@@ -58,6 +58,17 @@ describe('changing the timeZone', () => {
     expect(getRenderedTimes(calendar)).toEqual([['11:00', 'e']])
   })
 
+  it('reads new dates in the new time zone, for an event object from before', async () => {
+    const calendar = initCalendar({ ...options, events: [{ id: 'a', start: '2023-02-07T12:00:00' }] })
+    const event = calendar.getEventById('a')!
+    calendar.setOption('timeZone', 'America/Chicago')
+    await waitForSettle()
+
+    event.setStart('2023-02-07T09:00:00')
+    expect(event.startStr).toBe('2023-02-07T09:00:00-06:00')
+    expect(getInstants(calendar)).toEqual(['2023-02-07T15:00:00.000Z'])
+  })
+
   describe('then giving the events again', () => {
     const changeZone = async (events: EventInput[], newEvents: EventInput[]) => {
       const calendar = initCalendar({ ...options, events })

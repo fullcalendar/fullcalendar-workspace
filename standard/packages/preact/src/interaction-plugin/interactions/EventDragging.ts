@@ -9,7 +9,7 @@ import { computeHitDelta, getHitStart } from '../../interactions/hit'
 import type { EventMutation } from '../../events/event-mutation'
 import { applyMutationToEventStore, getDeltaDuration, rebaseInteractionEvents } from '../../events/event-mutation'
 import { getEventDates } from '../../events/event-instance'
-import { toPlainMs, toPlainRange } from '../../datelib/date-value'
+import { DateValue, toPlainMs } from '../../datelib/date-value'
 import { startOfDay, timeAsMs } from '../../datelib/marker'
 import type { EventStore } from '../../events/event-store'
 import { getRelevantEvents, createEmptyEventStore } from '../../events/event-store'
@@ -457,8 +457,15 @@ function computeEventMutation(
 
     // Doesn't matter where on the event the drag began. An all-day event's start goes to the slot, and a timed
     // event's day to the day
-    let plainStart = toPlainRange(getEventDates(eventRange.def, eventRange.instance), zone).start
-    date0 = { kind: 'plain', ms: allDay ? startOfDay(plainStart) : plainStart }
+    let dates = getEventDates(eventRange.def, eventRange.instance)
+    let start = { kind: dates.kind, ms: dates.range.start } as DateValue
+    let plainStart = toPlainMs(start, zone)
+
+    if (allDay) {
+      date0 = { kind: 'plain', ms: startOfDay(plainStart) }
+    } else {
+      date0 = hit1.dateSpan.kind === 'zoned' ? start : { kind: 'plain', ms: plainStart }
+    }
   }
 
   // moved by more than whole days on the clock
@@ -467,7 +474,13 @@ function computeEventMutation(
   }
 
   let mutation: EventMutation = {
-    datesDelta: computeHitDelta(hit0, hit1, hit0.componentId === hit1.componentId ? hit0.largeUnit : null, date0),
+    datesDelta: computeHitDelta(
+      hit0,
+      hit1,
+      hit0.componentId === hit1.componentId ? hit0.largeUnit : null,
+      eventRange.def.allDay && standardProps.allDay == null,
+      date0,
+    ),
     standardProps,
   }
 

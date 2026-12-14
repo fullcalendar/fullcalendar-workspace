@@ -220,9 +220,9 @@ describe('event dragging in timeline', () => {
       initialDate: '2021-05-07',
       eventMaxStack: 2,
       events: [
-        { id: '1', start: '2021-05-07T00:00:00', end: '2021-05-07T01:00:00', resourceId: 'a' },
-        { id: '2', start: '2021-05-07T00:00:00', end: '2021-05-07T01:00:00', resourceId: 'a' },
-        { id: '3', start: '2021-05-07T00:00:00', end: '2021-05-07T01:00:00', resourceId: 'a' }, // in the popover
+        { id: '1', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' },
+        { id: '2', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' },
+        { id: '3', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' }, // in the popover
       ],
     })
     await waitForSettle()
@@ -238,7 +238,7 @@ describe('event dragging in timeline', () => {
     await waitForSettle()
 
     const event = calendar.getEventById('3')!
-    expect(event.startStr).toBe('2021-05-07T04:00:00Z')
+    expect([event.startStr, event.endStr]).toEqual(['2021-05-07T04:00:00Z', '2021-05-07T07:00:00Z'])
     expect(getResourceIds(calendar, '3')).toEqual(['c'])
   })
 
@@ -396,6 +396,25 @@ describe('event dragging in timeline', () => {
 
       const event = calendar.getEventById('1')!
       expect([event.startStr, event.allDay]).toEqual(['2024-11-03T01:30:00-05:00', false])
+    })
+
+    it('moves an all-day event by a day that\'s shorter than others', async () => {
+      const calendar = initCalendar({
+        ...DST_TIMELINE_OPTIONS,
+        initialView: 'timeline',
+        duration: { days: 3 },
+        initialDate: '2024-03-08',
+        slotDuration: '01:00',
+        editable: true,
+        dragScroll: false,
+        events: [{ id: '1', start: '2024-03-09', end: '2024-03-10' }],
+      })
+      await waitForSettle()
+
+      const timeline = new TimelineModel(calendar.el)
+      await timeline.dragEvent('1', { date: '2024-03-09T12:00' }, { date: '2024-03-10T12:00' }) // 23 hours
+      const movedEvent = calendar.getEventById('1')!
+      expect([movedEvent.startStr, movedEvent.endStr, movedEvent.allDay]).toEqual(['2024-03-10', '2024-03-11', true])
     })
   })
 })

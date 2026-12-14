@@ -22,7 +22,7 @@ import { Emitter } from '../util/Emitter'
 import { CalendarOptions, CalendarListeners } from '../options/options'
 import { rangeContainsMarker } from '../datelib/date-range'
 import { ViewImpl } from '../api/ViewImpl'
-import { createEmptyEventStore } from '../events/event-store'
+import { EventStore, createEmptyEventStore } from '../events/event-store'
 import { CalendarContext } from '../context/CalendarContext'
 import { CalendarDataManagerState, CalendarDerivedData, CalendarOptionsData, CalendarCurrentViewData, CalendarData } from './data-types'
 import { buildTitleParts } from './title'
@@ -721,9 +721,13 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
         // HACK
         newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
 
-        for (let name of ['eventStore', 'renderableEventStore']) {
-          newState[name] = newData[name] = expandRecurring(newData[name], dateProfile.activeRange, newData, true)
-        }
+        let { eventStore, renderableEventStore } = newData
+        let expand = (store: EventStore) => expandRecurring(store, dateProfile.activeRange, newData, true)
+
+        newState.eventStore = newData.eventStore = expand(eventStore)
+        newState.renderableEventStore = newData.renderableEventStore = renderableEventStore === eventStore
+          ? newData.eventStore
+          : expand(renderableEventStore)
       }
 
       let calledHandlers = []

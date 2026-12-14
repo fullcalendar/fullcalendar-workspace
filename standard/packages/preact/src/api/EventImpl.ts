@@ -40,12 +40,16 @@ export class EventImpl implements EventApi {
   changed it
   */
   private takeCurrent(): void {
-    let { eventStore } = this._context.getCurrentData()
+    let { eventStore, dateEnv } = this._context.getCurrentData()
     let instance = this._instance && eventStore.instances[this._instance.instanceId]
 
     if (instance) {
       this._instance = instance
       this._def = eventStore.defs[instance.defId]
+    }
+
+    if (this._context.dateEnv !== dateEnv) { // ex: the time zone changed
+      this._context = { ...this._context, dateEnv }
     }
   }
 
@@ -127,7 +131,7 @@ export class EventImpl implements EventApi {
       return // TODO: warning if parsed bad
     }
 
-    let startDelta = this.computeDelta('start', start, granularity, allDay)
+    let startDelta = this.computeDelta('start', start, granularity, Boolean(allDay))
 
     if (!end) { // means "clear the end"
       standardProps.hasEnd = false
@@ -135,7 +139,7 @@ export class EventImpl implements EventApi {
       return
     }
 
-    let endDelta = this.computeDelta('end', end, granularity, allDay)
+    let endDelta = this.computeDelta('end', end, granularity, Boolean(allDay))
 
     // an all-day event moved to a moment keeps its number of days, which may not reach this end
     if (isDeltasEqual(startDelta, endDelta) && !(this._def.allDay && startDelta.kind === 'elapsed')) {
@@ -147,20 +151,25 @@ export class EventImpl implements EventApi {
 
   /*
   How far an edge is from where it should be: in real time if that's an exact moment, unless it moves by whole
-  units (`granularity`) or becomes a day
+  units (`granularity`) or will be a day
   */
-  private computeDelta(edge: 'start' | 'end', date: DateValue, granularity?: string, toAllDay?: boolean): DateDelta {
+  private computeDelta(
+    edge: 'start' | 'end',
+    date: DateValue,
+    granularity?: string,
+    allDay = this._def.allDay, // of the changed event
+  ): DateDelta {
     let { dateEnv } = this._context
     let { zone } = dateEnv
     let dates = getEventDates(this._def, this._instance)
 
-    if (toAllDay) { // from the days the event is given first (see applyMutationToEventInstance)
+    if (allDay) { // from the days the event is given first (see applyMutationToEventInstance)
       dates = { kind: 'plain', range: computeAlignedDayRange(toPlainRange(dates, zone)) }
     }
 
     let fromDate = { kind: dates.kind, ms: dates.range[edge] } as DateValue
 
-    return date.kind === 'zoned' && !granularity && !toAllDay
+    return date.kind === 'zoned' && !granularity && !allDay
       ? { kind: 'elapsed', ms: date.ms - toZonedMs(fromDate, zone) }
       : { kind: 'civil', duration: diffDates(toPlainMs(fromDate, zone), toPlainMs(date, zone), dateEnv, granularity) }
   }

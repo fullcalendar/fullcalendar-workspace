@@ -115,3 +115,34 @@ identical (176 fixtures), with the same hook calls. Vue and Angular pass.
 | Preact, `resourceTimelineWeek` next/prev | 25.2 | 24.7 | 23.4 |
 | the same, `'local'` | 25.7 | 25.2 | 23.4 |
 | the same, New York | 38.1 | 24.5 | 23.0 |
+
+### Review fixes
+
+Two reviews. Both found the first one:
+
+- **An all-day event that stays all-day moves on the clock,** also in a timeline and with the API. 23 real hours from
+  a noon to the next moved its end a day and its start not at all. The plan's table for elapsed deltas on all-day
+  edges only matters for groups that mix both kinds now.
+- A timed event dragged from a DayGrid to a timeline is measured from its moment, not its reading.
+- An `EventApi` object from before a time zone change read new dates in the old zone. Its strings still show that
+  zone until it's used to change the event (data step 5).
+- A selection's mirror event has the selection's own moments where the view doesn't clip it.
+- A timeline's "+more" popover is a hit with times, as TimeGrid's is. In 7.1.5 an event dragged out of it loses its
+  end.
+- A change that isn't to its dates leaves an event's instance object as it was. After a zone change, the two event
+  stores stay one object if they were.
+
+Not done:
+
+- A recurring event's other occurrences, which become all-day with the one that's dragged, aren't checked against
+  `eventOverlap` and constraints. They aren't in 7.1.5 either.
+- An event from 01:45 to 01:15 in the repeated hour, moved a day, gets the default length. As before.
+- **For the owner:** an event dragged after a zone change, to exactly the clock time it was first given with, and
+  then given again with that text, goes back to its old moment: the text alone can't tell the two apart.
+- Moved to step 4: occurrences keep their names when their event becomes all-day, so a late revert can't double
+  them; a recurring event given again after a zone change is read in its first zone.
+
+**Verified:** all suites pass in both runtimes (standard 2,360, scheduler 970; React 2,373 and 982). DOM snapshots
+identical.
+
+**Sizes:** `fullcalendar` 92,646 B (133 B more), scheduler 35,962 B (11 B more).

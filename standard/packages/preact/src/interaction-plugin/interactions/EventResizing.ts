@@ -255,7 +255,7 @@ function computeMutation(
   { def, instance }: EventRenderRange,
 ): EventMutation | null {
   let { dateEnv } = hit0.context
-  let delta = computeHitDelta(hit0, hit1, hit0.largeUnit)
+  let delta = computeHitDelta(hit0, hit1, hit0.largeUnit, def.allDay)
   let { kind, range } = getEventDates(def, instance)
   let start = { kind, ms: range.start } as DateValue
   let end = { kind, ms: range.end } as DateValue
