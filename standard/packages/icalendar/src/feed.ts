@@ -87,13 +87,16 @@ export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
 export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeEndMs: number): Occurrence[] {
   let res: Occurrence[] = []
 
-  function add(event: ICAL.Event, start: ICAL.Time, span?: Span): void {
+  // only if it's in the range. Returns whether it is
+  function add(event: ICAL.Event, start: ICAL.Time, span?: Span): boolean {
     let occurrence = buildOccurrence(event, start, span)
     let { isAllDay, startMs, endMs } = occurrence
+    let isInRange = startMs <= rangeEndMs && endMs - (isAllDay ? 1 : 0) >= rangeStartMs
 
-    if (startMs <= rangeEndMs && endMs - (isAllDay ? 1 : 0) >= rangeStartMs) {
+    if (isInRange) {
       res.push(occurrence)
     }
+    return isInRange
   }
 
   function expand({ event, exceptions, excluded, periods }: FeedEvent): void {
@@ -110,12 +113,7 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
       rangeEndMs / 1000 - Math.min(0, ...shifts) + (shifts.length && MS_PER_DAY / 1000), // clocks may change
       ...exceptions.keys(),
     )
-    let longestMs = Math.max(...[event, ...exceptions.values()].map((someEvent) => {
-      let { startMs, endMs } = buildOccurrence(someEvent, someEvent.startDate)
-      return endMs - startMs
-    }))
-    let firstTime = (rangeStartMs - longestMs - MS_PER_DAY) / 1000 - Math.max(0, ...shifts)
-    let seen = new Set<number>() // when a clock change skips an hour, two starts can be the same moment
+    let added = new Set<number>() // when a clock change skips an hour, two starts can be the same moment
     let iterator = event.iterator()
     let isRule = event.component.hasProperty('rrule')
 
@@ -128,21 +126,21 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
       if (!start || (!(time <= lastTime) && i)) { // an RDATE can be before the event's start
         break
       }
-      if (time < firstTime && !exceptions.has(time) && !periods.has(time)) { // too early to reach the range
+      if (added.has(time) || excluded.has(time) || excluded.has(start.toString().slice(0, 10))) {
         continue
       }
-      if (seen.has(time) || excluded.has(time) || excluded.has(start.toString().slice(0, 10))) {
-        continue
-      }
-      seen.add(time)
 
       let exception = exceptions.get(time)
+      let isAdded: boolean
 
       if (exception) {
-        add(exception, exception.startDate)
+        isAdded = add(exception, exception.startDate)
       } else {
-        let { item } = event.getOccurrenceDetails(start) // might be an exception to all that follow
-        add(item, item === event ? start : moveStart(start, item), periods.get(time))
+        let item = exceptions.size ? event.getOccurrenceDetails(start).item : event // might be one to all that follow
+        isAdded = add(item, item === event ? start : moveStart(start, item), periods.get(time))
+      }
+      if (isAdded) {
+        added.add(time)
       }
     }
   }
@@ -233,6 +231,9 @@ function setZones(component: ICAL.Component, getZone: ZoneGetter): void {
           date.zone = start.zone
         } else {
           date.zone = getZone(date, property.getFirstParameter('tzid'))
+        }
+        if (Number.isNaN(date.toUnixTime())) { // the feed describes the time zone wrongly
+          throw new Error('Invalid time zone')
         }
       }
     }

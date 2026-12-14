@@ -694,6 +694,35 @@ describe('iCalendar event source', () => {
       ])).toEqual(['2026-11-10T09:00:00-05:00'])
     })
 
+    it('shows an occurrence that its time zone makes days longer than the first', async () => {
+      const offsets = [['20180101', '-1200', '-1200'], ['20200110', '-1200', '+1400'], ['20210110', '+1400', '-1200']]
+      const zone = offsets.flatMap(([start, from, to]) => [
+        'BEGIN:STANDARD', `DTSTART:${start}T000000`, `TZOFFSETFROM:${from}`, `TZOFFSETTO:${to}`, 'END:STANDARD',
+      ])
+      expect(await getDates(
+        [['DTSTART;TZID=Mine:20200101T140000', 'DURATION:P20D', 'RRULE:FREQ=YEARLY;COUNT=2']],
+        { initialView: 'dayGridDay', initialDate: '2021-01-22', timeZone: 'UTC' },
+        ['BEGIN:VTIMEZONE', 'TZID:Mine', ...zone, 'END:VTIMEZONE'],
+      )).toEqual(['2021-01-01T00:00:00Z to 2021-01-22T02:00:00Z'])
+    })
+
+    it.each([
+      ['an offset', ['TZOFFSETTO;VALUE=TEXT:oops']],
+      ['a rule', ['TZOFFSETTO:+0100', 'RRULE:FREQ=WEEKLY;BYYEARDAY=1']],
+    ])('ignores an exception in a time zone with %s that\'s invalid', async (_desc, lines) => {
+      expect(await getDates(
+        [
+          ['UID:a', 'DTSTART:20261109T140000Z', 'RRULE:FREQ=DAILY;COUNT=3'],
+          ['UID:a', 'DTSTART:20261111T180000Z', 'RECURRENCE-ID;TZID=Mine:20261111T140000'],
+        ],
+        octoberToNovember,
+        [
+          'BEGIN:VTIMEZONE', 'TZID:Mine', 'BEGIN:STANDARD', 'DTSTART:20000101T000000', 'TZOFFSETFROM:+0000',
+          ...lines, 'END:STANDARD', 'END:VTIMEZONE',
+        ],
+      )).toEqual(['2026-11-09T09:00:00-05:00', '2026-11-10T09:00:00-05:00', '2026-11-11T09:00:00-05:00'])
+    })
+
     it('can exclude hundreds of occurrences', async () => {
       const dates = Array.from({ length: 620 }, (_, i) => (
         `EXDATE:${new Date(Date.UTC(2025, 2, 1 + i)).toISOString().slice(0, 10).replaceAll('-', '')}T140000Z`

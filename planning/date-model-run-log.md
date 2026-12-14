@@ -267,16 +267,24 @@ after, and all React scenarios take 267 ms. React's numbers above in this log in
 - Four existing specs had a Zurich event's reading as if in UTC. They now expect the moment.
 - **No limit on the occurrences** (added later, on the owner's rule that a view never misses a correct occurrence).
   Each event was repeated at most 1,000 times, the default of the `ical-expander` we had copied, so a daily event from
-  three years ago was missing. ical.js and rrule.js can both only go through the occurrences from the first one, and
-  neither keeps those before the view. Now our loop doesn't either: it passes over them before doing anything else.
-  - 50 daily events since 2016 take about 1 s per navigation, 5 µs for each occurrence, and nearly all of it is
-    ical.js. Before, they took 0.6 s and showed nothing. Newer events are faster: 167 ms, from 382, for 50 since 2025.
+  three years ago was missing. ical.js and rrule.js can both only go through the occurrences from the first one.
+  Neither keeps a list of those before the view, and now our loop doesn't either.
+  - ical.js does remember the weekday of each date it has worked out, for all events together: 11,265 numbers for a
+    daily event since 1996. It's static, so it stays until the page closes. Ours to accept, or theirs to fix.
+  - 50 daily events since 2016 take 1.5 to 1.9 s per navigation. Before, they took 0.6 s and showed nothing. Newer
+    events are a bit faster than before: 230 to 300 ms for 50 since 2025, from 340 to 380.
+  - The first version passed over occurrences too early to reach the view, by the longest length of the event and its
+    exceptions. It was faster (1 s), but the review found that it could miss an occurrence that its time zone makes
+    days longer, kept too many starts when one exception was very long, and lost the event when an exception's end was
+    invalid. Now each occurrence's own end is checked.
+  - An exception in a time zone that the feed describes wrongly is left out, and the original occurrence shows.
   - **Decided against:** giving the libraries a later start, calculated from the rule. It was 100 times faster and gave
     the same results, but it's their job, and too easy to get wrong.
   - Without a limit, a feed with an old event that repeats every second can freeze the page. The rrule plugin never had
     a limit either.
   - **Left to ical.js,** which repeats some rare rules wrongly, compared with rrule.js: `FREQ=MONTHLY` with `BYMONTH`
-    misses or adds months, and with the months out of order, the results are too. `FREQ=YEARLY` with `BYMONTHDAY` but no
+    misses or adds months, and with the months out of order, the results are too, so our
+    loop can stop before one in the view. `FREQ=YEARLY` with `BYMONTHDAY` but no
     `BYMONTH` only gives one month, and with `BYHOUR` only one hour. Plain daily, weekly, monthly and yearly rules,
     `WEEKLY` with `BYDAY`, and `MONTHLY` with `BYDAY` or `BYMONTHDAY` are right.
 - ical.js knows no clock changes after 2035 for time zones that only the feed describes.
