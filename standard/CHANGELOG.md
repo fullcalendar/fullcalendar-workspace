@@ -102,7 +102,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - FIX: A recurring iCalendar event was missing after its first 1,000 occurrences
 - FIX: A recurring iCalendar event, or one with a `DURATION`, lasted an hour too long or too short if daylight saving changed during it
 - FIX: An iCalendar event that was moved from a later month into the view wasn't shown
-- FIX: When two recurring iCalendar events were at the same time, moving one occurrence could also replace the other event's
+- FIX: When two recurring iCalendar events were at the same time, moving one occurrence could also replace the other event's (#7733)
 - FIX: When an iCalendar `EXDATE` had several dates, a date without a time, or another time zone than the event, its occurrences still showed
 - FIX: An iCalendar `RDATE` at the same time as one of the event's regular occurrences showed the event twice
 - FIX: A recurring iCalendar event with only `RDATE`s was missing its first date

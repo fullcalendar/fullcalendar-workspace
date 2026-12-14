@@ -288,7 +288,8 @@ after, and all React scenarios take 267 ms. React's numbers above in this log in
     `BYMONTH` only gives one month, and with `BYHOUR` only one hour. Plain daily, weekly, monthly and yearly rules,
     `WEEKLY` with `BYDAY`, and `MONTHLY` with `BYDAY` or `BYMONTHDAY` are right.
 - ical.js knows no clock changes after 2035 for time zones that only the feed describes.
-- #7733 (an event shows twice) may be fixed by the `UID` check. Its feed has to be tried.
+- #7733 (an event shows twice) is fixed by the `UID` check. With its feed, 7.1.5 shows Test2 twice on July 28, 2024, and
+  this branch Test2 and Test3.
 
 **Verified, steps 7 and 8 and the data model's review fixes together:** 22 of the new iCalendar specs, and the four
 corrected ones, fail on data model step 5. They also pass with the system in Tokyo and Los Angeles. All suites pass
