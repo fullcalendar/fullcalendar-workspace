@@ -3,7 +3,8 @@ import { Calendar, CalendarOptions } from 'fullcalendar'
 import { ResourceApi } from 'fullcalendar-scheduler'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { getLeafTexts } from '@fullcalendar-tests/standard/src/lib/intl'
-import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { getRectCenter, pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 
 /*
@@ -147,6 +148,26 @@ describe('one live object per resource', () => {
         change(calendar)
         await waitForSettle()
         expect(getTexts()).toEqual(['more:second'])
+      })
+
+      it('in an open popover, dayHeaderContent is drawn again', async () => {
+        const calendar = init({
+          initialView: 'resourceDayGridDay',
+          dayMaxEvents: 1,
+          events: [1, 2, 3].map((id) => ({ id: String(id), resourceId: 'a', start: '2026-06-10' })),
+          dayHeaderContent: ((info: { resource: ResourceApi }) => `header:${info.resource?.title}`) as any,
+        })
+        await waitForSettle()
+        await pointer.click(getRectCenter(queryPart(calendar.el, 'moreLink')!.getBoundingClientRect()))
+        await waitForSettle()
+        const getTexts = () => (
+          getLeafTexts(queryPart(document, 'popover')!).filter((text) => text.startsWith('header:'))
+        )
+        expect(getTexts()).toEqual(['header:first'])
+
+        change(calendar)
+        await waitForSettle()
+        expect(getTexts()).toEqual(['header:second'])
       })
 
       it.each([

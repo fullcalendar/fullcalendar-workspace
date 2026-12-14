@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import fetchMock from 'fetch-mock'
 import { JsonRequestError } from 'fullcalendar'
-import { initCalendar } from '../lib/calendar'
+import { buildCalendarOptions, initCalendar } from '../lib/calendar'
 import { getEventEls } from '../lib/models/events'
 import { waitForSettle } from '../lib/settle'
 import { whenLoaded } from '../lib/event-sources'
@@ -39,6 +39,26 @@ describe('events as a JSON feed', () => {
       expect(params.get('start')).toBe(start)
       expect(params.get('end')).toBe(end)
       expect(params.get('timeZone')).toBe(timeZoneParam)
+    })
+
+    it('sends the extraParams given last, also if the time zone changed with them', async () => {
+      fetchMock.get(/my-feed\.php/, { body: [] })
+      const buildOptions = (timeZone: string, extraParams: object) => ({
+        ...options, timeZone, eventSources: [{ id: 'a', url: FEED_URL, extraParams }],
+      })
+      const calendar = initCalendar(buildOptions('UTC', { team: 1 }))
+      await whenLoaded(calendar)
+
+      const extraParams = { team: 1 }
+      let loaded = whenLoaded(calendar)
+      calendar.resetOptions(buildCalendarOptions(buildOptions('America/Chicago', extraParams)))
+      await loaded
+
+      extraParams.team = 2
+      loaded = whenLoaded(calendar)
+      calendar.refetchEvents()
+      await loaded
+      expect(lastRequestParams().get('team')).toBe('2')
     })
 
     it('uses custom startParam, endParam and timeZoneParam names', async () => {

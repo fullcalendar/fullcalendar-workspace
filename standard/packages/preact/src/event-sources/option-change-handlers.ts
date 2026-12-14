@@ -4,7 +4,7 @@ import { EventSource } from './event-source'
 import { parseEventSource } from './event-source-parse'
 import { matchEntries } from '../data-sources/reconcile'
 import { isSourceInputEqual } from '../data-sources/source'
-import { hashValuesToArray } from '../util/object'
+import { hashValuesToArray, isPlainObject } from '../util/object'
 
 export const changeHandlerPlugin = {
   name: 'change-handler',
@@ -29,7 +29,7 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
   let events = data.calendarApi.getOption('events')
   let eventSources = data.calendarApi.getOption('eventSources')
   let inputs = (events ? [events] : []).concat(eventSources || [])
-  let prevSources: EventSource<any>[] = hashValuesToArray(data.getCurrentData().eventSources)
+  let prevSources: EventSource<any>[] = hashValuesToArray(data.eventSources)
   let matches = matchEntries(prevSources, inputs)
   let newArrayIndexes = Object.keys(inputs).filter((i) => !matches[i] && Array.isArray(inputs[i]))
   let goneArraySources = prevSources.filter((source) => matches.indexOf(source) === -1 && Array.isArray(source.raw))
@@ -53,7 +53,11 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
       ) {
         if (match.raw !== input) {
           // refetch from what was given last, which the app may edit. Nothing to render, so no action
-          Object.assign(match, { raw: input, meta: parseEventSource(input, data).meta })
+          let { meta } = parseEventSource(input, data)
+          Object.assign(match, {
+            raw: input,
+            meta: isPlainObject(meta) ? { ...match.meta, ...meta } : meta, // a plugin may keep what it fetched there
+          })
         }
 
         goneSources.delete(match)

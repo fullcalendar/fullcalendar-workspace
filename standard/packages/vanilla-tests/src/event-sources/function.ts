@@ -91,6 +91,15 @@ describe('events as a function', () => {
     })
   })
 
+  it('is called again when navigating after its source was given again in a new object', () => {
+    const events = vi.fn((_info, callback: SuccessCallback) => callback([]))
+    const calendar = initCalendar({ ...options, eventSources: [{ id: 'a', events }] })
+    calendar.setOption('eventSources', [{ id: 'a', events }])
+    expect(events).toHaveBeenCalledTimes(1)
+    calendar.next()
+    expect(events).toHaveBeenCalledTimes(2)
+  })
+
   it('renders events from the extended source form, with its className', async () => {
     const events = vi.fn((_info, callback: SuccessCallback) => {
       callback([{ title: 'event1', start: '2014-05-10' }])

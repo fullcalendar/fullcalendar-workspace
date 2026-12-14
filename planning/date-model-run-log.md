@@ -326,3 +326,33 @@ Angular's. DOM snapshots identical.
 
 **Verified:** 13 of the first new iCalendar specs fail on step 8, and all 90 pass, also with the system in Tokyo and Los
 Angeles. The suites were run together with the data model's review fixes, see its log.
+
+## Review of everything, both models
+
+Seven findings. Fixed, each with a spec that fails before:
+
+- **iCalendar:** when a `THISANDFUTURE` exception in UTC is right after a clock change, the later occurrences were an
+  hour off. `getReading` now tries the offsets from before and after the change.
+- **iCalendar:** a feed was requested again at the next navigation if its source had been given again as an equal
+  object, since what was fetched is kept in the source's `meta`.
+- **Event sources:** a source given again as an equal object, together with a new `timeZone`, kept its earlier
+  object. So an `extraParams` that was then edited in place wasn't sent.
+- **rrule strings:** a `DTSTART` inside an `EXRULE` or a second `RRULE` replaced the string's first one, for all rules.
+  The first one counts, as in rrule.js.
+- **`formatIso(date, true)`** gave the wrong offset in the second of two repeated hours, and a nonexistent time in a
+  skipped one. The same in 7.1.5.
+- **`eventDrop`** gave an `oldResource` and `newResource` that weren't applied, if the event stopped being
+  resource-editable during the drag.
+
+Not fixed:
+
+- **A resource's `businessHours` after a `timeZone` change,** as in 7.1.5. It's a ticket now:
+  `bugs/resource-business-hours-time-zone.md`.
+- **`dayHeaderContent` in an open popover** doesn't get `revision`. It's drawn again anyway, since `textParts` is new
+  each time. There's a spec now.
+
+**Verified:** all suites pass in both runtimes (standard 2,565 and 13 skipped, scheduler 1,026 and 13; React 2,578, and
+1,038 and 1). DOM snapshots identical. React's two suites needed a second run, since both stalled at the same time
+in the first.
+
+**Sizes:** `fullcalendar` 93,489 B (19 B more), scheduler 35,890 B (the same).

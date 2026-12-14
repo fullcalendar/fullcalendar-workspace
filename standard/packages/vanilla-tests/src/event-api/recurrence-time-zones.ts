@@ -194,6 +194,14 @@ describe('time zones of recurring events', () => {
     expect(getStarts(calendar)).toEqual(['2026-01-05T21:00:00-05:00', '2026-01-06T21:00:00-05:00'])
   })
 
+  // as in rrule.js
+  it('starts every rule at the first DTSTART', () => {
+    const calendar = initRecurring({
+      rrule: 'DTSTART:20260105T210000\nRRULE:FREQ=DAILY;COUNT=3\nEXRULE:DTSTART=20260106T210000;FREQ=WEEKLY',
+    }, { timeZone: 'America/New_York', initialDate: '2026-01-05' })
+    expect(getStarts(calendar)).toEqual(['2026-01-06T21:00:00-05:00', '2026-01-07T21:00:00-05:00'])
+  })
+
   // in New York, where the clock skips 02:00 to 03:00 on 2024-03-10 and repeats 01:00 to 02:00 on 2024-11-03
   describe('around a daylight saving change', () => {
     const springOptions = { timeZone: 'America/New_York', initialDate: '2024-03-10', initialView: 'timeGridDay' }
@@ -306,7 +314,7 @@ describe('time zones of recurring events', () => {
       expect(calendar.getEvents()[0].title).toBe('changed')
 
       calendar.setOption('events', [event.rrule
-        ? { ...event, rrule: { ...event.rrule as {}, dtstart: '2023-02-01T03:00:00' } }
+        ? { ...event, rrule: { ...event.rrule as object, dtstart: '2023-02-01T03:00:00' } }
         : { ...event, startTime: '03:00' },
       ])
       expect(getStarts(calendar)).toEqual(['2023-02-07T03:00:00-10:00'])

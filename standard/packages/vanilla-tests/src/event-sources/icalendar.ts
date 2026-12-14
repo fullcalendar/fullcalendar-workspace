@@ -560,6 +560,26 @@ describe('iCalendar event source', () => {
       ])
     })
 
+    it('moves all that follow to the right reading when the exception in UTC is right after a clock change', async () => {
+      expect(await getDates([ // 04:00 to 03:30, half an hour after the skipped hour
+        ['UID:a', 'DTSTART;TZID=Europe/Berlin:20260328T040000', 'RRULE:FREQ=DAILY;COUNT=3'],
+        ['UID:a', 'DTSTART:20260329T013000Z', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20260329T020000Z'],
+      ], { initialDate: '2026-03-28', timeZone: 'Europe/Berlin' })).toEqual([
+        '2026-03-28T04:00:00+01:00',
+        '2026-03-29T03:30:00+02:00',
+        '2026-03-30T03:30:00+02:00',
+      ])
+      fetchMock.restore()
+      expect(await getDates([ // 01:45 to the second 01:30
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261031T014500', 'RRULE:FREQ=DAILY;COUNT=3'],
+        ['UID:a', 'DTSTART:20261101T063000Z', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261101T054500Z'],
+      ])).toEqual([
+        '2026-10-31T01:45:00-04:00',
+        '2026-11-01T01:30:00-05:00',
+        '2026-11-02T01:30:00-05:00',
+      ])
+    })
+
     it('moves all that follow of an all-day event', async () => {
       expect(await getDates([
         ['UID:a', 'DTSTART;VALUE=DATE:20261102', 'RRULE:FREQ=WEEKLY;COUNT=3'],
@@ -762,6 +782,23 @@ describe('iCalendar event source', () => {
         '2019-05-27T15:30:00Z',
         '2019-06-03T15:30:00Z',
       ])
+    })
+
+    it('doesn\'t request the feed again after an equal source was given again', async () => {
+      mockFeed(recurringWeekly)
+      const buildSources = (title: string) => [
+        { id: 'feed', url: FEED_URL, format: 'ics' },
+        { id: 'list', events: [{ title, start: '2019-04-10' }] },
+      ]
+      const calendar = initCalendar({ ...options, eventSources: buildSources('one') })
+      await whenLoaded(calendar)
+
+      calendar.setOption('eventSources', buildSources('two'))
+      const loaded = whenLoaded(calendar)
+      calendar.next()
+      await loaded
+
+      expect(fetchMock.calls()).toHaveLength(1)
     })
 
     it('requests the feed again on refetchEvents, replacing the events with the new data', async () => {

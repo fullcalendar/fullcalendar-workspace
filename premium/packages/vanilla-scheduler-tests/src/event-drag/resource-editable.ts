@@ -66,6 +66,17 @@ describe('eventResourceEditable', () => {
     })
   })
 
+  it('gives eventDrop no resources when the event stops being resource-editable during the drag', async () => {
+    const info = await dragToResourceC({
+      editable: true,
+      events: [event],
+      eventDragStop: (stopInfo) => stopInfo.event.setProp('resourceEditable', false),
+    })
+    expect(info.event.getResources().map((resource) => resource.id)).toEqual(['b'])
+    expect(info.oldResource).toBeNull()
+    expect(info.newResource).toBeNull()
+  })
+
   // https://github.com/fullcalendar/fullcalendar/issues/5166
   describe('set with setProp', () => {
     it.each([

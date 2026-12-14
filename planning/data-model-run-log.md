@@ -88,7 +88,7 @@ The other scenarios take as long as before (179 ms over all Preact ones, against
   is removed and added, as before.
 - `RESET_RAW_EVENTS` is now `RESET_EVENT_SOURCE`, with the new parsed source.
 - **Known bug, not touched:** after a `timeZone` change, a resource's `businessHours` stay at their old moments
-  until it's parsed again. Check in date model step 4.
+  until it's parsed again. As in 7.1.5. It's a ticket now: `bugs/resource-business-hours-time-zone.md`.
 
 **Verified:** all suites pass in both runtimes, Vue's and Angular's too. DOM snapshots identical. The benchmark
 then showed every event redrawn when one changed, because the reset source had a new `ui` object. Fixed, with a

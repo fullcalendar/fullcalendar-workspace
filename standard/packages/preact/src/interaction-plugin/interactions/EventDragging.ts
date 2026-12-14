@@ -276,7 +276,9 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 
           let transformed: ReturnType<EventDropTransformer> = {}
           for (let transformer of initialContext.getCurrentData().pluginHooks.eventDropTransformers) {
-            Object.assign(transformed, transformer(validMutation, initialContext, eventDef))
+            Object.assign(transformed, transformer(
+              validMutation, initialContext, relevantEvents.defs[eventDef.defId] || eventDef,
+            ))
           }
 
           initialContext.emitter.trigger('eventDrop', {

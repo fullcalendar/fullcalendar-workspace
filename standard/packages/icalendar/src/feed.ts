@@ -318,18 +318,21 @@ function getReading(date: ICAL.Time, zone: ICAL.Timezone): number {
   let toMs = ({ year, month, day, hour, minute, second }: ICAL.Time) => (
     Date.UTC(year, month - 1, day, hour, minute, second)
   )
-  let reading = toMs(date)
 
-  if (date.zone !== zone) {
-    let ms = date.toUnixTime() * 1000
-    reading = ms
-
-    for (let i = 0; i < 2; i++) { // the offset at the moment itself, then at the reading that gives
-      reading = ms + zone.utcOffset(ICAL.Time.fromJSDate(new Date(reading), true)) * 1000
-    }
+  if (date.zone === zone) {
+    return toMs(date)
   }
 
-  return reading
+  let ms = date.toUnixTime() * 1000
+  let getOffsetMs = (reading: number) => zone.utcOffset(ICAL.Time.fromJSDate(new Date(reading), true)) * 1000
+  let isRight = (reading: number) => reading - getOffsetMs(reading) === ms
+
+  // the readings with the offsets from before and after a clock change that may be near. Just after a change,
+  // it's the second, even if the first is right (it's skipped) or the second isn't (it's repeated)
+  let before = ms + getOffsetMs(ms - MS_PER_DAY)
+  let after = ms + getOffsetMs(ms + MS_PER_DAY)
+
+  return isRight(before) && !isRight(after) ? before : after
 }
 
 function getTimes(property: ICAL.Property): ICAL.Time[] {

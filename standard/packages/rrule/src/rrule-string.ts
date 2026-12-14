@@ -58,8 +58,8 @@ function pushRule(text: string, rules: RuleInput[], set: RuleSetInput, dateEnv: 
       case 'UNTIL':
         until = parseDate(value, dateEnv)
         return false
-      case 'DTSTART': // not standard, but rrule.js accepts it
-        set.start = parseDate(value, dateEnv)
+      case 'DTSTART': // not standard, but rrule.js accepts it. The string's first one is for all rules
+        set.start ||= parseDate(value, dateEnv)
         return false
     }
     return true
