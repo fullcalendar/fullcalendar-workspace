@@ -7,6 +7,7 @@ import {
   createIslamicUmmAlQuraCalendarSystem,
   createPersianCalendarSystem,
 } from '../../../preact/src/datelib/calendar-systems-non-iso'
+import { shouldDisplayMonthStart } from '../../../preact/src/daygrid/month-start'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { createFormatter } from '../../../preact/src/datelib/formatting'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
@@ -67,6 +68,17 @@ describe('Hebrew calendar', () => {
 
   it('counts whole months across a leap month', () => {
     expect(env.diffWholeMonths(shevat1, nisan1)).toBe(3)
+  })
+
+  it.each([
+    ['only Adar I', '2024-02-10', '2024-03-11', false],
+    ['a day more', '2024-02-10', '2024-03-12', true],
+    ['Adar I and II', '2024-02-10', '2024-04-09', true],
+    ['only Adar II, in weeks', '2024-03-12', '2024-04-09', false],
+  ])('names the months in a view of %s: %s to %s', (_desc, start, end, isShown) => {
+    const range = { start: env.createMarker(start), end: env.createMarker(end) }
+    expect(shouldDisplayMonthStart(range.start, range, env)).toBe(isShown)
+    expect(shouldDisplayMonthStart(adarII1, range, env)).toBe(isShown)
   })
 
   it('counts whole years by month, not by its place in the year', () => {

@@ -4,7 +4,7 @@ import { DateValue, toPlainMs, toZonedRange } from '../../datelib/date-value'
 import { TimeZone, ZonedMs } from '../../datelib/time-zone'
 import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
-import { addMs, PlainMs, startOfDay } from '../../datelib/marker'
+import { MS_PER_DAY, PlainMs, startOfDay } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { EventImpl, getEventApi } from '../../api/EventImpl'
 import { EventApi } from '../../api/EventApi'
@@ -127,8 +127,8 @@ export function buildEventRangeTimeText(
   if (
     !isEnd &&
     slicedEnd != null &&
-    // See above HACK, but for end-time
-    startOfDay(addMs(slicedEnd, -1)) !== startOfDay(addMs(zone.toPlain(end), -1))
+    // See above HACK, but for end-time. A midnight is the end of the day before
+    Math.ceil(slicedEnd / MS_PER_DAY) !== Math.ceil(zone.toPlain(end) / MS_PER_DAY)
   ) {
     end = zone.toZoned(slicedEnd)
   }

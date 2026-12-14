@@ -1,14 +1,15 @@
 import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
-import { PlainMs, addMs } from '../../datelib/marker'
-import { DateRange, DayRange } from '../../datelib/date-range'
+import { PlainMs } from '../../datelib/marker'
+import { DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { DateFormatter } from '../../datelib/formatting-interface'
 import { formatDayString, joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Dictionary } from '../../util/object'
+import { shouldDisplayMonthStart } from '../month-start'
 import { setRef } from '../../util/vdom'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { watchSize } from '../../layout/resize-observer'
@@ -400,24 +401,6 @@ function getDayGridCellDateMeta(
 
 function renderTopInner(props: DayCellInfo): ReactNode {
   return props.text || <>&nbsp;</> // TODO: DRY?
-}
-
-function shouldDisplayMonthStart(date: PlainMs, currentRange: DateRange, dateEnv: DateEnv): boolean {
-  const { start: currentStart, end: currentEnd } = currentRange
-  const currentEndIncl = addMs(currentEnd, -1)
-  const currentFirstYear = dateEnv.getYear(currentStart)
-  const currentFirstMonth = dateEnv.getMonth(currentStart)
-  const currentLastYear = dateEnv.getYear(currentEndIncl)
-  const currentLastMonth = dateEnv.getMonth(currentEndIncl)
-
-  // spans more than one month?
-  return !(currentFirstYear === currentLastYear && currentFirstMonth === currentLastMonth) &&
-    Boolean(
-      // first date in current view?
-      date === currentStart ||
-      // a month-start that's within the current range?
-      (dateEnv.getDay(date) === 1 && date < currentEnd),
-    )
 }
 
 interface DayCellRenderPropsInput {
