@@ -733,7 +733,7 @@ Each step:
 - is sized (gzipped `fullcalendar` and scheduler);
 - is benchmarked against `a181fdc0a` (before 4c) and the previous step, in UTC, `'local'` and a
   named zone;
-- is reviewed by Sol (high) and Neon (high), and logged in `date-model-run-log.md`.
+- is reviewed, and logged in `date-model-run-log.md`.
 
 The automated DST guards are:
 - the vanilla `time-zones/*` and `event-api/*` specs;

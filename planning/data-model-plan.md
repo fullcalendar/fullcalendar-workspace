@@ -271,8 +271,8 @@ its records to keep their identity too.
 
 ## Steps
 
-Each step is verified with the full suites in both runtimes and the DOM snapshots, sized, reviewed by Sol
-and Neon (high), and logged in `data-model-run-log.md`. Each works on its own.
+Each step is verified with the full suites in both runtimes and the DOM snapshots, sized, reviewed, and
+logged in `data-model-run-log.md`. Each works on its own.
 
 1. **Fix the `EventApi` bugs on their own:** reading an object whose event is gone throws, and an object kept
    during a zone change uses the old zone. Step 5 fixes both, so skip this if they go in the same release.
