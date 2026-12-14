@@ -40,7 +40,7 @@ export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
   let components = root.getAllSubcomponents('vevent').filter((component) => {
     try {
       setZones(component, getZone)
-      getSpan(new ICAL.Event(component))
+      getSpan(component)
       return true
     } catch { // has an invalid date, or none
       return false
@@ -131,11 +131,9 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
 
       if (exception) {
         add(exception, exception.startDate)
-      } else if (periods.has(time)) {
-        add(event, start, periods.get(time))
       } else {
         let { item } = event.getOccurrenceDetails(start) // might be an exception to all that follow
-        add(item, item === event ? start : moveStart(start, item))
+        add(item, item === event ? start : moveStart(start, item), periods.get(time))
       }
     }
   }
@@ -151,16 +149,20 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
   return res
 }
 
-// an occurrence's start, moved as far as the exception moves the one it's for, on the event's clock
+/*
+An occurrence's start, moved as far as the exception moves the one it's for, on the event's clock. If only one of
+the two events is all-day, it's the exception's start instead, moved as far as the occurrences are apart
+*/
 function moveStart(start: ICAL.Time, { startDate, recurrenceId }: ICAL.Event): ICAL.Time {
-  let ms = getReading(startDate, start.zone) - getReading(recurrenceId, start.zone)
-  let res = start.clone()
+  let [movable, target] = startDate.isDate === start.isDate ? [start, startDate] : [startDate, start]
+  let ms = getReading(target, start.zone) - getReading(recurrenceId, start.zone)
+  let res = movable.clone()
   res.adjust(Math.trunc(ms / MS_PER_DAY), 0, 0, (ms % MS_PER_DAY) / 1000) // only the days count for an all-day event
   return res
 }
 
 // throws an error if something is invalid or missing
-function getSpan({ component }: ICAL.Event): Span {
+function getSpan(component: ICAL.Component): Span {
   let start = component.getFirstPropertyValue('dtstart')
   let end = component.getFirstPropertyValue('dtend')
   let duration = component.getFirstPropertyValue('duration')
@@ -176,7 +178,7 @@ function getSpan({ component }: ICAL.Event): Span {
   return { start, end: end as ICAL.Time, duration: duration as ICAL.Duration }
 }
 
-function buildOccurrence(event: ICAL.Event, start: ICAL.Time, span = getSpan(event)): Occurrence {
+function buildOccurrence(event: ICAL.Event, start: ICAL.Time, span = getSpan(event.component)): Occurrence {
   let { end: endDate, duration } = span
   let isAllDay = start.isDate
   let end = start.clone()

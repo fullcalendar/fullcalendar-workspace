@@ -567,6 +567,42 @@ describe('iCalendar event source', () => {
       ])).toEqual(['2026-11-02', '2026-11-11', '2026-11-18'])
     })
 
+    it('doesn\'t move the occurrences before', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261102T090000', 'RRULE:FREQ=HOURLY;COUNT=4'],
+        [
+          'UID:a',
+          'DTSTART;TZID=America/New_York:20261102T113000',
+          'RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20261102T110000',
+        ],
+      ])).toEqual(['09:00', '10:00', '11:30', '12:30'].map((time) => `2026-11-02T${time}:00-05:00`))
+    })
+
+    it.each([
+      ['all-day to timed', ['DTSTART;VALUE=DATE:20261101'], [
+        'DTSTART:20261102T150000Z', 'DTEND:20261102T160000Z', 'RECURRENCE-ID;VALUE=DATE;RANGE=THISANDFUTURE:20261102',
+      ], [
+        '2026-11-01',
+        '2026-11-02T10:00:00-05:00 to 2026-11-02T11:00:00-05:00',
+        '2026-11-03T10:00:00-05:00 to 2026-11-03T11:00:00-05:00',
+      ]],
+      ['timed to all-day', ['DTSTART;TZID=America/New_York:20261101T210000'], [
+        'DTSTART;VALUE=DATE:20261103', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261103T020000Z',
+      ], ['2026-11-01T21:00:00-05:00', '2026-11-03', '2026-11-04']],
+    ])('changes all that follow from %s', async (_desc, lines, exceptionLines, expected) => {
+      expect(await getDates([
+        ['UID:a', ...lines, 'RRULE:FREQ=DAILY;COUNT=3'],
+        ['UID:a', ...exceptionLines],
+      ])).toEqual(expected)
+    })
+
+    it('moves an RDATE that has its own length with all that follow', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART:20261102T140000Z', 'RRULE:FREQ=DAILY;COUNT=1', 'RDATE;VALUE=PERIOD:20261104T140000Z/PT2H'],
+        ['UID:a', 'DTSTART:20261102T150000Z', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261102T140000Z'],
+      ])).toEqual(['2026-11-02T10:00:00-05:00', '2026-11-04T10:00:00-05:00 to 2026-11-04T12:00:00-05:00'])
+    })
+
     it('shows an occurrence that an exception to all that follow moves into the view', async () => {
       expect(await getDates([
         ['UID:a', 'DTSTART:20261105T150000Z', 'RRULE:FREQ=WEEKLY;COUNT=5'],
@@ -639,10 +675,13 @@ describe('iCalendar event source', () => {
       ])).toEqual(['2026-11-11T09:00:00-05:00', '2026-11-12T09:00:00-05:00'])
     })
 
-    it('keeps the original occurrence when its exception is invalid', async () => {
+    it.each([
+      ['DURATION', ['DURATION:nonsense', 'RECURRENCE-ID:20261110T210000Z']],
+      ['RECURRENCE-ID', ['RECURRENCE-ID:nonsense']],
+    ])('keeps the original occurrence when its exception has an invalid %s', async (_desc, lines) => {
       expect(await getDates([
         ['UID:a', 'DTSTART:20261109T210000Z', 'RRULE:FREQ=DAILY;COUNT=2'],
-        ['UID:a', 'DTSTART:20261112T210000Z', 'DURATION:nonsense', 'RECURRENCE-ID:20261110T210000Z'],
+        ['UID:a', 'DTSTART:20261112T210000Z', ...lines],
       ])).toEqual(['2026-11-09T16:00:00-05:00', '2026-11-10T16:00:00-05:00'])
     })
   })

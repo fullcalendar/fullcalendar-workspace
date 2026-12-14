@@ -105,7 +105,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - FIX: When an iCalendar `EXDATE` had several dates, a date without a time, or another time zone than the event, its occurrences still showed
 - FIX: An iCalendar `RDATE` at the same time as one of the event's regular occurrences showed the event twice
 - FIX: A recurring iCalendar event with only `RDATE`s was missing its first date
-- FIX: One invalid `EXDATE` or `RDATE` stopped the whole iCalendar feed from showing, and so did a rule that can't happen. Now only its event is left out
+- FIX: One invalid `EXDATE`, `RDATE` or `RECURRENCE-ID` stopped the whole iCalendar feed from showing, and so did a rule that can't happen. Now only its event is left out
 - FIX: An `RDATE` with its own length (`VALUE=PERIOD`) stopped the whole iCalendar feed from showing
 - FIX: A `RANGE=THISANDFUTURE` change with its dates in UTC moved the later occurrences to wrong times
 - CHANGE: The `eventDataTransform` function gets an iCalendar event's timed `start` and `end` in UTC (`2026-11-10T14:00:00Z`), and an `allDay` property

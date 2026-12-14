@@ -155,6 +155,7 @@ and 1), and Vue's and Angular's. DOM snapshots identical, and no hook is called 
 - **`changeEvents` is the one way to change events:** for the API, a drop and a resize. `revert` now puts back only
   the changed events, also after an API change. It put back the whole calendar, also in 7.1.5, so the `RESET_EVENTS`
   action is gone. `oldEvent` is now what `revert` goes back to. It had the dates from the start of the drag.
+- That `revert` doesn't put a recurring event's occurrence in another view, if the dates have changed since.
 - `revert` in `eventLeave` also keeps changes that were made to other occurrences during the drag.
 - Left, all as in 7.1.5: `revert` right inside `eventLeave` does nothing, since the removal comes after it. A parent
   resource that's brought back doesn't get its children back. An object of a removed resource acts on a new one
@@ -163,7 +164,7 @@ and 1), and Vue's and Angular's. DOM snapshots identical, and no hook is called 
   newer than where it's drawn. In React, a discarded render can already have changed the objects, since the store is
   shared.
 
-**Verified again, with the review fixes of date model steps 5 to 8:** 7 of the new specs fail on the version before.
-All suites pass in both runtimes (standard 2,543 and 13 skipped, scheduler 1,023 and 13; React 2,556, and 1,035 and 1),
-and Vue's (27) and Angular's (22). DOM snapshots identical. `fullcalendar` 93,434 B (37 B more), scheduler 35,890 B
+**Verified again, with the review fixes of date model steps 5 to 8:** 8 of the new specs fail on the version before.
+All suites pass in both runtimes (standard 2,549 and 13 skipped, scheduler 1,023 and 13; React 2,562, and 1,035 and 1),
+and Vue's (27) and Angular's (22). DOM snapshots identical. `fullcalendar` 93,470 B (73 B more), scheduler 35,890 B
 (2 B more).

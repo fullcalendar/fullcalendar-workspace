@@ -12,7 +12,7 @@ import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventStore, filterEventStoreDefs, getRelevantEvents, mergeEventStores } from '../events/event-store'
 import { EventChangeInfo } from '../events/event-crud'
-import { Dictionary } from '../util/object'
+import { Dictionary, filterHash } from '../util/object'
 import { warn } from '../util/warn'
 import { EventApi } from './EventApi'
 import { EventSourceImpl, getEventSourceApi } from './EventSourceImpl'
@@ -454,7 +454,18 @@ export function changeEvents(
     event,
     relatedEvents,
     revert() {
-      context.dispatch({ type: 'MERGE_EVENTS', eventStore: revertedEvents })
+      let { eventStore } = context.getCurrentData()
+
+      context.dispatch({
+        type: 'MERGE_EVENTS',
+        eventStore: {
+          defs: revertedEvents.defs,
+          // a recurring event's occurrences that are out of view by now stay out
+          instances: filterHash(revertedEvents.instances, ({ defId, instanceId }) => (
+            !eventStore.defs[defId] || Boolean(eventStore.instances[instanceId])
+          )),
+        },
+      })
     },
   }
 }

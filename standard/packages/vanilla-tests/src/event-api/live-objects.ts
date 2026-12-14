@@ -310,6 +310,17 @@ describe('one live object per event', () => {
       expect(getStartStrs()).toEqual(startStrs)
     })
 
+    it('doesn\'t bring an occurrence into another view', () => {
+      const eventChange = vi.fn()
+      const calendar = init([daily], { initialView: 'dayGridDay', eventChange })
+      calendar.getEvents()[0].setProp('title', 'second')
+      calendar.next()
+      eventChange.mock.calls[0][0].revert()
+      expect(calendar.getEvents().map((event) => [event.title, event.startStr])).toEqual([
+        ['daily', '2026-06-11T09:00:00-04:00'],
+      ])
+    })
+
     it.each<[string, (calendar: Calendar) => Promise<void>]>([
       ['eventDrop', ({ el }) => new DayGridModel(el).dragEvent('a', '2026-06-10', '2026-06-12')],
       ['eventResize', ({ el }) => new DayGridModel(el).resizeEvent('a', 'end', '2026-06-10', '2026-06-12')],

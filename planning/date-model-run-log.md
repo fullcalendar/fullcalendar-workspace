@@ -288,6 +288,12 @@ Angular's. DOM snapshots identical.
   move on the event's own clock, also when the exception is in UTC (wrong before too).
 - **An `RDATE` before `DTSTART` shows again** when `DTSTART` is after the view (broken by step 8).
 - `RDATE;VALUE=PERIOD` works, with its own length. It stopped the feed before too.
+- From a re-check of these fixes:
+  - checking each event made ical.js remember an exception's moment before its time zone was set, so earlier
+    occurrences moved too. The check doesn't make an `ICAL.Event` anymore;
+  - a bad `RECURRENCE-ID` stopped the feed, as before. Only that exception is left out now;
+  - an `RDATE` with its own length also moves with a `THISANDFUTURE`;
+  - a `THISANDFUTURE` from all-day to timed, or back, changes all that follow. Only the first one changed before.
 - `EXDATE`s are only compared here now. ical.js gave up after 500 in a row.
 - A `VTIMEZONE` with nothing in it counts as no description, so its events stay on the calendar's clock.
 - Left:
@@ -298,5 +304,5 @@ Angular's. DOM snapshots identical.
   - an exception with `STATUS:CANCELLED` still shows, as before;
   - `weekNumberCalculation` functions get another `this`, which was internal and not documented.
 
-**Verified:** 13 of the new iCalendar specs fail on step 8, and all 85 pass, also with the system in Tokyo and Los
+**Verified:** 13 of the first new iCalendar specs fail on step 8, and all 90 pass, also with the system in Tokyo and Los
 Angeles. The suites were run together with the data model's review fixes, see its log.
