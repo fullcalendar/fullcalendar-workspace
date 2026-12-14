@@ -173,43 +173,6 @@ function startOfUnit(m: PlainMs, unitMs: number): PlainMs {
   return Math.floor(m / unitMs) * unitMs as PlainMs
 }
 
-// Week Computation
-
-export function weekOfYear(marker: PlainMs, dow: number, doy: number) {
-  let y = new Date(marker).getUTCFullYear()
-  let w = weekOfGivenYear(marker, y, dow, doy)
-
-  if (w < 1) {
-    return weekOfGivenYear(marker, y - 1, dow, doy)
-  }
-
-  let nextW = weekOfGivenYear(marker, y + 1, dow, doy)
-  if (nextW >= 1) {
-    return Math.min(w, nextW)
-  }
-
-  return w
-}
-
-function weekOfGivenYear(marker: PlainMs, year: number, dow: number, doy: number) {
-  let firstWeekStart = arrayToMarker([year, 0, 1 + firstWeekOffset(year, dow, doy)])
-  let dayStart = startOfDay(marker)
-  let days = Math.round(diffDays(firstWeekStart, dayStart))
-
-  return Math.floor(days / 7) + 1 // zero-indexed
-}
-
-// start-of-first-week - start-of-year
-function firstWeekOffset(year: number, dow: number, doy: number) {
-  // first-week day -- which january is always in the first week (4 for iso, 1 for other)
-  let fwd = 7 + dow - doy
-
-  // first-week day local weekday -- which local weekday is fwd
-  let fwdlw = (7 + dayOfWeek(arrayToMarker([year, 0, fwd])) - dow) % 7
-
-  return -fwdlw + fwd - 1
-}
-
 // Local Dates (real Dates, in the system's time zone)
 
 export function dateToLocalArray(date: Date): number[] {

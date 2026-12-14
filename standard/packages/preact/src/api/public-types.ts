@@ -41,7 +41,8 @@ export type { ButtonState, NavButtonState, ButtonStateMap } from '../toolbar/but
 export type { FormatterInput } from '../datelib/formatting'
 export type { LocaleSingularArg, LocaleInput } from '../datelib/locale'
 
-export type { DateInput, WeekNumberCalculation } from '../datelib/env'
+export type { DateInput } from '../datelib/env'
+export type { WeekNumberCalculation } from '../datelib/week-rules'
 export type { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 export type { DurationInput, Duration } from '../datelib/duration'
 export type { DateRangeInput } from '../datelib/date-range'

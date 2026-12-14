@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DateEnv, type DateEnvSettings } from '../../../preact/src/datelib/env'
+import { DateEnv } from '../../../preact/src/datelib/env'
+import { buildWeekRules, type WeekNumberCalculation } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
@@ -22,13 +23,18 @@ const enLocale: Locale = {
   options: {},
 }
 
-function createEnv(settings: Partial<DateEnvSettings> & { timeZone?: string } = {}): DateEnv {
-  const { timeZone = 'UTC', ...envSettings } = settings
-  return new DateEnv({
-    formatting: new DateFormatting({ timeZone, calendarSystem: 'gregory', locale: enLocale }),
-    week: enLocale.week,
-    ...envSettings,
-  })
+interface CreateEnvSettings {
+  timeZone?: string
+  weekNumberCalculation?: WeekNumberCalculation
+  firstDay?: number
+}
+
+function createEnv(settings: CreateEnvSettings = {}): DateEnv {
+  const { timeZone = 'UTC', weekNumberCalculation, firstDay } = settings
+  return new DateEnv(
+    new DateFormatting({ timeZone, calendarSystem: 'gregory', locale: enLocale }),
+    buildWeekRules(enLocale.week, weekNumberCalculation, firstDay),
+  )
 }
 
 describe('DateEnv', () => {

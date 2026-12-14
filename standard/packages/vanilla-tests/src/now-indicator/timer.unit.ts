@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNowManager } from '../../../preact/src/now/CalendarNowManager'
 import { createNowTimerRunner } from '../../../preact/src/now/NowTimerRunner'
 import { DateEnv } from '../../../preact/src/datelib/env'
+import { buildWeekRules } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 
 // When the timer behind "now" and "today" wakes around clock changes
@@ -19,14 +20,14 @@ describe('now timer', () => {
   function recordChanges(timeZone: string, unit: string, start: string, hours: number): string[] {
     vi.setSystemTime(start)
     const week = { dow: 0, doy: 4 }
-    const dateEnv = new DateEnv({
-      formatting: new DateFormatting({
+    const dateEnv = new DateEnv(
+      new DateFormatting({
         timeZone,
         calendarSystem: 'gregory',
         locale: { codeArg: 'en', codes: ['en'], week, simpleNumberFormat: new Intl.NumberFormat('en'), options: {} },
       }),
-      week,
-    })
+      buildWeekRules(week),
+    )
     const nowManager = createNowManager()
     nowManager.handleInput(dateEnv, undefined as any)
 

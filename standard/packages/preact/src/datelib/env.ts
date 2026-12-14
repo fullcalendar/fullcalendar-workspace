@@ -2,11 +2,12 @@ import {
   PlainMs, DayMarker, asDayMarker, addDays, addMs,
   diffHours, diffMinutes, diffSeconds, diffWholeWeeks, diffWholeDays,
   startOfDay, startOfHour, startOfMinute, startOfSecond,
-  weekOfYear, arrayToMarker, timeAsMs, toValidMs, dayOfWeek,
+  arrayToMarker, timeAsMs, toValidMs,
 } from './marker'
 import { TimeZone, ZonedMs, getTimeZone } from './time-zone'
 import { CalendarSystem } from './calendar-system'
 import { DateFormatting } from './date-formatting'
+import { WeekRules, startOfWeek, weekOfYear } from './week-rules'
 import { Duration, asRoughYears, asRoughMonths, asRoughDays, asRoughMs } from './duration'
 import {
   DateFormatter,
@@ -22,52 +23,27 @@ import type {
   DateInput, ParsedDate, DateEnv as PluginDateEnv,
 } from '@fullcalendar/core/protected-api'
 
-export type WeekNumberCalculation = 'local' | 'ISO' | ((m: Date) => number)
-
-export interface DateEnvSettings {
-  formatting: DateFormatting // also gives the time zone and calendar, so the two always agree
-  week: { dow: number, doy: number } // the locale's
-  weekNumberCalculation?: WeekNumberCalculation
-  firstDay?: number, // will override what the locale wants
-}
-
 export type { DateInput, ParsedDate }
 
 /*
 Date math in the calendar's time zone and calendar system: creating and parsing dates, adding,
-diffing, start-of, week rules. Formatting goes through `formatting`, with the week rules for week
-numbers.
+diffing, start-of, week numbers. Each part (time zone, calendar system, week rules) is independent of the
+others. What needs two of them is here.
 */
 export class DateEnv implements PluginDateEnv {
-  formatting: DateFormatting
   timeZone: string
   zone: TimeZone
   calendarSystem: CalendarSystem
-  weekDow: number // which day begins the week
-  weekDoy: number // which day must be within the year, for computing the first week number
-  weekNumberFunc: any
+  weekDow: number // which day begins the week. for plugins
 
-  constructor(settings: DateEnvSettings) {
-    let { formatting } = settings
-    this.formatting = formatting
+  constructor(
+    public formatting: DateFormatting, // also gives the time zone and calendar, so the two always agree
+    private weekRules: WeekRules,
+  ) {
     this.timeZone = formatting.timeZone
     this.zone = getTimeZone(formatting.timeZone)
     this.calendarSystem = formatting.calendarSystem
-    this.weekDow = settings.week.dow
-    this.weekDoy = settings.week.doy
-
-    if (settings.weekNumberCalculation === 'ISO') {
-      this.weekDow = 1
-      this.weekDoy = 4
-    }
-
-    if (typeof settings.firstDay === 'number') {
-      this.weekDow = settings.firstDay
-    }
-
-    if (typeof settings.weekNumberCalculation === 'function') {
-      this.weekNumberFunc = settings.weekNumberCalculation
-    }
+    this.weekDow = weekRules.dow
   }
 
   // Creating / Parsing
@@ -75,10 +51,6 @@ export class DateEnv implements PluginDateEnv {
   createMarker(input: DateInput): PlainMs | null {
     let date = this.createMarkerMeta(input)
     return date && toPlainMs(date, this.zone)
-  }
-
-  createNowMarker(): PlainMs {
-    return this.timestampToMarker(new Date().valueOf())
   }
 
   createMarkerMeta(input: DateInput): ParsedDate | null {
@@ -312,19 +284,18 @@ export class DateEnv implements PluginDateEnv {
     ]))
   }
 
-  // pure day math: a week's days are the same in every calendar
   startOfWeek(m: PlainMs): DayMarker {
-    let day = startOfDay(m)
-    return addDays(day, -((dayOfWeek(day) - this.weekDow + 7) % 7))
+    return startOfWeek(m, this.weekRules)
   }
 
   // Week Number
 
   computeWeekNumber(marker: PlainMs): number {
-    if (this.weekNumberFunc) {
-      return this.weekNumberFunc(this.toDate(marker))
-    }
-    return weekOfYear(marker, this.weekDow, this.weekDoy)
+    let { weekRules } = this
+
+    return weekRules.numberFunc
+      ? weekRules.numberFunc(this.toDate(marker))
+      : weekOfYear(marker, weekRules)
   }
 
   // Formatting. Formatters get the moment, with what the clock reads then
@@ -369,12 +340,6 @@ export class DateEnv implements PluginDateEnv {
 
   formatZonedIso(z: ZonedMs): string {
     return buildIsoString(this.zone.toPlain(z), this.zone.offsetAt(z) / 60000)
-  }
-
-  // TimeZone
-
-  timestampToMarker(ms: number): PlainMs {
-    return this.zone.toPlain(ms as ZonedMs)
   }
 
   // Conversion

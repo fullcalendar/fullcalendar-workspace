@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
+import { buildWeekRules } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import { registerCalendarSystem } from '../../../preact/src/datelib/calendar-system'
 import {
@@ -32,10 +33,10 @@ const enLocale: Locale = {
 }
 
 function createEnv(calendarSystem: string): DateEnv {
-  return new DateEnv({
-    formatting: new DateFormatting({ timeZone: 'UTC', calendarSystem, locale: enLocale }),
-    week: enLocale.week,
-  })
+  return new DateEnv(
+    new DateFormatting({ timeZone: 'UTC', calendarSystem, locale: enLocale }),
+    buildWeekRules(enLocale.week),
+  )
 }
 
 function toIsoDay(env: DateEnv, marker: PlainMs): string {

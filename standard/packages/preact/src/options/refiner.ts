@@ -2,7 +2,8 @@ import { buildLocale, organizeRawLocales, Locale } from '../datelib/locale'
 import { memoize } from '../util/memoize'
 import { buildPluginHooks } from '../plugins/plugin-system'
 import { PluginHooks } from '../plugins/plugin-types'
-import { DateEnv, WeekNumberCalculation } from '../datelib/env'
+import { DateEnv } from '../datelib/env'
+import { WeekRules, buildWeekRules } from '../datelib/week-rules'
 import { DateFormatting } from '../datelib/date-formatting'
 import { CmdDateFormatterFunc } from '../datelib/formatting-interface'
 import { DurationInput } from '../datelib/duration'
@@ -83,9 +84,10 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   const buildCalendarRefinersMemo = memoize(buildCalendarRefiners)
   const buildViewRefinersMemo = memoize(buildViewRefiners)
   const buildDataRefinersMemo = memoize(buildDataRefiners)
-  // memoized apart, so a change to the week rules keeps the formatting and what formatters built
+  // each part on its own inputs, so a change to the week rules keeps the formatting and what formatters built
   const buildDateFormattingMemo = memoize(buildDateFormatting)
-  const buildDateEnvMemo = memoize(buildDateEnv)
+  const buildWeekRulesMemo = memoize(buildWeekRules)
+  const buildDateEnvMemo = memoize((formatting: DateFormatting, weekRules: WeekRules) => new DateEnv(formatting, weekRules))
   const parseToolbarsMemo = memoize(parseToolbars)
   // also on how often `views` or `duration` was forced: either may have changed in place
   const buildViewSpecsMemo = memoize((
@@ -190,12 +192,12 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       refinedOptions.weekTextShort,
       pluginHooks.cmdFormatter,
     )
-    let dateEnv = buildDateEnvMemo(
-      dateFormatting,
+    let weekRules = buildWeekRulesMemo(
       locale.week,
       refinedOptions.weekNumberCalculation,
       refinedOptions.firstDay,
     )
+    let dateEnv = buildDateEnvMemo(dateFormatting, weekRules)
 
     let viewSpecs = buildViewSpecsMemo(
       pluginHooks.views,
@@ -420,15 +422,6 @@ function buildDateFormatting(
     weekTextShort,
     cmdFormatter,
   })
-}
-
-function buildDateEnv(
-  formatting: DateFormatting,
-  week: { dow: number, doy: number },
-  weekNumberCalculation: WeekNumberCalculation,
-  firstDay: number | undefined,
-): DateEnv {
-  return new DateEnv({ formatting, week, weekNumberCalculation, firstDay })
 }
 
 const warnedUnknownOptions: { [optionName: string]: true } = {}

@@ -1,5 +1,6 @@
 import { DateEnv } from './env'
 import { DateFormatting } from './date-formatting'
+import { buildWeekRules } from './week-rules'
 import { toZonedMs } from './date-value'
 import { NativeDateFormatterOptions } from './formatting-native'
 import { joinDateTimeFormatParts } from './formatting-utils'
@@ -66,10 +67,8 @@ function buildDateEnv(settings: FormatRangeOptions & Record<string, any>) {
     cmdFormatter: settings.cmdFormatter,
   })
 
-  return new DateEnv({
+  return new DateEnv(
     formatting,
-    week: locale.week,
-    weekNumberCalculation: settings.weekNumberCalculation,
-    firstDay: settings.firstDay,
-  })
+    buildWeekRules(locale.week, settings.weekNumberCalculation, settings.firstDay),
+  )
 }

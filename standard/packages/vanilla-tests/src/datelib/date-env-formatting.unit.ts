@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
+import { buildWeekRules } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
@@ -26,8 +27,8 @@ function markerFromIso(isoString: string) {
 describe('DateEnv formatting', () => {
   function makeEnv(cmdFormatter?: CmdDateFormatterFunc, timeZone = 'UTC') {
     const locale = makeLocale('en-US')
-    return new DateEnv({
-      formatting: new DateFormatting({
+    return new DateEnv(
+      new DateFormatting({
         timeZone,
         calendarSystem: 'gregory',
         locale,
@@ -35,8 +36,8 @@ describe('DateEnv formatting', () => {
         weekTextShort: 'W',
         cmdFormatter,
       }),
-      week: locale.week,
-    })
+      buildWeekRules(locale.week),
+    )
   }
 
   it('formatToParts returns formatter parts directly', () => {

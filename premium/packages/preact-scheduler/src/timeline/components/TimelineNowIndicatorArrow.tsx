@@ -18,7 +18,7 @@ TODO: DRY with other NowIndicator components
 */
 export const TimelineNowIndicatorArrow = memo(function TimelineNowIndicatorArrow(props: TimelineNowIndicatorArrowProps) {
   const dateEnv = useDateEnv()
-  const nowDate = dateEnv.timestampToMarker(props.nowMs)
+  const nowDate = dateEnv.zone.toPlain(props.nowMs)
 
   const xStyle: { insetInlineStart?: number } =
     props.slotWidth == null

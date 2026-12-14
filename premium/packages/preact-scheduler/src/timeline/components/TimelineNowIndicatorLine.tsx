@@ -19,7 +19,7 @@ export interface TimelineNowIndicatorLineProps {
 export const TimelineNowIndicatorLine = memo(function TimelineNowIndicatorLine(props: TimelineNowIndicatorLineProps) {
   const dateEnv = useDateEnv()
   const clipStart = props.clipStart ?? 0
-  const nowDate = dateEnv.timestampToMarker(props.nowMs)
+  const nowDate = dateEnv.zone.toPlain(props.nowMs)
 
   const xStyle: { insetInlineStart?: number } =
     props.slotWidth == null
