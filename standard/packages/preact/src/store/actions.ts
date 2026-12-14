@@ -56,7 +56,6 @@ export type Action =
   } | // need all these?
 
   { type: 'ADD_EVENTS', eventStore: EventStore } |
-  { type: 'RESET_EVENTS', eventStore: EventStore } |
   { // an array source was given again, with new events or other settings
     type: 'RESET_EVENT_SOURCE'
     sourceId: string

@@ -172,6 +172,48 @@ describe('one live object per event', () => {
       expect(calendar.getEventById('a')!.title).toBe('second')
     })
 
+    it('as related events of a change that\'s made in a callback', async () => {
+      let change: (() => void) | undefined
+      const eventChange = vi.fn((info) => {
+        titles.push([info.event.title, ...info.relatedEvents.map((event: EventApi) => event.title)])
+      })
+      const titles: string[][] = []
+      const calendar = init([], {
+        events: async () => ['a', 'b'].map((id) => ({ ...single, id, groupId: 'group' })),
+        loading() {
+          change?.()
+          change = undefined
+        },
+        eventChange,
+      })
+      await waitForSettle()
+      change = () => calendar.getEventById('a')!.setProp('title', 'second')
+      calendar.refetchEvents()
+      expect(titles).toEqual([['second', 'second']])
+      expect(eventChange.mock.calls[0][0].relatedEvents).toEqual([calendar.getEventById('b')])
+    })
+
+    it('after several are added in a callback', async () => {
+      let add: (() => void) | undefined
+      let events: EventApi[] = []
+      const calendar = init([], {
+        events: async () => [],
+        loading() {
+          add?.()
+          add = undefined
+        },
+      })
+      await waitForSettle()
+      add = () => { events = ['a', 'b', 'c'].map((id) => calendar.addEvent({ ...single, id })!) }
+      calendar.refetchEvents()
+      expect(events).toHaveLength(3)
+      for (const event of events) {
+        expect(calendar.getEventById(event.id)).toBe(event)
+      }
+      events[0].setProp('title', 'second')
+      expect(calendar.getEventById('a')!.title).toBe('second')
+    })
+
     it('after a drag, whose previews are separate objects', async () => {
       const previews = new Set<EventApi>()
       const infos: Record<string, any> = {}
@@ -237,6 +279,63 @@ describe('one live object per event', () => {
       calendar.setOption('timeZone', 'UTC')
       expect(event.startStr).toBe('2026-06-10T13:00:00Z')
       expect(event.formatRange({ hour: 'numeric', hour12: false })).toContain('13')
+    })
+  })
+
+  describe('eventChange\'s revert', () => {
+    it('only reverts that change', () => {
+      const eventChange = vi.fn()
+      const calendar = init([single, { ...single, id: 'b' }], { eventChange })
+      calendar.getEventById('a')!.setProp('title', 'second')
+      calendar.getEventById('b')!.setProp('title', 'second')
+      calendar.addEvent({ ...single, id: 'c' })
+      eventChange.mock.calls[0][0].revert()
+      expect(calendar.getEvents().map((event) => [event.id, event.title])).toEqual([
+        ['a', 'first'], ['b', 'second'], ['c', 'first'],
+      ])
+    })
+
+    it.each<[string, EventInput]>([
+      ['timed to all-day', daily],
+      ['all-day to timed', { id: 'r', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], startRecur: '2026-06-01' }],
+    ])('puts every occurrence back after one is changed from %s', (_desc, input) => {
+      const eventChange = vi.fn()
+      const calendar = init([input], { eventChange })
+      const getStartStrs = () => calendar.getEvents().map((event) => event.startStr)
+      const startStrs = getStartStrs()
+      const event = calendar.getEvents()[1]
+      event.setAllDay(!event.allDay)
+      expect(getStartStrs()).not.toEqual(startStrs)
+      eventChange.mock.calls[0][0].revert()
+      expect(getStartStrs()).toEqual(startStrs)
+    })
+
+    it.each<[string, (calendar: Calendar) => Promise<void>]>([
+      ['eventDrop', ({ el }) => new DayGridModel(el).dragEvent('a', '2026-06-10', '2026-06-12')],
+      ['eventResize', ({ el }) => new DayGridModel(el).resizeEvent('a', 'end', '2026-06-10', '2026-06-12')],
+    ])('goes back to what oldEvent has, also if it was changed right before %s', async (name, interact) => {
+      const handler = vi.fn()
+      const changeTitle = () => calendar.getEventById('a')!.setProp('title', 'second')
+      const calendar = init([{ id: 'a', title: 'first', start: '2026-06-10' }], {
+        editable: true, dragScroll: false, eventDragStop: changeTitle, eventResizeStop: changeTitle, [name]: handler,
+      })
+      await waitForSettle()
+      await interact(calendar)
+      const { oldEvent, revert } = handler.mock.calls[0][0]
+      expect([oldEvent.title, oldEvent.startStr, oldEvent.endStr]).toEqual(['second', '2026-06-10', ''])
+      revert()
+      expect(calendar.getEventById('a')!.toPlainObject()).toEqual(oldEvent.toPlainObject())
+    })
+
+    it('gives an event back that was removed right before eventDrop', async () => {
+      const eventDrop = vi.fn()
+      const calendar = init([{ id: 'a', start: '2026-06-10' }], {
+        editable: true, dragScroll: false, eventDrop, eventDragStop: (info) => info.event.remove(),
+      })
+      await waitForSettle()
+      await new DayGridModel(calendar.el).dragEvent('a', '2026-06-10', '2026-06-12')
+      expect(calendar.getEventById('a')!.startStr).toBe('2026-06-12')
+      expect(eventDrop.mock.calls[0][0].event).toBe(calendar.getEventById('a'))
     })
   })
 
@@ -332,6 +431,26 @@ describe('one live object per event', () => {
       await waitForSettle()
       expect(event.title).toBe('third')
       expect(getTexts(calendar, 'a')).toContain('third')
+    })
+
+    it('is live again after the removal is reverted in another change\'s callback', async () => {
+      let removeAndRevert: (() => void) | undefined
+      const calendar = init([single], {
+        loading() {
+          removeAndRevert?.()
+          removeAndRevert = undefined
+        },
+        eventRemove: (info) => info.revert(),
+      })
+      const source = calendar.addEventSource({ events: async () => [] })
+      await waitForSettle()
+      const event = calendar.getEventById('a')!
+      removeAndRevert = () => event.remove()
+      source.refetch()
+      expect(removeAndRevert).toBe(undefined)
+      expect(calendar.getEventById('a')).toBe(event)
+      event.setProp('title', 'second')
+      expect(event.title).toBe('second')
     })
 
     it('isn\'t live for another event with the same id', () => {

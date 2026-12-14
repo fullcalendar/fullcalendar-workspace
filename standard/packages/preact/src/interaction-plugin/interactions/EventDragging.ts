@@ -1,7 +1,7 @@
 import { EventApi } from '../../api/EventApi'
 import type { EventDragMutationMassager, EventDropTransformer } from '../../plugins/plugin-types'
 import { ViewApi } from '../../api/ViewApi'
-import type { EventChangeInfo, EventAddInfo, EventRemoveInfo } from '../../events/event-crud'
+import type { EventAddInfo, EventRemoveInfo } from '../../events/event-crud'
 import type { EventRenderRange } from '../../event-segs/event-ranges'
 import type { PointerDragEvent } from '../../interactions/pointer-types'
 import type { Hit } from '../../interactions/hit'
@@ -20,7 +20,7 @@ import { Interaction } from '../../interactions/interaction'
 import { HitTarget, hitTargetStore, isValidSegDownEl } from '../../interactions/hit-target'
 import type { CalendarContext } from '../../context/CalendarContext'
 import { isInteractionValid } from '../../validation/validation'
-import { EventImpl, buildEventApis, buildRemovalRevert, getEventApi } from '../../api/EventImpl'
+import { buildEventApis, buildRemovalRevert, changeEvents, getEventApi } from '../../api/EventImpl'
 import { getAppendableRoot } from '../../util/dom-manip'
 import classNames from '../../styles.module.css'
 import { HitDragging } from './HitDragging'
@@ -270,22 +270,9 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
             ))
           }
 
-          initialContext.dispatch({
-            type: 'MERGE_EVENTS',
-            eventStore: mutatedRelevantEvents,
-          })
-
-          let eventChangeData: EventChangeInfo = {
-            oldEvent: new EventImpl(initialContext, eventDef, eventInstance),
-            event: getEventApi(initialContext, eventDef, eventInstance),
-            relatedEvents: buildEventApis(mutatedRelevantEvents, initialContext, eventInstance),
-            revert() {
-              initialContext.dispatch({
-                type: 'MERGE_EVENTS',
-                eventStore: relevantEvents, // the pre-change data
-              })
-            },
-          }
+          let eventChangeData = changeEvents(
+            initialContext, eventDef, eventInstance, relevantEvents, mutatedRelevantEvents,
+          )
 
           let transformed: ReturnType<EventDropTransformer> = {}
           for (let transformer of initialContext.getCurrentData().pluginHooks.eventDropTransformers) {

@@ -10,7 +10,8 @@ import { DateValue, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
-import { EventStore, filterEventStoreDefs, getRelevantEvents } from '../events/event-store'
+import { EventStore, filterEventStoreDefs, getRelevantEvents, mergeEventStores } from '../events/event-store'
+import { EventChangeInfo } from '../events/event-crud'
 import { Dictionary } from '../util/object'
 import { warn } from '../util/warn'
 import { EventApi } from './EventApi'
@@ -243,8 +244,7 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
     if (instance) {
       let def = this._def
       let context = this._context
-      let { eventStore } = context
-      let relevantEvents = getRelevantEvents(eventStore, instance.instanceId)
+      let relevantEvents = getRelevantEvents(context.eventStore, instance.instanceId)
       let eventConfigBase: EventUiBases = {
         base: { // HACK. always allow API to mutate events
           display: '',
@@ -260,27 +260,13 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
         bySource: {}, // a source's editable:false mustn't block the API
       }
 
-      relevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
+      let mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
 
-      let oldEvent = new EventImpl(context, def, instance)
-      this._takeRecord(relevantEvents) // now, since a dispatch within another one waits for that
-
-      context.dispatch({
-        type: 'MERGE_EVENTS',
-        eventStore: relevantEvents,
-      })
-
-      context.emitter.trigger('eventChange', {
-        oldEvent,
-        event: getEventApi(context, def, instance),
-        relatedEvents: buildEventApis(relevantEvents, context, instance),
-        revert() {
-          context.dispatch({
-            type: 'RESET_EVENTS',
-            eventStore, // the ORIGINAL store
-          })
-        },
-      })
+      this._takeRecord(mutatedRelevantEvents) // if it's a copy
+      context.emitter.trigger(
+        'eventChange',
+        changeEvents(context, def, instance, relevantEvents, mutatedRelevantEvents),
+      )
     }
   }
 
@@ -430,16 +416,63 @@ export function getEventApi(context: CalendarContext, def: EventDef, instance?: 
 }
 
 /*
+Puts an event in the calendar as it is after a change, together with those that change along with it. Returns
+the data for the callbacks
+*/
+export function changeEvents(
+  context: CalendarContext,
+  def: EventDef,
+  instance: EventInstance,
+  relevantEvents: EventStore,
+  mutatedRelevantEvents: EventStore,
+): EventChangeInfo {
+  let { defs } = mutatedRelevantEvents
+  let oldEvent = new EventImpl(
+    context, relevantEvents.defs[def.defId] || def, relevantEvents.instances[instance.instanceId] || instance,
+  )
+  let event = getEventApi(context, def, instance)
+  let relatedEvents = buildEventApis(mutatedRelevantEvents, context, instance)
+
+  // a recurring event's other occurrences too, if they change to or from all-day with it (see MERGE_EVENTS)
+  let revertedEvents = mergeEventStores(
+    relevantEvents,
+    filterEventStoreDefs(context.getCurrentData().eventStore, (otherDef) => (
+      defs[otherDef.defId] && defs[otherDef.defId].allDay !== otherDef.allDay
+    )),
+  )
+
+  // now, since a dispatch within another one waits for that
+  for (let eventApi of [event, ...relatedEvents]) {
+    eventApi._takeRecord(mutatedRelevantEvents)
+    context.calendarApi._eventApis.add(eventApi) // if it was removed during a drag
+  }
+
+  context.dispatch({ type: 'MERGE_EVENTS', eventStore: mutatedRelevantEvents })
+
+  return {
+    oldEvent,
+    event,
+    relatedEvents,
+    revert() {
+      context.dispatch({ type: 'MERGE_EVENTS', eventStore: revertedEvents })
+    },
+  }
+}
+
+/*
 For `revert` after these are removed. Call it before. Their EventApi objects will be live again, and recurring
 events have all their occurrences, also if the calendar shows other dates by then
 */
 export function buildRemovalRevert(eventStore: EventStore, context: CalendarContext): () => void {
   let { _eventApis: eventApis } = context.calendarApi
-  let { instances } = context.getCurrentData().eventStore
-  let apis = eventApis.getMade([
-    ...Object.keys(eventStore.defs),
-    ...Object.keys(instances).filter((id) => instances[id].defId in eventStore.defs),
-  ])
+
+  // as they are now, with all their occurrences
+  eventStore = mergeEventStores(
+    eventStore,
+    filterEventStoreDefs(context.getCurrentData().eventStore, ({ defId }) => defId in eventStore.defs),
+  )
+
+  let apis = eventApis.getMade([...Object.keys(eventStore.defs), ...Object.keys(eventStore.instances)])
 
   return () => {
     eventApis.add(...apis)

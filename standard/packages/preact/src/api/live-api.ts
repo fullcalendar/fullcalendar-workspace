@@ -30,6 +30,7 @@ A calendar's live objects of one type. They're made when first asked for, and fo
 */
 export class LiveApis<Store, Api extends LiveApi<Store>> {
   private apis = new Map<string, Api>()
+  private addedIds = new Set<string>() // of those whose records may still be queued
   private store?: Store // that they have their records from
 
   constructor(
@@ -66,6 +67,8 @@ export class LiveApis<Store, Api extends LiveApi<Store>> {
       if (!this.apis.has(api._id)) {
         this.apis.set(api._id, api)
       }
+
+      this.addedIds.add(api._id) // also if it's there, since its removal may be queued before
     }
   }
 
@@ -79,11 +82,22 @@ export class LiveApis<Store, Api extends LiveApi<Store>> {
       for (let [id, api] of this.apis) {
         api._isLive = api._takeRecord(store)
 
-        if (!api._isLive) {
+        if (!api._isLive && !this.addedIds.has(id)) {
           this.apis.delete(id)
         }
       }
     }
+  }
+
+  // when no more changes are queued. Forgets those that were added in vain, like an occurrence that's out of view
+  settle(): void {
+    for (let id of this.addedIds) {
+      if (!this.apis.get(id)._isLive) {
+        this.apis.delete(id)
+      }
+    }
+
+    this.addedIds.clear()
   }
 }
 

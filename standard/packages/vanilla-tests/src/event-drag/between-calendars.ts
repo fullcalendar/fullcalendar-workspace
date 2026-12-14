@@ -210,6 +210,7 @@ describe('dragging events between calendars', () => {
       ...options,
       initialView: 'dayGridMonth',
       events: [{ id: 'a', daysOfWeek: [2], startRecur: '2019-01-01', endRecur: '2019-01-10' }],
+      eventDragStop: () => calendar0.getEvents()[1].moveDates({ days: 2 }),
       eventLeave,
     }, el0)
     const calendar1 = initCalendar({ ...options, initialView: 'dayGridMonth', droppable: true }, el1)
@@ -225,5 +226,6 @@ describe('dragging events between calendars', () => {
     expect(calendar0.getEvents()).toHaveLength(2)
     expect(calendar0.getEvents()[0]).toBe(events[0])
     expect(calendar0.getEvents()[1]).toBe(events[1])
+    expect(events.map((event) => event.startStr)).toEqual(['2019-01-01', '2019-01-10'])
   })
 })

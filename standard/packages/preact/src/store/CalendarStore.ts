@@ -355,6 +355,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
     isDrainingActionQueue = false
 
+    for (const liveApis of calendarApi._liveApis) {
+      liveApis.settle()
+    }
+
     if (!isInit && !isRendering && actionsComplete.length) {
       deliverDataChange(actionsComplete)
     }

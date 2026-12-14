@@ -13,7 +13,7 @@ export class ResourceApi extends LiveApi<ResourceHash> {
     super(context, _resource.id)
   }
 
-  _takeRecord(resourceStore: ResourceHash): boolean {
+  _takeRecord(resourceStore: ResourceHash = {}): boolean { // none without the resource plugin
     let resource = resourceStore[this._id]
 
     if (resource && resource !== this._resource) {

@@ -3,7 +3,7 @@ import { diffDays, startOfDay } from '../datelib/marker'
 import { DateValue, DateValueRange, joinDates, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../datelib/date-value'
 import { DateEnv } from '../datelib/env'
 import { TimeZone, ZonedMs } from '../datelib/time-zone'
-import { EventStore, createEmptyEventStore, filterEventStoreDefs, getRelevantEvents, mergeEventStores } from './event-store'
+import { EventStore, createEmptyEventStore, getRelevantEvents } from './event-store'
 import { EventDef } from './event-def'
 import { EventInstance, getEventDates } from './event-instance'
 import { computeAlignedDayRange } from '../util/date'
@@ -47,13 +47,6 @@ export function rebaseInteractionEvents(
   if (eventStore.instances[instanceId]) {
     relevantEvents = getRelevantEvents(eventStore, instanceId)
     mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, eventUiBases, mutation, context)
-
-    // a recurring event's other occurrences too, if they change to or from all-day with it (see
-    // MERGE_EVENTS), so that reverting puts them back
-    let { defs } = mutatedRelevantEvents
-    relevantEvents = mergeEventStores(relevantEvents, filterEventStoreDefs(eventStore, ({ defId, allDay }) => (
-      defs[defId] && defs[defId].allDay !== allDay
-    )))
   }
 
   return { relevantEvents, mutatedRelevantEvents }

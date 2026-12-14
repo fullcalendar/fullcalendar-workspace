@@ -3,7 +3,7 @@
 
 ### One Object per Event
 
-- CHANGE: Each event now has one `EventApi` object, and it always shows the event's current data. `getEventById`, `getEvents` and every callback give you the same object each time, like the DOM's `getElementById`. Before, you got a new object each time, with the data from that moment. Only `oldEvent`, and an event while it's dragged or selected, are still such copies. `ResourceApi` and `EventSourceApi` objects work the same way
+- CHANGE: Each event now has one `EventApi` object, and it always shows the event's current data. `getEventById`, `getEvents` and every callback give you the same object each time, like the DOM's `getElementById`. Before, you got a new object each time, with the data from that moment. `oldEvent`, an event while it's dragged or selected, and the moving event in `eventOverlap` are still such copies. Each occurrence of a recurring event has its own object, and `getEventById` gives one for the recurring event itself. `ResourceApi` and `EventSourceApi` objects work the same way
 
   **Check your code for these two things:**
 
@@ -24,6 +24,8 @@
 
 - FIX: An `EventApi` object kept during a `timeZone` change gave dates in the old time zone
 - FIX: Calling `revert()` after removing a recurring event brought back only one of its occurrences, or none
+- FIX: Calling `revert()` from `eventChange`, after a change through the API, also undid all later changes to other events
+- FIX: `oldEvent` didn't have a change that was made to the event while it was dragged or resized, or in `eventDragStop` or `eventResizeStop`
 - FIX: Reading an `EventApi` object threw an error if you had tried to change it after its event was removed. It now keeps its last values
 - FIX: An event source that was removed, then added again with `addEventSource(source)`, brought back no events if they had been loaded before
 
@@ -100,8 +102,12 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - FIX: A recurring iCalendar event, or one with a `DURATION`, lasted an hour too long or too short if daylight saving changed during it
 - FIX: An iCalendar event that was moved from a later month into the view wasn't shown
 - FIX: When two recurring iCalendar events were at the same time, moving one occurrence could also replace the other event's
+- FIX: When an iCalendar `EXDATE` had several dates, a date without a time, or another time zone than the event, its occurrences still showed
+- FIX: An iCalendar `RDATE` at the same time as one of the event's regular occurrences showed the event twice
 - FIX: A recurring iCalendar event with only `RDATE`s was missing its first date
-- FIX: One invalid `EXDATE` or `RDATE` stopped the whole iCalendar feed from showing. Now only its event is left out
+- FIX: One invalid `EXDATE` or `RDATE` stopped the whole iCalendar feed from showing, and so did a rule that can't happen. Now only its event is left out
+- FIX: An `RDATE` with its own length (`VALUE=PERIOD`) stopped the whole iCalendar feed from showing
+- FIX: A `RANGE=THISANDFUTURE` change with its dates in UTC moved the later occurrences to wrong times
 - CHANGE: The `eventDataTransform` function gets an iCalendar event's timed `start` and `end` in UTC (`2026-11-10T14:00:00Z`), and an `allDay` property
 
 ### Resource Views

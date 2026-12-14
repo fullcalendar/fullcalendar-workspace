@@ -18,7 +18,7 @@ import type { EventInteractionState } from '../../interactions/event-interaction
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidSegDownEl } from '../../interactions/hit-target'
 import { isInteractionValid } from '../../validation/validation'
-import { EventImpl, buildEventApis, getEventApi } from '../../api/EventImpl'
+import { changeEvents, getEventApi } from '../../api/EventImpl'
 import classNames from '../../styles.module.css'
 import { HitDragging } from './HitDragging'
 import { isDateSpansEqual } from '../../events/date-span'
@@ -196,22 +196,9 @@ export class EventResizing extends Interaction {
         ))
       }
 
-      context.dispatch({
-        type: 'MERGE_EVENTS',
-        eventStore: mutatedRelevantEvents,
-      })
-
-      let eventChangeData: EventChangeInfo = {
-        oldEvent: new EventImpl(context, eventDef, eventInstance),
-        event: getEventApi(context, eventDef, eventInstance),
-        relatedEvents: buildEventApis(mutatedRelevantEvents, context, eventInstance),
-        revert() {
-          context.dispatch({
-            type: 'MERGE_EVENTS',
-            eventStore: relevantEvents, // the pre-change events
-          })
-        },
-      }
+      let eventChangeData = changeEvents(
+        context, eventDef, eventInstance, relevantEvents, mutatedRelevantEvents,
+      )
 
       context.emitter.trigger('eventResize', {
         ...eventChangeData,
