@@ -154,11 +154,11 @@ function intersectTimelineDateSpan(
 
   const startMs = Math.max(
     getDateSpanInstantStartMs(dateSpan, dateEnv),
-    dateEnv.toDate(activeRange.start).valueOf(),
+    dateEnv.zone.toZoned(activeRange.start),
   )
   const endMs = Math.min(
     getDateSpanInstantEndMs(dateSpan, dateEnv),
-    dateEnv.toDate(activeRange.end).valueOf(),
+    dateEnv.zone.toZoned(activeRange.end),
   )
 
   if (startMs < endMs) {

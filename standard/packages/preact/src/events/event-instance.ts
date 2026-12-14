@@ -1,6 +1,7 @@
 import { DateRange, OpenDateRange, rangesIntersect, rangeContainsRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
 import { PlainMs, addMs } from '../datelib/marker'
+import { ZonedMs } from '../datelib/time-zone'
 import { Duration, asRoughMs } from '../datelib/duration'
 import { buildIsoString } from '../datelib/formatting-utils'
 import { guid } from '../util/misc'
@@ -62,7 +63,7 @@ export interface RangeEdgeOutput {
 // Resolves an edge to its real instant, choosing the deterministic first occurrence when
 // the marker is ambiguous and the edge does not carry an exact instant.
 export function resolveEdgeInstantMs(marker: PlainMs, instantMs: number | undefined, dateEnv: DateEnv): number {
-  return instantMs ?? dateEnv.toDate(marker).valueOf()
+  return instantMs ?? dateEnv.zone.toZoned(marker)
 }
 
 /*
@@ -79,8 +80,8 @@ export function buildRangeEdgeOutput(
   const canonicalMarker = instantMs != null ? dateEnv.timestampToMarker(instantMs) : marker
 
   if (!omitTime && instantMs != null) {
-    // the offset of this exact instant. offsetForMarker can't tell the two copies of a repeated hour apart
-    const timeZoneOffset = Math.round((canonicalMarker - instantMs) / 60000)
+    // the offset of this exact instant. the marker can't tell the two copies of a repeated hour apart
+    const timeZoneOffset = Math.round(dateEnv.zone.offsetAt(instantMs as ZonedMs) / 60000)
 
     return {
       marker: canonicalMarker,

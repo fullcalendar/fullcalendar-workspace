@@ -1,5 +1,6 @@
 import { DateEnv, DateInput } from '../datelib/env'
 import { PlainMs } from '../datelib/marker'
+import { ZonedMs } from '../datelib/time-zone'
 
 /*
 The calendar's source of "now": the `now` option (a fixed date that then advances with the clock, or a
@@ -16,7 +17,7 @@ export interface CalendarNowManager {
   The exact instant of "now". Unlike a marker, unambiguous during DST transitions.
   When `now` was supplied as a function returning a civil time, resolves deterministically.
   */
-  getEpochMs(): number
+  getEpochMs(): ZonedMs
   addResetListener(handler: () => void): void
   removeResetListener(handler: () => void): void
 }
@@ -58,7 +59,7 @@ export function createNowManager(): CalendarNowManager {
       }
     },
     getDateMarker() {
-      return currentDateEnv!.timestampToMarker(getEpochMs())
+      return currentDateEnv!.zone.toPlain(getEpochMs())
     },
     getEpochMs,
     addResetListener(handler) {
@@ -69,10 +70,12 @@ export function createNowManager(): CalendarNowManager {
     },
   }
 
-  function getEpochMs(): number {
-    return nowAnchorDate
-      ? nowAnchorDate.valueOf() + (Date.now() - nowAnchorQueried!)
-      : resolveInputToDate(nowFn!(), currentDateEnv!).valueOf()
+  function getEpochMs(): ZonedMs {
+    return (
+      nowAnchorDate
+        ? nowAnchorDate.valueOf() + (Date.now() - nowAnchorQueried!)
+        : resolveInputToDate(nowFn!(), currentDateEnv!).valueOf()
+    ) as ZonedMs
   }
 }
 

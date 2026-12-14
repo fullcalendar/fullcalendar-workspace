@@ -39,8 +39,9 @@ describe('TimeZone', () => {
     const timeZone = new TimeZone(id)
     const middle = Date.parse(day)
 
-    it('reads each instant as Intl does, and resolves each reading to its first instant', () => {
+    it('reads each instant as Intl does, and finds every instant of each reading', () => {
       const firstByReading = new Map<number, number>()
+      const allByReading = new Map<number, number[]>()
 
       for (let z = middle - 3 * DAY; z < middle + 4 * DAY; z += 10 * MINUTE) {
         const reading = readWithIntl(z, id)
@@ -48,13 +49,16 @@ describe('TimeZone', () => {
 
         if (!firstByReading.has(reading)) {
           firstByReading.set(reading, z)
+          allByReading.set(reading, [])
         }
+        allByReading.get(reading)!.push(z)
       }
 
       for (let p = middle - DAY; p < middle + 2 * DAY; p += 10 * MINUTE) {
         const offsetBefore = readWithIntl(middle - 2 * DAY, id) - (middle - 2 * DAY)
         // a reading that no instant has is in a gap
         expect(timeZone.toZoned(p as PlainMs)).toBe(firstByReading.get(p) ?? p - offsetBefore)
+        expect(timeZone.occurrences(p as PlainMs)).toEqual(allByReading.get(p) ?? [])
       }
     })
   })
@@ -71,6 +75,29 @@ describe('TimeZone', () => {
     expect(timeZone.toZoned(plain('2026-03-08T02:30'))).toBe(zoned('2026-03-08T03:30-04:00'))
   })
 
+  it('finds a repeated time on the same side of the change as another instant', () => {
+    const timeZone = new TimeZone('America/New_York')
+    const oneOClock = plain('2026-11-01T01:00')
+    expect(timeZone.nearest(oneOClock, zoned('2026-11-01T01:30-04:00'))).toBe(zoned('2026-11-01T01:00-04:00'))
+    expect(timeZone.nearest(oneOClock, zoned('2026-11-01T01:30-05:00'))).toBe(zoned('2026-11-01T01:00-05:00'))
+    // across the change: not with that offset
+    expect(timeZone.nearest(plain('2026-11-01T00:00'), zoned('2026-11-01T01:30-05:00')))
+      .toBe(zoned('2026-11-01T00:00-04:00'))
+    // skipped
+    expect(timeZone.nearest(plain('2026-03-08T02:00'), zoned('2026-03-08T01:30-05:00')))
+      .toBe(zoned('2026-03-08T03:00-04:00'))
+  })
+
+  it.each(['America/New_York', 'local'])('finds the next clock change in %s', (id) => {
+    const timeZone = new TimeZone(id)
+    const change = zoned('2026-11-01T01:00-05:00')
+    expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, DAY)).toBe(change)
+    expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, 5 * MINUTE)).toBe(change)
+    expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, 5 * MINUTE - 1)).toBe(null)
+    expect(timeZone.nextTransition(change - 5 * MINUTE as ZonedMs, 0)).toBe(null)
+    expect(timeZone.nextTransition(change, 2 * DAY)).toBe(null)
+  })
+
   it('gives the system\'s zone the same answers by the name \'local\'', () => {
     const local = new TimeZone('local')
     const named = new TimeZone('America/New_York') // process.env.TZ. see vitest.config.ts
@@ -79,6 +106,7 @@ describe('TimeZone', () => {
       for (let ms = Date.parse(day) - DAY; ms < Date.parse(day) + 2 * DAY; ms += 10 * MINUTE + 1) {
         expect(local.offsetAt(ms as ZonedMs)).toBe(named.offsetAt(ms as ZonedMs))
         expect(local.toZoned(ms as PlainMs)).toBe(named.toZoned(ms as PlainMs))
+        expect(local.occurrences(ms as PlainMs)).toEqual(named.occurrences(ms as PlainMs))
       }
     }
   })

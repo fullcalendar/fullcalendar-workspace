@@ -36,6 +36,15 @@ export class TimeZone {
     return z + this.offsetAt(z) as PlainMs
   }
 
+  // every instant that reads `p`, in order: none if a clock change skips it, two if one repeats it
+  occurrences(p: PlainMs): ZonedMs[] {
+    // the offsets on either side of any clock change near the reading. the one before comes first,
+    // since a reading repeats when the offset drops
+    let candidates = [-MS_PER_DAY, MS_PER_DAY].map((ms) => p - this.offsetAt(p + ms as ZonedMs) as ZonedMs)
+
+    return candidates.filter((z, i) => this.toPlain(z) === p && z !== candidates[i - 1])
+  }
+
   /*
   The first instant that reads `p`. A reading skipped by a clock change becomes one later by the length
   of the gap. As Date does, and Temporal's 'compatible'
@@ -48,17 +57,41 @@ export class TimeZone {
       return arrayToLocalDate(markerToArray(p)).valueOf() as ZonedMs
     }
 
-    return remember(this.zonedMemo, p, () => {
-      // the offsets on either side of any clock change near the reading
-      let offsetBefore = this.offsetAt(p - MS_PER_DAY as ZonedMs)
-      let offsetAfter = this.offsetAt(p + MS_PER_DAY as ZonedMs)
-      let withBefore = p - offsetBefore as ZonedMs // first, if both read `p`
-      let withAfter = p - offsetAfter as ZonedMs
+    return remember(this.zonedMemo, p, () => (
+      this.occurrences(p)[0] ?? p - this.offsetAt(p - MS_PER_DAY as ZonedMs) as ZonedMs
+    ))
+  }
 
-      return this.toPlain(withBefore) !== p && this.toPlain(withAfter) === p
-        ? withAfter
-        : withBefore
-    })
+  // the instant that reads `p` on `near`'s side of a clock change, or the first if it's not there
+  nearest(p: PlainMs, near: ZonedMs): ZonedMs {
+    let z = p - this.offsetAt(near) as ZonedMs
+    return this.toPlain(z) === p ? z : this.toZoned(p)
+  }
+
+  /*
+  When the clock next changes, if it does within `horizonMs` of `z`. Two changes inside the horizon could
+  hide each other, so keep it to a few days
+  */
+  nextTransition(z: ZonedMs, horizonMs: number): ZonedMs | null {
+    let offset = this.offsetAt(z)
+    let before = z as number
+    let after = z + horizonMs
+
+    if (horizonMs <= 0 || this.offsetAt(after as ZonedMs) === offset) {
+      return null
+    }
+
+    while (after - before > 1) {
+      let middle = Math.floor((before + after) / 2)
+
+      if (this.offsetAt(middle as ZonedMs) === offset) {
+        before = middle
+      } else {
+        after = middle
+      }
+    }
+
+    return after as ZonedMs
   }
 }
 

@@ -62,3 +62,15 @@ inside the call, over three interleaved runs:
 - `changeView(type, 0)`.
 - Left as is: `startRecur: 0` alone doesn't make an event recurring. `exdate: 0` and other numbers in rrule input
   belong to step 4's rrule part.
+
+## Step 2: callers move to the conversions
+
+- `TimeZone` gains `occurrences`, `nearest` and `nextTransition`. `toZoned` is now the first of `occurrences`.
+- The now timer and the timeline's axis lose their own versions, and `DateEnv.offsetForMarker` is gone.
+- **The timeline resolves every slot with `occurrences`,** with no shortcut for a window whose offset doesn't
+  change. A week of half-hour slots takes about 0.1 ms when it's been seen before and 2 ms the first time, in a
+  named zone.
+- The now timer searches for a clock change within a day, not two: it never waits longer than a day.
+- `formatting-interface.ts` still subtracts an instant from its marker: it has no time zone, only the pair.
+  Step 3 changes the pair.
+- `timestampToMarker` stays until step 3, for the instants that are still typed as plain `number`s.

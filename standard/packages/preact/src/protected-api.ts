@@ -251,6 +251,7 @@ export {
   wholeDivideDurations, greatestDurationDenominator,
 } from './datelib/duration'
 export { DateEnv } from './datelib/env'
+export type { ZonedMs } from './datelib/time-zone'
 export { formatDayString, joinDateTimeFormatParts } from './datelib/formatting-utils'
 export { padStart, isInt } from './datelib/utils'
 

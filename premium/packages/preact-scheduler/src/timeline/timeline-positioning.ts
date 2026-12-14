@@ -113,7 +113,7 @@ export function dateToCoord( // pixels
   slotWidth: number,
 ): number {
   if (tDateProfile.timeAxis) {
-    return msToCoord(dateEnv.toDate(date).valueOf(), tDateProfile, slotWidth)
+    return msToCoord(dateEnv.zone.toZoned(date), tDateProfile, slotWidth)
   }
 
   let snapCoverage = computeDateSnapCoverage(date, tDateProfile, dateEnv)

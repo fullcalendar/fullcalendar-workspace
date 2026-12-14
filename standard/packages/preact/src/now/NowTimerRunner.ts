@@ -1,7 +1,8 @@
-import { PlainMs, startOfDay, addDays } from '../datelib/marker'
+import { PlainMs, MS_PER_DAY, startOfDay, addDays } from '../datelib/marker'
 import { createDuration } from '../datelib/duration'
 import { DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
+import { ZonedMs } from '../datelib/time-zone'
 import { CalendarNowManager } from './CalendarNowManager'
 
 export interface NowTimerRunnerInput {
@@ -14,7 +15,7 @@ export interface NowTimerRunnerInput {
 
 export interface NowTimerRunnerOutput {
   nowDate: PlainMs
-  nowMs: number // exact instant of nowDate. unambiguous during DST transitions
+  nowMs: ZonedMs // exact instant of nowDate. unambiguous during DST transitions
   todayRange: DayRange
 }
 
@@ -48,7 +49,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
 
   // output
   let nowDate: PlainMs
-  let nowMs: number
+  let nowMs: ZonedMs
   let todayRange: DayRange
 
   // internal
@@ -146,8 +147,9 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
 
   function computeTiming() {
     let snap = nowIndicatorSnap
+    let { zone } = dateEnv
     let unroundedNowMs = nowManager.getEpochMs()
-    let unroundedNow = dateEnv.timestampToMarker(unroundedNowMs)
+    let unroundedNow = zone.toPlain(unroundedNowMs)
 
     if (snap === 'auto') {
       snap =
@@ -158,14 +160,21 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
     }
 
     let newNowDate: PlainMs
-    let newNowMs: number
+    let newNowMs: ZonedMs
     let waitMs: number
 
     if (snap) {
       newNowDate = dateEnv.startOf(unroundedNow, unit) // aka currentUnitStart
-      newNowMs = resolveSnappedInstant(newNowDate, unroundedNowMs, dateEnv)
+      newNowMs = zone.nearest(newNowDate, unroundedNowMs)
       let nextUnitStart = dateEnv.add(newNowDate, createDuration(1, unit))
-      waitMs = resolveNextSnappedInstant(nextUnitStart, unroundedNowMs, dateEnv) - unroundedNowMs
+      waitMs = zone.nearest(nextUnitStart, unroundedNowMs) - unroundedNowMs
+
+      // a clock change before then also changes the display: where an hour repeats, the clock goes back to
+      // an earlier unit's start, and no unit ends. Computing again there gets the new offset
+      let transitionMs = zone.nextTransition(unroundedNowMs, Math.min(waitMs, MS_PER_DAY))
+      if (transitionMs != null) {
+        waitMs = transitionMs - unroundedNowMs
+      }
     } else {
       newNowDate = unroundedNow
       newNowMs = unroundedNowMs
@@ -174,7 +183,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
 
     // there is a max setTimeout ms value (https://stackoverflow.com/a/3468650/96342)
     // ensure no longer than a day
-    waitMs = Math.min(1000 * 60 * 60 * 24, waitMs)
+    waitMs = Math.min(MS_PER_DAY, waitMs)
 
     return {
       nowDate: newNowDate,
@@ -238,79 +247,6 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
       handleRefresh()
     }
   }
-}
-
-/*
-The instant of `snappedMarker` (a civil rounding of the time at `rawMs`), choosing the
-occurrence on the same side of any DST transition as `rawMs` — during a fall-back fold, a
-snapped civil time exists twice. Falls back to deterministic first-occurrence resolution
-when the same-offset guess doesn't round-trip (e.g. snapping crossed the transition).
-*/
-function resolveSnappedInstant(snappedMarker: PlainMs, rawMs: number, dateEnv: DateEnv): number {
-  const offsetMs = dateEnv.timestampToMarker(rawMs) - rawMs
-  const candidateMs = snappedMarker - offsetMs
-
-  if (dateEnv.timestampToMarker(candidateMs) === snappedMarker) {
-    return candidateMs
-  }
-
-  return dateEnv.toDate(snappedMarker).valueOf()
-}
-
-/*
-The instant of the next change to the snapped display: the next civil unit boundary, or any
-DST transition before it — at a fall-back transition the clock jumps backward onto an earlier
-unit start (no civil boundary is crossed), and waking there recomputes with fresh offsets, so
-boundaries beyond a transition never need resolving here. Scenarios (NY fall-back, hour unit):
-first fold pass (05:30Z): guess for 02:00 fails round-trip → falls back to 07:00Z; transition
-06:00Z wins. Second pass (06:30Z): guess 07:00Z round-trips; no transition ahead. Spring
-forward: the nonexistent next unit normalizes past the gap; the transition candidate fires at
-the jump itself.
-*/
-function resolveNextSnappedInstant(
-  nextUnitStart: PlainMs,
-  rawMs: number,
-  dateEnv: DateEnv,
-): number {
-  const nextSnappedMs = resolveSnappedInstant(nextUnitStart, rawMs, dateEnv)
-  const transitionMs = findNextOffsetTransitionMs(
-    rawMs,
-    dateEnv,
-    Math.min(nextSnappedMs - rawMs, 48 * 60 * 60 * 1000),
-  )
-
-  return transitionMs != null ? Math.min(nextSnappedMs, transitionMs) : nextSnappedMs
-}
-
-// Finds the first instant whose UTC offset differs from rawMs within a short search horizon.
-function findNextOffsetTransitionMs(rawMs: number, dateEnv: DateEnv, horizonMs: number): number | undefined {
-  if (horizonMs <= 0) {
-    return undefined
-  }
-
-  const startOffsetMs = offsetAt(rawMs, dateEnv)
-  let lowerMs = rawMs
-  let upperMs = rawMs + horizonMs
-
-  if (offsetAt(upperMs, dateEnv) === startOffsetMs) {
-    return undefined
-  }
-
-  while (upperMs - lowerMs > 1) {
-    const middleMs = Math.floor((lowerMs + upperMs) / 2)
-
-    if (offsetAt(middleMs, dateEnv) === startOffsetMs) {
-      lowerMs = middleMs
-    } else {
-      upperMs = middleMs
-    }
-  }
-
-  return upperMs > rawMs ? upperMs : undefined
-}
-
-function offsetAt(instantMs: number, dateEnv: DateEnv): number {
-  return dateEnv.timestampToMarker(instantMs) - instantMs
 }
 
 // false when server-side rendering

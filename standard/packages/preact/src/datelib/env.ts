@@ -370,7 +370,7 @@ export class DateEnv implements PluginDateEnv {
   // was nonexistent (DST gap) or expressed in a different offset's reading
   private toZonedInstant(marker: PlainMs, instantMs?: number): ZonedInstant {
     if (instantMs == null) {
-      instantMs = this.toDate(marker).valueOf()
+      instantMs = this.zone.toZoned(marker)
     }
     return { marker: this.timestampToMarker(instantMs), instantMs }
   }
@@ -383,7 +383,7 @@ export class DateEnv implements PluginDateEnv {
     let timeZoneOffset = null
 
     if (!extraOptions.omitTimeZoneOffset) {
-      timeZoneOffset = this.offsetForMarker(marker)
+      timeZoneOffset = this.zone.offsetAt(this.zone.toZoned(marker)) / 60000
     }
 
     return buildIsoString(marker, timeZoneOffset, extraOptions.omitTime)
@@ -393,11 +393,6 @@ export class DateEnv implements PluginDateEnv {
 
   timestampToMarker(ms: number): PlainMs {
     return this.zone.toPlain(ms as ZonedMs)
-  }
-
-  // in minutes
-  offsetForMarker(m: PlainMs): number {
-    return this.zone.offsetAt(this.zone.toZoned(m)) / 60000
   }
 
   // Conversion
