@@ -338,6 +338,12 @@ describe('iCalendar event source', () => {
       ])
     })
 
+    it('uses the calendar\'s clock when the feed names a time zone but doesn\'t describe it', async () => {
+      expect(await getDates([
+        ['DTSTART;TZID=Mine:20261110T090000'],
+      ], octoberToNovember, ['BEGIN:VTIMEZONE', 'TZID:Mine', 'END:VTIMEZONE'])).toEqual(['2026-11-10T09:00:00-05:00'])
+    })
+
     it('uses the feed\'s description of an abbreviation', async () => {
       const lines = EASTERN_VTIMEZONE.map((line) => line.replace('Eastern Standard Time', 'EST'))
       expect(await getDates([
@@ -543,11 +549,101 @@ describe('iCalendar event source', () => {
       ])
     })
 
-    it('still shows the other events when one has an invalid EXDATE', async () => {
+    it('moves all that follow on the clock, also when the exception\'s dates are in UTC', async () => {
       expect(await getDates([
-        ['DTSTART:20261109T210000Z', 'RRULE:FREQ=DAILY;COUNT=2', 'EXDATE:nonsense'],
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261031T090000', 'RRULE:FREQ=DAILY;COUNT=3'],
+        ['UID:a', 'DTSTART:20261031T140000Z', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261031T130000Z'],
+      ])).toEqual([
+        '2026-10-31T10:00:00-04:00',
+        '2026-11-01T10:00:00-05:00',
+        '2026-11-02T10:00:00-05:00',
+      ])
+    })
+
+    it('moves all that follow of an all-day event', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART;VALUE=DATE:20261102', 'RRULE:FREQ=WEEKLY;COUNT=3'],
+        ['UID:a', 'DTSTART;VALUE=DATE:20261111', 'RECURRENCE-ID;VALUE=DATE;RANGE=THISANDFUTURE:20261109'],
+      ])).toEqual(['2026-11-02', '2026-11-11', '2026-11-18'])
+    })
+
+    it('shows an occurrence that an exception to all that follow moves into the view', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART:20261105T150000Z', 'RRULE:FREQ=WEEKLY;COUNT=5'],
+        ['UID:a', 'DTSTART:20261109T150000Z', 'RECURRENCE-ID;RANGE=THISANDFUTURE:20261112T150000Z'],
+      ], { ...octoberToNovember, initialView: 'dayGridDay', initialDate: '2026-11-16' })).toEqual([
+        '2026-11-16T10:00:00-05:00',
+      ])
+    })
+
+    it.each([
+      ['a timed occurrence with an all-day event', [
+        'DTSTART;TZID=America/New_York:20261109T210000', 'RRULE:FREQ=DAILY;COUNT=2',
+      ], [
+        'DTSTART;VALUE=DATE:20261112', 'RECURRENCE-ID;TZID=America/New_York:20261110T210000',
+      ], ['2026-11-09T21:00:00-05:00', '2026-11-12']],
+      ['an all-day occurrence with a timed event', [
+        'DTSTART;VALUE=DATE:20261109', 'RRULE:FREQ=DAILY;COUNT=2',
+      ], [
+        'DTSTART;TZID=America/New_York:20261112T210000', 'RECURRENCE-ID;VALUE=DATE:20261110',
+      ], ['2026-11-09', '2026-11-12T21:00:00-05:00']],
+    ])('replaces %s', async (_desc, lines, exceptionLines, expected) => {
+      expect(await getDates([['UID:a', ...lines], ['UID:a', ...exceptionLines]])).toEqual(expected)
+    })
+
+    describe.each<[string, string[]]>([
+      ['with no rule', []],
+      ['with a rule', ['RRULE:FREQ=DAILY;COUNT=1']],
+    ])('%s', (_desc, rule) => {
+      it.each([
+        ['a duration', 'RDATE;VALUE=PERIOD:20261103T140000Z/PT2H'],
+        ['an end', 'RDATE;TZID=America/New_York;VALUE=PERIOD:20261103T090000/20261103T110000'],
+      ])('adds an RDATE that has its own length, as %s', async (_lengthDesc, line) => {
+        expect(await getDates([
+          ['DTSTART:20261102T140000Z', 'DTEND:20261102T150000Z', ...rule, line],
+        ])).toEqual([
+          '2026-11-02T09:00:00-05:00 to 2026-11-02T10:00:00-05:00',
+          '2026-11-03T09:00:00-05:00 to 2026-11-03T11:00:00-05:00',
+        ])
+      })
+
+      it.each([
+        ['2026-11-03', '2026-11-03T09:00:00-05:00'],
+        ['2026-12-03', '2026-12-03T09:00:00-05:00'],
+      ])('shows an RDATE before the start, on %s', async (initialDate, expected) => {
+        expect(await getDates([
+          ['DTSTART:20261203T140000Z', ...rule, 'RDATE:20261103T140000Z'],
+        ], { ...octoberToNovember, initialView: 'dayGridDay', initialDate })).toEqual([expected])
+      })
+    })
+
+    it.each([
+      ['an invalid EXDATE', ['DTSTART:20261109T210000Z', 'RRULE:FREQ=DAILY;COUNT=2', 'EXDATE:nonsense']],
+      ['no DTSTART', ['SUMMARY:bad']],
+      ['no DTSTART, but a rule', ['RRULE:FREQ=DAILY;COUNT=2']],
+      ['an invalid DURATION', ['DTSTART:20261109T210000Z', 'DURATION:nonsense']],
+      ['a rule that never happens', ['DTSTART:20261109T210000Z', 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=31']],
+    ])('still shows the other events when one has %s', async (_desc, lines) => {
+      expect(await getDates([
+        lines,
         ['DTSTART:20261110T210000Z'],
       ])).toEqual(['2026-11-10T16:00:00-05:00'])
+    })
+
+    it('can exclude hundreds of occurrences', async () => {
+      const dates = Array.from({ length: 620 }, (_, i) => (
+        `EXDATE:${new Date(Date.UTC(2025, 2, 1 + i)).toISOString().slice(0, 10).replaceAll('-', '')}T140000Z`
+      ))
+      expect(await getDates([
+        ['DTSTART:20250301T140000Z', 'RRULE:FREQ=DAILY;COUNT=622', ...dates],
+      ])).toEqual(['2026-11-11T09:00:00-05:00', '2026-11-12T09:00:00-05:00'])
+    })
+
+    it('keeps the original occurrence when its exception is invalid', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART:20261109T210000Z', 'RRULE:FREQ=DAILY;COUNT=2'],
+        ['UID:a', 'DTSTART:20261112T210000Z', 'DURATION:nonsense', 'RECURRENCE-ID:20261110T210000Z'],
+      ])).toEqual(['2026-11-09T16:00:00-05:00', '2026-11-10T16:00:00-05:00'])
     })
   })
 

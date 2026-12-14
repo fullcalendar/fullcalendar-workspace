@@ -13,6 +13,7 @@ export interface FeedEvent {
   event: ICAL.Event
   exceptions: Map<number, ICAL.Event> // events that replace an occurrence, by the moment it would've started
   excluded: Set<number | string> // the moments, or whole days, of EXDATEs
+  periods: Map<number, ICAL.Period> // of RDATEs that also say how long they last, by their start's moment
 }
 
 export interface Occurrence {
@@ -20,6 +21,14 @@ export interface Occurrence {
   isAllDay: boolean
   startMs: number // the moment, or for all-day events, midnight as if in UTC
   endMs: number
+  hasEnd: boolean // is the end from the feed?
+}
+
+// each date and duration can be missing
+interface Span {
+  start: ICAL.Time
+  end: ICAL.Time | null
+  duration: ICAL.Duration | null
 }
 
 const MS_PER_DAY = 86400000
@@ -31,8 +40,9 @@ export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
   let components = root.getAllSubcomponents('vevent').filter((component) => {
     try {
       setZones(component, getZone)
+      getSpan(new ICAL.Event(component))
       return true
-    } catch { // has an invalid date
+    } catch { // has an invalid date, or none
       return false
     }
   })
@@ -44,16 +54,32 @@ export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
     let event = new ICAL.Event(component, {
       exceptions: exceptions.filter((exception) => exception.getFirstPropertyValue('uid') === uid),
     })
+    let periods = new Map<number, ICAL.Period>()
+
+    for (let property of component.getAllProperties('rdate')) {
+      let values = property.getValues()
+
+      for (let value of values) {
+        if (value instanceof ICAL.Period) {
+          periods.set(value.start.toUnixTime(), value)
+        }
+      }
+      if (values[0] instanceof ICAL.Period) {
+        property.setValues(values.map((period) => period.start)) // ical.js can't repeat an event with periods
+      }
+    }
+
+    let excluded = component.getAllProperties('exdate').flatMap(getTimes)
+    component.removeAllProperties('exdate') // ical.js only compares some of them, and stops after too many
 
     return {
+      periods,
       event,
       exceptions: new Map(Object.values(event.exceptions).map((exception) => [
         exception.recurrenceId.toUnixTime(),
         exception,
       ])),
-      excluded: new Set(component.getAllProperties('exdate').flatMap(getTimes).map((date) => (
-        date.isDate ? date.toString() : date.toUnixTime()
-      ))),
+      excluded: new Set(excluded.map((date) => date.isDate ? date.toString() : date.toUnixTime())),
     }
   })
 }
@@ -62,8 +88,8 @@ export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
 export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeEndMs: number): Occurrence[] {
   let res: Occurrence[] = []
 
-  function add(event: ICAL.Event, start: ICAL.Time): void {
-    let occurrence = buildOccurrence(event, start)
+  function add(event: ICAL.Event, start: ICAL.Time, span?: Span): void {
+    let occurrence = buildOccurrence(event, start, span)
     let { isAllDay, startMs, endMs } = occurrence
 
     if (startMs <= rangeEndMs && endMs - (isAllDay ? 1 : 0) >= rangeStartMs) {
@@ -71,23 +97,29 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
     }
   }
 
-  for (let { event, exceptions, excluded } of feedEvents) {
+  function expand({ event, exceptions, excluded, periods }: FeedEvent): void {
     if (!event.isRecurring()) {
       add(event, event.startDate)
-      continue
+      return
     }
 
-    // an exception can be in the range when what it replaces is after it
-    let lastTime = Math.max(rangeEndMs / 1000, ...exceptions.keys())
+    // an exception can be in the range when what it replaces is after it. One to all that follow moves them too
+    let shifts = [...exceptions.values()].filter((exception) => exception.modifiesFuture()).map((exception) => (
+      exception.startDate.toUnixTime() - exception.recurrenceId.toUnixTime()
+    ))
+    let lastTime = Math.max(
+      rangeEndMs / 1000 - Math.min(0, ...shifts) + (shifts.length && MS_PER_DAY / 1000), // clocks may change
+      ...exceptions.keys(),
+    )
     let seen = new Set<number>() // when a clock change skips an hour, two starts can be the same moment
     let iterator = event.iterator()
     let isRule = event.component.hasProperty('rrule')
 
-    for (let i = 0; i < MAX_ITERATIONS; i++) {
+    for (let i = 0; i < MAX_ITERATIONS + excluded.size; i++) {
       let start = i || isRule ? iterator.next() : event.startDate // with only RDATEs, ical.js leaves it out
       let time = start && start.toUnixTime()
 
-      if (!start || time > lastTime) {
+      if (!start || (time > lastTime && i)) { // an RDATE can be before the event's start
         break
       }
       if (seen.has(time) || excluded.has(time) || excluded.has(start.toString().slice(0, 10))) {
@@ -99,27 +131,60 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
 
       if (exception) {
         add(exception, exception.startDate)
+      } else if (periods.has(time)) {
+        add(event, start, periods.get(time))
       } else {
-        let { item, startDate } = event.getOccurrenceDetails(start) // for an exception to all that follow
-        add(item, startDate)
+        let { item } = event.getOccurrenceDetails(start) // might be an exception to all that follow
+        add(item, item === event ? start : moveStart(start, item))
       }
+    }
+  }
+
+  for (let feedEvent of feedEvents) {
+    try {
+      expand(feedEvent)
+    } catch {
+      // ical.js can't repeat it. The other events still show
     }
   }
 
   return res
 }
 
-function buildOccurrence(event: ICAL.Event, start: ICAL.Time): Occurrence {
-  let { component } = event
+// an occurrence's start, moved as far as the exception moves the one it's for, on the event's clock
+function moveStart(start: ICAL.Time, { startDate, recurrenceId }: ICAL.Event): ICAL.Time {
+  let ms = getReading(startDate, start.zone) - getReading(recurrenceId, start.zone)
+  let res = start.clone()
+  res.adjust(Math.trunc(ms / MS_PER_DAY), 0, 0, (ms % MS_PER_DAY) / 1000) // only the days count for an all-day event
+  return res
+}
+
+// throws an error if something is invalid or missing
+function getSpan({ component }: ICAL.Event): Span {
+  let start = component.getFirstPropertyValue('dtstart')
+  let end = component.getFirstPropertyValue('dtend')
+  let duration = component.getFirstPropertyValue('duration')
+
+  if (
+    !(start instanceof ICAL.Time) ||
+    (end && !(end instanceof ICAL.Time)) ||
+    (duration && !(duration instanceof ICAL.Duration))
+  ) {
+    throw new Error('Invalid dates')
+  }
+
+  return { start, end: end as ICAL.Time, duration: duration as ICAL.Duration }
+}
+
+function buildOccurrence(event: ICAL.Event, start: ICAL.Time, span = getSpan(event)): Occurrence {
+  let { end: endDate, duration } = span
   let isAllDay = start.isDate
-  let endDate = component.getFirstPropertyValue('dtend') as ICAL.Time | null
-  let duration = component.getFirstPropertyValue('duration') as ICAL.Duration | null
   let end = start.clone()
   let endSeconds = 0
 
   if (endDate) {
     // "the same exact duration will apply to all the members of the generated recurrence set" (3.8.5.3)
-    endSeconds = endDate.toUnixTime() - event.startDate.toUnixTime()
+    endSeconds = endDate.toUnixTime() - span.start.toUnixTime()
   } else if (duration) {
     // days go by the clock, then the time is real time (3.3.6)
     let sign = duration.isNegative ? -1 : 1
@@ -134,6 +199,7 @@ function buildOccurrence(event: ICAL.Event, start: ICAL.Time): Occurrence {
     isAllDay,
     startMs: start.toUnixTime() * 1000,
     endMs: (end.toUnixTime() + endSeconds) * 1000,
+    hasEnd: Boolean(endDate || duration),
   }
 }
 
@@ -149,7 +215,8 @@ function setZones(component: ICAL.Component, getZone: ZoneGetter): void {
   for (let name of ['dtstart', 'dtend', 'recurrence-id', 'rdate', 'exdate']) {
     for (let property of component.getAllProperties(name)) {
       for (let date of getTimes(property)) {
-        if (start.isDate) {
+        // an occurrence of a timed event can be replaced by an all-day one, and the other way around
+        if (name === 'recurrence-id' ? date.isDate : start.isDate) {
           date.zone = ICAL.Timezone.localTimezone // days have no time zone. ical.js reads them as if in UTC
         } else if (date.isDate) {
           date.zone = start.zone
@@ -177,9 +244,13 @@ function buildZoneGetter(root: ICAL.Component, dateEnv: DateEnv): ZoneGetter {
     let feedZone = new ICAL.Timezone(component)
     let { tzid } = feedZone
 
+    if (!tzid || !component.getAllSubcomponents().length) {
+      continue
+    }
+
     // the feed describes its time zones, but often only for some years. So for a name like America/New_York,
     // our own data is better. Not for one like EST, which may be described with daylight saving
-    if (tzid && !(tzid.includes('/') && getNamedZone(tzid, dateEnv))) {
+    if (!tzid.includes('/') || !getNamedZone(tzid, dateEnv)) {
       zones.set(tzid, buildZone(tzid, (reading) => getFeedZoneOffset(feedZone, reading)))
     }
   }
@@ -230,6 +301,27 @@ function getFeedZoneOffset(zone: ICAL.Timezone, reading: PlainMs): number {
   return getOffset(reading - Math.abs(change) * 1000)
 }
 
+// the clock reading, as if in UTC, in another time zone
+function getReading(date: ICAL.Time, zone: ICAL.Timezone): number {
+  let toMs = ({ year, month, day, hour, minute, second }: ICAL.Time) => (
+    Date.UTC(year, month - 1, day, hour, minute, second)
+  )
+  let reading = toMs(date)
+
+  if (date.zone !== zone) {
+    let ms = date.toUnixTime() * 1000
+    reading = ms
+
+    for (let i = 0; i < 2; i++) { // the offset at the moment itself, then at the reading that gives
+      reading = ms + zone.utcOffset(ICAL.Time.fromJSDate(new Date(reading), true)) * 1000
+    }
+  }
+
+  return reading
+}
+
 function getTimes(property: ICAL.Property): ICAL.Time[] {
-  return property.getValues().filter((value) => value instanceof ICAL.Time)
+  return property.getValues().flatMap((value) => (
+    value instanceof ICAL.Period ? [value.start, value.end] : value
+  )).filter((value) => value instanceof ICAL.Time)
 }

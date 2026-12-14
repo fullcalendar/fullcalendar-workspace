@@ -264,14 +264,14 @@ after, and all React scenarios take 267 ms. React's numbers above in this log in
   - an occurrence moved from after the view into it wasn't shown;
   - an event with `RDATE`s and no rule was missing its first date;
   - one invalid `EXDATE` stopped the whole feed.
-- Three existing specs had a Zurich event's reading as if in UTC. They now expect the moment.
+- Four existing specs had a Zurich event's reading as if in UTC. They now expect the moment.
 - **Not changed:** each event is still repeated at most 1,000 times from its start, as before, so a daily event that
   started three years ago is missing. ical.js takes about 0.1 ms for each, at every navigation, so just raising the
   limit would make feeds slow. It needs a way to start the rule near the view. ical.js also knows no clock changes after 2035 for time zones that only the feed
   describes.
 - #7733 (an event shows twice) may be fixed by the `UID` check. Its feed has to be tried.
 
-**Verified, steps 7 and 8 and the data model's review fixes together:** 25 of the new iCalendar specs, and the three
+**Verified, steps 7 and 8 and the data model's review fixes together:** 22 of the new iCalendar specs, and the four
 corrected ones, fail on data model step 5. They also pass with the system in Tokyo and Los Angeles. All suites pass
 in both runtimes (standard 2,514 and 13 skipped, scheduler 1,023 and 13; React 2,527, and 1,035 and 1), and Vue's and
 Angular's. DOM snapshots identical.
@@ -279,3 +279,24 @@ Angular's. DOM snapshots identical.
 **Sizes:** `fullcalendar` 93,397 B (63 B saved), scheduler 35,888 B (21 B saved).
 
 **Timings:** the same (Preact 194 ms, against 196 before step 5; React 271, against 268, without the profiler's part).
+
+**Review fixes, steps 5 to 8** (nothing was found in steps 5 and 6):
+- **One bad event could stop the whole feed again,** which step 8 had broken: one without `DTSTART`, or with a bad
+  `DURATION`. Those are now left out when the feed is parsed, and an event that ical.js can't repeat is caught by
+  itself. An exception with bad dates is left out alone, so the original occurrence shows.
+- **`RANGE=THISANDFUTURE`:** later occurrences that it moves into the view show again (broken by step 8), and they
+  move on the event's own clock, also when the exception is in UTC (wrong before too).
+- **An `RDATE` before `DTSTART` shows again** when `DTSTART` is after the view (broken by step 8).
+- `RDATE;VALUE=PERIOD` works, with its own length. It stopped the feed before too.
+- `EXDATE`s are only compared here now. ical.js gave up after 500 in a row.
+- A `VTIMEZONE` with nothing in it counts as no description, so its events stay on the calendar's clock.
+- Left:
+  - an invalid `RRULE` still stops the feed, since ical.js refuses to parse it, as before;
+  - a `VTIMEZONE` that's cut short is followed as it is, so dates outside of it can be off;
+  - with ical.js 2.0, an hourly event that crosses a skipped hour is left out (2.1 and later are right);
+  - `UNTIL` with only a date leaves out that day's timed occurrence, as before. The standard doesn't allow it;
+  - an exception with `STATUS:CANCELLED` still shows, as before;
+  - `weekNumberCalculation` functions get another `this`, which was internal and not documented.
+
+**Verified:** 13 of the new iCalendar specs fail on step 8, and all 85 pass, also with the system in Tokyo and Los
+Angeles. The suites were run together with the data model's review fixes, see its log.

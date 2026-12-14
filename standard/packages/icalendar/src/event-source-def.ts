@@ -84,11 +84,11 @@ function buildRawEvents(feedEvents: FeedEvent[], range: DateRange, dateEnv: Date
   let rangeStartMs = clock.toZoned(range.start - MS_PER_DAY as PlainMs)
   let rangeEndMs = clock.toZoned(range.end + MS_PER_DAY as PlainMs)
 
-  return expandFeed(feedEvents, rangeStartMs, rangeEndMs).map(({ event, isAllDay, startMs, endMs }) => ({
+  return expandFeed(feedEvents, rangeStartMs, rangeEndMs).map(({ event, isAllDay, startMs, endMs, hasEnd }) => ({
     ...buildNonDateProps(event),
     allDay: isAllDay,
     start: formatDate(startMs, isAllDay),
-    end: specifiesEnd(event) ? formatDate(endMs, isAllDay) : null,
+    end: hasEnd ? formatDate(endMs, isAllDay) : null,
   }))
 }
 
@@ -112,9 +112,4 @@ function buildNonDateProps(iCalEvent: ICAL.Event): EventInput {
 function extractEventUrl(iCalEvent: ICAL.Event): string {
   let urlProp = iCalEvent.component.getFirstProperty('url')
   return urlProp ? urlProp.getFirstValue() as string : ''
-}
-
-function specifiesEnd(iCalEvent: ICAL.Event) {
-  return Boolean(iCalEvent.component.getFirstProperty('dtend')) ||
-    Boolean(iCalEvent.component.getFirstProperty('duration'))
 }
