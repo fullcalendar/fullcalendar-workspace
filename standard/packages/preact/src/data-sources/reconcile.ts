@@ -20,9 +20,10 @@ const RAW_ITEM_DEPTH = 3
 /*
 Matches a new list with the previous one, and parses only what's new or changed.
 
-`inputs` are what's parsed: the same array as `raws`, or what a transform returned for each. `mayBeEdited`: the app
-may have edited the objects in place, so that the same object isn't proof of the same values. `isStale`:
-something else that parsing depends on changed, so everything is parsed again, but still matched
+`inputs` are what's parsed: the same array as `raws`, or what each was made into. `mayBeEdited`: the app may
+have edited the objects in place, so that the same object isn't proof of the same values. `isStale`:
+something else that parsing depends on changed, so everything is parsed again, but still matched.
+`isTransformed`: the app made the inputs, so the same raw isn't proof of the same input
 */
 export function reconcileList<Item>(
   prevEntries: Entry<Item>[],
@@ -31,9 +32,10 @@ export function reconcileList<Item>(
   parse: (input: any, id: string) => Item | null,
   mayBeEdited: boolean,
   isStale: boolean,
+  isTransformed = false,
 ): Entry<Item>[] {
   let matches = matchEntries(prevEntries, raws, inputs)
-  let canSkipSame = raws === inputs && !mayBeEdited // a transform may edit in place
+  let canSkipSame = !isTransformed && !mayBeEdited
 
   return inputs.map((input, i) => {
     let raw = raws[i]

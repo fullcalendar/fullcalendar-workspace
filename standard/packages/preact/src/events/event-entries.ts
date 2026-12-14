@@ -35,6 +35,7 @@ export function parseSourceEvents(
     (input, id) => parseEvent(input, eventSource, context, false, refiners, id),
     mayBeEdited,
     !isArraysEqual(parseInputs, eventSource.parseInputs),
+    raws !== inputs,
   )
 
   // the def and instance in the store where the new one is equal, so the views re-render only what

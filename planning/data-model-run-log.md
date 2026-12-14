@@ -107,4 +107,8 @@ spec, and checked with the event, source, option and resource specs in both runt
   through them again. One plain array given for another still skips them, as in 7.1.5.
 - **An equal source given again was refetched from the old object.** It now reads from the one given last.
 - Left: two sources with one `id`, reordered, may be fetched again.
+- **One resource with `children` turned off the shortcut for the whole list:** an edit made in place showed, though
+  it doesn't in a flat list, and every resource was compared field by field.
+- Left: an array source with an object `constraint` redraws all its events when one changes, since each parse makes
+  a new one.
 

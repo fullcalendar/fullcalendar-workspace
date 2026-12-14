@@ -17,7 +17,7 @@ describe('reconcileList', () => {
     return reconcileList(
       prev, raws, inputs,
       (input) => { parsed.push(input.title); return input.title ? { title: input.title } : null },
-      mayBeEdited, isStale,
+      mayBeEdited, isStale, raws !== inputs,
     )
   }
 

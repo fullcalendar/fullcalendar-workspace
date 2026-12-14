@@ -62,8 +62,7 @@ export function parseResources(
 }
 
 /*
-`inputs` are the resources without their `children`, which are compared on their own. The same array as
-`raws` if none has any. A resource with the `id` of one before it is left out, with its children
+`inputs` are the resources without their `children`, which are compared on their own. A resource with the `id` of one before it is left out, with its children
 */
 function flattenResources(rawResources: ResourceInput[]): {
   raws: ResourceInput[]
@@ -74,11 +73,10 @@ function flattenResources(rawResources: ResourceInput[]): {
   let inputs: ResourceInput[] = []
   let parentIndexes: (number | undefined)[] = []
   let ids = new Set<string>()
-  let hasChildren = false
 
   function addResources(siblings: ResourceInput[], parentIndex?: number) {
     for (let raw of siblings) {
-      let { children, ...input } = raw
+      let { children } = raw
       let id = raw.id != null ? String(raw.id) : ''
 
       if (!ids.has(id)) {
@@ -89,12 +87,15 @@ function flattenResources(rawResources: ResourceInput[]): {
         }
 
         raws.push(raw)
-        inputs.push(children ? input : raw)
         parentIndexes.push(parentIndex)
 
         if (children) {
-          hasChildren = true
+          let { children: _children, ...input } = raw
+
+          inputs.push(input)
           addResources(children, index)
+        } else {
+          inputs.push(raw)
         }
       }
     }
@@ -102,7 +103,7 @@ function flattenResources(rawResources: ResourceInput[]): {
 
   addResources(rawResources)
 
-  return { raws, inputs: hasChildren ? inputs : raws, parentIndexes }
+  return { raws, inputs, parentIndexes }
 }
 
 export function buildResourceHash(entries: Entry<Resource>[]): ResourceHash {

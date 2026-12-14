@@ -82,11 +82,7 @@ export function startFetch<S extends Source<any>>(source: S, fetchId: string): S
   return { ...source, isFetching: true, latestFetchId: fetchId }
 }
 
-// the same source if the response isn't to the latest fetch
-export function receiveFetch<S extends Source<any>>(source: S, fetchId: string, fetchRange: DateRange | null): S {
-  if (fetchId === source.latestFetchId) {
-    return { ...source, isFetching: false, fetchRange }
-  }
-
-  return source
+// for a response to the latest fetch
+export function receiveFetch<S extends Source<any>>(source: S, fetchRange: DateRange | null): S {
+  return { ...source, isFetching: false, fetchRange }
 }

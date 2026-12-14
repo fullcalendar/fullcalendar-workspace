@@ -52,6 +52,20 @@ describe('resources given again', () => {
     expect(calendar.getResources().map((resource) => [resource.id, resource.extendedProps.tags])).toEqual([['a', ['x']]])
   })
 
+  it.each([
+    ['a flat list', {}],
+    ['one with children', { children: [{ id: 'p1' }] }],
+  ])('doesn\'t show an edit made in place, given in a new array with another, for %s', (_desc, extra) => {
+    const resources = [{ id: 'a', title: 'a' }, { id: 'p', title: 'p', ...extra }]
+    const calendar = initCalendar({ ...options, resources })
+    const getChanged = trackChanged(calendar)
+    resources[0].title = 'changed'
+    resources[1].title = 'changed'
+    giveResources(calendar, [...resources, { id: 'b' }])
+    expect(getChanged()).toEqual(['b'])
+    expect(calendar.getResourceById('a')!.title).toBe('a')
+  })
+
   it('keeps one without an id, given as the same object', () => {
     const resources = [{ title: 'a', children: [{ title: 'a1' }] }, { title: 'b' }]
     const calendar = initCalendar({ ...options, resources })

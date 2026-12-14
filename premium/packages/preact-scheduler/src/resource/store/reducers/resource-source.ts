@@ -59,7 +59,7 @@ export function reduceResourceSource(
         return source
       }
 
-      source = receiveFetch(source, action.fetchId, action.fetchRange)
+      source = receiveFetch(source, action.fetchRange)
 
       return action.type === 'RECEIVE_RESOURCES'
         ? parseSourceResources(source, action.rawResources, action.mayBeEdited, resourceStore, context)

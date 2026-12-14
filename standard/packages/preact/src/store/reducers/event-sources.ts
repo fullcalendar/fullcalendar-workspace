@@ -99,7 +99,7 @@ export function reduceEventSources(
         return eventSources
       }
 
-      eventSource = receiveFetch(eventSource, action.fetchId, action.fetchRange)
+      eventSource = receiveFetch(eventSource, action.fetchRange)
 
       return {
         ...eventSources,
