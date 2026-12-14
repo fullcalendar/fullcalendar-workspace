@@ -308,7 +308,7 @@ function buildPublicIdMaps(eventStore: EventStore): {
     const def = defs[instance.defId]
     const { publicId } = def
 
-    if (publicId) {
+    if (publicId && !def.recurringDef) { // an occurrence's id is for that start only
       (instanceIdMap[publicId] ||= []).push(instanceId)
     }
   }

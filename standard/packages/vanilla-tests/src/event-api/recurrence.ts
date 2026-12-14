@@ -59,4 +59,71 @@ describe('recurring events', () => {
     ])
     expect(getEventEls(calendar.el)).toHaveLength(2)
   })
+
+  describe('across navigation', () => {
+    // 2024-01-10 and 2024-01-12 are in both ranges
+    function buildCalendar(options = {}): Calendar {
+      return initCalendar({
+        initialView: 'sevenDays',
+        views: { sevenDays: { type: 'timeGrid', duration: { days: 7 }, dateIncrement: { days: 1 } } },
+        initialDate: '2024-01-08',
+        events: [{ id: 'a', title: 'a', daysOfWeek: [3, 5], startTime: '09:00', endTime: '10:00' }],
+        ...options,
+      })
+    }
+
+    it('keeps the occurrences still in view: their ids, objects and elements', async () => {
+      const mounts: string[] = []
+      const unmounts: string[] = []
+      const calendar = buildCalendar({
+        eventDidMount: ({ event }) => { mounts.push(event.startStr) },
+        eventWillUnmount: ({ event }) => { unmounts.push(event.startStr) },
+      })
+      await waitForSettle()
+      const instances = calendar.getCurrentData().eventStore.instances
+      expect(Object.keys(instances)).toHaveLength(2)
+      const els = getEventEls(calendar.el)
+      mounts.length = 0
+
+      calendar.next()
+      await waitForSettle()
+      expect(calendar.getCurrentData().eventStore.instances).toBe(instances)
+      expect(getEventEls(calendar.el)).toEqual(els)
+      expect(mounts).toEqual([])
+      expect(unmounts).toEqual([])
+    })
+
+    it('still changes the event through an EventApi object from before', async () => {
+      const calendar = buildCalendar()
+      const event = calendar.getEvents()[1]
+      calendar.next()
+      event.setProp('title', 'changed')
+      await waitForSettle()
+      expect(calendar.getEvents().map((event) => event.title)).toEqual(['changed', 'changed'])
+      expect(getEventEls(calendar.el).map((el) => el.textContent).join()).toContain('changed')
+    })
+
+    it('puts an occurrence that was moved back where its rule says', async () => {
+      const calendar = buildCalendar()
+      calendar.getEvents()[0].setStart('2024-01-11T12:00:00')
+      expect(getDates(calendar)[0][0]).toBe('2024-01-11T12:00:00Z')
+      calendar.next()
+      await waitForSettle()
+      expect(getDates(calendar).map(([start]) => start)).toEqual(['2024-01-10T09:00:00Z', '2024-01-12T09:00:00Z'])
+    })
+  })
+
+  it('becomes a single event, and one becomes recurring, under the same id', async () => {
+    const recurring = { id: 'a', daysOfWeek: [3, 5], startTime: '09:00' }
+    const single = { id: 'a', start: '2024-01-09T12:00:00' }
+    const calendar = initCalendar({ initialView: 'timeGridWeek', initialDate: '2024-01-08', events: [recurring] })
+    const getStarts = () => calendar.getEvents().map((event) => event.startStr)
+
+    calendar.setOption('events', [single])
+    expect(getStarts()).toEqual(['2024-01-09T12:00:00Z'])
+    calendar.setOption('events', [recurring])
+    expect(getStarts()).toEqual(['2024-01-10T09:00:00Z', '2024-01-12T09:00:00Z'])
+    await waitForSettle()
+    expect(getEventEls(calendar.el)).toHaveLength(2)
+  })
 })

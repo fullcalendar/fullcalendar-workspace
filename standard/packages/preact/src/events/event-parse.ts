@@ -102,12 +102,7 @@ export function parseEvent(
 
   if (singleRes) {
     let def = parseEventDef(refined, extra, eventSource ? eventSource.sourceId : '', singleRes.allDay, singleRes.hasEnd, context, defIdMap)
-    let instance = createEventInstance(def.defId, singleRes.range)
-    let reusedInstanceId = takeReusedId(instanceIdMap, def.publicId)
-
-    if (reusedInstanceId) {
-      instance.instanceId = reusedInstanceId
-    }
+    let instance = createEventInstance(def.defId, singleRes.range, takeReusedId(instanceIdMap, def.publicId))
 
     return { def, instance }
   }
@@ -269,8 +264,8 @@ function computeIsDefaultAllDay(eventSource: EventSource<any> | null, context: C
 The next internal id an earlier parse gave an event with this public id, taken so that the n-th event
 with a public id gets the n-th one, and neither replaces the other
 */
-function takeReusedId(idMap: { [publicId: string]: string[] } | undefined, publicId: string | undefined): string {
+function takeReusedId(idMap: { [publicId: string]: string[] } | undefined, publicId: string | undefined): string | undefined {
   let ids = idMap && publicId && idMap[publicId]
 
-  return (ids && ids.shift()) || ''
+  return (ids && ids.shift()) || undefined
 }

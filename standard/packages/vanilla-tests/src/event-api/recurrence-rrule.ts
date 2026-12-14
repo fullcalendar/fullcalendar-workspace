@@ -382,4 +382,18 @@ describe('rrule plugin', () => {
     await waitForSettle()
     expectInstance('11a')
   })
+
+  it('keeps every occurrence of an all-day rule that repeats within a day', async () => {
+    const calendar = await initRRuleCalendar({
+      events: [{ id: 'a', allDay: true, rrule: { freq: 'hourly', interval: 8, dtstart: '2018-09-13', count: 5 } }],
+    })
+    const getDays = () => getSortedStarts(calendar).map((start) => start.slice(0, 10))
+    const expected = ['2018-09-13', '2018-09-13', '2018-09-13', '2018-09-14', '2018-09-14']
+    expect(getDays()).toEqual(expected)
+    calendar.next()
+    calendar.prev()
+    expect(getDays()).toEqual(expected)
+    await waitForSettle()
+    expect(getEventEls(calendar.el)).toHaveLength(5)
+  })
 })

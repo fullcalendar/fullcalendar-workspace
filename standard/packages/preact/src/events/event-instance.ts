@@ -232,12 +232,9 @@ export type EventInstanceHash = { [instanceId: string]: EventInstance }
 export function createEventInstance(
   defId: string,
   range: EventInstanceRange,
+  instanceId = guid(),
 ): EventInstance {
-  return {
-    instanceId: guid(),
-    defId,
-    range,
-  }
+  return { instanceId, defId, range }
 }
 
 // whether any of the ranges contains the instance range

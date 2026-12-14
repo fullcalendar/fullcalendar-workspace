@@ -6,7 +6,7 @@ import { Duration } from '../datelib/duration'
 import { PlainMs, startOfDay } from '../datelib/marker'
 import { EventStore } from './event-store'
 import { CalendarContext } from '../context/CalendarContext'
-import { filterHash } from '../util/object'
+import { filterHash, keepEqualValues, PARSED_ITEM_DEPTH } from '../util/object'
 import { EventRefined } from './event-parse'
 
 /*
@@ -57,6 +57,10 @@ export function parseRecurring(
   return null
 }
 
+/*
+An occurrence is named by its event and its start, so it has the same id, and is the same object, however
+often the event is expanded: its element, its selection and an EventApi object for it stay across navigation
+*/
 export function expandRecurring(eventStore: EventStore, framingRange: DateRange, context: CalendarContext): EventStore {
   let { dateEnv, pluginHooks, options } = context
   let { defs, instances } = eventStore
@@ -80,16 +84,23 @@ export function expandRecurring(eventStore: EventStore, framingRange: DateRange,
       let starts = expandRecurringRanges(def, duration, framingRange, dateEnv, pluginHooks.recurringTypes)
 
       for (let start of starts) {
-        let instance = createEventInstance(defId, {
+        let name = `${defId}:${def.allDay ? start : dateEnv.zone.toZoned(start)}`
+        let instanceId = name
+
+        // a rule may give several on one day, all-day
+        for (let i = 1; instances[instanceId]; i += 1) {
+          instanceId = `${name}:${i}`
+        }
+
+        instances[instanceId] = createEventInstance(defId, {
           start,
           end: dateEnv.add(start, duration),
-        })
-        instances[instance.instanceId] = instance
+        }, instanceId)
       }
     }
   }
 
-  return { defs, instances }
+  return { defs, instances: keepEqualValues(eventStore.instances, instances, PARSED_ITEM_DEPTH) }
 }
 
 /*
