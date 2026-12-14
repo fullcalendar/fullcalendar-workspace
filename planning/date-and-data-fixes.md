@@ -44,7 +44,8 @@ branch.
 | Bug | Tickets | Step | Checked |
 |---|---|---|---|
 | A `TZID` is read in the calendar's zone, also in recurring events | #7364, #7805, #7456 (closed), #6870 (closed) | D8 | code |
-| A `DURATION` is an hour too long or short across a clock change | none | D8 | ical.js (Astra) |
+| A `DURATION` is an hour too long or short across a clock change | none | D8 | ical.js 2.2.1 |
+| So is a recurring event with a `DTEND` | none | D8 | ical.js 2.2.1 |
 
 ### Events and the Event Object
 

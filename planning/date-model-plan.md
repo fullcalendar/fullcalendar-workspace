@@ -475,6 +475,11 @@ One rule for every timed event, single or recurring. Resolve the start to a mome
   - An edit that needs a default end (`setEnd(null)`, for example) uses the calendar's current clock, like the
     rest of an edit.
 - **An end given as a time** (`end`, or a simple rule's `endTime`) is resolved to a moment by itself.
+  - **`endTime` stays a clock time for every occurrence** (decided 2026-12-13). A simple rule may have no
+    first occurrence to take a length from, `duration` already says "for 8 hours", and 7.1.5 does this.
+- **A recurring iCalendar event's `DTEND`** is the first occurrence's end only. Every occurrence gets the first
+  one's real length, as a duration in milliseconds, because RFC 5545 says so (decided 2026-12-13). See
+  `rrule-ical-time-zones.md`.
 
 One function does it, from a start, a duration and a clock. Parsing, recurrence, mutations, external drops and
 the iCalendar connector share it, through the facade. It replaces `addDurationToEdge` and
@@ -482,13 +487,14 @@ the iCalendar connector share it, through the facade. It replaces `addDurationTo
 
 So with `duration: '08:00'`, an event from 10 PM ends at 5 AM on the night New York repeats an hour, and at
 7 AM on the night it skips one. With `endTime: '30:00'` it ends at 6 AM on both. `duration: { days: 1 }` ends
-at the same time the next day.
+at the same time the next day. In a feed, a nightly event whose first `DTEND` is 6 AM, 8 hours after its start,
+ends at 5 AM and 7 AM on those nights, like `duration: '08:00'`.
 
 **What this changes from 7.1.5,** only for events that span a clock change: a recurring event's `duration`,
 and the default duration of an event whose start has no offset. 7.1.5 adds both to the clock reading, so 10
 PM plus 8 hours is 6 AM, 9 hours later. A `Z` rule's event even changes its length with the calendar's zone:
 9 hours in New York, 8 in UTC (run on 7.1.5). Exact single events already do it right (`addDurationToEdge`),
-except with a duration that mixes days and hours.
+except with a duration that mixes days and hours. Recurring events in iCalendar feeds change the same way.
 
 ## Recurrence
 

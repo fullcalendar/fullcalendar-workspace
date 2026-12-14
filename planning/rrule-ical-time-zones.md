@@ -183,9 +183,13 @@ input named one.
      - For a recurring event with a `DTEND`, the standard gives every occurrence the first one's real length:
        "the same exact duration will apply to all the members of the generated recurrence set" (3.8.5.3, no
        errata). It gives no example with a clock change.
-       **Decided (2026-12-13):** follow the standard, so a 10 PM–6 AM shift ends at 5 AM that night. ical.js
-       gives 6 AM today. Simple recurrence's `endTime` is different: it stays a clock time (the date plan's
-       "Ends").
+       **Decided (2026-12-13):** follow the standard, so a 10 PM–6 AM shift ends at 5 AM that night. Simple
+       recurrence's `endTime` is different: it stays a clock time (the date plan's "Ends").
+       - ical.js 2.2.1 takes the first one's real length too, but adds it to the clock reading, which gives 6 AM
+         (run in Node).
+       - So a series that **starts** on that night is wrong from its first event: it ends at 7 AM, though its
+         `DTEND` says 6 AM. After, the first ends at 6 AM. Its real length is 9 hours, so the later ones end at
+         7 AM, as they do now. That's what the standard says, and it's rare. Add a spec for it.
    - `IcalExpander.js` reads every `EXDATE` value and compares in epoch milliseconds.
    - Later, optional: on a `timeZone` change, re-expand the parsed file instead of downloading it
      again, which removes #7364's flicker.
@@ -202,7 +206,9 @@ below):
   timed instead of all-day;
 - offset rules: days, months and hours on the offset's clock, instead of UTC's;
 - iCalendar `TZID` times: the right moment instead of the wall-clock reading in the calendar's zone;
-- exact occurrences in a fold's second hour: drawn there, instead of an hour early.
+- exact occurrences in a fold's second hour: drawn there, instead of an hour early;
+- events that run through a clock change: an rrule's `duration`, and a feed's `DURATION` or recurring `DTEND`,
+  are real time, so the end moves by an hour on that night only.
 
 What doesn't change: `Z` rules keep their UTC time of day; floating rules keep the calendar's clock;
 `Date` inputs keep today's all-day guess (#6689 stays a feature request).
@@ -229,6 +235,7 @@ iCalendar, with plan step 8:
 
 ```md
 - FIX: iCalendar events with a `TZID` now show at their correct time. They were read in the calendar's time zone (#7364, #7456, #7805, #6870)
+- FIX: A recurring iCalendar event, or one with a `DURATION`, lasted an hour too long or too short if daylight saving changed during it
 ```
 
 ## Neon's review
