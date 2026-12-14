@@ -109,6 +109,8 @@ export function isPropsEqualShallow(props0: any, props1: any) {
   return isPropsEqualWithFunc(props0, props1, valuesIdentical)
 }
 
+const MAX_INPUT_DEPTH = 4 // where a plain object counts as one value
+
 /*
 Whether two inputs, as an app gives them (option values, say), are the same input, so that a new but
 equal value, like one a React render builds again, isn't a change. The value's shape decides how deep
@@ -119,22 +121,29 @@ it looks:
 - plain objects, by their values, each compared by this rule, a few levels deep (`views` > a view >
   `buttons` > a button is the deepest option). One with symbol keys is never equal to another
 Anything else, such as a function or a class instance, must be the same object.
-`depth` starts it deeper, so it looks less deep
+`depth` starts it deeper, so it looks less deep. With `mayBeEdited`, the app may have edited an object in
+place, so the same object isn't proof of the same values, and counts as a change
 */
-export function isInputEqual(input0: any, input1: any, depth = 0): boolean {
-  if (isItemInputEqual(input0, input1)) {
-    return true
+export function isInputEqual(input0: any, input1: any, depth = 0, mayBeEdited = false): boolean {
+  if (input0 === input1) {
+    return !mayBeEdited || typeof input0 !== 'object' || !input0
   }
 
-  if (Array.isArray(input0) && Array.isArray(input1)) {
-    return isArraysEqual(input0, input1, isItemInputEqual)
+  if (input0 instanceof Date && input1 instanceof Date) {
+    return input0.valueOf() === input1.valueOf()
+  }
+
+  if (depth <= MAX_INPUT_DEPTH && Array.isArray(input0) && Array.isArray(input1)) {
+    return isArraysEqual(input0, input1, (item0, item1) => (
+      isInputEqual(item0, item1, MAX_INPUT_DEPTH + 1, mayBeEdited)
+    ))
   }
 
   if (
-    depth < 4 && isPlainObject(input0) && isPlainObject(input1) &&
+    depth < MAX_INPUT_DEPTH && isPlainObject(input0) && isPlainObject(input1) &&
     !Object.getOwnPropertySymbols(input0).length && !Object.getOwnPropertySymbols(input1).length
   ) {
-    return isPropsEqualWithFunc(input0, input1, (val0, val1) => isInputEqual(val0, val1, depth + 1))
+    return isPropsEqualWithFunc(input0, input1, (val0, val1) => isInputEqual(val0, val1, depth + 1, mayBeEdited))
   }
 
   return false
@@ -183,12 +192,7 @@ which other items may share: a kept item must not hold an equal copy of an objec
 */
 export const PARSED_ITEM_DEPTH = 2
 
-function isItemInputEqual(input0: any, input1: any): boolean {
-  return input0 === input1 ||
-    (input0 instanceof Date && input1 instanceof Date && input0.valueOf() === input1.valueOf())
-}
-
-function isPlainObject(input: any): boolean {
+export function isPlainObject(input: any): boolean {
   if (typeof input === 'object' && input) {
     let proto = Object.getPrototypeOf(input)
     return proto === Object.prototype || proto === null

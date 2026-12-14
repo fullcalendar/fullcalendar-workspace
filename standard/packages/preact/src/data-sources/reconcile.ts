@@ -1,0 +1,97 @@
+import { guid } from '../util/misc'
+import { isInputEqual, isPlainObject } from '../util/object'
+
+/*
+One item of a list the app gives, such as an event, and what it was parsed into, kept so that the next
+list is only parsed where it changed
+*/
+export interface Entry<Item> {
+  id: string // ours. stays as long as it's the same event
+  publicId: string
+  raw?: unknown // the object the app gave. the same one again is the same event
+  inputCopy?: unknown // a shallow copy of what was parsed, since the app may edit its object later
+  item?: Item | null // null if it was invalid. undefined if it wasn't parsed from a list (addEvent)
+}
+
+// the fields of an event or resource, and anything below by identity
+const RAW_ITEM_DEPTH = 3
+
+/*
+Matches a new list with the previous one, and parses only what's new or changed.
+
+`inputs` are what's parsed: the same array as `raws`, or what a transform returned for each. `mayBeEdited`: the app
+may have edited the objects in place, so that the same object isn't proof of the same values. `isStale`:
+something else that parsing depends on changed, so everything is parsed again, but still matched
+*/
+export function reconcileList<Item>(
+  prevEntries: Entry<Item>[],
+  raws: any[],
+  inputs: any[],
+  parse: (input: any, id: string) => Item | null,
+  keepEqualItem: (prevItem: Item, item: Item, mayBeEdited: boolean) => Item,
+  mayBeEdited: boolean,
+  isStale: boolean,
+): Entry<Item>[] {
+  let matches = matchEntries(prevEntries, raws, inputs)
+  let canSkipSame = raws === inputs && !mayBeEdited // a transform may edit in place
+
+  return inputs.map((input, i) => {
+    let raw = raws[i]
+    let publicId = getPublicId(input)
+    let match = matches[i]
+
+    if (match && match.item !== undefined && !isStale && (
+      (canSkipSame && match.raw === raw) ||
+      isInputEqual(match.inputCopy, input, RAW_ITEM_DEPTH, mayBeEdited)
+    )) {
+      return { ...match, publicId, raw }
+    }
+
+    let id = match ? match.id : guid()
+    let item = parse(input, id)
+
+    if (match && match.item && item) {
+      item = keepEqualItem(match.item, item, mayBeEdited) // '10:00' and '10:00:00' are the same time
+    }
+
+    return { id, publicId, raw, inputCopy: isPlainObject(input) ? { ...input } : input, item }
+  })
+}
+
+/*
+The previous entry for each new one. First those given as the same object, for the whole list, so that
+another with the same public id can't take one's entry. Then by public id: the n-th left with an id is
+the n-th new one with it
+*/
+function matchEntries<Item>(prevEntries: Entry<Item>[], raws: any[], inputs: any[]): (Entry<Item> | undefined)[] {
+  let byRaw = groupEntries(prevEntries, (entry) => entry.raw)
+  let matches = raws.map((raw) => byRaw.get(raw)?.shift())
+  let matched = new Set(matches)
+  let byPublicId = groupEntries(prevEntries, (entry) => !matched.has(entry) && entry.publicId)
+
+  return matches.map((match, i) => match || byPublicId.get(getPublicId(inputs[i]))?.shift())
+}
+
+function groupEntries<Item>(entries: Entry<Item>[], getKey: (entry: Entry<Item>) => unknown): Map<unknown, Entry<Item>[]> {
+  let groups = new Map<unknown, Entry<Item>[]>()
+
+  for (let entry of entries) {
+    let key = getKey(entry)
+
+    if (key) {
+      let group = groups.get(key)
+
+      if (group) {
+        group.push(entry)
+      } else {
+        groups.set(key, [entry])
+      }
+    }
+  }
+
+  return groups
+}
+
+function getPublicId(input: any): string {
+  return input && input.id != null ? String(input.id) : ''
+}

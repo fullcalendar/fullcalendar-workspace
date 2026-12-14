@@ -149,7 +149,7 @@ describe('HostComponent', () => {
     expect(component.eventRenderCnt).toBe(1);
     component.addEventReset();
     fixture.detectChanges();
-    expect(component.eventRenderCnt).toBe(3); // +2 (the two events were freshly rendered)
+    expect(component.eventRenderCnt).toBe(2); // +1 (the first event keeps its element)
   });
 
   it('should handle new events async function', (done) => {
@@ -210,7 +210,7 @@ describe('HostComponentWithEventAttr', () => {
     expect(component.eventRenderCnt).toBe(1);
     component.addEventReset();
     fixture.detectChanges();
-    expect(component.eventRenderCnt).toBe(3); // +2 (the two events were freshly rendered)
+    expect(component.eventRenderCnt).toBe(2); // +1 (the first event keeps its element)
   });
 })
 
@@ -370,8 +370,9 @@ class DeepHostComponent {
 
   calendarOptions: CalendarOptions = {
     ...DEFAULT_OPTIONS,
-    events: [buildEvent()] as any,
+    events: [{ ...buildEvent(), dept: { name: 'sales' } }] as any,
     eventTitleClass: 'my-event-title',
+    eventClass: (info) => `dept-${info.event.extendedProps['dept']?.name}`,
     eventDidMount: this.handleEventDidMount.bind(this)
   };
   eventRenderCnt = 0;
@@ -382,6 +383,10 @@ class DeepHostComponent {
 
   updateEventTitle(title: string) {
     (this.calendarOptions.events as any)[0].title = title;
+  }
+
+  updateEventDeptName(name: string) { // in an object inside the event
+    (this.calendarOptions.events as any)[0].dept.name = name;
   }
 
   setEventFunc(timeout: number) {
@@ -416,7 +421,7 @@ describe('DeepHostComponent', () => {
     expect(component.eventRenderCnt).toBe(1);
     component.addEventAppend();
     fixture.detectChanges();
-    expect(component.eventRenderCnt).toBe(3); // +2 (the two events were freshly rendered)
+    expect(component.eventRenderCnt).toBe(2); // +1 (the first event keeps its element)
   });
 
   it('should render event mutation', async () => {
@@ -427,14 +432,24 @@ describe('DeepHostComponent', () => {
 
     await new Promise(resolve => setTimeout(resolve, 100)); // wait for event positioning
     expect(fixture.nativeElement.querySelector('.my-event-title').innerText).toBe('another title');
-    expect(component.eventRenderCnt).toBe(2); // +1
+    expect(component.eventRenderCnt).toBe(1); // +0 (the event keeps its element)
 
     component.updateEventTitle('another title');
     fixture.detectChanges();
 
     await new Promise(resolve => setTimeout(resolve, 100)); // wait for event positioning
     expect(fixture.nativeElement.querySelector('.my-event-title').innerText).toBe('another title');
-    expect(component.eventRenderCnt).toBe(2); // +0 (didn't rerender anything)
+    expect(component.eventRenderCnt).toBe(1); // +0
+  });
+
+  it('should render a change in an object inside an event', async () => {
+    expect(fixture.nativeElement.querySelector('.dept-sales')).toBeTruthy();
+    component.updateEventDeptName('support');
+    fixture.detectChanges();
+
+    await new Promise(resolve => setTimeout(resolve, 100)); // wait for event positioning
+    expect(fixture.nativeElement.querySelector('.dept-sales')).toBeFalsy();
+    expect(fixture.nativeElement.querySelector('.dept-support')).toBeTruthy();
   });
 
   it('should handle new events async function', (done) => {

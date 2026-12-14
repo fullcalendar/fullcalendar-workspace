@@ -13,7 +13,6 @@ import { EventSource } from '../event-sources/event-source'
 import { identity, Identity, refineProps, GenericRefiners } from '../options/refine'
 import { Dictionary } from '../util/object'
 import { EVENT_UI_REFINERS, createEventUi, EventUiInput, EventUiRefined } from './event-ui'
-import { EventDefIdMap, EventInstanceIdMap } from '../store/reducers/event-store'
 
 export const EVENT_NON_DATE_REFINERS = {
   id: String,
@@ -65,8 +64,7 @@ export function parseEvent(
   context: CalendarContext,
   allowOpenRange: boolean,
   refiners = buildEventRefiners(context),
-  defIdMap?: EventDefIdMap,
-  instanceIdMap?: EventInstanceIdMap,
+  id = guid(), // of the def, and of a single event's instance
 ): EventTuple | null {
   let { refined, extra } = refineEventDef(raw, context, refiners)
 
@@ -86,7 +84,7 @@ export function parseEvent(
       recurringRes.allDay,
       Boolean(recurringRes.duration),
       context,
-      defIdMap,
+      id,
     )
 
     def.recurringDef = { // don't want all the props from recurringRes. TODO: more efficient way to do this
@@ -101,8 +99,8 @@ export function parseEvent(
   let singleRes = parseSingle(refined, defaultAllDay, context, allowOpenRange)
 
   if (singleRes) {
-    let def = parseEventDef(refined, extra, eventSource ? eventSource.sourceId : '', singleRes.allDay, singleRes.hasEnd, context, defIdMap)
-    let instance = createEventInstance(def.defId, singleRes.range, takeReusedId(instanceIdMap, def.publicId))
+    let def = parseEventDef(refined, extra, eventSource ? eventSource.sourceId : '', singleRes.allDay, singleRes.hasEnd, context, id)
+    let instance = createEventInstance(id, singleRes.range, id)
 
     return { def, instance }
   }
@@ -132,7 +130,7 @@ export function parseEventDef(
   allDay: boolean,
   hasEnd: boolean,
   context: CalendarContext,
-  defIdMap?: EventDefIdMap,
+  defId = guid(),
 ): EventDef {
   let def: EventDef = {
     title: refined.title || '',
@@ -140,7 +138,7 @@ export function parseEventDef(
     publicId: refined.id || '',
     url: refined.url || '',
     recurringDef: null,
-    defId: takeReusedId(defIdMap, refined.id) || guid(),
+    defId,
     sourceId,
     allDay,
     hasEnd,
@@ -258,14 +256,4 @@ function computeIsDefaultAllDay(eventSource: EventSource<any> | null, context: C
   }
 
   return res
-}
-
-/*
-The next internal id an earlier parse gave an event with this public id, taken so that the n-th event
-with a public id gets the n-th one, and neither replaces the other
-*/
-function takeReusedId(idMap: { [publicId: string]: string[] } | undefined, publicId: string | undefined): string | undefined {
-  let ids = idMap && publicId && idMap[publicId]
-
-  return (ids && ids.shift()) || undefined
 }

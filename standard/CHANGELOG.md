@@ -45,7 +45,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 React, Vue and the web component give all the options again on each re-render, and `resetOptions` does the same.
 
 - FIX: An option given again as an equal value in a new object or array is no change. Before, some options were compared this way and others weren't. Now nested objects, arrays and dates are compared for every option. For example, an inline `locales` array rebuilt the calendar's dates and called `datesSet` on every re-render (#7701)
-- CHANGE: Since arrays are compared by their items, a new array of the same objects is no change, even if one of those objects was changed in place. To show a changed event or resource, give a new object for it: `events.map((event) => event.id === id ? { ...event, title } : event)`
+- CHANGE: Since arrays are compared by their items, a new array of the same objects is no change, even if one of those objects was changed in place. An event that you change in place is also ignored when the array got another event. To show a changed event or resource, give a new object for it, and for any changed object inside it: `events.map((event) => event.id === id ? { ...event, title } : event)`. Vue, and Angular with `deepChangeDetection`, still show changes made in place, at any depth
+- CHANGE: When `events` changes, an event given as the same object keeps its element, even without an `id`, so `eventDidMount` isn't called for it again
 - FIX: An option left out (a React prop removed, say) kept its old value. Now it goes back to its default. Events, event sources and resources left out are removed
 - FIX: A change to `events` removed the sources given in `eventSources`, and a change to `eventSources` removed the `events`
 - FIX: In Vue and Angular, an `events` array changed in place wasn't shown when `eventSources` was given too
@@ -79,6 +80,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - PERF: The first update after the calendar rendered re-rendered the whole view even when nothing had changed, calling view hooks like `tableClass` again. In React, this happened on the first re-render with unchanged props
 - PERF: Fetching events again (`refetchEvents()`, or navigating with a function or JSON feed source) replaced every event's element, calling `eventWillUnmount` and `eventDidMount` for each. Now an event with an `id` that didn't change keeps its element, so its mount hooks aren't called again and its focus or hover state stays, and only changed events re-render. In a 400-event resource timeline, a refetch with the same events takes about 6 ms in React instead of 27
 - PERF: A new `events` array with one event changed re-rendered every event, calling `eventContent` and the other event hooks for each. Now only the changed event re-renders, as with `setProp`. The same goes for a new `resources` array: only the changed resource and its events re-render. In React, changing one event or resource in a 400-event resource timeline went from about 160 ms to 7–22 ms
+- PERF: A new `events` array only has its changed events parsed. Changing one event of 5,000, most of them out of view, takes about 5 ms instead of 19
 
 ## v7.1.5
 

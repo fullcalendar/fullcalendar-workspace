@@ -286,8 +286,9 @@ const COMPONENT_FOR_EVENT_MANIP = {
     const calendarOptions: CalendarOptions = reactive({
       ...DEFAULT_OPTIONS,
       eventClass: 'my-event',
+      eventContent: (info) => info.event.title + (info.event.extendedProps.dept?.name || ''),
       events: [
-        { title: 'event0', start: INITIAL_DATE }
+        { title: 'event0', start: INITIAL_DATE, dept: { name: 'sales' } }
       ]
     })
 
@@ -299,7 +300,11 @@ const COMPONENT_FOR_EVENT_MANIP = {
       (calendarOptions.events as any[])[0].title = title
     }
 
-    expose({ addEvent, updateTitle })
+    function updateDeptName(name: string) { // in an object inside the event
+      (calendarOptions.events as any[])[0].dept.name = name
+    }
+
+    expose({ addEvent, updateTitle, updateDeptName })
 
     return () => h(FullCalendar, { options: calendarOptions })
   }
@@ -312,6 +317,15 @@ test('reacts to event adding', async () => {
   ;(wrapper.vm as any).addEvent()
   await nextTick()
   expect(wrapper.findAll('.my-event').length).toBe(2)
+})
+
+test('reacts to a change in an object inside an event', async () => {
+  let wrapper = mount(COMPONENT_FOR_EVENT_MANIP)
+  expect(wrapper.find('.my-event').text()).toContain('sales')
+
+  ;(wrapper.vm as any).updateDeptName('support')
+  await nextTick()
+  expect(wrapper.find('.my-event').text()).toContain('support')
 })
 
 test('reacts to event property changes', async () => {

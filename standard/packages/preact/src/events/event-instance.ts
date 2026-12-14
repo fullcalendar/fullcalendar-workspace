@@ -81,7 +81,7 @@ export function buildRangeEdgeOutput(
 
   if (!omitTime && instantMs != null) {
     // the offset of this exact instant. the marker can't tell the two copies of a repeated hour apart
-    const timeZoneOffset = Math.round(dateEnv.zone.offsetAt(instantMs as ZonedMs) / 60000)
+    const timeZoneOffset = dateEnv.zone.offsetAt(instantMs as ZonedMs) / 60000
 
     return {
       marker: canonicalMarker,

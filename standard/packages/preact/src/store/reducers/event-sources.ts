@@ -1,7 +1,10 @@
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
-import { arrayToHash, filterHash } from '../../util/object'
+import { arrayToHash, filterHash, mapHash } from '../../util/object'
 import { DateRange } from '../../datelib/date-range'
+import { DateEnv } from '../../datelib/env'
+import { parseSourceEvents, rezoneSourceEvents } from '../../events/event-entries'
+import { EventStore } from '../../events/event-store'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Action } from '../actions'
 import { guid } from '../../util/misc'
@@ -29,6 +32,7 @@ export function reduceEventSources(
   eventSources: EventSourceHash,
   action: Action,
   dateProfile: DateProfile,
+  eventStore: EventStore, // the previous
   context: CalendarContext,
 ): EventSourceHash {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
@@ -49,7 +53,13 @@ export function reduceEventSources(
 
       return {
         ...eventSources,
-        [action.sourceId]: { ...eventSource, _raw: action.rawEvents, meta: action.rawEvents },
+        [action.sourceId]: parseSourceEvents(
+          { ...eventSource, _raw: action.rawSource, meta: action.rawEvents },
+          action.rawEvents,
+          action.mayBeEdited,
+          eventStore,
+          context,
+        ),
       }
     }
 
@@ -75,8 +85,23 @@ export function reduceEventSources(
       )
 
     case 'RECEIVE_EVENTS':
-    case 'RECEIVE_EVENT_ERROR':
-      return receiveResponse(eventSources, action.sourceId, action.fetchId, action.fetchRange)
+    case 'RECEIVE_EVENT_ERROR': {
+      let eventSource = eventSources[action.sourceId]
+
+      if (!eventSource || eventSource.latestFetchId !== action.fetchId) { // removed, or outdated
+        return eventSources
+      }
+
+      eventSource = receiveFetch(eventSource, action.fetchId, action.fetchRange)
+
+      return {
+        ...eventSources,
+        [action.sourceId]: action.type === 'RECEIVE_EVENTS'
+          // a function may give the same objects again, edited, which is why the app refetched
+          ? parseSourceEvents(eventSource, action.rawEvents, true, eventStore, context)
+          : eventSource,
+      }
+    }
 
     case 'REMOVE_ALL_EVENT_SOURCES':
       return {}
@@ -89,12 +114,13 @@ export function reduceEventSources(
 export function reduceEventSourcesNewTimeZone(
   eventSources: EventSourceHash,
   dateProfile: DateProfile,
+  oldDateEnv: DateEnv,
   context: CalendarContext,
 ) {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
 
   return fetchSourcesByIds(
-    eventSources,
+    mapHash(eventSources, (eventSource) => rezoneSourceEvents(eventSource, oldDateEnv, context.dateEnv)),
     excludeStaticSources(eventSources, context),
     activeRange,
     true,
@@ -248,20 +274,6 @@ function fetchSource(
   )
 
   return startFetch(eventSource, fetchId)
-}
-
-function receiveResponse(sourceHash: EventSourceHash, sourceId: string, fetchId: string, fetchRange: DateRange) {
-  let eventSource: EventSource<any> = sourceHash[sourceId]
-
-  if (eventSource) { // not already removed
-    let newEventSource = receiveFetch(eventSource, fetchId, fetchRange)
-
-    if (newEventSource !== eventSource) {
-      return { ...sourceHash, [sourceId]: newEventSource }
-    }
-  }
-
-  return sourceHash
 }
 
 function excludeStaticSources(eventSources: EventSourceHash, context: CalendarContext): EventSourceHash {

@@ -63,6 +63,8 @@ export function parseEventSource(
         failure: refined.failure,
         ui: createEventUi(refined, context),
         extendedProps: extra,
+        entries: [],
+        parseInputs: [],
       }
     }
   }

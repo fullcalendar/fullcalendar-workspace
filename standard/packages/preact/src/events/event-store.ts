@@ -4,7 +4,6 @@ import { EventInput, parseEvent, EventTuple, buildEventRefiners } from './event-
 import { filterHash } from '../util/object'
 import { CalendarContext } from '../context/CalendarContext'
 import { EventSource } from '../event-sources/event-source'
-import { EventDefIdMap, EventInstanceIdMap } from '../store/reducers/event-store'
 
 /*
 A data structure that encapsulates EventDefs and EventInstances.
@@ -22,14 +21,12 @@ export function parseEvents(
   eventSource: EventSource<any> | null,
   context: CalendarContext,
   allowOpenRange?: boolean,
-  defIdMap?: EventDefIdMap,
-  instanceIdMap?: EventInstanceIdMap,
 ): EventStore {
   let eventStore = createEmptyEventStore()
   let eventRefiners = buildEventRefiners(context)
 
   for (let rawEvent of rawEvents) {
-    let tuple = parseEvent(rawEvent, eventSource, context, allowOpenRange, eventRefiners, defIdMap, instanceIdMap)
+    let tuple = parseEvent(rawEvent, eventSource, context, allowOpenRange, eventRefiners)
 
     if (tuple) {
       eventTupleToStore(tuple, eventStore)

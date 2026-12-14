@@ -13,9 +13,9 @@ export const changeHandlerPlugin = {
 
 /*
 Makes the calendar's sources those of `events` and `eventSources`, together. A source whose input is
-still given stays, and an array source's events are reparsed if its option was named as changed (it
-may have changed in place). One new array given in place of one array source (`events` changed, say)
-reparses that source's events, which keeps its id and the ids of events with the same public id. The
+still given stays, and an array source's events are compared again if its option was named as changed
+(it, or an event, may have changed in place). One new array given in place of one array source
+(`events` changed, say) becomes that source's events, and it keeps its id and those of its events. The
 rest are removed and added. Sources added with addEventSource() are removed too.
 
 As it always has, one array given for the calendar's only source replaces all events, those added with
@@ -39,9 +39,10 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
       newInputs.push(input)
     } else {
       let [foundSource] = unfoundSources.splice(foundIndex, 1)
+      let rawEvents = Array.isArray(input) ? input : (input as any).events // in its object form
 
-      if (forcedInputs.indexOf(input) !== -1 && Array.isArray(input)) {
-        resetArraySource(foundSource, input, replacesAll, data)
+      if (forcedInputs.indexOf(input) !== -1 && Array.isArray(rawEvents)) {
+        resetArraySource(foundSource, input, rawEvents)
       }
     }
   }
@@ -50,7 +51,7 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
   let unfoundArraySources = unfoundSources.filter((source) => Array.isArray(source._raw))
 
   if (newArrays.length === 1 && unfoundArraySources.length === 1) {
-    resetArraySource(unfoundArraySources[0], newArrays[0], replacesAll, data)
+    resetArraySource(unfoundArraySources[0], newArrays[0], newArrays[0])
     newInputs.splice(newInputs.indexOf(newArrays[0]), 1)
     unfoundSources.splice(unfoundSources.indexOf(unfoundArraySources[0]), 1)
   }
@@ -65,13 +66,15 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
   for (let newInput of newInputs) {
     data.calendarApi.addEventSource(newInput)
   }
-}
 
-function resetArraySource(source: EventSource<any>, rawEvents: any[], replacesAll: boolean, data: CalendarData) {
-  data.dispatch({
-    type: 'RESET_RAW_EVENTS',
-    sourceId: source.sourceId,
-    rawEvents,
-    replacesAll,
-  })
+  function resetArraySource(source: EventSource<any>, rawSource: any, rawEvents: any[]) {
+    data.dispatch({
+      type: 'RESET_RAW_EVENTS',
+      sourceId: source.sourceId,
+      rawSource,
+      rawEvents,
+      mayBeEdited: forcedInputs.indexOf(rawSource) !== -1,
+      replacesAll,
+    })
+  }
 }

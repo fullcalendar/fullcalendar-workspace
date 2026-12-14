@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Calendar } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { getEventEls } from '../lib/models/events'
+import { TimeGridModel } from '../lib/models/time-grid'
+import { pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
 /*
@@ -110,6 +112,76 @@ describe('recurring events', () => {
       calendar.next()
       await waitForSettle()
       expect(getDates(calendar).map(([start]) => start)).toEqual(['2024-01-10T09:00:00Z', '2024-01-12T09:00:00Z'])
+    })
+
+    it('draws only the occurrence that comes into view', async () => {
+      const mounts: string[] = []
+      const unmounts: string[] = []
+      const calendar = buildCalendar({
+        events: [{ id: 'a', daysOfWeek: [1, 3, 5], startTime: '09:00' }], // 2024-01-08 leaves and 2024-01-15 arrives
+        eventDidMount: ({ event }) => { mounts.push(event.startStr) },
+        eventWillUnmount: ({ event }) => { unmounts.push(event.startStr) },
+      })
+      await waitForSettle()
+      const els = getEventEls(calendar.el)
+      mounts.length = 0
+      calendar.next()
+      await waitForSettle()
+      expect(mounts).toEqual(['2024-01-15T09:00:00Z'])
+      expect(unmounts).toEqual(['2024-01-08T09:00:00Z'])
+      expect(getEventEls(calendar.el).slice(0, 2)).toEqual(els.slice(1))
+    })
+
+    it('keeps the occurrences of an event that\'s fetched again', async () => {
+      const calendar = buildCalendar({
+        events: (_info, success) => success([{ id: 'a', daysOfWeek: [3, 5], startTime: '09:00' }]),
+      })
+      await waitForSettle()
+      const { instances } = calendar.getCurrentData().eventStore
+      const els = getEventEls(calendar.el)
+      calendar.next()
+      await waitForSettle()
+      expect(Object.values(calendar.getCurrentData().eventStore.instances)).toEqual(Object.values(instances))
+      expect(getEventEls(calendar.el)).toEqual(els)
+    })
+
+    it('has each occurrence once after a drag that navigated', async () => {
+      const calendar = buildCalendar({ editable: true, dragScroll: false, eventOverlap: false })
+      await waitForSettle()
+      const timeGrid = new TimeGridModel(calendar.el)
+      const { point } = timeGrid.pointForEventAt('a', '2024-01-10T09:00')
+      await pointer.press(point, async () => {
+        await pointer.move({ x: point.x, y: point.y + 60 })
+        calendar.next()
+        await waitForSettle()
+        await pointer.move({ x: point.x, y: point.y + 80 })
+      })
+      await waitForSettle()
+      expect(calendar.getEvents()).toHaveLength(2)
+      expect(getEventEls(calendar.el)).toHaveLength(2)
+    })
+
+    it('has each occurrence once after a drop is reverted later', async () => {
+      let revert: () => void
+      const calendar = buildCalendar({ editable: true, dragScroll: false, eventDrop: (info) => { revert = info.revert } })
+      await waitForSettle()
+      await new TimeGridModel(calendar.el).dragEvent('a', '2024-01-10T09:00', '2024-01-11T10:00')
+      expect(calendar.getEvents()[0].startStr).toBe('2024-01-11T10:00:00Z')
+      calendar.next()
+      revert!()
+      await waitForSettle()
+      expect(getDates(calendar).map(([start]) => start)).toEqual(['2024-01-10T09:00:00Z', '2024-01-12T09:00:00Z'])
+      expect(getEventEls(calendar.el)).toHaveLength(2)
+    })
+
+    // a rule stays in the zone it was read in
+    it('has each occurrence once, at its moment, after the time zone changed', async () => {
+      const calendar = buildCalendar({ timeZone: 'America/New_York' })
+      calendar.setOption('timeZone', 'Asia/Tokyo')
+      calendar.next()
+      await waitForSettle()
+      expect(getDates(calendar).map(([start]) => start)).toEqual(['2024-01-10T23:00:00+09:00', '2024-01-12T23:00:00+09:00'])
+      expect(getEventEls(calendar.el)).toHaveLength(2)
     })
   })
 

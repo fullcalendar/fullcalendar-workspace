@@ -579,7 +579,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     calendarContext: CalendarContext,
   ) {
     let eventSources = prevState
-      ? reduceEventSources(prevState.eventSources, action, dateProfile, calendarContext)
+      ? reduceEventSources(prevState.eventSources, action, dateProfile, prevState.eventStore, calendarContext)
       : initEventSources(optionsRefiner.currentCalendarOptionsInput, dateProfile, calendarContext)
 
     let eventStore = prevState
@@ -718,7 +718,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     if (prevData) {
       if (prevData.calendarOptions.timeZone !== optionsData.calendarOptions.timeZone) {
         // HACK
-        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
+        newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, prevData.dateEnv, newData)
         newState.eventStore = newData.eventStore = rezoneEventStoreDates(newData.eventStore, prevData!.dateEnv, newData.dateEnv)
         newState.renderableEventStore = newData.renderableEventStore = rezoneEventStoreDates(newData.renderableEventStore, prevData!.dateEnv, newData.dateEnv)
       }

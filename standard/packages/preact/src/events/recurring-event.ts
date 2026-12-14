@@ -64,6 +64,7 @@ often the event is expanded: its element, its selection and an EventApi object f
 export function expandRecurring(eventStore: EventStore, framingRange: DateRange, context: CalendarContext): EventStore {
   let { dateEnv, pluginHooks, options } = context
   let { defs, instances } = eventStore
+  let nameCnts: { [name: string]: number } = {}
 
   // remove existing recurring instances
   // TODO: bad. always expand events as a second step
@@ -85,13 +86,10 @@ export function expandRecurring(eventStore: EventStore, framingRange: DateRange,
 
       for (let start of starts) {
         let name = `${defId}:${def.allDay ? start : dateEnv.zone.toZoned(start)}`
-        let instanceId = name
+        let repeatCnt = nameCnts[name] || 0 // a rule may give several all-day ones on one day
+        let instanceId = repeatCnt ? `${name}:${repeatCnt}` : name
 
-        // a rule may give several on one day, all-day
-        for (let i = 1; instances[instanceId]; i += 1) {
-          instanceId = `${name}:${i}`
-        }
-
+        nameCnts[name] = repeatCnt + 1
         instances[instanceId] = createEventInstance(defId, {
           start,
           end: dateEnv.add(start, duration),
