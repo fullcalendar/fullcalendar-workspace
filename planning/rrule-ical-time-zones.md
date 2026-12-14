@@ -183,7 +183,9 @@ input named one.
      - For a recurring event with a `DTEND`, the standard gives every occurrence the first one's real length:
        "the same exact duration will apply to all the members of the generated recurrence set" (3.8.5.3, no
        errata). It gives no example with a clock change.
-       **To confirm with the owner:** a 10 PM–6 AM shift then ends at 5 AM that night.
+       **Decided (2026-12-13):** follow the standard, so a 10 PM–6 AM shift ends at 5 AM that night. ical.js
+       gives 6 AM today. Simple recurrence's `endTime` is different: it stays a clock time (the date plan's
+       "Ends").
    - `IcalExpander.js` reads every `EXDATE` value and compares in epoch milliseconds.
    - Later, optional: on a `timeZone` change, re-expand the parsed file instead of downloading it
      again, which removes #7364's flicker.
