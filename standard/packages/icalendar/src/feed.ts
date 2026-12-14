@@ -32,7 +32,6 @@ interface Span {
 }
 
 const MS_PER_DAY = 86400000
-const MAX_ITERATIONS = 1000 // for each event
 
 export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
   let root = new ICAL.Component(ICAL.parse(ics))
@@ -111,16 +110,26 @@ export function expandFeed(feedEvents: FeedEvent[], rangeStartMs: number, rangeE
       rangeEndMs / 1000 - Math.min(0, ...shifts) + (shifts.length && MS_PER_DAY / 1000), // clocks may change
       ...exceptions.keys(),
     )
+    let longestMs = Math.max(...[event, ...exceptions.values()].map((someEvent) => {
+      let { startMs, endMs } = buildOccurrence(someEvent, someEvent.startDate)
+      return endMs - startMs
+    }))
+    let firstTime = (rangeStartMs - longestMs - MS_PER_DAY) / 1000 - Math.max(0, ...shifts)
     let seen = new Set<number>() // when a clock change skips an hour, two starts can be the same moment
     let iterator = event.iterator()
     let isRule = event.component.hasProperty('rrule')
 
-    for (let i = 0; i < MAX_ITERATIONS + excluded.size; i++) {
+    // ical.js can only go through the occurrences from the first one, however old it is. There's no limit, because
+    // then those in the range could be missing. Nothing is kept of those before it
+    for (let i = 0; ; i++) {
       let start = i || isRule ? iterator.next() : event.startDate // with only RDATEs, ical.js leaves it out
       let time = start && start.toUnixTime()
 
-      if (!start || (time > lastTime && i)) { // an RDATE can be before the event's start
+      if (!start || (!(time <= lastTime) && i)) { // an RDATE can be before the event's start
         break
+      }
+      if (time < firstTime && !exceptions.has(time) && !periods.has(time)) { // too early to reach the range
+        continue
       }
       if (seen.has(time) || excluded.has(time) || excluded.has(start.toString().slice(0, 10))) {
         continue

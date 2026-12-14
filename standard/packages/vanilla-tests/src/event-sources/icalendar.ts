@@ -666,6 +666,34 @@ describe('iCalendar event source', () => {
       ])).toEqual(['2026-11-10T16:00:00-05:00'])
     })
 
+    it.each([
+      ['a daily event', 'DTSTART;TZID=America/New_York:19960101T090000', 'RRULE:FREQ=DAILY'],
+      ['one with a COUNT', 'DTSTART;TZID=America/New_York:19960101T090000', 'RRULE:FREQ=DAILY;COUNT=20000'],
+      ['an all-day event', 'DTSTART;VALUE=DATE:19960101', 'RRULE:FREQ=DAILY'],
+    ])('shows each occurrence of %s that started decades ago', async (_desc, ...lines) => {
+      const dates = await getDates([lines], { ...octoberToNovember, initialView: 'dayGridWeek' })
+      const days = dates.map((date) => date.slice(0, 10))
+
+      for (let day = 1; day <= 7; day += 1) {
+        expect(days.filter((someDay) => someDay === `2026-11-0${day}`)).toHaveLength(1)
+      }
+    })
+
+    it('shows an occurrence decades after the start that lasts into the view', async () => {
+      expect(await getDates([
+        ['DTSTART:20001020T140000Z', 'DTEND:20001105T140000Z', 'RRULE:FREQ=YEARLY'],
+      ], { ...octoberToNovember, initialView: 'dayGridDay', initialDate: '2026-11-03' })).toEqual([
+        '2026-10-20T10:00:00-04:00 to 2026-11-05T09:00:00-05:00',
+      ])
+    })
+
+    it('moves an occurrence from decades ago into the view', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART:20000101T140000Z', 'RRULE:FREQ=DAILY;COUNT=2000'],
+        ['UID:a', 'DTSTART:20261110T140000Z', 'RECURRENCE-ID:20000105T140000Z'],
+      ])).toEqual(['2026-11-10T09:00:00-05:00'])
+    })
+
     it('can exclude hundreds of occurrences', async () => {
       const dates = Array.from({ length: 620 }, (_, i) => (
         `EXDATE:${new Date(Date.UTC(2025, 2, 1 + i)).toISOString().slice(0, 10).replaceAll('-', '')}T140000Z`

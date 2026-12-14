@@ -99,6 +99,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 ### iCalendar Feeds
 
 - FIX: iCalendar events with a `TZID` now show at their correct time. They were read in the calendar's time zone (#7364, #7456, #7805, #6870)
+- FIX: A recurring iCalendar event was missing after its first 1,000 occurrences
 - FIX: A recurring iCalendar event, or one with a `DURATION`, lasted an hour too long or too short if daylight saving changed during it
 - FIX: An iCalendar event that was moved from a later month into the view wasn't shown
 - FIX: When two recurring iCalendar events were at the same time, moving one occurrence could also replace the other event's
