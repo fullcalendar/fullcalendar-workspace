@@ -235,3 +235,47 @@ and 13; React 2,480, and 1,029 and 1), and Vue's and Angular's. DOM snapshots id
 timeline in React measured 8 ms slower (90 against 82), but not for users: React's development build logs the props
 that changed for the browser's profiler, going through the objects in them. With that off, it's 33 ms before and
 after, and all React scenarios take 267 ms. React's numbers above in this log include it.
+
+## Step 7: independent parts
+
+- `datelib/week-rules.ts` has the week rules and their math, which needs nothing else. The options refiner memoizes
+  them on their own inputs, and `DateEnv` takes the formatting and the week rules.
+- The calendar math stays as methods of `DateEnv`. Passing each caller the parts it needs is more code at every call,
+  for no gain.
+- The plugins' interface already came with steps 3 and 4. The connectors use only that.
+- #7980 (a day repeated in Santiago) is about `toLuxonDateTime`, which v7 doesn't have. `format-luxon3` gets moments.
+
+## Step 8: iCalendar's time zones
+
+- `icalendar/src/feed.ts` replaces the copy of `ical-expander`. ical.js still parses the feed and repeats the rules.
+  Each date gets a time zone whose offsets come from us, and then everything ical.js compares is right: `UNTIL`,
+  `EXDATE`, `RDATE` and `RECURRENCE-ID`.
+- **Different from the plan: for a name like `Europe/Berlin`, our own data comes before the feed's `VTIMEZONE`.**
+  Feeds often describe only a few years, so a rule's later events would be an hour off, and ical.js reads a
+  description with `RDATE`s wrong (0 for the first years). The feed's description is used for other names:
+  `Eastern Standard Time`, and also `EST`, which browsers know as a zone without daylight saving.
+- **Different from the plan: times are passed on as UTC strings** (`…Z`), not numbers, since `eventDataTransform`
+  gets them, and floating times too, already read on the calendar's clock. A new time zone fetches the feed again, so
+  they're read again.
+- ical.js gives the offset from after a clock change for a reading that's repeated or skipped. The standard wants the
+  one from before, so `getFeedZoneOffset` asks about an earlier reading.
+- **Other bugs fixed on the way,** each with a spec:
+  - a moved occurrence replaced one of any event at that time, not only of its own (`UID`);
+  - an occurrence moved from after the view into it wasn't shown;
+  - an event with `RDATE`s and no rule was missing its first date;
+  - one invalid `EXDATE` stopped the whole feed.
+- Three existing specs had a Zurich event's reading as if in UTC. They now expect the moment.
+- **Not changed:** each event is still repeated at most 1,000 times from its start, as before, so a daily event that
+  started three years ago is missing. ical.js takes about 0.1 ms for each, at every navigation, so just raising the
+  limit would make feeds slow. It needs a way to start the rule near the view. ical.js also knows no clock changes after 2035 for time zones that only the feed
+  describes.
+- #7733 (an event shows twice) may be fixed by the `UID` check. Its feed has to be tried.
+
+**Verified, steps 7 and 8 and the data model's review fixes together:** 25 of the new iCalendar specs, and the three
+corrected ones, fail on data model step 5. They also pass with the system in Tokyo and Los Angeles. All suites pass
+in both runtimes (standard 2,514 and 13 skipped, scheduler 1,023 and 13; React 2,527, and 1,035 and 1), and Vue's and
+Angular's. DOM snapshots identical.
+
+**Sizes:** `fullcalendar` 93,397 B (63 B saved), scheduler 35,888 B (21 B saved).
+
+**Timings:** the same (Preact 194 ms, against 196 before step 5; React 271, against 268, without the profiler's part).

@@ -13,8 +13,8 @@ representation: markers became `PlainDateTime` records there, which cost +716 B 
 Revised after Sol's and Neon's reviews (2026-12-11), and after Neon's and Astra's reviews of the finished
 plans (2026-12-13). "Review changes" at the end lists what they found and where it went.
 
-**Status (2026-12-13): every decision is made, and nothing is built yet.** The steps wait only for the
-owner's go-ahead. Matching events to their earlier selves and skipping unchanged ones is separate work,
+**Status (2026-12-14): every step is built,** on the branch `t3/component-data-architecture-review`. What was done
+differently is in `date-model-run-log.md`. Matching events to their earlier selves and skipping unchanged ones is separate work,
 in `data-model-plan.md`. That plan's "How it fits with the date model" lists where the two meet, and the
 best order across both.
 

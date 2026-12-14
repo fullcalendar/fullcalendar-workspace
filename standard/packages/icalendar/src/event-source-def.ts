@@ -1,6 +1,6 @@
 import ICAL from 'ical.js'
-import type { DateRange } from '@fullcalendar/core/protected-api'
-import { IcalExpander } from './ical-expander/IcalExpander'
+import type { DateEnv, DateRange, PlainMs } from '@fullcalendar/core/protected-api'
+import { FeedEvent, expandFeed, parseFeed } from './feed'
 
 const MS_PER_DAY = 86400000
 
@@ -11,7 +11,7 @@ export interface ICalFeedMeta {
 }
 
 interface InternalState {
-  iCalExpanderPromise: Promise<IcalExpander>
+  feedPromise: Promise<FeedEvent[]>
   response: Response | null
 }
 
@@ -36,39 +36,39 @@ export const eventSourceDef = {
       eventSource: {
         meta: ICalFeedMeta
       }
+      context: {
+        dateEnv: DateEnv
+      }
     },
     successCallback, // any
     errorCallback, // any
   ) {
     let meta: ICalFeedMeta = arg.eventSource.meta
     let { internalState } = meta
+    let { dateEnv } = arg.context
 
     /*
-    NOTE: isRefetch is a HACK. we would do the recurring-expanding in a separate plugin hook,
-    but we couldn't leverage built-in allDay-guessing, among other things.
+    NOTE: isRefetch is a HACK. we would do the recurring-expanding in a separate plugin hook
     */
     if (!internalState || arg.isRefetch) {
       internalState = meta.internalState = {
         response: null,
-        iCalExpanderPromise: fetch(
+        feedPromise: fetch(
           meta.url,
           { method: 'GET' },
         ).then((response) => {
           return response.text().then((icsText) => {
             internalState.response = response
-            return new IcalExpander({
-              ics: icsText,
-              skipInvalidDates: true,
-            })
+            return parseFeed(icsText, dateEnv) // a timeZone change fetches again
           })
         }),
       }
     }
 
-    internalState.iCalExpanderPromise.then(
-      (iCalExpander) => {
+    internalState.feedPromise.then(
+      (feedEvents) => {
         successCallback({
-          rawEvents: expandICalEvents(iCalExpander, arg.range),
+          rawEvents: buildRawEvents(feedEvents, arg.range, dateEnv),
           response: internalState.response,
         })
       },
@@ -77,42 +77,24 @@ export const eventSourceDef = {
   },
 }
 
-function expandICalEvents(iCalExpander: IcalExpander, range: DateRange): EventInput[] {
-  // expand the range. because our `range` is timeZone-agnostic UTC
-  // or maybe because ical.js always produces dates in local time? i forget
-  let rangeStart = new Date(range.start - MS_PER_DAY)
-  let rangeEnd = new Date(range.end + MS_PER_DAY)
+function buildRawEvents(feedEvents: FeedEvent[], range: DateRange, dateEnv: DateEnv): EventInput[] {
+  let clock = dateEnv.getTimeZone(dateEnv.timeZone)
 
-  let iCalRes = iCalExpander.between(rangeStart, rangeEnd) // end inclusive. will give extra results
-  let expanded: EventInput[] = []
+  // a day more on each side
+  let rangeStartMs = clock.toZoned(range.start - MS_PER_DAY as PlainMs)
+  let rangeEndMs = clock.toZoned(range.end + MS_PER_DAY as PlainMs)
 
-  // TODO: instead of using startDate/endDate.toString to communicate allDay,
-  // we can query startDate/endDate.isDate. More efficient to avoid formatting/reparsing.
+  return expandFeed(feedEvents, rangeStartMs, rangeEndMs).map(({ event, isAllDay, startMs, endMs }) => ({
+    ...buildNonDateProps(event),
+    allDay: isAllDay,
+    start: formatDate(startMs, isAllDay),
+    end: specifiesEnd(event) ? formatDate(endMs, isAllDay) : null,
+  }))
+}
 
-  // single events
-  for (let iCalEvent of iCalRes.events) {
-    expanded.push({
-      ...buildNonDateProps(iCalEvent),
-      start: iCalEvent.startDate.toString(),
-      end: (specifiesEnd(iCalEvent) && iCalEvent.endDate)
-        ? iCalEvent.endDate.toString()
-        : null,
-    })
-  }
-
-  // recurring event instances
-  for (let iCalOccurence of iCalRes.occurrences) {
-    let iCalEvent = iCalOccurence.item
-    expanded.push({
-      ...buildNonDateProps(iCalEvent),
-      start: iCalOccurence.startDate.toString(),
-      end: (specifiesEnd(iCalEvent) && iCalOccurence.endDate)
-        ? iCalOccurence.endDate.toString()
-        : null,
-    })
-  }
-
-  return expanded
+function formatDate(ms: number, isDay: boolean): string {
+  let str = new Date(ms).toISOString()
+  return isDay ? str.slice(0, 10) : str.slice(0, 19) + 'Z' // without milliseconds, which iCalendar doesn't have
 }
 
 function buildNonDateProps(iCalEvent: ICAL.Event): EventInput {

@@ -3,8 +3,9 @@
 The rrule and iCalendar plugins' time-zone bugs, why the code is the way it is, and a path that
 fits `date-model-plan.md`. Issues are on `fullcalendar/fullcalendar`; open ones are marked.
 
-**Status (2026-12-13): everything here is decided, and nothing is built yet.** rrule's part is step 4 of
-`date-model-plan.md`, and iCalendar's is step 8. "7.1.5" below is the latest stable release.
+**Status (2026-12-14): everything here is built,** on the branch `t3/component-data-architecture-review`. rrule's part
+was step 4 of `date-model-plan.md`, and iCalendar's was step 8. What was done differently is in
+`date-model-run-log.md`. "7.1.5" below is the latest stable release.
 The research behind the decisions, with examples, is in `decisions/` (document 3).
 
 ## Decided with the owner (2026-12-13)
@@ -172,6 +173,8 @@ input named one.
    - `TZID`s defined by a `VTIMEZONE` already resolve in ical.js. A bare IANA `TZID` resolves
      through a small `ICAL.Timezone` adapter over core's `TimeZone`, instead of the machine's
      zone.
+     - **As built:** a name like `Europe/Berlin` always resolves with core's data, also if the feed has a `VTIMEZONE`
+       for it. Feeds often describe only a few years. The reasons are in `date-model-run-log.md`, step 8.
    - Pass each time on by its kind, with `allDay` from `isDate` instead of string guessing: UTC
      and zoned times as exact epoch milliseconds (`toUnixTime() * 1000`), floating as wall-clock,
      `DATE` as a date.

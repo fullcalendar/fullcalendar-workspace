@@ -119,14 +119,14 @@ describe('iCalendar event source', () => {
 
     const events = calendar.getEvents()
     expect(events.map((event) => event.startStr)).toEqual([
-      '2019-04-01T17:30:00Z',
-      '2019-04-08T17:30:00Z',
-      '2019-04-15T17:30:00Z',
-      '2019-04-22T17:30:00Z',
-      '2019-04-29T17:30:00Z',
-      '2019-05-06T17:30:00Z',
+      '2019-04-01T15:30:00Z',
+      '2019-04-08T15:30:00Z',
+      '2019-04-15T15:30:00Z',
+      '2019-04-22T15:30:00Z',
+      '2019-04-29T15:30:00Z',
+      '2019-05-06T15:30:00Z',
     ])
-    expect(events[0].endStr).toBe('2019-04-01T18:30:00Z')
+    expect(events[0].endStr).toBe('2019-04-01T16:30:00Z')
     expect(events[0].title).toBe('Weekly Monday meeting')
     expect(events[0].url).toBe('https://fullcalendar.io/')
     expect(events[0].extendedProps.description).toBe('this is the description')
@@ -139,7 +139,7 @@ describe('iCalendar event source', () => {
 
     const events = calendar.getEvents()
     expect(events).toHaveLength(6)
-    expect(events[0].startStr).toBe('2019-04-01T17:30:00Z')
+    expect(events[0].startStr).toBe('2019-04-01T15:30:00Z')
     expect(events[0].end).toBeNull()
     expect(getEventEls(calendar.el)).toHaveLength(6)
   })
@@ -150,11 +150,11 @@ describe('iCalendar event source', () => {
     const calendar = await loadFeed(recurringWeeklyWithCount)
 
     expect(calendar.getEvents().map((event) => event.startStr)).toEqual([
-      '2019-04-01T17:30:00Z',
-      '2019-04-08T17:30:00Z',
-      '2019-04-15T17:30:00Z',
-      '2019-04-22T17:30:00Z',
-      '2019-04-29T17:30:00Z',
+      '2019-04-01T15:30:00Z',
+      '2019-04-08T15:30:00Z',
+      '2019-04-15T15:30:00Z',
+      '2019-04-22T15:30:00Z',
+      '2019-04-29T15:30:00Z',
     ])
     expect(getEventEls(calendar.el)).toHaveLength(5)
   })
@@ -238,10 +238,323 @@ describe('iCalendar event source', () => {
     })
   })
 
+  describe('time zones', () => {
+    const EASTERN_VTIMEZONE = [ // as Outlook names and describes it
+      'BEGIN:VTIMEZONE',
+      'TZID:Eastern Standard Time',
+      'BEGIN:STANDARD',
+      'DTSTART:16010101T020000',
+      'TZOFFSETFROM:-0400',
+      'TZOFFSETTO:-0500',
+      'RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=1SU;BYMONTH=11',
+      'END:STANDARD',
+      'BEGIN:DAYLIGHT',
+      'DTSTART:16010101T020000',
+      'TZOFFSETFROM:-0500',
+      'TZOFFSETTO:-0400',
+      'RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3',
+      'END:DAYLIGHT',
+      'END:VTIMEZONE',
+    ]
+    const BERLIN_2026_VTIMEZONE = [ // only describes one year
+      'BEGIN:VTIMEZONE',
+      'TZID:Europe/Berlin',
+      'BEGIN:DAYLIGHT',
+      'DTSTART:20260329T020000',
+      'TZOFFSETFROM:+0100',
+      'TZOFFSETTO:+0200',
+      'END:DAYLIGHT',
+      'BEGIN:STANDARD',
+      'DTSTART:20261025T030000',
+      'TZOFFSETFROM:+0200',
+      'TZOFFSETTO:+0100',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    ]
+    const octoberToNovember = { initialView: 'dayGridMonth', initialDate: '2026-11-01', timeZone: 'America/New_York' }
+
+    // each event is its lines
+    function buildFeed(events: string[][], otherLines: string[] = []): string {
+      return [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        ...otherLines,
+        ...events.flatMap((lines, i) => [
+          'BEGIN:VEVENT',
+          ...(lines.some((line) => line.startsWith('UID')) ? [] : [`UID:${i}`]),
+          ...lines,
+          'END:VEVENT',
+        ]),
+        'END:VCALENDAR',
+      ].join('\r\n')
+    }
+
+    async function getDates(
+      events: string[][],
+      extraOptions: CalendarOptions = octoberToNovember,
+      otherLines?: string[],
+    ): Promise<string[]> {
+      const calendar = await loadFeed(buildFeed(events, otherLines), extraOptions)
+      return calendar.getEvents().map((event) => event.startStr + (event.end ? ` to ${event.endStr}` : ''))
+    }
+
+    // https://github.com/fullcalendar/fullcalendar/issues/7364
+    // https://github.com/fullcalendar/fullcalendar/issues/7456
+    it.each([
+      ['a named time zone', 'DTSTART;TZID=America/Los_Angeles:20261110T090000', '2026-11-10T12:00:00-05:00'],
+      ['a quoted one', 'DTSTART;TZID="America/Los_Angeles":20261110T090000', '2026-11-10T12:00:00-05:00'],
+      ['one the feed describes', 'DTSTART;TZID=Eastern Standard Time:20261110T090000', '2026-11-10T09:00:00-05:00'],
+      ['an unknown one', 'DTSTART;TZID=Nowhere:20261110T090000', '2026-11-10T09:00:00-05:00'],
+      ['none', 'DTSTART:20261110T090000', '2026-11-10T09:00:00-05:00'],
+      ['UTC', 'DTSTART:20261110T090000Z', '2026-11-10T04:00:00-05:00'],
+      ['a day', 'DTSTART;VALUE=DATE;TZID=Asia/Tokyo:20261110', '2026-11-10'],
+      ['UTC, in the second of two repeated hours', 'DTSTART:20261101T063000Z', '2026-11-01T01:30:00-05:00'],
+      ['a reading that\'s repeated', 'DTSTART;TZID=America/New_York:20261101T013000', '2026-11-01T01:30:00-04:00'],
+      ['one repeated in the feed\'s', 'DTSTART;TZID=Eastern Standard Time:20261101T013000', '2026-11-01T01:30:00-04:00'],
+    ])('respects %s', async (_desc, line, expected) => {
+      expect(await getDates([[line]], octoberToNovember, EASTERN_VTIMEZONE)).toEqual([expected])
+    })
+
+    it.each([
+      ['America/New_York'],
+      ['Eastern Standard Time'],
+    ])('moves a reading that daylight saving skips forward in %s', async (tzid) => {
+      expect(await getDates([
+        [`DTSTART;TZID=${tzid}:20260308T013000`],
+        [`DTSTART;TZID=${tzid}:20260308T023000`],
+        [`DTSTART;TZID=${tzid}:20260308T033000`],
+      ], { ...octoberToNovember, initialDate: '2026-03-01' }, EASTERN_VTIMEZONE)).toEqual([
+        '2026-03-08T01:30:00-05:00',
+        '2026-03-08T03:30:00-04:00',
+        '2026-03-08T03:30:00-04:00',
+      ])
+    })
+
+    it('uses its own data for a named time zone that the feed describes', async () => {
+      expect(await getDates([
+        ['DTSTART;TZID=Europe/Berlin:20260707T090000', 'RRULE:FREQ=YEARLY'],
+      ], { initialView: 'dayGridMonth', initialDate: '2028-07-01', timeZone: 'UTC' }, BERLIN_2026_VTIMEZONE)).toEqual([
+        '2028-07-07T07:00:00Z',
+      ])
+    })
+
+    it('uses the feed\'s description of an abbreviation', async () => {
+      const lines = EASTERN_VTIMEZONE.map((line) => line.replace('Eastern Standard Time', 'EST'))
+      expect(await getDates([
+        ['DTSTART;TZID=EST:20260707T090000'],
+      ], { initialView: 'dayGridMonth', initialDate: '2026-07-01', timeZone: 'UTC' }, lines)).toEqual([
+        '2026-07-07T13:00:00Z',
+      ])
+    })
+
+    // https://github.com/fullcalendar/fullcalendar/issues/6870
+    it('keeps the moments when the calendar\'s time zone changes, except of times without one', async () => {
+      const calendar = await loadFeed(buildFeed([
+        ['DTSTART;TZID=America/New_York:20261104T090000', 'RRULE:FREQ=DAILY;COUNT=2'],
+        ['DTSTART;TZID=America/New_York:20261104T100000'],
+        ['DTSTART:20261104T110000'],
+      ]), octoberToNovember)
+      const loaded = whenLoaded(calendar)
+      calendar.setOption('timeZone', 'America/Chicago')
+      await loaded
+      expect(calendar.getEvents().map((event) => event.startStr)).toEqual([
+        '2026-11-04T08:00:00-06:00',
+        '2026-11-05T08:00:00-06:00',
+        '2026-11-04T09:00:00-06:00',
+        '2026-11-04T11:00:00-06:00',
+      ])
+    })
+
+    it('repeats on the clock of the start\'s time zone', async () => {
+      expect(await getDates([ // Los Angeles is a day behind, so Mondays are Tuesdays in UTC
+        ['DTSTART;TZID=America/Los_Angeles:20261026T220000', 'RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3'],
+      ], { ...octoberToNovember, timeZone: 'UTC' })).toEqual([
+        // the view starts Nov 1
+        '2026-11-03T06:00:00Z',
+        '2026-11-10T06:00:00Z',
+      ])
+    })
+
+    // https://github.com/fullcalendar/fullcalendar/issues/7805
+    it.each([
+      ['America/New_York', '20261112T020000Z', 3],
+      ['America/New_York', '20261112T015959Z', 2],
+      ['America/New_York', '20261111T210000', 3], // not standard
+      ['America/New_York', '20261111T205959', 2],
+      ['Eastern Standard Time', '20261112T020000Z', 3],
+      ['Eastern Standard Time', '20261112T015959Z', 2],
+    ])('in %s, ends a rule at the moment of UNTIL=%s', async (tzid, until, count) => {
+      expect(await getDates([
+        [`DTSTART;TZID=${tzid}:20261109T210000`, `RRULE:FREQ=DAILY;UNTIL=${until}`],
+      ], octoberToNovember, EASTERN_VTIMEZONE)).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-10T21:00:00-05:00',
+        '2026-11-11T21:00:00-05:00',
+      ].slice(0, count))
+    })
+
+    it.each([
+      ['in one property', ['EXDATE;TZID=America/New_York:20261110T210000,20261112T210000']],
+      ['in two', ['EXDATE;TZID=America/New_York:20261110T210000', 'EXDATE;TZID=America/New_York:20261112T210000']],
+      ['in UTC', ['EXDATE:20261111T020000Z,20261113T020000Z']],
+      ['without a time', ['EXDATE;VALUE=DATE:20261110,20261112']],
+      ['with others that match nothing', [
+        'EXDATE;TZID=America/New_York:20261109T090000,20261109T100000,20261109T110000,20261110T210000,20261112T210000',
+      ]],
+    ])('leaves out the dates of EXDATEs %s', async (_desc, lines) => {
+      expect(await getDates([
+        ['DTSTART;TZID=America/New_York:20261109T210000', 'RRULE:FREQ=DAILY;COUNT=5', ...lines],
+      ])).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-11T21:00:00-05:00',
+        '2026-11-13T21:00:00-05:00',
+      ])
+    })
+
+    it('leaves out the EXDATEs of an all-day event', async () => {
+      expect(await getDates([
+        ['DTSTART;VALUE=DATE:20261109', 'RRULE:FREQ=DAILY;COUNT=4', 'EXDATE;VALUE=DATE:20261110,20261111'],
+      ])).toEqual(['2026-11-09', '2026-11-12'])
+    })
+
+    it('adds RDATEs to the start when there\'s no rule', async () => {
+      expect(await getDates([
+        ['DTSTART;TZID=America/New_York:20261109T210000', 'RDATE;TZID=America/New_York:20261112T210000,20261111T210000'],
+      ])).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-11T21:00:00-05:00',
+        '2026-11-12T21:00:00-05:00',
+      ])
+    })
+
+    it('adds RDATEs, each in its own time zone', async () => {
+      expect(await getDates([[
+        'DTSTART;TZID=America/New_York:20261109T210000',
+        'RRULE:FREQ=DAILY;COUNT=2',
+        'RDATE;TZID=America/Los_Angeles:20261112T210000',
+        'RDATE:20261111T020000Z', // the same moment as the second
+      ]])).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-10T21:00:00-05:00',
+        '2026-11-13T00:00:00-05:00',
+      ])
+    })
+
+    it.each([
+      ['America/New_York'],
+      ['Eastern Standard Time'],
+    ])('repeats by the hour without doubles when daylight saving skips an hour in %s', async (tzid) => {
+      expect(await getDates([
+        [`DTSTART;TZID=${tzid}:20260308T010000`, 'RRULE:FREQ=MINUTELY;INTERVAL=30;COUNT=8'],
+      ], { ...octoberToNovember, initialDate: '2026-03-01' }, EASTERN_VTIMEZONE)).toEqual([
+        '2026-03-08T01:00:00-05:00',
+        '2026-03-08T01:30:00-05:00',
+        '2026-03-08T03:00:00-04:00',
+        '2026-03-08T03:30:00-04:00',
+        '2026-03-08T04:00:00-04:00',
+        '2026-03-08T04:30:00-04:00',
+      ])
+    })
+
+    // the clocks go back an hour on Nov 1
+    it.each([
+      ['hours of a DURATION', ['DURATION:PT8H'], '05:00:00-05:00'],
+      ['days of a DURATION', ['DURATION:P1D'], '22:00:00-05:00'],
+      ['days and hours of a DURATION', ['DURATION:P1DT1H'], '23:00:00-05:00'],
+      ['DTEND', ['DTEND;TZID=America/New_York:20261101T060000'], '06:00:00-05:00'],
+      ['DTEND in UTC', ['DTEND:20261101T110000Z'], '06:00:00-05:00'],
+    ])('ends an event that daylight saving changes during, with %s', async (_desc, lines, endTime) => {
+      expect(await getDates([
+        ['DTSTART;TZID=America/New_York:20261031T220000', ...lines],
+      ])).toEqual([`2026-10-31T22:00:00-04:00 to 2026-11-01T${endTime}`])
+    })
+
+    it.each([
+      ['a DURATION', 'DURATION:PT8H'],
+      ['the first one\'s DTEND', 'DTEND;TZID=America/New_York:20261031T060000'],
+    ])('gives each occurrence the real length of %s', async (_desc, line) => {
+      expect(await getDates([
+        ['DTSTART;TZID=America/New_York:20261030T220000', 'RRULE:FREQ=DAILY;COUNT=3', line],
+      ], { ...octoberToNovember, initialView: 'dayGridWeek' })).toEqual([
+        '2026-10-30T22:00:00-04:00 to 2026-10-31T06:00:00-04:00',
+        '2026-10-31T22:00:00-04:00 to 2026-11-01T05:00:00-05:00',
+        '2026-11-01T22:00:00-05:00 to 2026-11-02T06:00:00-05:00',
+      ])
+    })
+
+    // "the same exact duration will apply to all the members" (RFC 5545, 3.8.5.3)
+    it('gives later occurrences the real length of a first one that daylight saving changed during', async () => {
+      expect(await getDates([[
+        'DTSTART;TZID=America/New_York:20261031T220000',
+        'DTEND;TZID=America/New_York:20261101T060000',
+        'RRULE:FREQ=DAILY;COUNT=2',
+      ]])).toEqual([
+        '2026-10-31T22:00:00-04:00 to 2026-11-01T06:00:00-05:00',
+        '2026-11-01T22:00:00-05:00 to 2026-11-02T07:00:00-05:00',
+      ])
+    })
+
+    it.each([
+      ['in its time zone', 'RECURRENCE-ID;TZID=America/New_York:20261110T210000'],
+      ['in another', 'RECURRENCE-ID;TZID=America/Los_Angeles:20261110T180000'],
+      ['in UTC', 'RECURRENCE-ID:20261111T020000Z'],
+    ])('replaces an occurrence by a RECURRENCE-ID %s, only of the event with the same UID', async (_desc, line) => {
+      const rule = ['DTSTART;TZID=America/New_York:20261109T210000', 'RRULE:FREQ=DAILY;COUNT=2']
+      expect(await getDates([
+        ['UID:a', ...rule],
+        ['UID:b', ...rule],
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261110T220000', line],
+      ])).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-10T22:00:00-05:00',
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-10T21:00:00-05:00',
+      ])
+    })
+
+    it('shows an occurrence that was moved into the view', async () => {
+      expect(await getDates([
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261109T210000', 'RRULE:FREQ=YEARLY;COUNT=3'],
+        ['UID:a', 'DTSTART;TZID=America/New_York:20261120T210000', 'RECURRENCE-ID:20271110T020000Z'],
+      ])).toEqual([
+        '2026-11-09T21:00:00-05:00',
+        '2026-11-20T21:00:00-05:00',
+      ])
+    })
+
+    it('changes an occurrence and all that follow', async () => {
+      expect(await getDates([
+        [
+          'UID:a',
+          'DTSTART;TZID=America/New_York:20261030T210000',
+          'DTEND;TZID=America/New_York:20261030T220000',
+          'RRULE:FREQ=WEEKLY;COUNT=4',
+        ],
+        [
+          'UID:a',
+          'DTSTART;TZID=America/New_York:20261113T200000',
+          'DTEND;TZID=America/New_York:20261113T203000',
+          'RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20261113T210000',
+        ],
+      ])).toEqual([
+        '2026-11-06T21:00:00-05:00 to 2026-11-06T22:00:00-05:00',
+        '2026-11-13T20:00:00-05:00 to 2026-11-13T20:30:00-05:00',
+        '2026-11-20T20:00:00-05:00 to 2026-11-20T20:30:00-05:00',
+      ])
+    })
+
+    it('still shows the other events when one has an invalid EXDATE', async () => {
+      expect(await getDates([
+        ['DTSTART:20261109T210000Z', 'RRULE:FREQ=DAILY;COUNT=2', 'EXDATE:nonsense'],
+        ['DTSTART:20261110T210000Z'],
+      ])).toEqual(['2026-11-10T16:00:00-05:00'])
+    })
+  })
+
   describe('fetching', () => {
     it('doesn\'t request the feed again when navigating', async () => {
       const calendar = await loadFeed(recurringWeekly)
-      expect(calendar.getEvents()[0].startStr).toBe('2019-04-01T17:30:00Z')
+      expect(calendar.getEvents()[0].startStr).toBe('2019-04-01T15:30:00Z')
 
       const loaded = whenLoaded(calendar)
       calendar.next()
@@ -250,12 +563,12 @@ describe('iCalendar event source', () => {
       expect(fetchMock.calls()).toHaveLength(1)
       // May's view, expanded from the already-fetched feed
       expect(calendar.getEvents().map((event) => event.startStr)).toEqual([
-        '2019-04-29T17:30:00Z',
-        '2019-05-06T17:30:00Z',
-        '2019-05-13T17:30:00Z',
-        '2019-05-20T17:30:00Z',
-        '2019-05-27T17:30:00Z',
-        '2019-06-03T17:30:00Z',
+        '2019-04-29T15:30:00Z',
+        '2019-05-06T15:30:00Z',
+        '2019-05-13T15:30:00Z',
+        '2019-05-20T15:30:00Z',
+        '2019-05-27T15:30:00Z',
+        '2019-06-03T15:30:00Z',
       ])
     })
 

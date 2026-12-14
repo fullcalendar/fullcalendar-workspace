@@ -3,8 +3,8 @@
 How the calendar takes the arrays an app gives it, works out what changed, and hands out `EventApi`
 objects. Covers events, resources and event sources.
 
-**Status (2026-12-13): every decision is made by the owner, and nothing is built yet.** The steps wait for
-the owner's go-ahead. This is separate from `date-model-plan.md`. They meet in a few places, listed under
+**Status (2026-12-14): every step is built,** on the branch `t3/component-data-architecture-review`. What was done
+differently is in `data-model-run-log.md`. This is separate from `date-model-plan.md`. They meet in a few places, listed under
 "How it fits with the date model".
 
 "7.1.5" is the latest stable release, and every result marked so was run on it. "This branch" already has
