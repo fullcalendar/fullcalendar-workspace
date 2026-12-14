@@ -242,7 +242,6 @@ function wholeDayProfile(start: number): TimelineDateProfile {
       start,
       end: start + 3 * MS_PER_DAY,
     },
-    timeAxis: null,
     snapDiffToIndex: [0, 0.5, 1],
     snapCnt: 2,
     slotCnt: 2,
@@ -255,15 +254,9 @@ function uniformTimedProfile(slotCount: number): TimelineDateProfile {
     slotDuration: duration({ milliseconds: MS_PER_HOUR }),
     snapDuration: duration({ milliseconds: MS_PER_HOUR }),
     snapsPerSlot: 1,
-    timeAxis: {
-      slots: Array.from({ length: slotCount }, (_value, index) => ({
-        date: index * MS_PER_HOUR,
-        key: String(index),
-        startMs: index * MS_PER_HOUR,
-        endMs: (index + 1) * MS_PER_HOUR,
-      })),
-      snapStepMs: MS_PER_HOUR,
-    },
+    slots: Array.from({ length: slotCount }, (_value, index) => ({
+      range: { start: index * MS_PER_HOUR, end: (index + 1) * MS_PER_HOUR },
+    })),
     isTimeScale: true,
     snapDiffToIndex: [],
     snapCnt: slotCount,

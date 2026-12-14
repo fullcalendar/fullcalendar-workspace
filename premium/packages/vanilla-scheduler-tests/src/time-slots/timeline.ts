@@ -691,6 +691,23 @@ describe('timeline time slots', () => {
         expectEventSpansSlots(calendar.el, 'after', 2, 3)
       })
 
+      it('has no slots on the day that Samoa skipped', async () => {
+        const calendar = await renderDst({
+          timeZone: 'Pacific/Apia',
+          initialView: 'timeline',
+          visibleRange: { start: '2011-12-29', end: '2012-01-01' },
+          slotMinTime: '08:00',
+          slotMaxTime: '10:00',
+          slotDuration: '01:00',
+          events: [{ id: '1', start: '2011-12-31T08:00:00', end: '2011-12-31T09:00:00' }],
+        })
+
+        expect(getSlotDates(calendar.el)).toEqual([
+          '2011-12-29T08:00:00', '2011-12-29T09:00:00', '2011-12-31T08:00:00', '2011-12-31T09:00:00',
+        ])
+        expectEventSpansSlots(calendar.el, '1', 2, 3)
+      })
+
       it('doubles the repeated 02:00 hour on Sydney\'s fall-back day', async () => {
         const calendar = await renderDst({ timeZone: 'Australia/Sydney', initialDate: '2025-04-06' }) // 03:00 AEDT -> 02:00 AEST
 

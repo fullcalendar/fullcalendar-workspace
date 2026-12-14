@@ -7,7 +7,7 @@ timeline-positioning.ts turns into pixels
 */
 
 /*
-For WHOLE-DAY axes only. Timed axes use computeMsSlotCoverage instead.
+For day axes only. Timed axes use computeMsSlotCoverage instead.
 Returned value is between 0 and the number of snaps.
 */
 export function computeDateSnapCoverage(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
@@ -40,47 +40,28 @@ export function computeDateSnapCoverage(date: PlainMs, tDateProfile: TimelineDat
 }
 
 /*
-For TIMED axes only (tDateProfile.timeAxis must be populated).
-Returned value is in SLOT units, between 0 and the number of visible slots.
-Interpolates within each slot's real instant span, so slots keep their rendered width even
-when a DST transition makes their real spans unequal. Instants between visible slots
-(hidden times) collapse to the boundary coordinate.
+For timed axes only. How many of the visible slots precede a moment, between 0 and all of them. Inside a slot, it's
+by the share of its real length, so slots keep their width when a clock change makes one shorter or longer. A hidden
+moment, between two visible slots, is where they meet
 */
-export function computeMsSlotCoverage(dateMs: ZonedMs, tDateProfile: TimelineDateProfile): number {
-  const { slots } = tDateProfile.timeAxis
+export function computeMsSlotCoverage(dateMs: ZonedMs, { slots }: TimelineDateProfile): number {
+  // the first slot that ends after it
+  let index = 0
+  let end = slots.length
 
-  if (!slots.length || dateMs <= slots[0].startMs) {
-    return 0
-  }
+  while (index < end) {
+    const middle = (index + end) >> 1
 
-  if (dateMs >= slots[slots.length - 1].endMs) {
-    return slots.length
-  }
-
-  const slotIndex = findLastSlotIndex(slots, dateMs)
-  const slot = slots[slotIndex]
-  const clampedMs = Math.min(dateMs, slot.endMs)
-
-  return slotIndex + (clampedMs - slot.startMs) / (slot.endMs - slot.startMs)
-}
-
-/*
-Binary search for the largest index whose slot starts at-or-before dateMs.
-Caller must ensure dateMs is within (slots[0].startMs, axis end).
-*/
-function findLastSlotIndex(slots: { startMs: ZonedMs }[], dateMs: number): number {
-  let lo = 0
-  let hi = slots.length - 1
-
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-
-    if (slots[mid].startMs <= dateMs) {
-      lo = mid
+    if (slots[middle].range.end > dateMs) {
+      end = middle
     } else {
-      hi = mid - 1
+      index = middle + 1
     }
   }
 
-  return lo
+  const range = slots[index]?.range
+
+  return range && dateMs > range.start
+    ? index + (dateMs - range.start) / (range.end - range.start)
+    : index
 }

@@ -18,7 +18,6 @@ export function getDateMeta(
   dateEnv: DateEnv,
   dateProfile?: DateProfile,
   todayRange?: DayRange,
-  nowDate?: PlainMs,
 ): DateMeta {
   const isDisabled = Boolean(dateProfile && (!dateProfile.activeRange || !rangeContainsMarker(dateProfile.activeRange, dateMarker)))
   return {
@@ -27,15 +26,7 @@ export function getDateMeta(
     isDisabled,
     isOther: !isDisabled && Boolean(dateProfile && !rangeContainsMarker(dateProfile.currentRange, dateMarker)),
     isToday: !isDisabled && Boolean(todayRange && rangeContainsMarker(todayRange, dateMarker)),
-    isPast: !isDisabled && Boolean(
-      nowDate != null ? dateMarker < nowDate :
-        todayRange ? dateMarker < todayRange.start :
-          false,
-    ),
-    isFuture: !isDisabled && Boolean(
-      nowDate != null ? dateMarker > nowDate :
-        todayRange ? dateMarker >= todayRange.end :
-          false,
-    ),
+    isPast: !isDisabled && Boolean(todayRange && dateMarker < todayRange.start),
+    isFuture: !isDisabled && Boolean(todayRange && dateMarker >= todayRange.end),
   }
 }

@@ -27,7 +27,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObj
 import { createEntityId, createGroupId, isEntityGroup } from '../../resource/resource-hierarchy'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
-import { TimelineHeaderCellData, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
+import { TimelineHeaderCellData, TimelineSlot, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineNowIndicatorArrow } from '../../timeline/components/TimelineNowIndicatorArrow'
@@ -172,8 +172,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         getEntityHeight,
         rerender,
       ),
-      slot: new Virtualizer<string>(
-        (slotKey) => slotKey,
+      slot: new Virtualizer<TimelineSlot>(
+        (slot) => slot.key,
         (_key, index) => index * getSlotWidth(),
         getSlotWidth,
         rerender,
@@ -567,7 +567,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   geometryRef.current = { ...geometryRef.current, maxVScroll }
 
   const forcedTimeScroll = scroll.computeTimeScroll(props)
-  const slotDatePositions = virtualizers.slot.computePositions(tDateProfile.slotKeys, virtualizationDisabled, forcedTimeScroll)
+  const slotDatePositions = virtualizers.slot.computePositions(props.tDateProfile.slots, virtualizationDisabled, forcedTimeScroll)
   const slotDateShift = computeShift(slotDatePositions)
 
   /* */

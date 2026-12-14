@@ -1,21 +1,12 @@
 import { memo } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import {
-  PlainMs,
-  DateProfile,
-  DayRange,
-  ZonedMs,
-} from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
+import { SlotMetaProps } from '../slot-meta'
 import { TimelineSlatCell } from './TimelineSlatCell'
 
-export interface TimelineSlatsProps {
-  dateProfile: DateProfile
+export interface TimelineSlatsProps extends SlotMetaProps {
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: ZonedMs
-  todayRange: DayRange
 
   // virtualization (optional)
   slatStartIndex?: number
@@ -29,12 +20,7 @@ export interface TimelineSlatsProps {
 
 export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsProps) {
   let { tDateProfile, slotWidth, slatStartIndex, slatCount } = props
-  const { timeAxis, slotDatesMajor } = tDateProfile
-  let slots = timeAxis?.slots ?? tDateProfile.slotDates.map((date, i) => ({
-    date,
-    key: tDateProfile.slotKeys[i],
-    startMs: null,
-  }))
+  let { slots } = tDateProfile
 
   slatStartIndex = props.slatStartIndex || 0
   if (slatStartIndex || slatCount !== undefined) {
@@ -61,13 +47,13 @@ export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsPro
           <TimelineSlatCell
             key={slot.key}
             date={slot.date}
-            startMs={slot.startMs}
+            start={slot.range?.start}
             dateProfile={props.dateProfile}
             tDateProfile={tDateProfile}
             nowDate={props.nowDate}
             nowMs={props.nowMs}
             todayRange={props.todayRange}
-            isMajor={slotDatesMajor[slatIndex]}
+            isMajor={slot.isMajor}
             borderStart={Boolean(slatIndex)}
 
             // dimensions

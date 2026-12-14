@@ -55,7 +55,7 @@ export interface ResourceTimelineSyncers {
 
 export interface ResourceTimelineVirtualizers {
   row: Virtualizer<any>
-  slot: Virtualizer<string>
+  slot: Virtualizer<any>
   groupCols: Virtualizer<any>[]
   timeHeaders: Virtualizer<any>[]
 }

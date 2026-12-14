@@ -9,7 +9,6 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
-import { getTimelineAxisStartMs, getTimelineAxisEndMs } from './timeline-time-axis'
 import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
 
 export interface TimelineRange {
@@ -36,7 +35,7 @@ type Axis = [
 
 /*
 Slices a timeline lane's props into the axis' coordinates, memoized per part. One per lane.
-Timed axes (tDateProfile.timeAxis) slice by moments, so DST gaps/folds position correctly.
+Timed axes (tDateProfile.isTimeScale) slice by moments, so DST gaps/folds position correctly.
 Whole-day axes slice by wall-clock readings.
 */
 export class TimelineLaneSlicer {
@@ -127,7 +126,7 @@ function sliceDateSelection(
 
 // on a timed axis, of moments
 function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateValueRange {
-  return buildFraming(axis[0], Boolean(nextDayThreshold), axis[2].timeAxis ? axis[3].zone : undefined)
+  return buildFraming(axis[0], Boolean(nextDayThreshold), axis[2].isTimeScale ? axis[3].zone : undefined)
 }
 
 function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayThreshold: Duration | null, axis: Axis) {
@@ -148,7 +147,7 @@ function sliceTimelineRange(
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
 ): TimelineRange[] {
-  if (tDateProfile.timeAxis) {
+  if (tDateProfile.isTimeScale) {
     return sliceMoments(origRange as ZonedRange, dateProfile, dateProfileGenerator, tDateProfile, dateEnv)
   }
 
@@ -185,16 +184,15 @@ function sliceMoments(
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
 ): TimelineRange[] {
-  const axisStartMs = getTimelineAxisStartMs(tDateProfile.timeAxis)
-  const axisEndMs = getTimelineAxisEndMs(tDateProfile.timeAxis)
+  const { slots } = tDateProfile
 
-  if (axisStartMs == null) { // axis has no visible slots
+  if (!slots.length) {
     return []
   }
 
   // intersect the footprint's range with the grid's range
-  const startMs = Math.max(origRange.start, axisStartMs) as ZonedMs
-  const endMs = Math.min(origRange.end, axisEndMs) as ZonedMs
+  const startMs = Math.max(origRange.start, slots[0].range.start) as ZonedMs
+  const endMs = Math.min(origRange.end, slots[slots.length - 1].range.end) as ZonedMs
 
   if (
     startMs < endMs &&

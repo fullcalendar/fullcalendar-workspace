@@ -1,27 +1,20 @@
 import { SlotLaneInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   PlainMs,
-  DateProfile,
-  getDateMeta,
   isInt,
   useRenderHookEl,
   useViewContext,
-  DayRange,
   ZonedMs,
 } from '@fullcalendar/preact/protected-api'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
-import { applyExactSlotMeta } from '../timeline-time-axis'
+import { SlotMetaProps, useSlotMeta } from '../slot-meta'
 
-export interface TimelineSlatCellProps {
+export interface TimelineSlatCellProps extends SlotMetaProps {
   date: PlainMs
-  startMs: ZonedMs | null
-  dateProfile: DateProfile
+  start?: ZonedMs // see TimelineSlot
   tDateProfile: TimelineDateProfile
-  nowDate: PlainMs
-  nowMs: ZonedMs
-  todayRange: DayRange
   isMajor: boolean
   borderStart: boolean
 
@@ -33,20 +26,13 @@ export const TimelineSlatCell = memo(function TimelineSlatCell(props: TimelineSl
   let context = useViewContext()
   let { dateEnv, options } = context
   let { date, tDateProfile, isMajor } = props
-  let baseDateMeta = useMemo(
-    () => getDateMeta(props.date, dateEnv, props.dateProfile, props.todayRange, props.nowDate),
-    [props.date, dateEnv, props.dateProfile, props.todayRange, props.nowDate],
-  )
-  let dateMeta = useMemo(
-    () => applyExactSlotMeta(baseDateMeta, props.startMs, props.nowMs),
-    [baseDateMeta, props.startMs, props.nowMs],
-  )
+  let dateMeta = useSlotMeta(date, props.start, props)
 
   let isMinor =
     tDateProfile.isTimeScale &&
     !isInt(dateEnv.countDurationsBetween(
       tDateProfile.normalizedRange.start,
-      props.date,
+      date,
       tDateProfile.labelInterval,
     ))
 

@@ -11,8 +11,9 @@ import {
   joinDateTimeFormatParts,
   markerKey,
   ZonedMs,
+  ZonedRange,
 } from '@fullcalendar/preact/protected-api'
-import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'
+import { buildTimeAxis } from './timeline-time-axis'
 
 export interface TimelineDateProfile {
   labelInterval: Duration
@@ -26,26 +27,25 @@ export interface TimelineDateProfile {
   snapsPerSlot: number
   normalizedRange: DateRange // snaps to unit. adds in slotMinTime/slotMaxTime
   timeWindowMs: number
-  // Canonical source for timed slot identity, offsets, and per-slot instant boundaries.
-  // slotDates/slotKeys are hydrated from it. Null for whole-day axes.
-  timeAxis: TimelineTimeAxis | null
-  slotDates: PlainMs[]
-  // Stable per-slot identity for React keys and virtualizers. Aligned 1:1 with slotDates.
-  // For timed axes, includes the timezone offset so repeated civil times during DST
-  // fall-back stay distinct.
-  slotKeys: string[]
-  slotDatesMajor: boolean[]
+  slots: TimelineSlot[] // the visible ones
   snapDiffToIndex: number[] // only used by the civil day-axis coverage path. empty for timed axes
   snapCnt: number
   slotCnt: number
   cellRows: TimelineHeaderCellData[][]
 }
 
+export interface TimelineSlot {
+  key: string // for React and the virtualizers
+  date: PlainMs
+  range?: ZonedRange // its moments. Only on timed axes, where the same `date` can come twice
+  isMajor: boolean
+}
+
 export interface TimelineHeaderCellData {
-  key: string // rowUnit + the slot's slotKey. stable identity for virtualizers and React keys
+  key: string // rowUnit + the slot's key
 
   date: PlainMs
-  startMs: ZonedMs | null // exact instant for timed-axis cells
+  start?: ZonedMs // the moment. only on timed axes
   isMajor: boolean
   text: string
   textParts: DateTimeFormatPartWithWeek[]
@@ -172,57 +172,43 @@ export function buildTimelineDateProfile(
 
   tDateProfile.timeWindowMs = timeWindowMs
   tDateProfile.normalizedRange = { start: normalizedStart, end: normalizedEnd }
-  // Timed axes slice/position in instant (epoch-ms) space and are sourced from a canonical
-  // epoch-driven builder. Whole-day axes stay in civil space and keep the
-  // dateEnv.add/dateEnv.countDurationsBetween arithmetic below.
-  tDateProfile.timeAxis = tDateProfile.isTimeScale
-    ? buildTimelineTimeAxis({
-      normalizedRange: tDateProfile.normalizedRange,
-      slotDuration: tDateProfile.slotDuration,
-      snapDuration: tDateProfile.snapDuration,
-      timeWindowMs,
+
+  const majorUnit = computeMajorUnit(dateProfile, dateEnv)
+  const isDateVisible = (date: PlainMs) => isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)
+  const buildSlot = (key: string, date: PlainMs, range?: ZonedRange): TimelineSlot => ({
+    key, date, range, isMajor: isMajorUnit(date, majorUnit, dateEnv),
+  })
+
+  if (tDateProfile.isTimeScale) {
+    tDateProfile.slots = buildTimeAxis(
+      buildDayWindows(tDateProfile.normalizedRange, timeWindowMs),
+      tDateProfile.slotDuration,
       dateEnv,
-      isDateVisible: (date) => isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator),
-    })
-    : null
-
-  let slotDates: PlainMs[] = []
-  let slotKeys: string[]
-  let majorUnit = computeMajorUnit(dateProfile, dateEnv)
-
-  if (tDateProfile.timeAxis) {
-    slotDates = tDateProfile.timeAxis.slots.map((slot) => slot.date)
-    slotKeys = tDateProfile.timeAxis.slots.map((slot) => slot.key)
+      isDateVisible,
+    ).map((range) => buildSlot(String(range.start), dateEnv.zone.toPlain(range.start), range))
   } else {
-    let date = normalizedStart
+    tDateProfile.slots = []
 
-    while (date < normalizedEnd) {
-      if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
-        slotDates.push(date)
+    for (let date = normalizedStart; date < normalizedEnd; date = dateEnv.add(date, tDateProfile.slotDuration)) {
+      if (isDateVisible(date)) {
+        tDateProfile.slots.push(buildSlot(markerKey(date), date))
       }
-      date = dateEnv.add(date, tDateProfile.slotDuration)
     }
-
-    slotKeys = slotDates.map((slotDate) => markerKey(slotDate))
   }
 
-  tDateProfile.slotDates = slotDates
-  tDateProfile.slotKeys = slotKeys
-  tDateProfile.slotDatesMajor = slotDates.map((slotDate) => isMajorUnit(slotDate, majorUnit, dateEnv))
-
-  if (tDateProfile.timeAxis) {
+  if (tDateProfile.isTimeScale) {
     // visible slots are the authority for timed-axis geometry. a DST-transition day is not
     // necessarily divisible by slotDuration, so slotCnt must NOT be derived from snap counts
     tDateProfile.snapDiffToIndex = [] // only consulted by the civil day-axis coverage path
-    tDateProfile.snapCnt = tDateProfile.timeAxis.slots.length * tDateProfile.snapsPerSlot
-    tDateProfile.slotCnt = tDateProfile.timeAxis.slots.length
+    tDateProfile.snapCnt = tDateProfile.slots.length * tDateProfile.snapsPerSlot
+    tDateProfile.slotCnt = tDateProfile.slots.length
   } else {
     let snapIndex = -1
     const snapDiffToIndex = []
     let date = normalizedStart
 
     while (date < normalizedEnd) {
-      if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
+      if (isDateVisible(date)) {
         snapIndex += 1
         snapDiffToIndex.push(snapIndex)
       } else {
@@ -238,10 +224,21 @@ export function buildTimelineDateProfile(
 
   // more...
 
-  tDateProfile.cellRows = buildCellRows(tDateProfile, dateEnv, majorUnit)
+  tDateProfile.cellRows = buildCellRows(tDateProfile, dateEnv)
   tDateProfile.slotsPerLabel = wholeDivideDurations(tDateProfile.labelInterval, tDateProfile.slotDuration)
 
   return tDateProfile
+}
+
+// the visible hours of each day. Those past midnight (slotMaxTime: '26:00') end with a window on the next day
+function buildDayWindows(normalizedRange: DateRange, timeWindowMs: number): DateRange[] {
+  const windows: DateRange[] = []
+
+  for (let { start, end } = normalizedRange; start < end; start = addDays(start, 1)) {
+    windows.push({ start, end: Math.min(start + Math.min(timeWindowMs, 86400000), end) as PlainMs })
+  }
+
+  return windows
 }
 
 /*
@@ -619,10 +616,7 @@ function inferHeaderFormatUnit(rawFormat: any): string | null {
 function buildCellRows(
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
-  majorUnit: string,
 ) {
-  let slotDates = tDateProfile.slotDates
-  const timeSlots = tDateProfile.timeAxis?.slots
   let formats = tDateProfile.headerFormats
   let cellRows = formats.map(() => []) // indexed by row,col
   let slotAsDays = asCleanDays(tDateProfile.slotDuration)
@@ -635,10 +629,8 @@ function buildCellRows(
   let rowUnitsFromFormats = tDateProfile.headerFormatUnits
 
   // builds cellRows and slotCells
-  for (let i = 0; i < (timeSlots?.length ?? slotDates.length); i += 1) {
-    const timeSlot = timeSlots?.[i]
-    let date = timeSlot?.date ?? slotDates[i]
-    const startMs = timeSlot?.startMs ?? null
+  for (const { key: slotKey, date, range, isMajor } of tDateProfile.slots) {
+    const start = range?.start
 
     for (let row = 0; row < formats.length; row += 1) {
       let format = formats[row]
@@ -646,15 +638,14 @@ function buildCellRows(
       let leadingCell = rowCells[rowCells.length - 1]
       let isLastRow = row === formats.length - 1
       let isSuperRow = formats.length > 1 && !isLastRow // more than one row and not the last
-      let isMajor = isMajorUnit(date, majorUnit, dateEnv)
       let newCell = null
       let rowUnit = rowUnitsFromFormats[row] || (isLastRow ? guessedSlotUnit : null)
-      const key = rowUnit + ':' + (timeSlot?.key ?? tDateProfile.slotKeys[i])
+      const key = rowUnit + ':' + slotKey
 
       if (isSuperRow) {
-        let textParts = formatCell(date, startMs, format, dateEnv)
+        let textParts = formatCell(date, start, format, dateEnv)
         if (!leadingCell || (leadingCell.text !== joinDateTimeFormatParts(textParts))) {
-          newCell = buildCellObject(key, date, startMs, isMajor, textParts, rowUnit)
+          newCell = buildCellObject(key, date, start, isMajor, textParts, rowUnit)
         } else {
           leadingCell.colspan += 1
         }
@@ -666,8 +657,8 @@ function buildCellRows(
           tDateProfile.labelInterval,
         ))
       ) {
-        let textParts = formatCell(date, startMs, format, dateEnv)
-        newCell = buildCellObject(key, date, startMs, isMajor, textParts, rowUnit)
+        let textParts = formatCell(date, start, format, dateEnv)
+        newCell = buildCellObject(key, date, start, isMajor, textParts, rowUnit)
       } else {
         leadingCell.colspan += 1
       }
@@ -681,28 +672,24 @@ function buildCellRows(
   return cellRows
 }
 
-/*
-startMs is null for every cell of a non-timed timeline (slot unit of day or coarser),
-where cells are civil dates without an exact instant. Timed-axis cells always carry one,
-keeping their labels fold-correct during DST.
-*/
+// with `start`, the second of two repeated hours gets its own offset and time zone name
 function formatCell(
   date: PlainMs,
-  startMs: ZonedMs | null,
+  start: ZonedMs | undefined,
   format: any,
   dateEnv: DateEnv,
 ): DateTimeFormatPartWithWeek[] {
-  return startMs === null ? dateEnv.formatToParts(date, format) : dateEnv.formatZonedToParts(startMs, format)
+  return start == null ? dateEnv.formatToParts(date, format) : dateEnv.formatZonedToParts(start, format)
 }
 
 function buildCellObject(
   key: string,
   date: PlainMs,
-  startMs: ZonedMs | null,
+  start: ZonedMs | undefined,
   isMajor: boolean,
   textParts: DateTimeFormatPartWithWeek[],
   rowUnit: string,
 ): TimelineHeaderCellData {
   const text = joinDateTimeFormatParts(textParts)
-  return { key, date, startMs, isMajor, text, textParts, rowUnit, colspan: 1 } // colspan mutated later
+  return { key, date, start, isMajor, text, textParts, rowUnit, colspan: 1 } // colspan mutated later
 }

@@ -1,4 +1,4 @@
-import { CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { asRoughMs, CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
 import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
@@ -112,7 +112,7 @@ export function dateToCoord( // pixels
   tDateProfile: TimelineDateProfile,
   slotWidth: number,
 ): number {
-  if (tDateProfile.timeAxis) {
+  if (tDateProfile.isTimeScale) {
     return msToCoord(dateEnv.zone.toZoned(date), tDateProfile, slotWidth)
   }
 
@@ -121,7 +121,7 @@ export function dateToCoord( // pixels
   return slotCoverage * slotWidth
 }
 
-// for TIMED axes only (tDateProfile.timeAxis must be populated)
+// for timed axes only
 export function msToCoord( // pixels
   dateMs: ZonedMs,
   tDateProfile: TimelineDateProfile,
@@ -240,28 +240,22 @@ export function computeSnapRange(
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
 ): DateValueRange | null {
-  const { timeAxis } = tDateProfile
+  const { snapDuration } = tDateProfile
+  const slot = tDateProfile.slots[slatIndex]
 
-  if (timeAxis) {
-    if (slatIndex >= timeAxis.slots.length) {
-      return null
-    }
+  if (!slot) {
+    return null
+  }
 
-    const slot = timeAxis.slots[slatIndex]
-    const start = slot.startMs + (localSnapIndex * timeAxis.snapStepMs) as ZonedMs
-    const end = Math.min(start + timeAxis.snapStepMs, slot.endMs) as ZonedMs
+  if (slot.range) {
+    const snapMs = asRoughMs(snapDuration)
+    const start = slot.range.start + localSnapIndex * snapMs as ZonedMs
+    const end = Math.min(start + snapMs, slot.range.end) as ZonedMs
 
     return start < end ? { kind: 'zoned', range: { start, end } } : null
   }
 
-  if (slatIndex >= tDateProfile.slotDates.length) {
-    return null
-  }
+  const start = dateEnv.add(slot.date, multiplyDuration(snapDuration, localSnapIndex))
 
-  const start = dateEnv.add(
-    tDateProfile.slotDates[slatIndex],
-    multiplyDuration(tDateProfile.snapDuration, localSnapIndex),
-  )
-
-  return { kind: 'plain', range: { start, end: dateEnv.add(start, tDateProfile.snapDuration) } }
+  return { kind: 'plain', range: { start, end: dateEnv.add(start, snapDuration) } }
 }

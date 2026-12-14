@@ -1,144 +1,49 @@
 import { Duration } from '@fullcalendar/preact/public-api'
-import { addDays, asRoughMs, DateEnv, PlainMs, DateMeta, DateRange, markerKey, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { DateEnv, DateRange, PlainMs, ZonedRange } from '@fullcalendar/preact/protected-api'
 
 /*
-Canonical axis data for TIMED timeline axes (tDateProfile.isTimeScale).
-Whole-day axes have no TimelineTimeAxis and use civil-marker arithmetic instead.
+The slots of a timed timeline, as moments. Each window (the visible hours of one day) has its own grid of
+wall-clock times, so every day keeps to the same times on either side of a clock change.
 
-Timed axes enumerate a civil grid separately within each visible day window, then resolve every
-grid marker to its real occurrence(s). This keeps later days aligned to their wall-clock grid
-when a DST shift is not evenly divisible by slotDuration.
-
-Because a DST-transition day is not evenly divisible by every slotDuration, visible slots are
-the authority for all geometry: each slot records its own real start/end instant, and
-coordinates interpolate within a slot's real span. A slot truncated by the axis end (or by a
-DST shift) simply represents a shorter real span at full rendered width, the same way
-hidden days make the scale non-uniform.
+A slot ends where the next one starts, or where its window does. So a clock change can make one shorter or
+longer than `slotDuration`. It's drawn as wide as the others, and dates are placed by their share of its real
+length (see slot-coverage.ts)
 */
-export interface TimelineTimeAxis {
-  slots: TimelineTimeSlot[]
-  // Rough duration of one snap, in ms. Snaps subdivide a slot's nominal span.
-  snapStepMs: number
-}
+export function buildTimeAxis(
+  windows: DateRange[],
+  slotDuration: Duration,
+  dateEnv: DateEnv,
+  isDateVisible: (date: PlainMs) => boolean,
+): ZonedRange[] {
+  const { zone } = dateEnv
+  const slots: ZonedRange[] = []
 
-export interface TimelineTimeSlot {
-  date: PlainMs
-  // Includes the slot's true timezone offset (derived from its exact instant, NOT from the
-  // ambiguous marker) so repeated civil times stay unique.
-  key: string
-  startMs: ZonedMs
-  // The exclusive end instant. A DST transition or window end can make this differ from the
-  // nominal slot duration.
-  endMs: ZonedMs
-}
+  for (const window of windows) {
+    const windowStart = zone.toZoned(window.start)
+    const windowEnd = zone.toZoned(window.end)
 
-export interface BuildTimelineTimeAxisArgs {
-  normalizedRange: DateRange
-  slotDuration: Duration
-  snapDuration: Duration
-  timeWindowMs: number
-  dateEnv: DateEnv
-  isDateVisible: (date: PlainMs) => boolean // same rules as timeline-date-profile's isValidDate
-}
-
-export function buildTimelineTimeAxis(args: BuildTimelineTimeAxisArgs): TimelineTimeAxis {
-  const { dateEnv, isDateVisible } = args
-  const slots: TimelineTimeSlot[] = []
-  const snapStepMs = asRoughMs(args.snapDuration)
-  const { normalizedRange } = args
-  const timeZone = dateEnv.zone
-  const maxWindowMs = Math.min(args.timeWindowMs, 86400000)
-
-  for (
-    let windowStart = normalizedRange.start;
-    windowStart < normalizedRange.end;
-    windowStart = addDays(windowStart, 1)
-  ) {
-    const windowEnd = Math.min(windowStart + maxWindowMs, normalizedRange.end) as PlainMs
-    const windowStartMs = timeZone.toZoned(windowStart)
-    const windowEndMs = timeZone.toZoned(windowEnd)
-
-    if (windowStartMs >= windowEndMs) {
+    if (zone.toPlain(windowStart) >= window.end) { // a clock change skips the window
       continue
     }
 
-    const boundaries: TimelineTimeBoundary[] = []
+    // if a clock change skips its first time, it still starts with a slot
+    const starts = [windowStart]
 
-    for (
-      let date = windowStart;
-      date < windowEnd;
-      date = dateEnv.add(date, args.slotDuration)
-    ) {
-      for (const startMs of timeZone.occurrences(date)) {
-        if (startMs >= windowStartMs && startMs < windowEndMs) {
-          boundaries.push({ date, startMs })
+    for (let date = window.start; date < window.end; date = dateEnv.add(date, slotDuration)) {
+      for (const start of zone.occurrences(date)) {
+        if (start > windowStart && start < windowEnd) {
+          starts.push(start)
         }
       }
     }
 
-    boundaries.sort((a, b) => a.startMs - b.startMs)
-
-    // A nonexistent civil window start has no grid occurrence. Preserve the real interval
-    // before the first surviving grid boundary instead of silently clipping it from the axis.
-    if (!boundaries.length || boundaries[0].startMs > windowStartMs) {
-      boundaries.unshift({
-        date: timeZone.toPlain(windowStartMs),
-        startMs: windowStartMs,
-      })
-    }
-
-    boundaries.push({ date: windowEnd, startMs: windowEndMs })
-
-    for (let i = 0; i < boundaries.length - 1; i += 1) {
-      const boundary = boundaries[i]
-      const endMs = boundaries[i + 1].startMs
-
-      if (boundary.startMs < endMs && isDateVisible(boundary.date)) {
-        slots.push({
-          date: boundary.date,
-          key: `${markerKey(boundary.date)}:${Math.round(timeZone.offsetAt(boundary.startMs) / 60000)}`,
-          startMs: boundary.startMs,
-          endMs,
-        })
+    starts.sort((a, b) => a - b)
+    starts.forEach((start, i) => {
+      if (isDateVisible(zone.toPlain(start))) {
+        slots.push({ start, end: starts[i + 1] ?? windowEnd })
       }
-    }
+    })
   }
 
-  return {
-    slots,
-    snapStepMs,
-  }
-}
-
-interface TimelineTimeBoundary {
-  date: PlainMs
-  startMs: ZonedMs
-}
-
-/*
-Re-derives a slot's civil-marker-based DateMeta from its exact instant. startMs is present
-only on timed axes (null for whole-day axes, which keep the civil meta untouched). Needed
-because the civil marker alone is ambiguous during a DST fall-back: both 01:00 slots share
-a marker, so the render-prop date and past/future must come from real instants. Used by
-header cells and slot lanes — keep them consistent.
-*/
-export function applyExactSlotMeta(dateMeta: DateMeta, startMs: ZonedMs | null, nowMs: ZonedMs): DateMeta {
-  if (startMs == null) {
-    return dateMeta
-  }
-
-  return {
-    ...dateMeta,
-    date: new Date(startMs),
-    isPast: !dateMeta.isDisabled && startMs < nowMs,
-    isFuture: !dateMeta.isDisabled && startMs > nowMs,
-  }
-}
-
-export function getTimelineAxisStartMs(timeAxis: TimelineTimeAxis): number | null {
-  return timeAxis.slots.length ? timeAxis.slots[0].startMs : null
-}
-
-export function getTimelineAxisEndMs(timeAxis: TimelineTimeAxis): number | null {
-  return timeAxis.slots.length ? timeAxis.slots[timeAxis.slots.length - 1].endMs : null
+  return slots
 }

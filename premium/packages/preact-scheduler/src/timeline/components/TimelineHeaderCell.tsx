@@ -6,30 +6,21 @@ import {
   findMonthText,
   findWeekdayText,
   CustomContent,
-  PlainMs,
-  DateProfile,
   generateClassName,
-  getDateMeta,
   useLatest,
   useRenderHookEl,
   useReportedSize,
   useViewContext,
-  DayRange,
-  ZonedMs,
 } from '@fullcalendar/preact/protected-api'
-import { memo, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
-import { applyExactSlotMeta } from '../timeline-time-axis'
+import { SlotMetaProps, useSlotMeta } from '../slot-meta'
 import classNames from '@fullcalendar/preact/protected-styles'
 
-export interface TimelineHeaderCellProps {
-  dateProfile: DateProfile
+export interface TimelineHeaderCellProps extends SlotMetaProps {
   tDateProfile: TimelineDateProfile
   rowLevel: number // 0 is closest to divider (like "ground floor")
   cell: TimelineHeaderCellData
-  todayRange: DayRange
-  nowDate: PlainMs
-  nowMs: ZonedMs
   isFirst: boolean
 
   // dimensions
@@ -43,21 +34,14 @@ export interface TimelineHeaderCellProps {
 export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: TimelineHeaderCellProps) {
   let context = useViewContext()
   let { dateEnv, options } = context
-  let { cell, dateProfile, tDateProfile } = props
+  let { cell, tDateProfile } = props
   let [innerWidth, setInnerWidth] = useState<number | undefined>(undefined)
 
   // the cell.rowUnit is f'd
   // giving 'month' for a 3-day view
   // workaround: to infer day, do NOT time
 
-  let baseDateMeta = useMemo(
-    () => getDateMeta(cell.date, dateEnv, dateProfile, props.todayRange, props.nowDate),
-    [cell.date, dateEnv, dateProfile, props.todayRange, props.nowDate],
-  )
-  let dateMeta = useMemo(
-    () => applyExactSlotMeta(baseDateMeta, cell.startMs, props.nowMs),
-    [baseDateMeta, cell.startMs, props.nowMs],
-  )
+  let dateMeta = useSlotMeta(cell.date, cell.start, props)
   let hasNavLink = options.navLinks && !dateMeta.isDisabled && (cell.rowUnit && cell.rowUnit !== 'time')
   let isTime = tDateProfile.isTimeScale && !props.rowLevel // HACK: faulty way of determining this
 
