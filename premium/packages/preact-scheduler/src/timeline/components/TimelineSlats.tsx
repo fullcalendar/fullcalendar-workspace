@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  DateMarker,
+  PlainMs,
   DateProfile,
   DayRange,
 } from '@fullcalendar/preact/protected-api'
@@ -12,7 +12,7 @@ import { TimelineSlatCell } from './TimelineSlatCell'
 export interface TimelineSlatsProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
 

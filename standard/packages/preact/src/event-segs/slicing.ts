@@ -1,6 +1,6 @@
 import { DateRange, intersectRanges } from '../datelib/date-range'
 import { Duration } from '../datelib/duration'
-import { addMs, addDays, markersEqual } from '../datelib/marker'
+import { addMs, addDays } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EMPTY_EVENT_UI_BASES, EventUiBases } from '../events/event-ui'
 import { sliceEventStore, EventRenderRange, EventRangeProps } from './event-ranges'
@@ -149,10 +149,10 @@ export function intersectDateSpan(dateSpan: DateSpan, activeRange: DateRange): D
   if (activeDateSpanRange) {
     const slicedDateSpan = { ...dateSpan, range: activeDateSpanRange }
 
-    if (!markersEqual(activeDateSpanRange.start, dateSpan.range.start)) {
+    if (activeDateSpanRange.start !== dateSpan.range.start) {
       delete slicedDateSpan.instantStartMs
     }
-    if (!markersEqual(activeDateSpanRange.end, dateSpan.range.end)) {
+    if (activeDateSpanRange.end !== dateSpan.range.end) {
       delete slicedDateSpan.instantEndMs
     }
 

@@ -1,4 +1,4 @@
-import { markersEqual, wallClockMs, markerKey } from '../datelib/marker'
+import { markerKey } from '../datelib/marker'
 import { EventDef, EventDefHash } from '../events/event-def'
 import { buildEventInstanceRange, EventInstanceRange } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
@@ -87,8 +87,8 @@ export function sliceEventStore(eventStore: EventStore, eventUiBases: EventUiBas
           ui,
           instance,
           range: buildSlicedEventRange(origRange, normalRange, slicedRange),
-          isStart: normalRange.start && markersEqual(normalRange.start, slicedRange.start),
-          isEnd: normalRange.end && markersEqual(normalRange.end, slicedRange.end),
+          isStart: normalRange.start === slicedRange.start,
+          isEnd: normalRange.end === slicedRange.end,
         })
       }
     }
@@ -128,8 +128,8 @@ function buildSlicedEventRange(
   return buildEventInstanceRange(
     slicedRange.start,
     slicedRange.end,
-    markersEqual(slicedRange.start, origRange.start) ? origRange.instantStartMs : undefined,
-    markersEqual(slicedRange.end, origRange.end) ? origRange.instantEndMs : undefined,
+    slicedRange.start === origRange.start ? origRange.instantStartMs : undefined,
+    slicedRange.end === origRange.end ? origRange.instantEndMs : undefined,
   )
 }
 
@@ -186,8 +186,8 @@ export function buildSegCompareObj<S extends EventRangeProps>(seg: S) {
   let { eventRange } = seg
   let eventDef = eventRange.def
   let range = eventRange.instance ? eventRange.instance.range : eventRange.range
-  let start = range.start ? wallClockMs(range.start) : 0 // TODO: better support for open-range events
-  let end = range.end ? wallClockMs(range.end) : 0 // "
+  let start = range.start ?? 0 // TODO: better support for open-range events
+  let end = range.end ?? 0 // "
 
   return {
     ...eventDef.extendedProps,

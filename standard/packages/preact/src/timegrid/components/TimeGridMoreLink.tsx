@@ -5,7 +5,7 @@ import { memo } from 'react'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayRange } from '../../datelib/date-range'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import classNames from '../../styles.module.css'
@@ -20,7 +20,7 @@ export interface TimeGridMoreLinkProps {
   renderProps?: Dictionary // so can include a resource
   dateProfile: DateProfile
   todayRange: DayRange
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   eventSelection: string
   eventDrag: SlicedEventInteraction<TimeGridRange>

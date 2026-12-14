@@ -1,4 +1,4 @@
-import { DateMarker, addMs } from '../datelib/marker'
+import { PlainMs, addMs } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
 import { intersectRanges } from '../datelib/date-range'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -15,7 +15,7 @@ slot-widened date columns. The segs carry no event range. The resource views put
 columns
 */
 export function sliceDayTableNowIndicator(
-  nowDate: DateMarker,
+  nowDate: PlainMs,
   model: DayTableModel,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,

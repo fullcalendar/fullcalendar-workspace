@@ -1,7 +1,7 @@
 import { Action } from './actions'
 import { PluginHooks } from '../plugins/plugin-types'
 import { DateEnv } from '../datelib/env'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { EventSourceHash } from '../event-sources/event-source'
@@ -22,7 +22,7 @@ import { CalendarController } from '../calendar/CalendarController'
 export interface CalendarDataManagerState {
   dynamicOptionOverrides: CalendarOptions
   currentViewType: string
-  currentDate: DateMarker
+  currentDate: PlainMs
   dateProfile: DateProfile
   eventSources: EventSourceHash
   eventStore: EventStore
@@ -31,7 +31,7 @@ export interface CalendarDataManagerState {
   eventSelection: string
   eventDrag: EventInteractionState | null
   eventResize: EventInteractionState | null
-  nowDate: DateMarker // whole-day
+  nowDate: PlainMs // whole-day
 }
 
 // memoized derivations of the options and the slices, in CalendarData (and given to plugin reducers)

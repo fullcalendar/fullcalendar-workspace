@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { joinClassNames } from '../util/html'
 import { createAriaClickAttrs } from '../util/dom-event'
@@ -12,7 +12,7 @@ TODO: just have this return the string?
 */
 export function buildDateStr(
   context: ViewContext,
-  dateMarker: DateMarker,
+  dateMarker: PlainMs,
   viewType = 'day',
 ): string {
   return joinDateTimeFormatParts(
@@ -26,7 +26,7 @@ Always hidden to screen readers. Do not point aria-labelledby at this. Use aria-
 */
 export function buildNavLinkAttrs(
   context: ViewContext,
-  dateMarker: DateMarker,
+  dateMarker: PlainMs,
   viewType = 'day',
   dateStr = buildDateStr(context, dateMarker, viewType),
   isTabbable = true,

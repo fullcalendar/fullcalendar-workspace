@@ -1,5 +1,5 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { NowIndicatorDot } from '../../now-indicator/NowIndicatorDot'
 import { NowIndicatorLineContainer } from '../../now-indicator/NowIndicatorLineContainer'
@@ -7,8 +7,8 @@ import classNames from '../../styles.module.css'
 import { computeDateTopFrac } from './time-geometry'
 
 export interface TimeGridNowIndicatorLineProps {
-  nowDate: DateMarker
-  dayDate: DateMarker
+  nowDate: PlainMs
+  dayDate: PlainMs
   dateProfile: DateProfile
   totalHeight: number | undefined
   showDot?: boolean

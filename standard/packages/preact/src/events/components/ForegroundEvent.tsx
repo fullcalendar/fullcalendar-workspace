@@ -1,7 +1,7 @@
 import { EventDisplay, EventLayer, buildLayerClassName, useEventDisplay } from './useEventDisplay'
 import { memo } from 'react'
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { ElRef } from '../../render-hook/el-props'
 import { useViewContext } from '../../context/useViewContext'
@@ -27,8 +27,8 @@ export interface EventProps {
   attrs?: any
   className?: string
   eventRange: EventRenderRange // timed/whole-day span
-  slicedStart?: DateMarker // view-sliced timed/whole-day span
-  slicedEnd?: DateMarker // view-sliced timed/whole-day span
+  slicedStart?: PlainMs // view-sliced timed/whole-day span
+  slicedEnd?: PlainMs // view-sliced timed/whole-day span
   isStart: boolean // seg could have been split into small pieces
   isEnd: boolean // "
   isFirst?: boolean

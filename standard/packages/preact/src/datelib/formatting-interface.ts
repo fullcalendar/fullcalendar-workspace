@@ -1,7 +1,7 @@
 import type {
-  DateMarker, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
+  PlainMs, ZonedInstant, ExpandedZonedInstant, VerboseFormattingData,
 } from '@fullcalendar/core/protected-api'
-import { markerToArray, markerToUtcDate, wallClockMs } from './marker'
+import { markerToArray, markerToUtcDate } from './marker'
 import type { DateFormatting } from './date-formatting'
 
 export type { ZonedInstant, ExpandedZonedInstant, VerboseFormattingData }
@@ -13,7 +13,7 @@ export function expandZonedInstant(dateInfo: ZonedInstant): ExpandedZonedInstant
   return {
     marker: markerToUtcDate(dateInfo.marker),
     instantMs: dateInfo.instantMs,
-    timeZoneOffset: (wallClockMs(dateInfo.marker) - dateInfo.instantMs) / 60000,
+    timeZoneOffset: (dateInfo.marker - dateInfo.instantMs) / 60000,
     array: a,
     year: a[0],
     month: a[1],
@@ -31,7 +31,7 @@ numbers.
 */
 export interface DateFormattingContext {
   formatting: DateFormatting
-  computeWeekNumber: (d: DateMarker) => number
+  computeWeekNumber: (d: PlainMs) => number
 }
 
 export function createVerboseFormattingArg(

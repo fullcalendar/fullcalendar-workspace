@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Calendar, PluginInput } from 'fullcalendar'
-import { rangeContainsMarker, createDuration, wallClockMs } from 'fullcalendar/protected-api'
+import { rangeContainsMarker, createDuration } from 'fullcalendar/protected-api'
 import classicThemePlugin from 'fullcalendar/themes/classic'
 import interactionPlugin from 'fullcalendar/interaction'
 import dayGridPlugin from 'fullcalendar/daygrid'
@@ -229,7 +229,7 @@ describe('date profile oracle', () => {
         const after = calendar.getCurrentData()
         const where = `${config.name}, seed ${seed}, step ${step} (${op}, ${after.viewSpec.type})`
         expect(normalizeProfile(after.dateProfile), where).toEqual(normalizeProfile(expected.dateProfile))
-        expect(wallClockMs(after.currentDate), where + ' currentDate').toBe(wallClockMs(expected.currentDate))
+        expect(after.currentDate, where + ' currentDate').toBe(expected.currentDate)
         expect(toolbarFlags(after.toolbarProps), where + ' toolbar').toEqual(expectedToolbar(after, expected))
 
         if (expected.dateProfile === before.dateProfile) { // a rejected prev/next keeps the very object
@@ -347,9 +347,9 @@ describe('date profile oracle', () => {
   }
 
   function normalizeProfile(dp) {
-    const range = (r) => (r ? { start: r.start ? wallClockMs(r.start) : null, end: r.end ? wallClockMs(r.end) : null } : null)
+    const range = (r) => (r ? { start: r.start, end: r.end } : null)
     return {
-      currentDate: wallClockMs(dp.currentDate),
+      currentDate: dp.currentDate,
       isValid: dp.isValid,
       validRange: range(dp.validRange),
       renderRange: range(dp.renderRange),

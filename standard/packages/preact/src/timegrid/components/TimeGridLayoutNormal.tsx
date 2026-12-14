@@ -1,5 +1,5 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
@@ -36,7 +36,7 @@ import { settleRequestAnimationFrame } from '../../util/settle'
 
 export interface TimeGridLayoutNormalProps {
   dateProfile: DateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
   cells: DayTableCell[]
@@ -456,7 +456,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                   />
                 )}
 
-                {nowIndicatorDayDate && (
+                {nowIndicatorDayDate != null && (
                   <TimeGridNowIndicatorArrow
                     nowDate={nowDate}
                     dayDate={nowIndicatorDayDate}

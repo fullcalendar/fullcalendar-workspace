@@ -84,30 +84,25 @@ export function identity<T>(raw: T): T {
 // The date types plugins see. @fullcalendar/preact implements them; this package holds no date code.
 
 /*
-The wall-clock reading in the calendar's time zone: a Temporal PlainDateTime record (from
-temporal-polyfill's function API, in the ISO calendar). Declared by its fields, not by
-temporal-polyfill's type, whose declarations don't check without skipLibCheck
+Dates are numbers, of two kinds. The brands exist only in types, so the two can't be passed for each other.
+- PlainMs: a wall-clock reading in the calendar's time zone, as the milliseconds from 1970 to the
+  reading, as if it were UTC. `new Date(ms)` has the reading in its UTC fields
+- ZonedMs: an exact instant, as epoch milliseconds
 */
-export interface DateMarker {
-  readonly year: number
-  readonly month: number // 1-based
-  readonly monthCode: string
-  readonly day: number
-  readonly hour: number
-  readonly minute: number
-  readonly second: number
-  readonly millisecond: number
-}
+declare const plainBrand: unique symbol
+declare const zonedBrand: unique symbol
+export type PlainMs = number & { readonly [plainBrand]: true }
+export type ZonedMs = number & { readonly [zonedBrand]: true }
 
 export type DateInput = Date | string | number | number[]
 
-export interface DateRange<Marker extends DateMarker = DateMarker> {
+export interface DateRange<Marker extends PlainMs = PlainMs> {
   start: Marker
   end: Marker
 }
 
 export interface DateMarkerMeta {
-  marker: DateMarker
+  marker: PlainMs
   isTimeUnspecified: boolean
   // the exact epoch instant, present only when the input unambiguously expressed one
   // (ISO string with offset, Date object, epoch ms). Civil strings/arrays leave it undefined.
@@ -119,27 +114,27 @@ export interface DateMarkerMeta {
 export interface DateEnv {
   timeZone: string
   weekDow: number // which day begins the week
-  createMarker(input: DateInput): DateMarker | null
+  createMarker(input: DateInput): PlainMs | null
   createMarkerMeta(input: DateInput): DateMarkerMeta | null
-  toDate(marker: DateMarker): Date
-  formatIso(marker: DateMarker, extraOptions?: any): string
+  toDate(marker: PlainMs): Date
+  formatIso(marker: PlainMs, extraOptions?: any): string
 }
 
 /*
 One point in time, expressed both ways formatters need it:
 - instantMs: the real epoch instant, suitable for Intl formatters constructed with the
   calendar's actual time zone
-- marker: the wall-clock reading of that instant in the calendar's zone (UTC-field
-  encoding), for wall-clock-derived output like week numbers and calendar-system arrays
+- marker: the wall-clock reading of that instant in the calendar's zone, for output derived from
+  it, like week numbers
 */
 export interface ZonedInstant {
-  marker: DateMarker
+  marker: PlainMs
   instantMs: number
 }
 
 /*
 What formatting functions and plugins get for a date. `marker` is a Date whose UTC fields hold the
-reading, as markers were before they were records; the fields are Gregorian, the month 0-based
+reading. The fields are Gregorian, the month 0-based
 */
 export interface ExpandedZonedInstant {
   marker: Date

@@ -1,5 +1,5 @@
 import { Duration } from '../datelib/duration'
-import { startOfDay, compareMarkers, DateMarker } from '../datelib/marker'
+import { startOfDay, PlainMs } from '../datelib/marker'
 import { EventStore, createEmptyEventStore, getRelevantEvents } from './event-store'
 import { EventDef } from './event-def'
 import {
@@ -169,7 +169,7 @@ function applyMutationToEventInstance(
   // a real range that a DST fall-back fold civilly compresses is re-expressed (end in the
   // start's offset reading) rather than repaired away
   if (eventDef.allDay) {
-    if (compareMarkers(copy.range.end, copy.range.start) <= 0) {
+    if (copy.range.end <= copy.range.start) {
       const startEdge: EventRangeEdge = { marker: copy.range.start }
       copy.range = buildInstanceRange(startEdge, computeDefaultEventEndEdge(true, startEdge, context))
     }
@@ -192,7 +192,7 @@ The resulting marker is always a real local time in the current timeZone; ambigu
 times resolve deterministically. Civil (Duration-only) deltas invalidate any stored instant.
 */
 export function addDeltaToRangeEdge(
-  marker: DateMarker,
+  marker: PlainMs,
   instantMs: number | undefined,
   delta: Duration,
   instantDeltaMs: number | undefined,

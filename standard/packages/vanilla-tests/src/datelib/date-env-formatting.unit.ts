@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
-import { markerFromWallClockMs } from '../../../preact/src/datelib/marker'
 import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
 import type { CmdDateFormatterFunc } from '../../../preact/src/datelib/formatting-interface'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { formatTimeZoneOffset, joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
+import type { PlainMs } from '../../../preact/src/datelib/marker'
 
 function makeLocale(code: string): Locale {
   return {
@@ -20,7 +20,7 @@ function makeLocale(code: string): Locale {
 
 // a marker for a wall-clock reading
 function markerFromIso(isoString: string) {
-  return markerFromWallClockMs(new Date(isoString + 'Z').valueOf())
+  return new Date(isoString + 'Z').valueOf() as PlainMs
 }
 
 describe('DateEnv formatting', () => {

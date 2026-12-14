@@ -10,7 +10,7 @@ import {
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { createFormatter } from '../../../preact/src/datelib/formatting'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
-import type { DateMarker } from '../../../preact/src/datelib/marker'
+import type { PlainMs } from '../../../preact/src/datelib/marker'
 import type { Locale } from '../../../preact/src/datelib/locale'
 
 /*
@@ -37,7 +37,7 @@ function createEnv(calendarSystem: string): DateEnv {
   })
 }
 
-function toIsoDay(env: DateEnv, marker: DateMarker): string {
+function toIsoDay(env: DateEnv, marker: PlainMs): string {
   return env.formatIso(marker, { omitTime: true })
 }
 

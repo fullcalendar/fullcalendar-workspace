@@ -3,7 +3,7 @@ import { useViewContext } from '../../context/useViewContext'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { joinClassNames } from '../../util/html'
 import type { DateFormatter } from '../../datelib/formatting-interface'
-import type { DateMarker } from '../../datelib/marker'
+import type { PlainMs } from '../../datelib/marker'
 import type { DateMeta } from '../../date-profile/date-meta'
 import { formatDayString } from '../../datelib/formatting-utils'
 import type { ViewSpec } from '../../views/view-spec'
@@ -13,7 +13,7 @@ import { ListDayHeaderInfo } from '../info-types'
 import { ListDayHeaderInner } from "./ListDayHeaderInner"
 
 export interface ListDayHeaderProps {
-  dayDate: DateMarker
+  dayDate: PlainMs
   dateMeta: DateMeta
   forPrint: boolean
 }

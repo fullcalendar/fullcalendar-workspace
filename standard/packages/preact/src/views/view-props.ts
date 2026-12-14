@@ -7,7 +7,7 @@ import { DateSpan } from '../events/date-span'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { Duration } from '../datelib/duration'
 import { DateRange } from '../datelib/date-range'
-import { markerFromUtcDate, markerToUtcDate } from '../datelib/marker'
+import { PlainMs, markerFromUtcDate, markerToUtcDate } from '../datelib/marker'
 import { ViewDisplayInfo } from './ViewContainer'
 
 export interface ViewProps {
@@ -71,8 +71,8 @@ export function buildViewContentDateProfile(dateProfile: DateProfile): ViewConte
     ...dateProfile,
     currentDate: markerToUtcDate(dateProfile.currentDate),
     validRange: {
-      start: dateProfile.validRange.start && markerToUtcDate(dateProfile.validRange.start),
-      end: dateProfile.validRange.end && markerToUtcDate(dateProfile.validRange.end),
+      start: openEdgeToUtcDate(dateProfile.validRange.start),
+      end: openEdgeToUtcDate(dateProfile.validRange.end),
     },
     renderRange: rangeToUtcDates(dateProfile.renderRange),
     activeRange: dateProfile.activeRange && rangeToUtcDates(dateProfile.activeRange),
@@ -88,6 +88,10 @@ that uses the protected API (useHitTarget)
 */
 export function toMarkerDateProfile(contentDateProfile: ViewContentDateProfile): DateProfile {
   return markerDateProfiles.get(contentDateProfile)
+}
+
+function openEdgeToUtcDate(edge: PlainMs | null): Date | null {
+  return edge == null ? null : markerToUtcDate(edge)
 }
 
 function rangeToUtcDates(range: DateRange): UtcDateRange {

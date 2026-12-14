@@ -5,7 +5,7 @@ import {
   DateEnv,
   ViewOptionsRefined,
   getEventRangeMeta,
-  DateMarker,
+  PlainMs,
   Dictionary,
   buildEventRangeKey,
   EventRangeProps,
@@ -21,7 +21,7 @@ import { TimelineDateProfile } from '../timeline-date-profile'
 
 export interface TimelineBgProps {
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
 

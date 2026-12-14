@@ -31,6 +31,17 @@ function events(n: number, days: number, resources = 0) {
   }))
 }
 
+// as `events`, but as exact instants, a minute later each time, so that every one is parsed
+let instantShift = 0
+function instantEvents(n: number, days: number) {
+  instantShift++
+  return events(n, days).map((event) => ({
+    ...event,
+    start: new Date(Date.parse(event.start + 'Z') + instantShift * 60000).toISOString(),
+    end: new Date(Date.parse(event.end + 'Z') + instantShift * 60000).toISOString(),
+  }))
+}
+
 // gives all the options again with a new array, one item in it changed, as React does
 function changeOneOf(options: any, name: 'events' | 'resources') {
   let items = options[name]
@@ -74,6 +85,19 @@ it('bench', { timeout: 300000 }, async () => {
       ...timelineOptions, events: (_info: any, success: any) => success(events(400, 7, 60)),
     }, (c) => c.refetchEvents()],
   ]
+  // the scenarios above are in UTC. these depend most on the time zone
+  for (const timeZone of ['local', 'America/New_York']) {
+    const week = { initialView: 'timeGridWeek', initialDate: '2024-01-03', timeZone }
+    scenarios.push(
+      [`timeGridWeek 150ev next/prev, ${timeZone}`, { ...week, events: events(150, 7) },
+        (c, i) => (i % 2 ? c.prev() : c.next())],
+      [`timeGridWeek 150ev refetchEvents, new instants, ${timeZone}`, {
+        ...week, events: (_info: any, success: any) => success(instantEvents(150, 7)),
+      }, (c) => c.refetchEvents()],
+      [`resourceTimelineWeek 60res 400ev next/prev, ${timeZone}`, { ...timelineOptions, timeZone },
+        (c, i) => (i % 2 ? c.prev() : c.next())],
+    )
+  }
   for (const [label, options, action] of scenarios) {
     // initial render
     const inits: number[] = []

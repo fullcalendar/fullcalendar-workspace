@@ -1,5 +1,5 @@
 import { Duration } from '../../datelib/duration'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { ViewOptions } from '../../options/options'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -29,7 +29,7 @@ export interface TimeGridLayoutProps {
   labelStr: string | undefined
 
   dateProfile: DateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
   cells: DayTableCell[]

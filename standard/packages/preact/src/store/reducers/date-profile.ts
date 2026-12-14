@@ -1,19 +1,19 @@
 import { DateProfile, DateProfileGenerator } from '../../date-profile/DateProfileGenerator'
 import { Action } from '../actions'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 
 export function reduceDateProfile(
   currentDateProfile: DateProfile | null,
   action: Action,
-  currentDate: DateMarker,
-  nowDate: DateMarker,
+  currentDate: PlainMs,
+  nowDate: PlainMs,
   dateProfileGenerator: DateProfileGenerator,
 ): DateProfile {
   let dp: DateProfile
 
   switch (action.type) {
     case 'CHANGE_VIEW_TYPE':
-      return dateProfileGenerator.build(action.dateMarker || currentDate, nowDate)
+      return dateProfileGenerator.build(action.dateMarker ?? currentDate, nowDate)
 
     case 'CHANGE_DATE':
       return dateProfileGenerator.build(action.dateMarker, nowDate)

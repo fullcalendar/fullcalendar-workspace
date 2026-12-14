@@ -3,7 +3,7 @@ import {
   createEventRangeReuse, buildDaySeries, buildDayGridRanges, buildDayGridModel,
   sliceDayTableEvents, sliceEventStore, sliceRangeToCoords, sliceDayTableNowIndicator,
   DAY_GRID_LANE, TIME_GRID_ALL_DAY_LANE, TIME_GRID_TIMED_LANE, createDuration, buildSectionEventUiBases,
-  dayOfWeek, markerKey, addMs, addDays, markerFromWallClockMs,
+  dayOfWeek, markerKey, addMs, addDays, type PlainMs,
 } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 
@@ -93,7 +93,7 @@ describe('day-table units', () => {
     // Mon Jan 1 2024 .. Mon Jan 8, Thursday (4) hidden
     const RANGE = { start: utc('2024-01-01'), end: utc('2024-01-08') }
     const HIDE_THURSDAYS = {
-      isHidden: (dayOrDate) => (typeof dayOrDate === 'number' ? dayOrDate : dayOfWeek(dayOrDate)) === 4,
+      isHidden: (date) => dayOfWeek(date) === 4,
       skip: (date) => date,
       trim: (range) => range,
     }
@@ -102,7 +102,7 @@ describe('day-table units', () => {
       let series = buildDaySeries(RANGE, HIDE_THURSDAYS)
 
       expect(series.cnt).toBe(6)
-      expect(series.dates.map((date) => date.day)).toEqual([1, 2, 3, 5, 6, 7])
+      expect(series.dates.map((date) => new Date(date).getUTCDate())).toEqual([1, 2, 3, 5, 6, 7])
     })
 
     it('slices ranges, clamping endpoints on hidden days inward', () => {
@@ -309,7 +309,7 @@ describe('day-table units', () => {
 
 // a marker for a date (and time)
 function utc(str: string, time = '00:00:00') {
-  return markerFromWallClockMs(new Date(str + 'T' + time + 'Z').valueOf())
+  return new Date(str + 'T' + time + 'Z').valueOf() as PlainMs
 }
 
 function ui(props) {

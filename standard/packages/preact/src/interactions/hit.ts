@@ -1,5 +1,5 @@
 import { createDuration, Duration } from '../datelib/duration'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { DateSpan } from '../events/date-span'
 import { diffDates } from '../util/date'
@@ -34,8 +34,8 @@ export function computeHitInstantDeltaMs(hit0: Hit, hit1: Hit): number | null {
 }
 
 interface HitDeltaOptions {
-  date0?: DateMarker
-  date1?: DateMarker
+  date0?: PlainMs
+  date1?: PlainMs
   largeUnit?: string | null
 }
 
@@ -45,8 +45,8 @@ export function computeHitDelta(
   options: HitDeltaOptions = {},
 ): { delta: Duration, instantDeltaMs: number | null } {
   const instantDeltaMs = computeHitInstantDeltaMs(hit0, hit1)
-  const date0 = options.date0 || hit0.dateSpan.range.start
-  const date1 = options.date1 || hit1.dateSpan.range.start
+  const date0 = options.date0 ?? hit0.dateSpan.range.start
+  const date1 = options.date1 ?? hit1.dateSpan.range.start
 
   return {
     delta: instantDeltaMs != null

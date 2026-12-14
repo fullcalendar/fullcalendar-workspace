@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react'
 import { joinClassNames } from '../../util/html'
 import { useViewContext } from '../../context/useViewContext'
 import { buildDateStr } from '../../views/nav-link'
-import type { DateMarker } from '../../datelib/marker'
+import type { PlainMs } from '../../datelib/marker'
 import type { DayRange } from '../../datelib/date-range'
 import type { EventRangeProps } from '../../event-segs/event-ranges'
 import { generateClassName } from '../../render-hook/render-hook-types'
@@ -15,8 +15,8 @@ import { ListEvent } from "./ListEvent"
 
 export interface ListSeg {
   // view-sliced whole-day span
-  slicedStart: DateMarker
-  slicedEnd: DateMarker
+  slicedStart: PlainMs
+  slicedEnd: PlainMs
   isStart: boolean
   isEnd: boolean
 
@@ -24,8 +24,8 @@ export interface ListSeg {
 }
 
 export interface ListDayProps {
-  dayDate: DateMarker
-  nowDate: DateMarker
+  dayDate: PlainMs
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
   segs: (ListSeg & EventRangeProps)[]

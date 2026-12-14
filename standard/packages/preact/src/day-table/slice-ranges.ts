@@ -1,4 +1,3 @@
-import { markersEqual } from '../datelib/marker'
 import { DateRange, intersectRanges } from '../datelib/date-range'
 import { Duration } from '../datelib/duration'
 import { EventStore, createEmptyEventStore } from '../events/event-store'
@@ -207,8 +206,8 @@ export function sliceRangeToCoords(
       segs.push({
         startDate: segRange.start,
         endDate: segRange.end,
-        isStart: markersEqual(segRange.start, range.start),
-        isEnd: markersEqual(segRange.end, range.end),
+        isStart: segRange.start === range.start,
+        isEnd: segRange.end === range.end,
         col,
       })
     }

@@ -1,5 +1,5 @@
 import { DayHeaderInfo } from '@fullcalendar/preact/public-api'
-import { DateFormatter, DateMarker, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
+import { DateFormatter, PlainMs, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
 import { buildDateDataConfigs, buildDateRenderConfig, buildDateRowConfig, CellDataConfig, CellRenderConfig, RowConfig } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
 import { ResourceHeaderInput } from './model'
@@ -161,7 +161,7 @@ Single row, just resources (might be under dates, might not)
 */
 function buildResourceRowConfig(
   resources: Resource[],
-  dateMarker: DateMarker | undefined,
+  dateMarker: PlainMs | undefined,
   dateProfile: DateProfile,
   todayRange: DayRange,
   context: ViewContext,
@@ -200,14 +200,14 @@ function buildResourceRenderConfig(context: ViewContext): CellRenderConfig<Resou
 
 function buildResourceDataConfigs(
   resources: Resource[],
-  dateMarker: DateMarker | undefined,
+  dateMarker: PlainMs | undefined,
   dateProfile: DateProfile | undefined,
   todayRange: DayRange | undefined,
   context: ViewContext,
   colSpan = 1,
   isMajorMod?: number,
 ): CellDataConfig<any>[] {
-  const dateMeta = dateMarker
+  const dateMeta = dateMarker != null
     ? getDateMeta(dateMarker, context.dateEnv, dateProfile, todayRange)
     : {}
 
@@ -216,7 +216,7 @@ function buildResourceDataConfigs(
     const resourceApiId = resourceApi.id
 
     return {
-      key: (dateMarker ? markerKey(dateMarker) + ':' : '') + resource.id,
+      key: (dateMarker != null ? markerKey(dateMarker) + ':' : '') + resource.id,
       dateMarker,
       renderProps: {
         isDisabled: false,
@@ -228,7 +228,7 @@ function buildResourceDataConfigs(
       },
       attrs: {
         'data-resource-id': resourceApiId,
-        'data-date': dateMarker ? formatDayString(dateMarker) : undefined,
+        'data-date': dateMarker != null ? formatDayString(dateMarker) : undefined,
       },
       colSpan,
     }

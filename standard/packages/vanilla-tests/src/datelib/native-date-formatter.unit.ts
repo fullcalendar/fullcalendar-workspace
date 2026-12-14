@@ -6,8 +6,8 @@ import type {
 } from '../../../preact/src/datelib/formatting-interface'
 import { NativeDateFormatter as NativeDateFormatterNew } from '../../../preact/src/datelib/formatting-native'
 import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
-import { markerFromWallClockMs } from '../../../preact/src/datelib/marker'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
+import type { PlainMs } from '../../../preact/src/datelib/marker'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -50,7 +50,7 @@ epoch instant, tzOffsetMinutes apart. Pair with a context whose timeZone actuall
 that offset at that instant, since Intl derives all output from instantMs + zone.
 */
 function makeMarker(isoString: string, tzOffsetMinutes: number): ZonedInstant {
-  const marker = markerFromWallClockMs(new Date(isoString).valueOf())
+  const marker = new Date(isoString).valueOf() as PlainMs
   return { marker, instantMs: new Date(isoString).valueOf() - tzOffsetMinutes * 60000 }
 }
 

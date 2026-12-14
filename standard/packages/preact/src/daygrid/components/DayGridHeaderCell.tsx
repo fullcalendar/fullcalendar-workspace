@@ -11,7 +11,7 @@ import { BaseDayHeaderData, CellDataConfig, CellRenderConfig } from '../../day-t
 import { dayHeaderMicroFormat } from '../../day-table/day-header-format'
 import classNames from '../../styles.module.css'
 import { DateFormatter, DateTimeFormatPartWithWeek } from '../../datelib/formatting-interface'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 
@@ -258,7 +258,7 @@ function buildDayHeaderRenderProps(
   cellIsNarrow: boolean,
   rowLevel: number,
   cellIsMicro: boolean,
-  dateMarker: DateMarker,
+  dateMarker: PlainMs,
   dayHeaderFormat: DateFormatter,
   datesRepDistinctDays: boolean,
   dateEnv,
@@ -301,7 +301,7 @@ interface DayHeaderRenderProps extends BaseDayHeaderData {
 weekday, so its day number and month don't describe the column.
 */
 function buildDayHeaderText(
-  date: DateMarker,
+  date: PlainMs,
   formatter: DateFormatter,
   isDated: boolean,
   dateEnv,

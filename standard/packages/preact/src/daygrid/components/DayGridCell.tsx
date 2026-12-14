@@ -1,7 +1,7 @@
 import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
-import { DateMarker, addMs, markersEqual, compareMarkers } from '../../datelib/marker'
+import { PlainMs, addMs } from '../../datelib/marker'
 import { DateRange, DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { DateFormatter } from '../../datelib/formatting-interface'
@@ -41,7 +41,7 @@ import { DAY_GRID_CELL_CONTENT_Z_CLASS } from './z-index'
 export interface DayGridCellProps {
   dateProfile: DateProfile
   todayRange: DayRange
-  date: DateMarker
+  date: PlainMs
   isMajor: boolean
   isDisabled: boolean
   showDayNumber: boolean
@@ -384,7 +384,7 @@ function DayGridCellEl({ tag, elRef, className, attrs, style, renderProps, child
 // -------------------------------------------------------------------------------------------------
 
 function getDayGridCellDateMeta(
-  date: DateMarker,
+  date: PlainMs,
   dateEnv: DateEnv,
   dateProfile: DateProfile,
   todayRange: DayRange,
@@ -400,7 +400,7 @@ function renderTopInner(props: DayCellInfo): ReactNode {
   return props.text || <>&nbsp;</> // TODO: DRY?
 }
 
-function shouldDisplayMonthStart(date: DateMarker, currentRange: DateRange, dateEnv: DateEnv): boolean {
+function shouldDisplayMonthStart(date: PlainMs, currentRange: DateRange, dateEnv: DateEnv): boolean {
   const { start: currentStart, end: currentEnd } = currentRange
   const currentEndIncl = addMs(currentEnd, -1)
   const currentFirstYear = dateEnv.getYear(currentStart)
@@ -412,14 +412,14 @@ function shouldDisplayMonthStart(date: DateMarker, currentRange: DateRange, date
   return !(currentFirstYear === currentLastYear && currentFirstMonth === currentLastMonth) &&
     Boolean(
       // first date in current view?
-      markersEqual(date, currentStart) ||
+      date === currentStart ||
       // a month-start that's within the current range?
-      (dateEnv.getDay(date) === 1 && compareMarkers(date, currentEnd) < 0),
+      (dateEnv.getDay(date) === 1 && date < currentEnd),
     )
 }
 
 interface DayCellRenderPropsInput {
-  date: DateMarker // generic
+  date: PlainMs // generic
   isMajor: boolean
   isNarrow: boolean
   dateMeta: DateMeta

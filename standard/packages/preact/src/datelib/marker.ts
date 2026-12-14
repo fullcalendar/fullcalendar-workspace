@@ -1,36 +1,24 @@
-import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
 import { Duration } from './duration'
 
-import type { DateMarker } from '@fullcalendar/core/protected-api'
+import type { PlainMs } from '@fullcalendar/core/protected-api'
 
-export type { DateMarker }
+export type { PlainMs }
 
 /*
-A marker is the wall-clock reading in the calendar's time zone: a Temporal PlainDateTime record, in
-the ISO calendar (the calendar system gives its fields in other calendars). Two kinds:
-- DayMarker: a whole day, at its midnight
-- DateTimeMarker: a date and a time of day
-A plain DateMarker is either, where a value can be both (an event's range, a date span).
+A marker is a wall-clock reading in the calendar's time zone, as a number: the milliseconds from 1970
+to the reading, as if it were UTC. So markers compare with < and ===, and 0 is a marker like any
+other: test for null, not truthiness. Its fields are a Date's UTC ones, in the ISO calendar (the
+calendar system gives them in other calendars).
 */
 declare const dayBrand: unique symbol
-declare const dateTimeBrand: unique symbol
-export type DayMarker = DateMarker & { readonly [dayBrand]: true }
-export type DateTimeMarker = DateMarker & { readonly [dateTimeBrand]: true }
-
-// a marker as the record it is, for temporal-polyfill's functions (DateMarker is declared by fields)
-export function toRecord(m: DateMarker): PlainDateTimeFns.Record {
-  return m as PlainDateTimeFns.Record
-}
+export type DayMarker = PlainMs & { readonly [dayBrand]: true } // a whole day, at its midnight
 
 // a marker known to be at a day's start, as a DayMarker. startOfDay finds the day of any marker
-export function asDayMarker(m: DateMarker): DayMarker {
+export function asDayMarker(m: PlainMs): DayMarker {
   return m as DayMarker
 }
 
-// a day as a date-time: its midnight
-export function dayToDateTime(day: DayMarker): DateTimeMarker {
-  return day as DateMarker as DateTimeMarker
-}
+export const MS_PER_DAY = 86400000
 
 // Creating
 
@@ -39,132 +27,100 @@ A marker from fields, with a 0-based month: [year, month, day, hours, minutes, s
 left out are their unit's start, and values past their unit roll over into the next (month 12 is
 the next year's first, day 0 the previous month's last). Null when a field isn't a number.
 */
-export function arrayToMarker(a: number[]): DateMarker | null {
-  return markerFromWallClockMs(utcMsFromArray(a))
+export function arrayToMarker(a: number[]): PlainMs | null {
+  let [year, ...rest] = a.length === 1 ? [a[0], 0] : a // Date.UTC needs a month
+  let isShifted = isShiftedYear(year)
+  let ms = Date.UTC(isShifted ? year + 400 : year, ...(rest as [number]))
+  return toValidMs(isShifted ? ms - MS_PER_400_YEARS : ms) as PlainMs
 }
 
-export function markerToArray(m: DateMarker): number[] {
-  return [m.year, m.month - 1, m.day, m.hour, m.minute, m.second, m.millisecond]
-}
-
-// the marker for a wall-clock reading given as milliseconds since 1970, as if it were UTC
-export function markerFromWallClockMs(ms: number): DateMarker | null {
-  let date = new Date(ms)
-
-  if (isNaN(date.valueOf())) { // not a number, or past the range Dates can hold
-    return null
-  }
-
-  return PlainDateTimeFns.create(
+export function markerToArray(m: PlainMs): number[] {
+  let date = new Date(m)
+  return [
     date.getUTCFullYear(),
-    date.getUTCMonth() + 1,
+    date.getUTCMonth(),
     date.getUTCDate(),
     date.getUTCHours(),
     date.getUTCMinutes(),
     date.getUTCSeconds(),
     date.getUTCMilliseconds(),
-  )
+  ]
 }
 
-// the wall-clock reading as milliseconds since 1970, as if it were UTC. for wall-clock arithmetic
-export function wallClockMs(m: DateMarker): number {
-  return utcMsFromArray(markerToArray(m))
-}
-
-// as Date.UTC gives them (a field that isn't a number gives NaN), but years 0 to 99 as themselves
-function utcMsFromArray(a: number[]): number {
-  let [year, ...rest] = a.length === 1 ? [a[0], 0] : a // Date.UTC needs a month
-  let isShifted = isShiftedYear(year)
-  let ms = Date.UTC(isShifted ? year + 400 : year, ...(rest as [number]))
-  return isShifted ? ms - MS_PER_400_YEARS : ms
+// whole milliseconds, within the range Dates can hold. null for anything else
+export function toValidMs(ms: number): number | null {
+  let wholeMs = new Date(ms).valueOf()
+  return isNaN(wholeMs) ? null : wholeMs
 }
 
 /*
 Date.UTC and the Date constructor read years 0 to 99 as 1900 to 1999. Computing 400 years later and
 taking those back off gives the same fields: the Gregorian calendar repeats every 400 years
 */
-const MS_PER_400_YEARS = 146097 * 86400000
+const MS_PER_400_YEARS = 146097 * MS_PER_DAY
 
 function isShiftedYear(year: number): boolean {
   return year >= 0 && year < 100
 }
 
-// Comparing
-
-// negative if m0 is before m1, positive if after, zero if equal (as Temporal's compare)
-export function compareMarkers(m0: DateMarker, m1: DateMarker): number {
-  return PlainDateTimeFns.compare(toRecord(m0), toRecord(m1))
-}
-
-export function markersEqual(m0: DateMarker, m1: DateMarker): boolean {
-  return PlainDateTimeFns.compare(toRecord(m0), toRecord(m1)) === 0
-}
-
 // 0 for Sunday to 6 for Saturday
-export function dayOfWeek(m: DateMarker): number {
-  return PlainDateTimeFns.dayOfWeek(toRecord(m)) % 7 // Temporal's Sunday is 7
+export function dayOfWeek(m: PlainMs): number {
+  return new Date(m).getUTCDay()
 }
 
-// a string for keys and ids, one per date and time. as Date's toISOString always gave
-export function markerKey(m: DateMarker): string {
-  return new Date(wallClockMs(m)).toISOString()
+// a string for keys and ids, one per date and time
+export function markerKey(m: PlainMs): string {
+  return new Date(m).toISOString()
 }
 
-/*
-A Date whose UTC fields hold the reading, as markers were before they were records. Custom views get
-these (ViewContentInfo), and zoomTo takes one
-*/
-export function markerToUtcDate(m: DateMarker): Date {
-  return new Date(wallClockMs(m))
+// a Date whose UTC fields hold the reading. Custom views get these (ViewContentInfo)
+export function markerToUtcDate(m: PlainMs): Date {
+  return new Date(m)
 }
 
-export function markerFromUtcDate(date: Date): DateMarker | null {
-  return markerFromWallClockMs(date.valueOf())
-}
-
-export function isMarker(input: unknown): input is DateMarker {
-  return PlainDateTimeFns.isRecord(input)
+export function markerFromUtcDate(date: Date): PlainMs | null {
+  return toValidMs(date.valueOf()) as PlainMs
 }
 
 // Adding
 
-// whole units: Temporal rejects fractions, which Date arithmetic truncated
+// whole units. fractions are truncated
 
-export function addWeeks<M extends DateMarker>(m: M, n: number): M {
-  return PlainDateTimeFns.addWeeks(toRecord(m), Math.trunc(n)) as DateMarker as M
+export function addWeeks<M extends PlainMs>(m: M, n: number): M {
+  return addDays(m, Math.trunc(n) * 7)
 }
 
-export function addDays<M extends DateMarker>(m: M, n: number): M {
-  return PlainDateTimeFns.addDays(toRecord(m), Math.trunc(n)) as DateMarker as M
+export function addDays<M extends PlainMs>(m: M, n: number): M {
+  return m + Math.trunc(n) * MS_PER_DAY as M
 }
 
-export function addMs(m: DateMarker, n: number): DateMarker {
-  return PlainDateTimeFns.addMilliseconds(toRecord(m), Math.trunc(n))
+export function addMs(m: PlainMs, n: number): PlainMs {
+  return m + Math.trunc(n) as PlainMs
 }
 
 // Diffing (all return floats)
 
-export function diffWeeks(m0: DateMarker, m1: DateMarker) {
+export function diffWeeks(m0: PlainMs, m1: PlainMs) {
   return diffDays(m0, m1) / 7
 }
 
-export function diffDays(m0: DateMarker, m1: DateMarker) {
-  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60 * 60 * 24)
+export function diffDays(m0: PlainMs, m1: PlainMs) {
+  return (m1 - m0) / MS_PER_DAY
 }
 
-export function diffHours(m0: DateMarker, m1: DateMarker) {
-  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60 * 60)
+export function diffHours(m0: PlainMs, m1: PlainMs) {
+  return (m1 - m0) / (1000 * 60 * 60)
 }
 
-export function diffMinutes(m0: DateMarker, m1: DateMarker) {
-  return (wallClockMs(m1) - wallClockMs(m0)) / (1000 * 60)
+export function diffMinutes(m0: PlainMs, m1: PlainMs) {
+  return (m1 - m0) / (1000 * 60)
 }
 
-export function diffSeconds(m0: DateMarker, m1: DateMarker) {
-  return (wallClockMs(m1) - wallClockMs(m0)) / 1000
+export function diffSeconds(m0: PlainMs, m1: PlainMs) {
+  return (m1 - m0) / 1000
 }
 
-export function diffDayAndTime(m0: DateMarker, m1: DateMarker): Duration {
+export function diffDayAndTime(m0: PlainMs, m1: PlainMs): Duration {
   let m0day = startOfDay(m0)
   let m1day = startOfDay(m1)
 
@@ -178,7 +134,7 @@ export function diffDayAndTime(m0: DateMarker, m1: DateMarker): Duration {
 
 // Diffing Whole Units
 
-export function diffWholeWeeks(m0: DateMarker, m1: DateMarker): number {
+export function diffWholeWeeks(m0: PlainMs, m1: PlainMs): number {
   let d = diffWholeDays(m0, m1)
 
   if (d !== null && d % 7 === 0) {
@@ -188,7 +144,7 @@ export function diffWholeWeeks(m0: DateMarker, m1: DateMarker): number {
   return null
 }
 
-export function diffWholeDays(m0: DateMarker, m1: DateMarker): number {
+export function diffWholeDays(m0: PlainMs, m1: PlainMs): number {
   if (timeAsMs(m0) === timeAsMs(m1)) {
     return Math.round(diffDays(m0, m1))
   }
@@ -197,26 +153,30 @@ export function diffWholeDays(m0: DateMarker, m1: DateMarker): number {
 
 // Start-Of
 
-export function startOfDay(m: DateMarker): DayMarker {
-  return asDayMarker(PlainDateTimeFns.startOfDay(toRecord(m)))
+export function startOfDay(m: PlainMs): DayMarker {
+  return startOfUnit(m, MS_PER_DAY) as DayMarker
 }
 
-export function startOfHour(m: DateMarker): DateMarker {
-  return PlainDateTimeFns.startOfHour(toRecord(m))
+export function startOfHour(m: PlainMs): PlainMs {
+  return startOfUnit(m, 1000 * 60 * 60)
 }
 
-export function startOfMinute(m: DateMarker): DateMarker {
-  return PlainDateTimeFns.startOfMinute(toRecord(m))
+export function startOfMinute(m: PlainMs): PlainMs {
+  return startOfUnit(m, 1000 * 60)
 }
 
-export function startOfSecond(m: DateMarker): DateMarker {
-  return PlainDateTimeFns.startOfSecond(toRecord(m))
+export function startOfSecond(m: PlainMs): PlainMs {
+  return startOfUnit(m, 1000)
+}
+
+function startOfUnit(m: PlainMs, unitMs: number): PlainMs {
+  return Math.floor(m / unitMs) * unitMs as PlainMs
 }
 
 // Week Computation
 
-export function weekOfYear(marker: DateMarker, dow: number, doy: number) {
-  let y = marker.year
+export function weekOfYear(marker: PlainMs, dow: number, doy: number) {
+  let y = new Date(marker).getUTCFullYear()
   let w = weekOfGivenYear(marker, y, dow, doy)
 
   if (w < 1) {
@@ -231,7 +191,7 @@ export function weekOfYear(marker: DateMarker, dow: number, doy: number) {
   return w
 }
 
-function weekOfGivenYear(marker: DateMarker, year: number, dow: number, doy: number) {
+function weekOfGivenYear(marker: PlainMs, year: number, dow: number, doy: number) {
   let firstWeekStart = arrayToMarker([year, 0, 1 + firstWeekOffset(year, dow, doy)])
   let dayStart = startOfDay(marker)
   let days = Math.round(diffDays(firstWeekStart, dayStart))
@@ -273,6 +233,7 @@ export function arrayToLocalDate(a: number[]): Date {
     a[3] || 0,
     a[4] || 0,
     a[5] || 0,
+    a[6] || 0,
   )
 
   if (isShifted) {
@@ -289,9 +250,6 @@ export function isValidDate(date: Date) {
   return !isNaN(date.valueOf())
 }
 
-export function timeAsMs(m: DateMarker) {
-  return m.hour * 1000 * 60 * 60 +
-    m.minute * 1000 * 60 +
-    m.second * 1000 +
-    m.millisecond
+export function timeAsMs(m: PlainMs) {
+  return m - startOfDay(m)
 }

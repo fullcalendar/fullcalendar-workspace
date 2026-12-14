@@ -4,7 +4,7 @@ reaches its siblings as `gen.step(...)`, so a custom dateProfileGeneratorClass's
 wherever it's reached (open recursion). DateProfileGenerator's methods delegate here.
 See planning/phase-10-date-profile.md
 */
-import { DateMarker, startOfDay, addDays, dayOfWeek, compareMarkers, isMarker } from '../datelib/marker'
+import { PlainMs, startOfDay, addDays, dayOfWeek } from '../datelib/marker'
 import {
   Duration, createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
 } from '../datelib/duration'
@@ -23,7 +23,7 @@ What each built profile was built from, so a new day can rebuild it the same way
 validRange changes (the store's stage 4). Kept beside the profile, not on it, so profiles keep their shape
 */
 export interface DateProfileAnchor {
-  date: DateMarker
+  date: PlainMs
   direction: number | undefined
   forceToValid: boolean
 }
@@ -35,7 +35,7 @@ export function getDateProfileAnchor(dateProfile: DateProfile): DateProfileAncho
 }
 
 // Builds a structure with info about what the dates/ranges will be for the "prev" view.
-export function buildPrev(gen: DateProfileGenerator, currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+export function buildPrev(gen: DateProfileGenerator, currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
   let { dateEnv } = gen.props
 
   let prevDate = dateEnv.subtract(
@@ -47,7 +47,7 @@ export function buildPrev(gen: DateProfileGenerator, currentDateProfile: DatePro
 }
 
 // Builds a structure with info about what the dates/ranges will be for the "next" view.
-export function buildNext(gen: DateProfileGenerator, currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+export function buildNext(gen: DateProfileGenerator, currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
   let { dateEnv } = gen.props
 
   let nextDate = dateEnv.add(
@@ -64,8 +64,8 @@ export function buildNext(gen: DateProfileGenerator, currentDateProfile: DatePro
 // `untrimmedValidRange`: buildValidRange's result, already computed (the store's new-day probe)
 export function build(
   gen: DateProfileGenerator,
-  currentDate: DateMarker,
-  nowDate: DateMarker,
+  currentDate: PlainMs,
+  nowDate: PlainMs,
   direction?,
   forceToValid = true,
   untrimmedValidRange?: OpenDateRange,
@@ -157,7 +157,7 @@ export function build(
 // Builds an object with optional start/end properties.
 // Indicates the minimum/maximum dates to display.
 // not responsible for trimming hidden days.
-export function buildValidRange(gen: DateProfileGenerator, nowDate: DateMarker): OpenDateRange {
+export function buildValidRange(gen: DateProfileGenerator, nowDate: PlainMs): OpenDateRange {
   let input = gen.props.validRangeInput
   let simpleInput = typeof input === 'function'
     ? input.call(gen.props.calendarApi, gen.props.dateEnv.toDate(nowDate))
@@ -171,7 +171,7 @@ export function buildValidRange(gen: DateProfileGenerator, nowDate: DateMarker):
 // highlighted as being the current month for example.
 // See build() for a description of `direction`.
 // Guaranteed to have `range` and `unit` properties. `duration` is optional.
-export function buildCurrentRangeInfo(gen: DateProfileGenerator, date: DateMarker, direction) {
+export function buildCurrentRangeInfo(gen: DateProfileGenerator, date: PlainMs, direction) {
   let { props } = gen
   let duration = null
   let unit = null
@@ -226,10 +226,10 @@ export function adjustActiveRange(gen: DateProfileGenerator, range: DateRange) {
 
 // Builds the "current" range when it is specified as an explicit duration.
 // `unit` is the already-computed greatestDurationDenominator unit of duration.
-export function buildRangeFromDuration(gen: DateProfileGenerator, date: DateMarker, direction, duration: Duration, unit) {
+export function buildRangeFromDuration(gen: DateProfileGenerator, date: PlainMs, direction, duration: Duration, unit) {
   let { dateEnv, dateAlignment } = gen.props
-  let start: DateMarker
-  let end: DateMarker
+  let start: PlainMs
+  let end: PlainMs
   let res
 
   // compute what the alignment should be
@@ -274,11 +274,11 @@ export function buildRangeFromDuration(gen: DateProfileGenerator, date: DateMark
 }
 
 // Builds the "current" range when a dayCount is specified.
-export function buildRangeFromDayCount(gen: DateProfileGenerator, date: DateMarker, direction, dayCount) {
+export function buildRangeFromDayCount(gen: DateProfileGenerator, date: PlainMs, direction, dayCount) {
   let { dateEnv, dateAlignment } = gen.props
   let runningCount = 0
-  let start: DateMarker = date
-  let end: DateMarker
+  let start: PlainMs = date
+  let end: PlainMs
 
   if (dateAlignment) {
     start = dateEnv.startOf(start, dateAlignment)
@@ -300,7 +300,7 @@ export function buildRangeFromDayCount(gen: DateProfileGenerator, date: DateMark
 
 // Builds a normalized range object for the "visible" range,
 // which is a way to define the currentRange and activeRange at the same time.
-export function buildCustomVisibleRange(gen: DateProfileGenerator, date: DateMarker) {
+export function buildCustomVisibleRange(gen: DateProfileGenerator, date: PlainMs) {
   let { props } = gen
   let input = props.visibleRangeInput
   let simpleInput = typeof input === 'function'
@@ -394,28 +394,24 @@ export function initHiddenDays(gen: DateProfileGenerator) {
 export function trimHiddenDays(gen: DateProfileGenerator, range: DateRange): DateRange | null {
   let { start, end } = range
 
-  if (start) {
+  if (start != null) {
     start = gen.skipHiddenDays(start)
   }
 
-  if (end) {
+  if (end != null) {
     end = gen.skipHiddenDays(end, -1, true)
   }
 
-  if (start == null || end == null || compareMarkers(start, end) < 0) {
+  if (start == null || end == null || start < end) {
     return { start, end }
   }
 
   return null
 }
 
-// Is the current day hidden?
-// `day` is a day-of-week index (0-6), or a Date (used for UTC)
-export function isHiddenDay(gen: DateProfileGenerator, day) {
-  if (isMarker(day)) {
-    day = dayOfWeek(day)
-  }
-  return gen.isHiddenDayHash[day]
+// Is the date's day hidden?
+export function isHiddenDay(gen: DateProfileGenerator, date: PlainMs): boolean {
+  return gen.isHiddenDayHash[dayOfWeek(date)]
 }
 
 // Incrementing the current day until it is no longer a hidden day, returning a copy.
@@ -423,7 +419,7 @@ export function isHiddenDay(gen: DateProfileGenerator, day) {
 // If the initial value of `date` is not a hidden day, don't do anything.
 // Pass `isExclusive` as `true` if you are dealing with an end date.
 // `inc` defaults to `1` (increment one day forward each time)
-export function skipHiddenDays(gen: DateProfileGenerator, date: DateMarker, inc = 1, isExclusive = false) {
+export function skipHiddenDays(gen: DateProfileGenerator, date: PlainMs, inc = 1, isExclusive = false) {
   while (
     gen.isHiddenDayHash[(dayOfWeek(date) + (isExclusive ? inc : 0) + 7) % 7]
   ) {

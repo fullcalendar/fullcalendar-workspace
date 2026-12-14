@@ -2,12 +2,12 @@
 A frozen copy of DateProfileGenerator and TableDateProfileGenerator as of phase 9 (commit 0258f6fdd),
 the oracle for phase 10's rewrite (planning/phase-10-date-profile.md). Don't change it to match new
 behavior: the oracle spec compares the calendar against it.
-Its marker operations go through the datelib helpers (compareMarkers, dayOfWeek) since the markers
-became Temporal records (date library step 4c): the representation, not the logic.
+Its marker operations go through the datelib helpers (dayOfWeek, addDays), or compare the markers as
+numbers: the representation changed since, not the logic.
 */
 import type { DateEnv } from '../../../preact/src/datelib/env'
 import {
-  type DateMarker, startOfDay, addDays, addWeeks, diffWeeks, compareMarkers, markersEqual, dayOfWeek,
+  type PlainMs, startOfDay, addDays, addWeeks, diffWeeks, dayOfWeek,
 } from '../../../preact/src/datelib/marker'
 import {
   createDuration, asRoughDays, asRoughMs, greatestDurationDenominator,
@@ -23,7 +23,7 @@ type OpenDateRange = any
 type DateRangeInput = any
 
 interface DateProfile {
-  currentDate: DateMarker
+  currentDate: PlainMs
   isValid: boolean
   validRange: OpenDateRange // dates in past/present/future the user can interact with
   renderRange: DateRange // dates that get rendered (even if they're completely blank)
@@ -74,7 +74,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   ------------------------------------------------------------------------------------------------------------------*/
 
   // Builds a structure with info about what the dates/ranges will be for the "prev" view.
-  buildPrev(currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+  buildPrev(currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
     let { dateEnv } = this.props
 
     let prevDate = dateEnv.subtract(
@@ -86,7 +86,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   }
 
   // Builds a structure with info about what the dates/ranges will be for the "next" view.
-  buildNext(currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+  buildNext(currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
     let { dateEnv } = this.props
 
     let nextDate = dateEnv.add(
@@ -100,7 +100,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // Builds a structure holding dates/ranges for rendering around the given date.
   // Optional direction param indicates whether the date is being incremented/decremented
   // from its previous value. decremented = -1, incremented = 1 (default).
-  build(currentDate: DateMarker, nowDate: DateMarker, direction?, forceToValid = true): DateProfile {
+  build(currentDate: PlainMs, nowDate: PlainMs, direction?, forceToValid = true): DateProfile {
     let { props } = this
     let validRange: DateRange
     let currentInfo
@@ -183,7 +183,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // Builds an object with optional start/end properties.
   // Indicates the minimum/maximum dates to display.
   // not responsible for trimming hidden days.
-  buildValidRange(nowDate: DateMarker): OpenDateRange {
+  buildValidRange(nowDate: PlainMs): OpenDateRange {
     let input = this.props.validRangeInput
     let simpleInput = typeof input === 'function'
       ? input.call(this.props.calendarApi, this.props.dateEnv.toDate(nowDate))
@@ -197,7 +197,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // highlighted as being the current month for example.
   // See build() for a description of `direction`.
   // Guaranteed to have `range` and `unit` properties. `duration` is optional.
-  buildCurrentRangeInfo(date: DateMarker, direction) {
+  buildCurrentRangeInfo(date: PlainMs, direction) {
     let { props } = this
     let duration = null
     let unit = null
@@ -252,10 +252,10 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
 
   // Builds the "current" range when it is specified as an explicit duration.
   // `unit` is the already-computed greatestDurationDenominator unit of duration.
-  buildRangeFromDuration(date: DateMarker, direction, duration: Duration, unit) {
+  buildRangeFromDuration(date: PlainMs, direction, duration: Duration, unit) {
     let { dateEnv, dateAlignment } = this.props
-    let start: DateMarker
-    let end: DateMarker
+    let start: PlainMs
+    let end: PlainMs
     let res
 
     // compute what the alignment should be
@@ -292,11 +292,11 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   }
 
   // Builds the "current" range when a dayCount is specified.
-  buildRangeFromDayCount(date: DateMarker, direction, dayCount) {
+  buildRangeFromDayCount(date: PlainMs, direction, dayCount) {
     let { dateEnv, dateAlignment } = this.props
     let runningCount = 0
-    let start: DateMarker = date
-    let end: DateMarker
+    let start: PlainMs = date
+    let end: PlainMs
 
     if (dateAlignment) {
       start = dateEnv.startOf(start, dateAlignment)
@@ -318,7 +318,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
 
   // Builds a normalized range object for the "visible" range,
   // which is a way to define the currentRange and activeRange at the same time.
-  buildCustomVisibleRange(date: DateMarker) {
+  buildCustomVisibleRange(date: PlainMs) {
     let { props } = this
     let input = props.visibleRangeInput
     let simpleInput = typeof input === 'function'
@@ -419,20 +419,16 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
       end = this.skipHiddenDays(end, -1, true)
     }
 
-    if (start == null || end == null || compareMarkers(start, end) < 0) {
+    if (start == null || end == null || start < end) {
       return { start, end }
     }
 
     return null
   }
 
-  // Is the current day hidden?
-  // `day` is a day-of-week index (0-6), or a Date (used for UTC)
-  isHiddenDay(day) {
-    if (typeof day !== 'number') {
-      day = dayOfWeek(day)
-    }
-    return this.isHiddenDayHash[day]
+  // Is the date's day hidden?
+  isHiddenDay(date: PlainMs) {
+    return this.isHiddenDayHash[dayOfWeek(date)]
   }
 
   // Incrementing the current day until it is no longer a hidden day, returning a copy.
@@ -440,7 +436,7 @@ export class LegacyDateProfileGenerator { // only publicly used for isHiddenDay 
   // If the initial value of `date` is not a hidden day, don't do anything.
   // Pass `isExclusive` as `true` if you are dealing with an end date.
   // `inc` defaults to `1` (increment one day forward each time)
-  skipHiddenDays(date: DateMarker, inc = 1, isExclusive = false) {
+  skipHiddenDays(date: PlainMs, inc = 1, isExclusive = false) {
     while (
       this.isHiddenDayHash[(dayOfWeek(date) + (isExclusive ? inc : 0) + 7) % 7]
     ) {
@@ -481,7 +477,7 @@ function buildDayTableRenderRange(props: {
 
     // make end-of-week if not already
     endOfWeek = dateEnv.startOfWeek(end)
-    if (!markersEqual(endOfWeek, end)) {
+    if (endOfWeek !== end) {
       end = addWeeks(endOfWeek, 1)
     }
   }

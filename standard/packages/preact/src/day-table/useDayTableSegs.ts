@@ -1,4 +1,4 @@
-import { DateMarker, isMarker, markersEqual } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
 import { useMemo, useState } from 'react'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -7,7 +7,7 @@ import { EventStore } from '../events/event-store'
 import { EventUiBases } from '../events/event-ui'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { memoize } from '../util/memoize'
-import { isPropsEqualWithFunc } from '../util/object'
+import { isPropsEqualShallow } from '../util/object'
 import { isArraysEqual } from '../util/array'
 import { TimeGridRange, organizeSegsByCol } from './time-grid-range'
 import { SliceableProps, SlicedProps } from '../event-segs/slicing'
@@ -93,20 +93,12 @@ function passSegs(segs: DayTableSeg[]): DayTableSeg[] {
 }
 
 /*
-Whether a reslice gave the same segs: the same event ranges at the same coordinates. Its segs are new
-objects, and TimeGrid's carry new dates (compared by value). An event added to the other TimeGrid lane,
+Whether a reslice gave the same segs: the same event ranges at the same coordinates and dates. Its segs are
+new objects. An event added to the other TimeGrid lane,
 or one that leaves the others' ranges alone, keeps the array, so the rows and columns don't re-render
 */
 export function isSegsEqual(segs0: DayTableSeg[], segs1: DayTableSeg[]): boolean {
-  return isArraysEqual(segs0, segs1, isSegEqual)
-}
-
-function isSegEqual(seg0: any, seg1: any): boolean {
-  return isPropsEqualWithFunc(seg0, seg1, isValueEqual)
-}
-
-function isValueEqual(val0: any, val1: any): boolean {
-  return val0 === val1 || (isMarker(val0) && isMarker(val1) && markersEqual(val0, val1))
+  return isArraysEqual(segs0, segs1, isPropsEqualShallow)
 }
 
 // TimeGrid's lanes take the part of a drag or resize whose defs are in the lane
@@ -130,7 +122,7 @@ The now indicator's segs by column. Memoized: a now tick that doesn't move them,
 re-render, gives the columns the same arrays
 */
 export function useNowIndicatorSegsByCol(
-  nowDate: DateMarker,
+  nowDate: PlainMs,
   model: DayTableModel,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,

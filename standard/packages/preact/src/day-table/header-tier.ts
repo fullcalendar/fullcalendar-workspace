@@ -3,7 +3,7 @@ import { DayHeaderInfo } from './info-types'
 import { buildDateStr, buildNavLinkAttrs } from '../views/nav-link'
 import { computeMajorUnit, isMajorUnit } from '../date-profile/DateProfileGenerator'
 import { DateFormatter } from '../datelib/formatting-interface'
-import { DateMarker, addDays, dayOfWeek, markerFromWallClockMs, markerKey } from '../datelib/marker'
+import { PlainMs, addDays, dayOfWeek, markerKey } from '../datelib/marker'
 import { DayRange } from '../datelib/date-range'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateMeta, getDateMeta } from '../date-profile/date-meta'
@@ -31,7 +31,7 @@ export interface CellRenderConfig<BaseRenderProps, RenderProps = BaseRenderProps
 export interface CellDataConfig<RenderProps> {
   blank?: { classNameGenerator: ClassNameGenerator<RenderProps> }
   key: string
-  dateMarker: DateMarker
+  dateMarker: PlainMs
   renderProps: RenderProps
   attrs?: any // TODO
   innerAttrs?: any // TODO
@@ -75,10 +75,10 @@ export interface BaseDayHeaderData extends DateMeta {
 // Date Cells
 // -------------------------------------------------------------------------------------------------
 
-const firstSunday = markerFromWallClockMs(259200000)
+const firstSunday = 259200000 as PlainMs
 
 export function buildDateRowConfigs(
-  dates: DateMarker[],
+  dates: PlainMs[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
   todayRange: DayRange,
@@ -109,7 +109,7 @@ Should this receive resource data attributes?
 Or ResourceApi object itself?
 */
 export function buildDateRowConfig(
-  dateMarkers: DateMarker[],
+  dateMarkers: PlainMs[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
   todayRange: DayRange,
@@ -160,7 +160,7 @@ export function buildDateRenderConfig(
 For header cells: data
 */
 export function buildDateDataConfigs(
-  dateMarkers: DateMarker[],
+  dateMarkers: PlainMs[],
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,
   todayRange: DayRange,

@@ -1,5 +1,5 @@
 import {
-  DayCol, DayTableModel, DayTableSeg, DateMarker, DayTableLane, SlicedCoordRange, SlicedEventInteraction,
+  DayCol, DayTableModel, DayTableSeg, PlainMs, DayTableLane, SlicedCoordRange, SlicedEventInteraction,
   TimeGridRange, DayTableRange,
 } from '@fullcalendar/preact/protected-api'
 import { Resource } from '../resource/resource'
@@ -17,7 +17,7 @@ export interface ResourceDayTableColumn extends DayCol {
 
 export interface ResourceDayTableColumnGroup {
   key: string // date iso (dates above resources) or resource id
-  date?: DateMarker // dates above resources
+  date?: PlainMs // dates above resources
   resource?: Resource // resources above dates
   cols: ResourceDayTableColumn[]
 }

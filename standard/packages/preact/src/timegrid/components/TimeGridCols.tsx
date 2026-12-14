@@ -1,5 +1,5 @@
 import { Duration, addDurations, multiplyDuration, wholeDivideDurations } from '../../datelib/duration'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { joinClassNames } from '../../util/html'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
@@ -17,7 +17,7 @@ import { TimeGridCol } from './TimeGridCol'
 
 export interface TimeGridColsProps {
   dateProfile: DateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
   cells: DayTableCell[]

@@ -1,6 +1,6 @@
 import { EventInput } from '../events/event-parse'
 import { DateRange } from '../datelib/date-range'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EventSource } from '../event-sources/event-source'
 import { EventInteractionState } from '../interactions/event-interaction-state'
@@ -16,8 +16,8 @@ export type Action =
 
   { type: 'PREV' } |
   { type: 'NEXT' } |
-  { type: 'CHANGE_DATE', dateMarker: DateMarker } |
-  { type: 'CHANGE_VIEW_TYPE', viewType: string, dateMarker?: DateMarker } |
+  { type: 'CHANGE_DATE', dateMarker: PlainMs } |
+  { type: 'CHANGE_VIEW_TYPE', viewType: string, dateMarker?: PlainMs } |
   // a new day changed a now-dependent validRange: the profile rebuilt as it was built. internal.
   // `probedDateProfile` is the one it replaces: if another action replaced it first, it's dropped.
   // `dateProfileGenerator` built it: if the options changed since, the current generator's profile stays

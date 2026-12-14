@@ -1,6 +1,6 @@
 import { rangeContainsMarker, DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
-import { DateMarker, compareMarkers, dayOfWeek } from '../datelib/marker'
+import { PlainMs, dayOfWeek } from '../datelib/marker'
 import { DateProfile } from './DateProfileGenerator'
 
 export interface DateMeta {
@@ -14,11 +14,11 @@ export interface DateMeta {
 }
 
 export function getDateMeta(
-  dateMarker: DateMarker,
+  dateMarker: PlainMs,
   dateEnv: DateEnv,
   dateProfile?: DateProfile,
   todayRange?: DayRange,
-  nowDate?: DateMarker,
+  nowDate?: PlainMs,
 ): DateMeta {
   const isDisabled = Boolean(dateProfile && (!dateProfile.activeRange || !rangeContainsMarker(dateProfile.activeRange, dateMarker)))
   return {
@@ -28,13 +28,13 @@ export function getDateMeta(
     isOther: !isDisabled && Boolean(dateProfile && !rangeContainsMarker(dateProfile.currentRange, dateMarker)),
     isToday: !isDisabled && Boolean(todayRange && rangeContainsMarker(todayRange, dateMarker)),
     isPast: !isDisabled && Boolean(
-      nowDate ? compareMarkers(dateMarker, nowDate) < 0 :
-        todayRange ? compareMarkers(dateMarker, todayRange.start) < 0 :
+      nowDate != null ? dateMarker < nowDate :
+        todayRange ? dateMarker < todayRange.start :
           false,
     ),
     isFuture: !isDisabled && Boolean(
-      nowDate ? compareMarkers(dateMarker, nowDate) > 0 :
-        todayRange ? compareMarkers(dateMarker, todayRange.end) >= 0 :
+      nowDate != null ? dateMarker > nowDate :
+        todayRange ? dateMarker >= todayRange.end :
           false,
     ),
   }

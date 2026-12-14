@@ -1,6 +1,6 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  DateMarker,
+  PlainMs,
   DateProfile,
   Dictionary,
   EventRangeProps,
@@ -23,7 +23,7 @@ import { TimelineLaneMoreLink } from './TimelineLaneMoreLink'
 export interface TimelinePrintFgProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
 
@@ -85,7 +85,7 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
 interface TimelinePrintBandBaseProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
   eventSelection: string

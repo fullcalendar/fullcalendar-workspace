@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
 import { createElement } from 'fullcalendar/preact'
-import { useHitTarget, wallClockMs, toMarkerDateProfile } from 'fullcalendar/protected-api'
+import { useHitTarget, toMarkerDateProfile } from 'fullcalendar/protected-api'
 import { initCalendar } from '../lib/calendar'
 import { getRectCenter, pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
@@ -28,7 +28,7 @@ describe('useHitTarget', () => {
       },
     } as any)
 
-    const weekIndex = Math.floor(wallClockMs(dateProfile.currentRange.start) / (7 * 24 * 60 * 60 * 1000))
+    const weekIndex = Math.floor(dateProfile.currentRange.start / (7 * 24 * 60 * 60 * 1000))
 
     return createElement(weekIndex % 2 ? 'section' : 'div', {
       ref: elRef,

@@ -1,6 +1,6 @@
 import {
   CalendarContext,
-  DateMarker,
+  PlainMs,
   DateProfile,
   DateSpan,
   DayCol,
@@ -237,7 +237,7 @@ export function resolveLaneEventSelection(eventSelection: string, eventStore: Ev
 
 // the now indicator's segs by view column (see expandNowIndicatorSegs)
 export function useResourceNowIndicatorSegsByCol(
-  nowDate: DateMarker,
+  nowDate: PlainMs,
   model: ResourceDayTableModel,
   dateProfile: DateProfile,
   nextDayThreshold: Duration | null,

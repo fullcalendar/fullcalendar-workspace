@@ -1,5 +1,5 @@
 import { EventRangeProps } from './event-ranges'
-import { DateMarker, compareMarkers } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 
 /*
 TODO: try to move everything to CoordRange
@@ -26,11 +26,11 @@ export interface SlicedCoordRange extends CoordRange {
 // { eventRange }
 // -------------------------------------------------------------------------------------------------
 
-export function computeEarliestStart(segs: EventRangeProps[]): DateMarker {
+export function computeEarliestStart(segs: EventRangeProps[]): PlainMs {
   return segs.reduce(pickEarliestStart).eventRange.range.start
 }
 
-export function computeLatestEnd(segs: EventRangeProps[]): DateMarker {
+export function computeLatestEnd(segs: EventRangeProps[]): PlainMs {
   return segs.reduce(pickLatestEnd).eventRange.range.end
 }
 
@@ -38,12 +38,12 @@ function pickEarliestStart(
   r0: EventRangeProps,
   r1: EventRangeProps,
 ): EventRangeProps {
-  return compareMarkers(r0.eventRange.range.start, r1.eventRange.range.start) < 0 ? r0 : r1
+  return r0.eventRange.range.start < r1.eventRange.range.start ? r0 : r1
 }
 
 function pickLatestEnd(
   r0: EventRangeProps,
   r1: EventRangeProps,
 ): EventRangeProps {
-  return compareMarkers(r0.eventRange.range.end, r1.eventRange.range.end) > 0 ? r0 : r1
+  return r0.eventRange.range.end > r1.eventRange.range.end ? r0 : r1
 }

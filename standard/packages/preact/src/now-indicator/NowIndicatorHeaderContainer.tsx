@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { ViewApi } from '../api/ViewApi'
 import { ElProps } from '../render-hook/el-props'
 import { CustomContent } from '../render-hook/CustomContent'
@@ -7,7 +7,7 @@ import { useRenderHookEl } from '../render-hook/useRenderHookEl'
 import { joinClassNames } from '../util/html'
 
 export interface NowIndicatorHeaderContainerProps extends Partial<ElProps> {
-  date: DateMarker
+  date: PlainMs
 }
 
 export interface NowIndicatorHeaderInfo {

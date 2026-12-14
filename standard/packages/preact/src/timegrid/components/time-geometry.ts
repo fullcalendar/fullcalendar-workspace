@@ -1,5 +1,5 @@
 import { Duration, asRoughMs, createDuration } from '../../datelib/duration'
-import { DateMarker, startOfDay, markersEqual, wallClockMs } from '../../datelib/marker'
+import { PlainMs, startOfDay } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 
 export function computeSlatHeight(
@@ -38,21 +38,21 @@ extends past midnight, it might only be within the previous day's column (#6394)
 Undefined if now isn't within any column.
 */
 export function computeNowIndicatorDayDate(
-  nowDate: DateMarker,
+  nowDate: PlainMs,
   nowIndicatorSegsByCol: unknown[][],
-  cells: { date: DateMarker }[],
-): DateMarker | undefined {
+  cells: { date: PlainMs }[],
+): PlainMs | undefined {
   const nowDay = startOfDay(nowDate)
-  let firstDayDate: DateMarker | undefined
+  let firstDayDate: PlainMs | undefined
 
   for (let col = 0; col < cells.length; col++) {
     if (nowIndicatorSegsByCol[col]?.length) {
       const { date } = cells[col]
 
-      if (markersEqual(date, nowDay)) {
+      if (date === nowDay) {
         return date
       }
-      if (!firstDayDate) {
+      if (firstDayDate == null) {
         firstDayDate = date
       }
     }
@@ -65,15 +65,15 @@ export function computeNowIndicatorDayDate(
 A `startOfDayDate` must be given for avoiding ambiguity over how to treat midnight.
 */
 export function computeDateTopFrac(
-  date: DateMarker,
+  date: PlainMs,
   dateProfile: DateProfile,
-  startOfDayDate?: DateMarker,
+  startOfDayDate?: PlainMs,
 ): number {
-  if (!startOfDayDate) {
+  if (startOfDayDate == null) {
     startOfDayDate = startOfDay(date)
   }
   return computeTimeTopFrac(
-    createDuration(wallClockMs(date) - wallClockMs(startOfDayDate)),
+    createDuration(date - startOfDayDate),
     dateProfile,
   )
 }

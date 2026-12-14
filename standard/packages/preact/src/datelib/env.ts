@@ -1,13 +1,10 @@
-import * as ZonedDateTimeFns from 'temporal-polyfill/fns/ZonedDateTime'
-import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
-import * as InstantFns from 'temporal-polyfill/fns/Instant'
 import {
-  DateMarker, DayMarker, DateTimeMarker, asDayMarker, addDays, addMs,
+  PlainMs, DayMarker, asDayMarker, addDays, addMs,
   diffHours, diffMinutes, diffSeconds, diffWholeWeeks, diffWholeDays,
   startOfDay, startOfHour, startOfMinute, startOfSecond,
-  weekOfYear, arrayToMarker, markerToArray, dateToLocalArray, arrayToLocalDate, timeAsMs,
-  markerFromWallClockMs, wallClockMs, dayOfWeek, toRecord,
+  weekOfYear, arrayToMarker, timeAsMs, toValidMs, dayOfWeek,
 } from './marker'
+import { TimeZone, ZonedMs, getTimeZone } from './time-zone'
 import { CalendarSystem } from './calendar-system'
 import { DateFormatting } from './date-formatting'
 import { Duration, asRoughYears, asRoughMonths, asRoughDays, asRoughMs } from './duration'
@@ -43,6 +40,7 @@ numbers.
 export class DateEnv implements PluginDateEnv {
   formatting: DateFormatting
   timeZone: string
+  zone: TimeZone
   calendarSystem: CalendarSystem
   weekDow: number // which day begins the week
   weekDoy: number // which day must be within the year, for computing the first week number
@@ -52,6 +50,7 @@ export class DateEnv implements PluginDateEnv {
     let { formatting } = settings
     this.formatting = formatting
     this.timeZone = formatting.timeZone
+    this.zone = getTimeZone(formatting.timeZone)
     this.calendarSystem = formatting.calendarSystem
     this.weekDow = settings.week.dow
     this.weekDoy = settings.week.doy
@@ -72,7 +71,7 @@ export class DateEnv implements PluginDateEnv {
 
   // Creating / Parsing
 
-  createMarker(input: DateInput): DateMarker {
+  createMarker(input: DateInput): PlainMs {
     let meta = this.createMarkerMeta(input)
     if (meta === null) {
       return null
@@ -80,7 +79,7 @@ export class DateEnv implements PluginDateEnv {
     return meta.marker
   }
 
-  createNowMarker(): DateTimeMarker {
+  createNowMarker(): PlainMs {
     return this.timestampToMarker(new Date().valueOf())
   }
 
@@ -92,17 +91,12 @@ export class DateEnv implements PluginDateEnv {
     let marker = null
     let instantMs: number | undefined
 
-    if (typeof input === 'number') {
-      if (isFinite(input)) {
-        marker = this.timestampToMarker(input)
-        instantMs = input
-      }
-    } else if (input instanceof Date) {
-      input = input.valueOf()
+    if (typeof input === 'number' || input instanceof Date) {
+      let ms = toValidMs(input.valueOf())
 
-      if (!isNaN(input)) {
-        marker = this.timestampToMarker(input)
-        instantMs = input
+      if (ms !== null) {
+        marker = this.timestampToMarker(ms)
+        instantMs = ms
       }
     } else if (Array.isArray(input)) {
       marker = arrayToMarker(input)
@@ -125,7 +119,7 @@ export class DateEnv implements PluginDateEnv {
     let instantMs: number | undefined
 
     if (parts.timeZoneOffset !== null) {
-      instantMs = wallClockMs(marker) - parts.timeZoneOffset * 60 * 1000
+      instantMs = marker - parts.timeZoneOffset * 60 * 1000
       marker = this.timestampToMarker(instantMs)
     }
 
@@ -134,29 +128,29 @@ export class DateEnv implements PluginDateEnv {
 
   // Accessors
 
-  getYear(marker: DateMarker): number {
+  getYear(marker: PlainMs): number {
     return this.calendarSystem.getMarkerYear(marker)
   }
 
-  getMonth(marker: DateMarker): number {
+  getMonth(marker: PlainMs): number {
     return this.calendarSystem.getMarkerMonth(marker)
   }
 
-  getDay(marker: DateMarker): number {
+  getDay(marker: PlainMs): number {
     return this.calendarSystem.getMarkerDay(marker)
   }
 
   // Adding / Subtracting
 
   // years and months by the calendar, then days and time
-  add(marker: DateMarker, dur: Duration): DateMarker {
-    let a = markerToArray(this.calendarSystem.addYearsMonths(marker, dur.years, dur.months))
-    a[2] += dur.days
-    a[6] += dur.milliseconds
-    return arrayToMarker(a)
+  add(marker: PlainMs, dur: Duration): PlainMs {
+    if (dur.years || dur.months) {
+      marker = this.calendarSystem.addYearsMonths(marker, dur.years, dur.months)
+    }
+    return addMs(addDays(marker, dur.days), dur.milliseconds)
   }
 
-  subtract(marker: DateMarker, dur: Duration): DateMarker {
+  subtract(marker: PlainMs, dur: Duration): PlainMs {
     return this.add(marker, {
       years: -dur.years,
       months: -dur.months,
@@ -165,17 +159,17 @@ export class DateEnv implements PluginDateEnv {
     })
   }
 
-  addYears(marker: DateMarker, n: number) {
+  addYears(marker: PlainMs, n: number) {
     return this.calendarSystem.addYearsMonths(marker, n, 0)
   }
 
-  addMonths(marker: DateMarker, n: number) {
+  addMonths(marker: PlainMs, n: number) {
     return this.calendarSystem.addYearsMonths(marker, 0, n)
   }
 
   // Diffing Whole Units
 
-  diffWholeYears(m0: DateMarker, m1: DateMarker): number {
+  diffWholeYears(m0: PlainMs, m1: PlainMs): number {
     let { calendarSystem } = this
 
     // the same month by its code: a leap month shifts the ordinals after it (Hebrew)
@@ -189,7 +183,7 @@ export class DateEnv implements PluginDateEnv {
     return null
   }
 
-  diffWholeMonths(m0: DateMarker, m1: DateMarker): number {
+  diffWholeMonths(m0: PlainMs, m1: PlainMs): number {
     let { calendarSystem } = this
 
     if (
@@ -203,7 +197,7 @@ export class DateEnv implements PluginDateEnv {
 
   // Range / Duration
 
-  greatestWholeUnit(m0: DateMarker, m1: DateMarker) {
+  greatestWholeUnit(m0: PlainMs, m1: PlainMs) {
     let n = this.diffWholeYears(m0, m1)
 
     if (n !== null) {
@@ -246,10 +240,10 @@ export class DateEnv implements PluginDateEnv {
       return { unit: 'second', value: n }
     }
 
-    return { unit: 'millisecond', value: wallClockMs(m1) - wallClockMs(m0) }
+    return { unit: 'millisecond', value: m1 - m0 }
   }
 
-  countDurationsBetween(m0: DateMarker, m1: DateMarker, d: Duration) {
+  countDurationsBetween(m0: PlainMs, m1: PlainMs, d: Duration) {
     // TODO: can use greatestWholeUnit
     let diff
 
@@ -274,13 +268,13 @@ export class DateEnv implements PluginDateEnv {
       }
     }
 
-    return (wallClockMs(m1) - wallClockMs(m0)) / asRoughMs(d)
+    return (m1 - m0) / asRoughMs(d)
   }
 
   // Start-Of
   // these DON'T return zoned-dates. only UTC start-of dates
 
-  startOf(m: DateMarker, unit: string) {
+  startOf(m: PlainMs, unit: string) {
     if (unit === 'year') {
       return this.startOfYear(m)
     }
@@ -305,13 +299,13 @@ export class DateEnv implements PluginDateEnv {
     return null
   }
 
-  startOfYear(m: DateMarker): DayMarker {
+  startOfYear(m: PlainMs): DayMarker {
     return asDayMarker(this.calendarSystem.arrayToMarker([
       this.calendarSystem.getMarkerYear(m),
     ]))
   }
 
-  startOfMonth(m: DateMarker): DayMarker {
+  startOfMonth(m: PlainMs): DayMarker {
     return asDayMarker(this.calendarSystem.arrayToMarker([
       this.calendarSystem.getMarkerYear(m),
       this.calendarSystem.getMarkerMonth(m),
@@ -319,14 +313,14 @@ export class DateEnv implements PluginDateEnv {
   }
 
   // pure day math: a week's days are the same in every calendar
-  startOfWeek(m: DateMarker): DayMarker {
+  startOfWeek(m: PlainMs): DayMarker {
     let day = startOfDay(m)
     return addDays(day, -((dayOfWeek(day) - this.weekDow + 7) % 7))
   }
 
   // Week Number
 
-  computeWeekNumber(marker: DateMarker): number {
+  computeWeekNumber(marker: PlainMs): number {
     if (this.weekNumberFunc) {
       return this.weekNumberFunc(this.toDate(marker))
     }
@@ -334,7 +328,7 @@ export class DateEnv implements PluginDateEnv {
   }
 
   formatToParts(
-    marker: DateMarker,
+    marker: PlainMs,
     formatter: DateFormatter,
     dateOptions: { instantMs?: number } = {},
   ): DateTimeFormatPartWithWeek[] {
@@ -345,8 +339,8 @@ export class DateEnv implements PluginDateEnv {
   }
 
   formatRangeToParts(
-    start: DateMarker,
-    end: DateMarker,
+    start: PlainMs,
+    end: PlainMs,
     formatter: DateFormatter,
     dateOptions: {
       isEndExclusive?: boolean
@@ -374,7 +368,7 @@ export class DateEnv implements PluginDateEnv {
   // wall-clock is ambiguous), unless an exact instant is supplied. the marker is
   // re-derived from the instant so the pair always agrees, even when the given marker
   // was nonexistent (DST gap) or expressed in a different offset's reading
-  private toZonedInstant(marker: DateMarker, instantMs?: number): ZonedInstant {
+  private toZonedInstant(marker: PlainMs, instantMs?: number): ZonedInstant {
     if (instantMs == null) {
       instantMs = this.toDate(marker).valueOf()
     }
@@ -385,7 +379,7 @@ export class DateEnv implements PluginDateEnv {
   DUMB: the omitTime arg is dumb. if we omit the time, we want to omit the timezone offset. and if we do that,
   might as well use buildIsoString or some other util directly
   */
-  formatIso(marker: DateMarker, extraOptions: any = {}): string {
+  formatIso(marker: PlainMs, extraOptions: any = {}): string {
     let timeZoneOffset = null
 
     if (!extraOptions.omitTimeZoneOffset) {
@@ -397,42 +391,18 @@ export class DateEnv implements PluginDateEnv {
 
   // TimeZone
 
-  timestampToMarker(ms: number): DateTimeMarker {
-    if (this.timeZone === 'local') {
-      return arrayToMarker(dateToLocalArray(new Date(ms))) as DateTimeMarker
-    }
-    if (this.timeZone === 'UTC') {
-      return markerFromWallClockMs(ms) as DateTimeMarker
-    }
-
-    return ZonedDateTimeFns.toPlainDateTime(
-      InstantFns.toZonedDateTimeISO(InstantFns.fromEpochMilliseconds(ms), this.timeZone),
-    ) as DateMarker as DateTimeMarker
+  timestampToMarker(ms: number): PlainMs {
+    return this.zone.toPlain(ms as ZonedMs)
   }
 
-  offsetForMarker(m: DateMarker) {
-    if (this.timeZone === 'local') {
-      return -arrayToLocalDate(markerToArray(m)).getTimezoneOffset() // convert "inverse" offset to "normal" offset
-    }
-    if (this.timeZone === 'UTC') {
-      return 0
-    }
-
-    return ZonedDateTimeFns.offsetNanoseconds(
-      PlainDateTimeFns.toZonedDateTime(toRecord(m), this.timeZone),
-    ) / (1000000000 * 60)
+  // in minutes
+  offsetForMarker(m: PlainMs): number {
+    return this.zone.offsetAt(this.zone.toZoned(m)) / 60000
   }
 
   // Conversion
 
-  toDate(m: DateMarker): Date {
-    if (this.timeZone === 'local') {
-      return arrayToLocalDate(markerToArray(m))
-    }
-    if (this.timeZone === 'UTC') {
-      return new Date(wallClockMs(m))
-    }
-
-    return new Date(PlainDateTimeFns.toZonedDateTime(toRecord(m), this.timeZone).epochMilliseconds)
+  toDate(m: PlainMs): Date {
+    return new Date(this.zone.toZoned(m))
   }
 }

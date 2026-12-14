@@ -9,7 +9,7 @@ import { ViewProps } from '../../views/view-props'
 import { ViewContainer } from '../../views/ViewContainer'
 import { DateProfile, DateProfileGenerator } from '../../date-profile/DateProfileGenerator'
 import { intersectRanges } from '../../datelib/date-range'
-import { DateMarker, compareMarkers } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DateEnv } from '../../datelib/env'
 import { createDuration } from '../../datelib/duration'
 import { DateFormatter } from '../../datelib/formatting-interface'
@@ -53,7 +53,7 @@ function MultiMonthViewBody(props: ViewProps) {
   // scrolls to the current date's month, or where the user scrolled to
   const scrollerRef = useRef<Scroller | null>(null)
   const tilesElRef = useRef<HTMLDivElement | null>(null)
-  const scroll = useInitialScroll<DateMarker>({
+  const scroll = useInitialScroll<PlainMs>({
     scrollerRef,
     resetXScrollerRef: scrollerRef,
     isEnabled: !props.forPrint,
@@ -175,10 +175,10 @@ function splitDateProfileByMonth(
   showNonCurrentDates?: boolean,
 ): DateProfile[] {
   const { start, end } = dateProfile.currentRange
-  let monthStart: DateMarker = start
+  let monthStart: PlainMs = start
   const monthDateProfiles: DateProfile[] = []
 
-  while (compareMarkers(monthStart, end) < 0) {
+  while (monthStart < end) {
     const monthEnd = dateEnv.add(monthStart, oneMonthDuration)
     const currentRange = {
       // yuck
@@ -245,7 +245,7 @@ function buildMonthFormat(
 A month tile's key and data-date: its year and month in the calendar ('2024-03'). Not the ISO month,
 which in a lunar calendar can start two months
 */
-function buildMonthStr(date: DateMarker, dateEnv: DateEnv): string {
+function buildMonthStr(date: PlainMs, dateEnv: DateEnv): string {
   return String(dateEnv.getYear(date)).padStart(4, '0') + '-' +
     String(dateEnv.getMonth(date) + 1).padStart(2, '0')
 }

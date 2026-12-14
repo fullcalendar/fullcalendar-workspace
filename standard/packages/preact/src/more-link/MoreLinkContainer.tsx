@@ -1,6 +1,6 @@
 import { EventImpl } from '../api/EventImpl'
 import { DateRange, DayRange } from '../datelib/date-range'
-import { addDays, DateMarker, markerKey } from '../datelib/marker'
+import { addDays, PlainMs, markerKey } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
 
@@ -29,7 +29,7 @@ TODO: simplify this interface. don't need all el attrs
 export interface MoreLinkContainerProps extends Partial<ElAttrsProps> {
   dateProfile: DateProfile
   todayRange: DayRange
-  allDayDate: DateMarker | null
+  allDayDate: PlainMs | null
   segs: EventRangeProps[]
   hiddenSegs: EventRangeProps[]
   dateSpanProps?: Dictionary
@@ -170,7 +170,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
     if (typeof moreLinkClick === 'function') {
       moreLinkClick = moreLinkClick({
         date: dateEnv.toDate(date),
-        allDay: Boolean(props.allDayDate),
+        allDay: props.allDayDate != null,
         allSegs: props.segs.map(buildPublicSeg),
         hiddenSegs: props.hiddenSegs.map(buildPublicSeg),
         jsEvent: ev,
@@ -268,7 +268,7 @@ function buildMoreLinkRenderProps(
 }
 
 function computeRange(props: MoreLinkContainerProps): DateRange {
-  if (props.allDayDate) {
+  if (props.allDayDate != null) {
     return {
       start: props.allDayDate,
       end: addDays(props.allDayDate, 1),

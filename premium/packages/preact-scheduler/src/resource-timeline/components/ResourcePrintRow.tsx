@@ -1,6 +1,6 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  DateMarker,
+  PlainMs,
   DateProfile,
   SplittableProps,
   generateClassName,
@@ -32,7 +32,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
 
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
 

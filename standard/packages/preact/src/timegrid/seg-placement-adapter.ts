@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { type EventRangeProps } from '../event-segs/event-ranges'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import {
@@ -51,7 +51,7 @@ export interface TimeGridSegVertical {
 export function computeFgSegVerticals(
   segs: TimeGridRange[],
   dateProfile: DateProfile,
-  colDate: DateMarker,
+  colDate: PlainMs,
   slatCnt: number,
   slatHeight: number | undefined, // in pixels
   eventMinHeight: number | undefined, // in pixels

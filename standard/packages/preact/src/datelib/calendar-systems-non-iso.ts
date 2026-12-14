@@ -1,8 +1,7 @@
 import * as PlainDateFns from 'temporal-polyfill/fns/PlainDate'
-import * as PlainDateTimeFns from 'temporal-polyfill/fns/PlainDateTime'
 import * as CalendarFns from 'temporal-polyfill/fns/Calendar'
 import { CalendarSystem } from './calendar-system'
-import { DateMarker } from './marker'
+import { PlainMs, addMs, arrayToMarker, markerToArray, timeAsMs } from './marker'
 
 /*
 Calendars other than the Gregorian, by Temporal. Nothing in the bundles imports this module, so a
@@ -33,19 +32,19 @@ class TemporalCalendarSystem implements CalendarSystem {
     private calendar: CalendarFns.Record,
   ) {}
 
-  getMarkerYear(d: DateMarker) {
+  getMarkerYear(d: PlainMs) {
     return this.toPlainDate(d).year
   }
 
-  getMarkerMonth(d: DateMarker) {
+  getMarkerMonth(d: PlainMs) {
     return this.toPlainDate(d).month - 1
   }
 
-  getMarkerMonthCode(d: DateMarker) {
+  getMarkerMonthCode(d: PlainMs) {
     return this.toPlainDate(d).monthCode
   }
 
-  getMarkerDay(d: DateMarker) {
+  getMarkerDay(d: PlainMs) {
     return this.toPlainDate(d).day
   }
 
@@ -54,10 +53,10 @@ class TemporalCalendarSystem implements CalendarSystem {
     let date = PlainDateFns.fromFields({ calendar: this.calendar, year: a[0], month: 1, day: 1 })
     date = PlainDateFns.addMonths(date, a[1] || 0)
     date = PlainDateFns.addDays(date, (a[2] ?? 1) - 1)
-    return toMarker(date, a[3] || 0, a[4] || 0, a[5] || 0, a[6] || 0)
+    return toMarker(date, (((a[3] || 0) * 60 + (a[4] || 0)) * 60 + (a[5] || 0)) * 1000 + (a[6] || 0))
   }
 
-  monthsBetween(d0: DateMarker, d1: DateMarker) {
+  monthsBetween(d0: PlainMs, d1: PlainMs) {
     return PlainDateFns.diffMonths(
       PlainDateFns.startOfMonth(this.toPlainDate(d0)),
       PlainDateFns.startOfMonth(this.toPlainDate(d1)),
@@ -65,22 +64,21 @@ class TemporalCalendarSystem implements CalendarSystem {
   }
 
   // from the month's first day, so a day past the new month's end rolls over, as in the Gregorian
-  addYearsMonths(d: DateMarker, years: number, months: number) {
+  addYearsMonths(d: PlainMs, years: number, months: number) {
     let date = this.toPlainDate(d)
     let monthStart = PlainDateFns.startOfMonth(date)
     monthStart = PlainDateFns.addMonths(PlainDateFns.addYears(monthStart, years), months)
-    return toMarker(PlainDateFns.addDays(monthStart, date.day - 1), d.hour, d.minute, d.second, d.millisecond)
+    return toMarker(PlainDateFns.addDays(monthStart, date.day - 1), timeAsMs(d))
   }
 
-  private toPlainDate(d: DateMarker): PlainDateFns.Record {
-    return PlainDateFns.create(d.year, d.month, d.day, this.calendar)
+  private toPlainDate(d: PlainMs): PlainDateFns.Record {
+    let [year, month, day] = markerToArray(d)
+    return PlainDateFns.create(year, month + 1, day, this.calendar)
   }
 }
 
-// a marker for a date (in any calendar) and a time, whose values past their unit roll over
-function toMarker(date: PlainDateFns.Record, hours: number, minutes: number, seconds: number, ms: number) {
-  let isoDate = PlainDateFns.withCalendar(date, CalendarFns.getISO())
-  let dayStart = PlainDateTimeFns.create(isoDate.year, isoDate.month, isoDate.day)
-  let timeMs = ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
-  return PlainDateTimeFns.addMilliseconds(dayStart, Math.trunc(timeMs))
+// a marker for a date (in any calendar) and a time, which rolls over past a day
+function toMarker(date: PlainDateFns.Record, timeMs: number): PlainMs {
+  let { year, month, day } = PlainDateFns.withCalendar(date, CalendarFns.getISO())
+  return addMs(arrayToMarker([year, month - 1, day]), timeMs)
 }

@@ -3,7 +3,7 @@ import { EventInstance, createEventInstance } from './event-instance'
 import { DateRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
 import { Duration } from '../datelib/duration'
-import { DateMarker, startOfDay } from '../datelib/marker'
+import { PlainMs, startOfDay } from '../datelib/marker'
 import { EventStore } from './event-store'
 import { CalendarContext } from '../context/CalendarContext'
 import { filterHash } from '../util/object'
@@ -21,7 +21,7 @@ export interface ParsedRecurring<RecurringData> {
 
 export interface RecurringType<RecurringData> {
   parse: (refined: EventRefined, dateEnv: DateEnv) => ParsedRecurring<RecurringData> | null // TODO: rename to post-process or something
-  expand: (typeData: any, framingRange: DateRange, dateEnv: DateEnv) => DateMarker[]
+  expand: (typeData: any, framingRange: DateRange, dateEnv: DateEnv) => PlainMs[]
 }
 
 export function parseRecurring(
@@ -101,7 +101,7 @@ function expandRecurringRanges(
   framingRange: DateRange,
   dateEnv: DateEnv,
   recurringTypes: RecurringType<any>[],
-): DateMarker[] {
+): PlainMs[] {
   let typeDef = recurringTypes[eventDef.recurringDef.typeId]
   let markers = typeDef.expand(
     eventDef.recurringDef.typeData,

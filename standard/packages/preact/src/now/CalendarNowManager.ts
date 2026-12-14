@@ -1,5 +1,5 @@
 import { DateEnv, DateInput } from '../datelib/env'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 
 /*
 The calendar's source of "now": the `now` option (a fixed date that then advances with the clock, or a
@@ -11,9 +11,9 @@ export interface CalendarNowManager {
     dateEnv: DateEnv, // will change if timezone setup changed
     nowInput: DateInput | (() => DateInput),
   ): void
-  getDateMarker(): DateMarker
+  getDateMarker(): PlainMs
   /*
-  The exact instant of "now". Unlike a DateMarker, unambiguous during DST transitions.
+  The exact instant of "now". Unlike a marker, unambiguous during DST transitions.
   When `now` was supplied as a function returning a civil time, resolves deterministically.
   */
   getEpochMs(): number

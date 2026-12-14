@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay, addDays, markersEqual, wallClockMs } from '../datelib/marker'
+import { PlainMs, startOfDay, addDays } from '../datelib/marker'
 import { createDuration } from '../datelib/duration'
 import { DayRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -13,7 +13,7 @@ export interface NowTimerRunnerInput {
 }
 
 export interface NowTimerRunnerOutput {
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number // exact instant of nowDate. unambiguous during DST transitions
   todayRange: DayRange
 }
@@ -47,7 +47,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
   let dateEnv: DateEnv
 
   // output
-  let nowDate: DateMarker
+  let nowDate: PlainMs
   let nowMs: number
   let todayRange: DayRange
 
@@ -157,7 +157,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
         (unitValue || 1) === 1
     }
 
-    let newNowDate: DateMarker
+    let newNowDate: PlainMs
     let newNowMs: number
     let waitMs: number
 
@@ -214,7 +214,7 @@ export function createNowTimerRunner(handleChange: () => void): NowTimerRunner {
     nextChangeMs = timing.epochMs + timing.waitMs
 
     if (
-      !markersEqual(timing.nowDate, nowDate) ||
+      timing.nowDate !== nowDate ||
       timing.nowMs !== nowMs // marker alone can't detect fold-hour changes
     ) {
       nowDate = timing.nowDate
@@ -246,11 +246,11 @@ occurrence on the same side of any DST transition as `rawMs` — during a fall-b
 snapped civil time exists twice. Falls back to deterministic first-occurrence resolution
 when the same-offset guess doesn't round-trip (e.g. snapping crossed the transition).
 */
-function resolveSnappedInstant(snappedMarker: DateMarker, rawMs: number, dateEnv: DateEnv): number {
-  const offsetMs = wallClockMs(dateEnv.timestampToMarker(rawMs)) - rawMs
-  const candidateMs = wallClockMs(snappedMarker) - offsetMs
+function resolveSnappedInstant(snappedMarker: PlainMs, rawMs: number, dateEnv: DateEnv): number {
+  const offsetMs = dateEnv.timestampToMarker(rawMs) - rawMs
+  const candidateMs = snappedMarker - offsetMs
 
-  if (markersEqual(dateEnv.timestampToMarker(candidateMs), snappedMarker)) {
+  if (dateEnv.timestampToMarker(candidateMs) === snappedMarker) {
     return candidateMs
   }
 
@@ -268,7 +268,7 @@ forward: the nonexistent next unit normalizes past the gap; the transition candi
 the jump itself.
 */
 function resolveNextSnappedInstant(
-  nextUnitStart: DateMarker,
+  nextUnitStart: PlainMs,
   rawMs: number,
   dateEnv: DateEnv,
 ): number {
@@ -310,7 +310,7 @@ function findNextOffsetTransitionMs(rawMs: number, dateEnv: DateEnv, horizonMs: 
 }
 
 function offsetAt(instantMs: number, dateEnv: DateEnv): number {
-  return wallClockMs(dateEnv.timestampToMarker(instantMs)) - instantMs
+  return dateEnv.timestampToMarker(instantMs) - instantMs
 }
 
 // false when server-side rendering
@@ -318,7 +318,7 @@ function isLiveEnvironment(): boolean {
   return typeof document !== 'undefined'
 }
 
-function buildDayRange(date: DateMarker): DayRange { // TODO: make this a general util
+function buildDayRange(date: PlainMs): DayRange { // TODO: make this a general util
   let start = startOfDay(date)
   let end = addDays(start, 1)
 

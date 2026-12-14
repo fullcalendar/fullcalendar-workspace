@@ -1,4 +1,5 @@
 import type { DateFormatting } from './date-formatting'
+import type { PlainMs } from './marker'
 import {
   DateFormatter,
   DateTimeFormatPartWithWeek,
@@ -142,7 +143,7 @@ export class NativeDateFormatter implements DateFormatter {
     }
 
     const { normalFormat, zeroFormat } = this.getFormats(context)
-    const format = (zeroFormat && !date.marker.minute)
+    const format = (zeroFormat && isZeroMinute(date.marker))
       ? zeroFormat
       : normalFormat
     const parts = format.formatToParts(date.instantMs)
@@ -166,7 +167,7 @@ export class NativeDateFormatter implements DateFormatter {
     }
 
     const { normalFormat, zeroFormat } = this.getFormats(context)
-    const format = (zeroFormat && !start.marker.minute && !end.marker.minute)
+    const format = (zeroFormat && isZeroMinute(start.marker) && isZeroMinute(end.marker))
       ? zeroFormat
       : normalFormat
     // the instants are real and ordered, so Intl's rendering is authoritative. ICU's
@@ -204,6 +205,10 @@ export class NativeDateFormatter implements DateFormatter {
 
     return { normalFormat, zeroFormat }
   }
+}
+
+function isZeroMinute(m: PlainMs): boolean {
+  return new Date(m).getUTCMinutes() === 0
 }
 
 function processPartsLoop<T extends Intl.DateTimeFormatPart>(

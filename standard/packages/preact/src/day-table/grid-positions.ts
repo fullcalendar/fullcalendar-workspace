@@ -1,4 +1,4 @@
-import { DateMarker, compareMarkers } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { DayTableCell } from './day-grid-range'
 
 /*
@@ -7,7 +7,7 @@ DayGrid's positions: a date's top, the column and row under a point, and the row
 
 // TODO: handle hidden-days better. If current day is hidden day, scrolls to way bottom
 export function computeTopFromDate(
-  date: DateMarker,
+  date: PlainMs,
   cellRows: DayTableCell[][],
   rowHeightMap: Map<string, number>,
 ): number | undefined {
@@ -18,7 +18,7 @@ export function computeTopFromDate(
     const start = cells[0].date
     const end = cells[cells.length - 1].date // inclusive end
 
-    if (compareMarkers(date, start) >= 0 && compareMarkers(date, end) <= 0) {
+    if (date >= start && date <= end) {
       return top
     }
 

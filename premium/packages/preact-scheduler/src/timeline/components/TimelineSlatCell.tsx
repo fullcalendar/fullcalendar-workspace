@@ -1,6 +1,6 @@
 import { SlotLaneInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  DateMarker,
+  PlainMs,
   DateProfile,
   getDateMeta,
   isInt,
@@ -14,11 +14,11 @@ import { TimelineDateProfile } from '../timeline-date-profile'
 import { applyExactSlotMeta } from '../timeline-time-axis'
 
 export interface TimelineSlatCellProps {
-  date: DateMarker
+  date: PlainMs
   startMs: number | null
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
   isMajor: boolean

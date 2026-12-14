@@ -490,7 +490,7 @@ describe('date profile behavior locks', () => {
   const EXPECTED_VISIBLE_RANGE_CALLS = { init: 4, next: 4 }
   const EXPECTED_DAY_COUNT_PREV_START = '2024-03-07'
   const EXPECTED = {
-    rejectedPrevCalls: 4, // the discarded candidate's build, and the toolbar's three
+    rejectedPrevCalls: 1, // the discarded candidate's build. the toolbar's dates are equal, so its memo holds
     afterHidingFriday: '2018-06-11', // forward from Friday, not back to Thursday
     afterHidingFridayDate: '2018-06-11',
     // getDate() keeps the old date (inside the new range); the profile's currentDate is the given one
@@ -501,8 +501,7 @@ describe('date profile behavior locks', () => {
     afterTimeZoneChange: ['2024-03-08T15:30:00.000Z', '2024-03-03'], // the civil marker is kept
     initialFromNow: '2024-03-08T10:20:30.000Z',
     validRangeNowInitially: '2024-03-08T00:00:00.000Z', // day-snapped
-    // the profile is kept, but the timer's new nowDate object misses the toolbar's memo: its three builds
-    dstWakeCalls: 3,
+    dstWakeCalls: 0, // the profile is kept, and so is the toolbar's: nowDate is the same day's number
   }
   const TOOLBAR_CHECK_CALLS = 3 // a new now misses the toolbar's memo: its prev, next and today builds
 })

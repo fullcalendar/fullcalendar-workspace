@@ -36,7 +36,7 @@ export interface OpenDateSpan {
   // Exact epoch instants, stamped by instant-aware views (e.g. timed timeline axes) when
   // producing hits/selections. Transient interaction data (event data persists its own
   // instants on EventInstanceRange, fed from parse/mutation; external drops copy the span's
-  // start instant over). Needed because a DateMarker alone cannot distinguish repeated civil
+  // start instant over). Needed because a PlainMs alone cannot distinguish repeated civil
   // times during a fall-back DST transition. When absent, derive via dateEnv.toDate()
   // (resolves ambiguity deterministically). See getDateSpanInstantStartMs/getDateSpanInstantEndMs.
   instantStartMs?: number
@@ -84,11 +84,11 @@ export function parseDateSpan(raw: DateSpanInput, dateEnv: DateEnv, defaultDurat
 
   let { range } = span
 
-  if (!range.start) {
+  if (range.start == null) {
     return null
   }
 
-  if (!range.end) {
+  if (range.end == null) {
     if (defaultDuration == null) {
       return null
     }
@@ -115,8 +115,8 @@ Will return null if the start/end props were present but parsed invalidly.
 */
 export function parseOpenDateSpan(raw: OpenDateSpanInput, dateEnv: DateEnv): OpenDateSpan | null {
   let { refined: standardProps, extra } = refineProps(raw, STANDARD_PROPS)
-  let startMeta = standardProps.start ? dateEnv.createMarkerMeta(standardProps.start) : null
-  let endMeta = standardProps.end ? dateEnv.createMarkerMeta(standardProps.end) : null
+  let startMeta = standardProps.start != null ? dateEnv.createMarkerMeta(standardProps.start) : null
+  let endMeta = standardProps.end != null ? dateEnv.createMarkerMeta(standardProps.end) : null
   let { allDay } = standardProps
 
   if (allDay == null) {

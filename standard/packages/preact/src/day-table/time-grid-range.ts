@@ -1,13 +1,13 @@
 import { CoordRange } from '../event-segs/coord-range'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { SlicedEventInteraction } from '../interactions/event-interaction-state'
 
 // JUST A DATA STRUCTURE, not a component
 
 export interface TimeGridRange {
   col: number
-  startDate: DateMarker
-  endDate: DateMarker
+  startDate: PlainMs
+  endDate: PlainMs
   isStart: boolean
   isEnd: boolean
   showDot?: boolean

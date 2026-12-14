@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   useLatest, useDateEnv, useViewOptions,
-  getEventRangeMeta, DateEnv, DateMarker, DateProfile, Dictionary, sortEventSegs,
+  getEventRangeMeta, DateEnv, PlainMs, DateProfile, Dictionary, sortEventSegs,
   RefMap,
   EventRangeProps,
   setRef,
@@ -30,7 +30,7 @@ import { computeSegHorizontals } from '../timeline-positioning'
 export interface TimelineFgProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   todayRange: DayRange
 

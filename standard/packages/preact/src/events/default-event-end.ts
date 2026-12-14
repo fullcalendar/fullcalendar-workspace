@@ -1,9 +1,9 @@
-import { DateMarker, startOfDay } from '../datelib/marker'
+import { PlainMs, startOfDay } from '../datelib/marker'
 import { CalendarContext } from '../context/CalendarContext'
 import { addDurationToEdge, EventRangeEdge } from './event-instance'
 
 // Given an event's allDay status and start date, return what its fallback end date should be
-export function computeDefaultEventEnd(allDay: boolean, marker: DateMarker, context: CalendarContext): DateMarker {
+export function computeDefaultEventEnd(allDay: boolean, marker: PlainMs, context: CalendarContext): PlainMs {
   let { dateEnv, options } = context
   let end = marker
 

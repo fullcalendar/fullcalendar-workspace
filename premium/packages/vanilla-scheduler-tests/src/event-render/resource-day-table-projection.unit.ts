@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildDaySeries, createDuration, sliceDayTableNowIndicator, DAY_GRID_LANE, TIME_GRID_TIMED_LANE,
-  addDays, markerFromWallClockMs,
+  addDays, type PlainMs,
 } from '@fullcalendar/preact/protected-api'
 import {
   computeResourceColRanges,
@@ -247,5 +247,5 @@ describe('resource day-table projection', () => {
 
 // a marker for a date (and time)
 function utc(str: string, time = '00:00:00') {
-  return markerFromWallClockMs(new Date(str + 'T' + time + 'Z').valueOf())
+  return new Date(str + 'T' + time + 'Z').valueOf() as PlainMs
 }

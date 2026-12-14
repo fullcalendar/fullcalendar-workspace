@@ -3,8 +3,8 @@ import { FuncDateFormatter } from '../../../preact/src/datelib/formatting-func'
 import { CmdDateFormatter } from '../../../preact/src/datelib/formatting-cmd'
 import type { DateFormattingContext, ZonedInstant } from '../../../preact/src/datelib/formatting-interface'
 import { DateFormatting, type DateFormattingSettings } from '../../../preact/src/datelib/date-formatting'
-import { markerFromWallClockMs } from '../../../preact/src/datelib/marker'
 import type { Locale } from '../../../preact/src/datelib/locale'
+import type { PlainMs } from '../../../preact/src/datelib/marker'
 
 function makeLocale(code: string): Locale {
   return {
@@ -31,7 +31,7 @@ function makeContext(settings: Partial<DateFormattingSettings> = {}): DateFormat
 }
 
 function makeMarker(isoString: string, timeZoneOffset = 0): ZonedInstant {
-  const marker = markerFromWallClockMs(new Date(isoString).valueOf())
+  const marker = new Date(isoString).valueOf() as PlainMs
   return { marker, instantMs: new Date(isoString).valueOf() - timeZoneOffset * 60000 }
 }
 

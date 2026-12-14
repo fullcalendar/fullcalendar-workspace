@@ -1,4 +1,4 @@
-import { DateEnv, DateMarker, isInt } from '@fullcalendar/preact/protected-api'
+import { DateEnv, PlainMs, isInt } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 
 /*
@@ -10,7 +10,7 @@ timeline-positioning.ts turns into pixels
 For WHOLE-DAY axes only. Timed axes use computeMsSlotCoverage instead.
 Returned value is between 0 and the number of snaps.
 */
-export function computeDateSnapCoverage(date: DateMarker, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
+export function computeDateSnapCoverage(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
   let snapDiff = dateEnv.countDurationsBetween(
     tDateProfile.normalizedRange.start,
     date,

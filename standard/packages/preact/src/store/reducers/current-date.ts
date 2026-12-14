@@ -1,10 +1,10 @@
 import { DateEnv } from '../../datelib/env'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { Action } from '../actions'
 import { CalendarOptionsRefined } from '../../options/options'
 import { CalendarNowManager } from '../../now/CalendarNowManager'
 
-export function reduceCurrentDate(currentDate: DateMarker, action: Action) {
+export function reduceCurrentDate(currentDate: PlainMs, action: Action) {
   switch (action.type) {
     case 'CHANGE_DATE':
       return action.dateMarker
@@ -19,7 +19,7 @@ export function getInitialDate(
   options: CalendarOptionsRefined,
   dateEnv: DateEnv,
   nowManager: CalendarNowManager,
-): DateMarker {
+): PlainMs {
   let initialDateInput = options.initialDate
 
   // compute the initial ambig-timezone date

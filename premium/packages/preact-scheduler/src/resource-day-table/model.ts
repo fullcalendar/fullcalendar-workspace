@@ -1,5 +1,5 @@
 import {
-  CalendarContext, DateMarker, DayCol, DayTableCell, DayTableModel, Hit,
+  CalendarContext, PlainMs, DayCol, DayTableCell, DayTableModel, Hit,
   markerKey,
 } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from '../resource/api/ResourceApi'
@@ -198,7 +198,7 @@ function buildResourceCellRows(
 What makes a day cell resource-specific. A fresh ResourceApi per cell is deliberate: in
 multi-row daygrid the same column is rebuilt for each week row.
 */
-function buildResourceCellFields(resource: Resource, date: DateMarker, context: CalendarContext) {
+function buildResourceCellFields(resource: Resource, date: PlainMs, context: CalendarContext) {
   return {
     key: resource.id + ':' + markerKey(date),
     renderProps: { resource: new ResourceApi(context, resource) },
@@ -219,8 +219,8 @@ export function isResourceHitComboAllowed(hit0: Hit, hit1: Hit, allowAcrossResou
 
 // the header's view of a model
 export interface ResourceHeaderInput {
-  cols: { key: string, date: DateMarker, isMajor: boolean, resource: Resource | null }[]
-  groups: { date?: DateMarker, resource?: Resource, cols: ResourceHeaderInput['cols'] }[]
+  cols: { key: string, date: PlainMs, isMajor: boolean, resource: Resource | null }[]
+  groups: { date?: PlainMs, resource?: Resource, cols: ResourceHeaderInput['cols'] }[]
   resourceCount: number
   dateCount: number
   datesAboveResources: boolean

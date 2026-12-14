@@ -1,4 +1,4 @@
-import { DateMarker, startOfDay, diffWholeWeeks, diffWholeDays, markersEqual, dayOfWeek } from '../datelib/marker'
+import { PlainMs, startOfDay, diffWholeWeeks, diffWholeDays, dayOfWeek } from '../datelib/marker'
 import { Duration } from '../datelib/duration'
 import { DateRange, OpenDateRange, DateRangeInput } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -7,7 +7,7 @@ import { HiddenDays } from './hidden-days'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 
 export interface DateProfile {
-  currentDate: DateMarker
+  currentDate: PlainMs
   isValid: boolean
   validRange: OpenDateRange // dates in past/present/future the user can interact with
   renderRange: DateRange // dates that get rendered (even if they're completely blank)
@@ -75,7 +75,7 @@ export class DateProfileGenerator { // also used for isHiddenDay
   // apply). for consumers migrating off isHiddenDay/skipHiddenDays (phase 7b, phase 11)
   get hiddenDays(): HiddenDays {
     return this.hiddenDaysObj || (this.hiddenDaysObj = {
-      isHidden: (dayOrDate) => this.isHiddenDay(dayOrDate),
+      isHidden: (date) => this.isHiddenDay(date),
       skip: (date, inc, isExclusive) => this.skipHiddenDays(date, inc, isExclusive),
       trim: (range) => this.trimHiddenDays(range),
     })
@@ -85,12 +85,12 @@ export class DateProfileGenerator { // also used for isHiddenDay
   ------------------------------------------------------------------------------------------------------------------*/
 
   // Builds a structure with info about what the dates/ranges will be for the "prev" view.
-  buildPrev(currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+  buildPrev(currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
     return dp.buildPrev(this, currentDateProfile, currentDate, nowDate, forceToValid)
   }
 
   // Builds a structure with info about what the dates/ranges will be for the "next" view.
-  buildNext(currentDateProfile: DateProfile, currentDate: DateMarker, nowDate: DateMarker, forceToValid?: boolean): DateProfile {
+  buildNext(currentDateProfile: DateProfile, currentDate: PlainMs, nowDate: PlainMs, forceToValid?: boolean): DateProfile {
     return dp.buildNext(this, currentDateProfile, currentDate, nowDate, forceToValid)
   }
 
@@ -98,8 +98,8 @@ export class DateProfileGenerator { // also used for isHiddenDay
   // Optional direction param indicates whether the date is being incremented/decremented
   // from its previous value. decremented = -1, incremented = 1 (default).
   build(
-    currentDate: DateMarker,
-    nowDate: DateMarker,
+    currentDate: PlainMs,
+    nowDate: PlainMs,
     direction?,
     forceToValid = true,
     untrimmedValidRange?: OpenDateRange, // buildValidRange's result, already computed
@@ -110,7 +110,7 @@ export class DateProfileGenerator { // also used for isHiddenDay
   // Builds an object with optional start/end properties.
   // Indicates the minimum/maximum dates to display.
   // not responsible for trimming hidden days.
-  buildValidRange(nowDate: DateMarker): OpenDateRange {
+  buildValidRange(nowDate: PlainMs): OpenDateRange {
     return dp.buildValidRange(this, nowDate)
   }
 
@@ -118,7 +118,7 @@ export class DateProfileGenerator { // also used for isHiddenDay
   // highlighted as being the current month for example.
   // See build() for a description of `direction`.
   // Guaranteed to have `range` and `unit` properties. `duration` is optional.
-  buildCurrentRangeInfo(date: DateMarker, direction) {
+  buildCurrentRangeInfo(date: PlainMs, direction) {
     return dp.buildCurrentRangeInfo(this, date, direction)
   }
 
@@ -134,18 +134,18 @@ export class DateProfileGenerator { // also used for isHiddenDay
 
   // Builds the "current" range when it is specified as an explicit duration.
   // `unit` is the already-computed greatestDurationDenominator unit of duration.
-  buildRangeFromDuration(date: DateMarker, direction, duration: Duration, unit) {
+  buildRangeFromDuration(date: PlainMs, direction, duration: Duration, unit) {
     return dp.buildRangeFromDuration(this, date, direction, duration, unit)
   }
 
   // Builds the "current" range when a dayCount is specified.
-  buildRangeFromDayCount(date: DateMarker, direction, dayCount) {
+  buildRangeFromDayCount(date: PlainMs, direction, dayCount) {
     return dp.buildRangeFromDayCount(this, date, direction, dayCount)
   }
 
   // Builds a normalized range object for the "visible" range,
   // which is a way to define the currentRange and activeRange at the same time.
-  buildCustomVisibleRange(date: DateMarker) {
+  buildCustomVisibleRange(date: PlainMs) {
     return dp.buildCustomVisibleRange(this, date)
   }
 
@@ -180,10 +180,9 @@ export class DateProfileGenerator { // also used for isHiddenDay
     return dp.trimHiddenDays(this, range)
   }
 
-  // Is the current day hidden?
-  // `day` is a day-of-week index (0-6), or a Date (used for UTC)
-  isHiddenDay(day) {
-    return dp.isHiddenDay(this, day)
+  // Is the date's day hidden? For a day-of-week index (0-6), see isHiddenDayHash
+  isHiddenDay(date: PlainMs): boolean {
+    return dp.isHiddenDay(this, date)
   }
 
   // Incrementing the current day until it is no longer a hidden day, returning a copy.
@@ -191,7 +190,7 @@ export class DateProfileGenerator { // also used for isHiddenDay
   // If the initial value of `date` is not a hidden day, don't do anything.
   // Pass `isExclusive` as `true` if you are dealing with an end date.
   // `inc` defaults to `1` (increment one day forward each time)
-  skipHiddenDays(date: DateMarker, inc = 1, isExclusive = false) {
+  skipHiddenDays(date: PlainMs, inc = 1, isExclusive = false) {
     return dp.skipHiddenDays(this, date, inc, isExclusive)
   }
 }
@@ -223,8 +222,8 @@ export function computeMajorUnit(dateProfile: DateProfile, dateEnv: DateEnv): st
   }
 }
 
-export function isMajorUnit(dateMarker: DateMarker, majorUnit: string, dateEnv: DateEnv): boolean {
-  const isStartOfDay = markersEqual(dateMarker, startOfDay(dateMarker))
+export function isMajorUnit(dateMarker: PlainMs, majorUnit: string, dateEnv: DateEnv): boolean {
+  const isStartOfDay = dateMarker === startOfDay(dateMarker)
 
   if (isStartOfDay) {
     if (majorUnit === 'year') {

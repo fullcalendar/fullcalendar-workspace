@@ -1,4 +1,4 @@
-import { CoordRange, DateEnv, DateMarker, DateProfile, DateSpan, multiplyDuration, ScrollTarget, startOfDay } from '@fullcalendar/preact/protected-api'
+import { CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, multiplyDuration, ScrollTarget, startOfDay } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
 import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
@@ -107,7 +107,7 @@ export function clampScrollX(x: number | undefined, maxHScroll: number | undefin
 }
 
 export function dateToCoord( // pixels
-  date: DateMarker,
+  date: PlainMs,
   dateEnv: DateEnv,
   tDateProfile: TimelineDateProfile,
   slotWidth: number,
@@ -183,8 +183,8 @@ export function computeSegHorizontals(
 }
 
 export interface TimelineSnapRange {
-  start: DateMarker
-  end: DateMarker
+  start: PlainMs
+  end: PlainMs
   startMs: number | null // populated for timed axes
   endMs: number | null // populated for timed axes
 }

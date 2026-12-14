@@ -8,7 +8,7 @@ import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { memo, useMemo, type ReactNode } from 'react'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { formatDayString } from '../../datelib/formatting-utils'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -33,10 +33,10 @@ import { TimeGridNowIndicatorLine } from './TimeGridNowIndicatorLine'
 
 export interface TimeGridColProps {
   dateProfile: DateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
-  date: DateMarker
+  date: PlainMs
   isMajor: boolean
   slatCnt: number
   attrs?: any
@@ -478,7 +478,7 @@ export function renderPlainFgSegs(
   sortedFgSegs: (TimeGridRange & EventRangeProps)[],
   { todayRange, nowDate, nowMs, eventSelection, eventDrag, eventResize, renderProps }: {
     todayRange: DayRange
-    nowDate: DateMarker
+    nowDate: PlainMs
     nowMs?: number
     eventSelection: string
     eventDrag: SlicedEventInteraction<TimeGridRange> | null

@@ -1,6 +1,6 @@
 import {
   DateRange, intersectRanges, addMs, DateProfile,
-  DateProfileGenerator, DateEnv, DateMarker, DateSpan,
+  DateProfileGenerator, DateEnv, PlainMs, DateSpan,
   CoordRange, EventInstanceRange, CalendarContext,
   EventStore, EventUiBases, EventInteractionState, EventRangeProps,
   SliceableProps, SlicedProps, SlicedEventInteraction,
@@ -9,7 +9,6 @@ import {
   buildValidInstanceRange,
   getDateSpanInstantStartMs, getDateSpanInstantEndMs,
   getRangeInstantStartMs, getRangeInstantEndMs,
-  markersEqual,
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
@@ -19,8 +18,8 @@ import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
 export interface TimelineRange {
   // the point of this range is because it might be different than seg.eventRange.range
   // because the date might have been rounded to the start of a week or a month
-  startDate: DateMarker
-  endDate: DateMarker
+  startDate: PlainMs
+  endDate: PlainMs
   // Exact instants. Populated for ALL segs on timed axes (derived from the markers when the
   // source doesn't carry instants). Absent on whole-day axes.
   startMs?: number
@@ -238,9 +237,9 @@ function sliceTimelineRange(
       segs.push({
         startDate: slicedRange.start,
         endDate: slicedRange.end,
-        isStart: markersEqual(slicedRange.start, normalRange.start)
+        isStart: slicedRange.start === normalRange.start
           && isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator),
-        isEnd: markersEqual(slicedRange.end, normalRange.end)
+        isEnd: slicedRange.end === normalRange.end
           && isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator),
       })
     }

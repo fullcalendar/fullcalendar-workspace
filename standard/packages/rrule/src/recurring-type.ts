@@ -3,10 +3,12 @@ import type {
   DateInput,
   DateEnv,
   DateRange,
-  DateMarker,
+  PlainMs,
   DateMarkerMeta,
 } from '@fullcalendar/core/protected-api'
 import { RRuleInputObject } from './event-refiners'
+
+const MS_PER_DAY = 86400000
 
 export interface EventRRuleData {
   rruleSet: rruleLib.RRuleSet
@@ -39,21 +41,21 @@ export const recurringType = {
     eventRRuleData: EventRRuleData,
     framingRange: DateRange,
     calendarDateEnv: DateEnv,
-  ): DateMarker[] {
+  ): PlainMs[] {
     return eventRRuleData.rruleSet.between(
       // Add one-day leeway since rrule lib only operates in UTC,
       // but the zoned variant of framingRange is not.
       // Also overcomes this rrule bug:
       // https://github.com/jakubroztocil/rrule/issues/84)
-      markerToUtcDate(framingRange.start, -1),
-      markerToUtcDate(framingRange.end, 1),
+      new Date(framingRange.start - MS_PER_DAY),
+      new Date(framingRange.end + MS_PER_DAY),
     ).map((date) => {
       let { dateEnv } = eventRRuleData
 
       return calendarDateEnv.createMarker(
         dateEnv
           // a floating rule's date holds the reading in the original time zone in its UTC fields
-          ? dateEnv.toDate(dateEnv.createMarker(utcDateToArray(date)))
+          ? dateEnv.toDate(date.valueOf() as PlainMs)
           : date, // an exact instant (the rule's dates gave a time zone)
       )
     })
@@ -166,30 +168,7 @@ The date rrule works with: the exact instant when the input gave an offset, othe
 reading in UTC fields (the marker as parsed)
 */
 function metaToRRuleDate(meta: DateMarkerMeta): Date {
-  return meta.instantMs != null ? new Date(meta.instantMs) : markerToUtcDate(meta.marker)
-}
-
-// a marker's reading in a Date's UTC fields, as rrule works with it, moved by whole days. Years 0 to 99, which Date.UTC
-// reads as 1900s, go 400 years later and back: the Gregorian calendar repeats every 400 years
-function markerToUtcDate(m: DateMarker, days = 0): Date {
-  let isShifted = m.year >= 0 && m.year < 100
-  let year = m.year + (isShifted ? 400 : 0)
-  let ms = Date.UTC(year, m.month - 1, m.day + days, m.hour, m.minute, m.second, m.millisecond)
-  return new Date(isShifted ? ms - MS_PER_400_YEARS : ms)
-}
-
-const MS_PER_400_YEARS = 146097 * 86400000
-
-function utcDateToArray(date: Date): number[] {
-  return [
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-    date.getUTCMilliseconds(),
-  ]
+  return new Date(meta.instantMs ?? meta.marker)
 }
 
 function convertConstants(input): number | null | number[] | null[] {

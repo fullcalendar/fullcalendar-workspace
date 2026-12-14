@@ -1,4 +1,4 @@
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { rangeContainsMarker } from '../datelib/date-range'
 import { DateProfile, DateProfileGenerator } from '../date-profile/DateProfileGenerator'
 import { ViewSpec } from '../views/view-spec'
@@ -9,8 +9,8 @@ export function buildToolbarProps(
   viewSpec: ViewSpec,
   dateProfile: DateProfile,
   dateProfileGenerator: DateProfileGenerator,
-  currentDate: DateMarker,
-  nowDate: DateMarker,
+  currentDate: PlainMs,
+  nowDate: PlainMs,
   title: string,
 ): CalendarToolbarProps {
   // don't force any date-profiles to valid date profiles (the `false`) so that we can tell if it's invalid

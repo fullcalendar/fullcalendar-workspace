@@ -1,4 +1,3 @@
-import { compareMarkers } from '../../datelib/marker'
 import { ViewApi } from '../../api/ViewApi'
 import { EventApi } from '../../api/EventApi'
 import type { EventChangeInfo } from '../../events/event-crud'
@@ -277,7 +276,7 @@ function computeMutation(
     if (
       newStart.instantMs != null
         ? newStart.instantMs < getRangeInstantEndMs(instanceRange, context.dateEnv)
-        : compareMarkers(newStart.marker, instanceRange.end) < 0
+        : newStart.marker < instanceRange.end
     ) {
       return {
         startDelta: delta,
@@ -292,7 +291,7 @@ function computeMutation(
     if (
       newEnd.instantMs != null
         ? newEnd.instantMs > getRangeInstantStartMs(instanceRange, context.dateEnv)
-        : compareMarkers(newEnd.marker, instanceRange.start) > 0
+        : newEnd.marker > instanceRange.start
     ) {
       return {
         endDelta: delta,

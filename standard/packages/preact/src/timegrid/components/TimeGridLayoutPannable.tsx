@@ -1,5 +1,5 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
@@ -40,7 +40,7 @@ import { useSlatHeightReport, useTimeGridAxis } from './useTimeGridAxis'
 
 export interface TimeGridLayoutPannableProps {
   dateProfile: DateProfile
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs?: number
   todayRange: DayRange
   cells: DayTableCell[]
@@ -460,7 +460,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                       />
                     ))}
                   </div>
-                  {nowIndicatorDayDate && (
+                  {nowIndicatorDayDate != null && (
                     <TimeGridNowIndicatorArrow
                       nowDate={nowDate}
                       dayDate={nowIndicatorDayDate}

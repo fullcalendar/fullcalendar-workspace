@@ -16,7 +16,7 @@ export function parse(str) {
       m[12] ? Number(`0.${m[12]}`) * 1000 : 0,
     ])
 
-    if (marker) {
+    if (marker !== null) {
       let timeZoneOffset = null
 
       if (m[13]) {

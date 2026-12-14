@@ -1,5 +1,5 @@
 import { DayRange } from '../datelib/date-range'
-import { DateMarker } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Hit } from '../interactions/hit'
@@ -25,8 +25,8 @@ import { findDayNumberText, findMonthText, findWeekdayText } from '../util/date-
 export interface MorePopoverProps {
   id: string
   titleId: string
-  startDate: DateMarker
-  endDate: DateMarker
+  startDate: PlainMs
+  endDate: PlainMs
   dateProfile: DateProfile
   alignEl: HTMLElement
   alignParentTop?: string

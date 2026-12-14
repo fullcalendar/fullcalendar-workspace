@@ -6,7 +6,7 @@ import {
   findMonthText,
   findWeekdayText,
   CustomContent,
-  DateMarker,
+  PlainMs,
   DateProfile,
   generateClassName,
   getDateMeta,
@@ -27,7 +27,7 @@ export interface TimelineHeaderCellProps {
   rowLevel: number // 0 is closest to divider (like "ground floor")
   cell: TimelineHeaderCellData
   todayRange: DayRange
-  nowDate: DateMarker
+  nowDate: PlainMs
   nowMs: number
   isFirst: boolean
 

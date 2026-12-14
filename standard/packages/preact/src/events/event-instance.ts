@@ -1,13 +1,13 @@
 import { DateRange, OpenDateRange, rangesIntersect, rangeContainsRange } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
-import { DateMarker, addMs, compareMarkers, wallClockMs } from '../datelib/marker'
+import { PlainMs, addMs } from '../datelib/marker'
 import { Duration, asRoughMs } from '../datelib/duration'
 import { buildIsoString } from '../datelib/formatting-utils'
 import { guid } from '../util/misc'
 
 /*
 A DateRange whose edges optionally remember the exact epoch instant they came from.
-A DateMarker alone cannot distinguish repeated civil times during a DST fall-back
+A marker alone cannot distinguish repeated civil times during a DST fall-back
 transition, so inputs that expressed an exact instant (ISO with offset, Date, epoch ms)
 stamp it here. When absent, resolve via dateEnv.toDate() (deterministic first occurrence).
 
@@ -30,8 +30,8 @@ instant when the input didn't express one or the edge's marker was derived civil
 the property is omitted entirely (never stored as an undefined-valued key).
 */
 export function buildEventInstanceRange(
-  start: DateMarker,
-  end: DateMarker,
+  start: PlainMs,
+  end: PlainMs,
   instantStartMs?: number,
   instantEndMs?: number,
 ): EventInstanceRange {
@@ -49,19 +49,19 @@ export function buildEventInstanceRange(
 
 // one edge of an EventInstanceRange, for building/transforming ranges edge-by-edge
 export interface EventRangeEdge {
-  marker: DateMarker
+  marker: PlainMs
   instantMs?: number
 }
 
 export interface RangeEdgeOutput {
-  marker: DateMarker
+  marker: PlainMs
   date: Date // the exact epoch instant
   dateStr: string
 }
 
 // Resolves an edge to its real instant, choosing the deterministic first occurrence when
 // the marker is ambiguous and the edge does not carry an exact instant.
-export function resolveEdgeInstantMs(marker: DateMarker, instantMs: number | undefined, dateEnv: DateEnv): number {
+export function resolveEdgeInstantMs(marker: PlainMs, instantMs: number | undefined, dateEnv: DateEnv): number {
   return instantMs ?? dateEnv.toDate(marker).valueOf()
 }
 
@@ -71,7 +71,7 @@ edges use their true instant and its canonical wall-clock marker; civil/all-day 
 the supplied marker and DateEnv conversion.
 */
 export function buildRangeEdgeOutput(
-  marker: DateMarker,
+  marker: PlainMs,
   instantMs: number | undefined,
   dateEnv: DateEnv,
   omitTime?: boolean,
@@ -80,7 +80,7 @@ export function buildRangeEdgeOutput(
 
   if (!omitTime && instantMs != null) {
     // the offset of this exact instant. offsetForMarker can't tell the two copies of a repeated hour apart
-    const timeZoneOffset = Math.round((wallClockMs(canonicalMarker) - instantMs) / 60000)
+    const timeZoneOffset = Math.round((canonicalMarker - instantMs) / 60000)
 
     return {
       marker: canonicalMarker,
@@ -111,7 +111,7 @@ export function getRangeInstantEndMs(range: EventInstanceRange, dateEnv: DateEnv
 }
 
 // The canonical civil end: recomputed from the exact instant for fold-compressed ranges.
-export function canonicalRangeEndMarker(range: EventInstanceRange, dateEnv: DateEnv): DateMarker {
+export function canonicalRangeEndMarker(range: EventInstanceRange, dateEnv: DateEnv): PlainMs {
   return range.instantEndMs != null ? dateEnv.timestampToMarker(range.instantEndMs) : range.end
 }
 
@@ -176,7 +176,7 @@ export function addDurationToEdge(edge: EventRangeEdge, duration: Duration, date
     const instantMs = edge.instantMs + durMs
     const marker = dateEnv.timestampToMarker(instantMs)
 
-    return compareMarkers(marker, edge.marker) > 0
+    return marker > edge.marker
       ? { marker, instantMs }
       : { marker: addMs(edge.marker, durMs), instantMs }
   }
@@ -198,7 +198,7 @@ export function buildValidInstanceRange(
   dateEnv: DateEnv,
 ): EventInstanceRange | null {
   if (start.instantMs == null && end.instantMs == null) {
-    return compareMarkers(end.marker, start.marker) > 0
+    return end.marker > start.marker
       ? buildEventInstanceRange(start.marker, end.marker)
       : null
   }
@@ -212,7 +212,7 @@ export function buildValidInstanceRange(
 
   return buildEventInstanceRange(
     start.marker,
-    compareMarkers(end.marker, start.marker) > 0
+    end.marker > start.marker
       ? end.marker
       : addMs(start.marker, endMs - startMs), // fold-compressed: start's offset reading
     start.instantMs,

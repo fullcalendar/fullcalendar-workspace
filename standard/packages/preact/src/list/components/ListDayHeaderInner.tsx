@@ -4,14 +4,14 @@ import { CustomContent } from '../../render-hook/CustomContent'
 import { generateClassName, renderText } from '../../render-hook/render-hook-types'
 import { useViewContext } from '../../context/useViewContext'
 import type { DateFormatter } from '../../datelib/formatting-interface'
-import type { DateMarker } from '../../datelib/marker'
+import type { PlainMs } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import type { DateMeta } from '../../date-profile/date-meta'
 import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 import { ListDayHeaderInnerInfo } from '../info-types'
 
 export interface ListDayHeaderInnerProps {
-  dayDate: DateMarker
+  dayDate: PlainMs
   dayFormat: DateFormatter
   isTabbable: boolean
   dateMeta: DateMeta

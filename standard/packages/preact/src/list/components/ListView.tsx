@@ -1,14 +1,14 @@
 import type { EventRenderRange } from '../../event-segs/event-ranges'
 import { ViewApi } from '../../api/ViewApi'
 import { joinClassNames } from '../../util/html'
-import { addDays, startOfDay, compareMarkers, markersEqual } from '../../datelib/marker'
+import { addDays, startOfDay } from '../../datelib/marker'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { createViewComponent } from '../../views/view-config'
 import { useHitTarget } from '../../interactions/useHitTarget'
 import { useNow } from '../../now/useNow'
-import type { DateMarker } from '../../datelib/marker'
+import type { PlainMs } from '../../datelib/marker'
 import type { DateRange } from '../../datelib/date-range'
 import type { DateProfile } from '../../date-profile/DateProfileGenerator'
 import type { EventRangeProps } from '../../event-segs/event-ranges'
@@ -97,7 +97,7 @@ function ListViewBody(props: ViewProps) {
 /*
 The days with events. Its own component so that only it re-renders when the day changes
 */
-function ListDays(props: { segs: (ListSeg & EventRangeProps)[], dayDates: DateMarker[], forPrint: boolean }) {
+function ListDays(props: { segs: (ListSeg & EventRangeProps)[], dayDates: PlainMs[], forPrint: boolean }) {
   const { nowDate, nowMs, todayRange } = useNow('day')
   const segsByDay = groupSegsByDay(props.segs) // sparse array
   const dayNodes: ReactElement[] = []
@@ -168,8 +168,8 @@ function eventRangeToSegs(
         eventRange: fullDayEventRange,
         slicedStart: slicedFullDayRange.start,
         slicedEnd: slicedFullDayRange.end,
-        isStart: fullDayEventRange.isStart && markersEqual(fullDayRange.start, slicedFullDayRange.start),
-        isEnd: fullDayEventRange.isEnd && markersEqual(fullDayRange.end, slicedFullDayRange.end),
+        isStart: fullDayEventRange.isStart && fullDayRange.start === slicedFullDayRange.start,
+        isEnd: fullDayEventRange.isEnd && fullDayRange.end === slicedFullDayRange.end,
         dayIndex,
       })
     }
@@ -217,10 +217,10 @@ function renderNoEventsInner(renderProps: NoEventsInfo): ReactNode {
 function computeDateVars(dateProfile: DateProfile) {
   let dayStart = startOfDay(dateProfile.renderRange.start)
   let viewEnd = dateProfile.renderRange.end
-  let dayDates: DateMarker[] = []
+  let dayDates: PlainMs[] = []
   let dayRanges: DateRange[] = []
 
-  while (compareMarkers(dayStart, viewEnd) < 0) {
+  while (dayStart < viewEnd) {
     dayDates.push(dayStart)
 
     dayRanges.push({

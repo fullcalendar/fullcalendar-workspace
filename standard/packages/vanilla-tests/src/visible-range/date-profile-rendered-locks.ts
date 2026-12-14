@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
-import { DateProfileGenerator, addDays, strictModeFactor, markerKey, startOfDay, markerFromWallClockMs, dayOfWeek } from 'fullcalendar/protected-api'
+import { DateProfileGenerator, addDays, strictModeFactor, markerKey, startOfDay, dayOfWeek, type PlainMs } from 'fullcalendar/protected-api'
 import { initCalendar as initCalendarWithDefaults } from '../lib/calendar'
 import { waitForSettle } from '../lib/settle'
 import { getDayHeaderDates } from '../lib/view-dates'
@@ -154,7 +154,7 @@ describe('date profile rendered locks', () => {
 
       buildValidRange(nowDate) {
         record(this, 'buildValidRange')
-        return { start: null, end: markerFromWallClockMs(Date.UTC(2024, 2, 20)) }
+        return { start: null, end: Date.UTC(2024, 2, 20) as PlainMs }
       }
     }
 
@@ -256,10 +256,9 @@ describe('date profile rendered locks', () => {
 
     // isHiddenDay is what the hidden-day consumers call; skipping reads the hash, so it isn't affected
     class HideThursdaysForConsumers extends DateProfileGenerator {
-      isHiddenDay(dayOrDate) {
+      isHiddenDay(date) {
         record(this, 'isHiddenDay')
-        let dow = typeof dayOrDate === 'number' ? dayOrDate : dayOfWeek(dayOrDate)
-        return dow === 4 || super.isHiddenDay(dayOrDate)
+        return dayOfWeek(date) === 4 || super.isHiddenDay(date)
       }
     }
 

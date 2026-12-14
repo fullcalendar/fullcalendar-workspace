@@ -1,4 +1,4 @@
-import { markerFromUtcDate, DateMarker } from '../datelib/marker'
+import { markerFromUtcDate, PlainMs } from '../datelib/marker'
 import { FormatterInput, createFormatter } from '../datelib/formatting'
 import { createDuration } from '../datelib/duration'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
@@ -133,7 +133,7 @@ export class CalendarApiImpl implements CalendarApi {
     this.zoomToMarker(markerFromUtcDate(date), viewType)
   }
 
-  zoomToMarker(dateMarker: DateMarker, viewType?: string): void {
+  zoomToMarker(dateMarker: PlainMs, viewType?: string): void {
     let state = this.getCurrentData()
     let spec
 

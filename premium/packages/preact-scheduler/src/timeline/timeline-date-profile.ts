@@ -1,7 +1,7 @@
 import { BaseOptionsRefined } from '@fullcalendar/core/protected-api'
 import { Duration, DateTimeFormatPartWithWeek } from '@fullcalendar/preact/public-api'
 import {
-  config, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, DateMarker,
+  config, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, PlainMs,
   startOfDay, createDuration, DateEnv, diffWholeDays, asRoughMs, createFormatter, greatestDurationDenominator,
   asRoughMinutes, padStart, asRoughSeconds, DateRange, isInt, DateProfileGenerator,
   computeMajorUnit,
@@ -9,7 +9,7 @@ import {
   warn,
   rangeContainsMarker,
   joinDateTimeFormatParts,
-  markersEqual, compareMarkers, wallClockMs,
+  
   markerKey,
 } from '@fullcalendar/preact/protected-api'
 import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'
@@ -29,7 +29,7 @@ export interface TimelineDateProfile {
   // Canonical source for timed slot identity, offsets, and per-slot instant boundaries.
   // slotDates/slotKeys are hydrated from it. Null for whole-day axes.
   timeAxis: TimelineTimeAxis | null
-  slotDates: DateMarker[]
+  slotDates: PlainMs[]
   // Stable per-slot identity for React keys and virtualizers. Aligned 1:1 with slotDates.
   // For timed axes, includes the timezone offset so repeated civil times during DST
   // fall-back stay distinct.
@@ -44,7 +44,7 @@ export interface TimelineDateProfile {
 export interface TimelineHeaderCellData {
   key: string // rowUnit + the slot's slotKey. stable identity for virtualizers and React keys
 
-  date: DateMarker
+  date: PlainMs
   startMs: number | null // exact instant for timed-axis cells
   isMajor: boolean
   text: string
@@ -186,7 +186,7 @@ export function buildTimelineDateProfile(
     })
     : null
 
-  let slotDates: DateMarker[] = []
+  let slotDates: PlainMs[] = []
   let slotKeys: string[]
   let majorUnit = computeMajorUnit(dateProfile, dateEnv)
 
@@ -196,7 +196,7 @@ export function buildTimelineDateProfile(
   } else {
     let date = normalizedStart
 
-    while (compareMarkers(date, normalizedEnd) < 0) {
+    while (date < normalizedEnd) {
       if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
         slotDates.push(date)
       }
@@ -221,7 +221,7 @@ export function buildTimelineDateProfile(
     const snapDiffToIndex = []
     let date = normalizedStart
 
-    while (compareMarkers(date, normalizedEnd) < 0) {
+    while (date < normalizedEnd) {
       if (isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)) {
         snapIndex += 1
         snapDiffToIndex.push(snapIndex)
@@ -247,7 +247,7 @@ export function buildTimelineDateProfile(
 /*
 snaps to appropriate unit
 */
-export function normalizeDate(date: DateMarker, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): DateMarker {
+export function normalizeDate(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): PlainMs {
   let normalDate = date
 
   if (!tDateProfile.isTimeScale) {
@@ -268,7 +268,7 @@ snaps to appropriate unit
 Time-scale axes include hours past midnight when slotMaxTime is beyond a day (#6394).
 Day-or-coarser axes ignore slotMinTime/slotMaxTime, so only check the current range for them.
 */
-export function isNowInTimelineRange(nowDate: DateMarker, dateProfile: DateProfile, tDateProfile: TimelineDateProfile): boolean {
+export function isNowInTimelineRange(nowDate: PlainMs, dateProfile: DateProfile, tDateProfile: TimelineDateProfile): boolean {
   return rangeContainsMarker(dateProfile.currentRange, nowDate) || (
     tDateProfile.isTimeScale &&
     rangeContainsMarker(tDateProfile.normalizedRange, nowDate)
@@ -289,7 +289,7 @@ export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfi
 
       // if date is partially through the interval, or is in the same interval as the start,
       // make the exclusive end be the *next* interval
-      if (!markersEqual(range.end, dayRange.end) || compareMarkers(range.end, range.start) <= 0) {
+      if (range.end !== dayRange.end || range.end <= range.start) {
         range = {
           start: range.start,
           end: dateEnv.add(range.end, tDateProfile.slotDuration),
@@ -302,7 +302,7 @@ export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfi
 }
 
 export function isValidDate(
-  date: DateMarker,
+  date: PlainMs,
   tDateProfile: TimelineDateProfile,
   dateProfile: DateProfile,
   dateProfileGenerator: DateProfileGenerator,
@@ -314,7 +314,7 @@ export function isValidDate(
   if (tDateProfile.isTimeScale) {
     // determine if the time is within slotMinTime/slotMaxTime, which may have wacky values
     let day = startOfDay(date)
-    let timeMs = wallClockMs(date) - wallClockMs(day)
+    let timeMs = date - day
     let ms = timeMs - asRoughMs(dateProfile.slotMinTime) // milliseconds since slotMinTime
     ms = ((ms % 86400000) + 86400000) % 86400000 // make negative values wrap to 24hr clock
     return ms < tDateProfile.timeWindowMs // before the slotMaxTime?
@@ -688,7 +688,7 @@ keeping their labels fold-correct during DST. Passing undefined lets DateEnv res
 marker first-occurrence — the occurrence choice can't affect a date-only label.
 */
 function formatCell(
-  date: DateMarker,
+  date: PlainMs,
   startMs: number | null,
   format: any,
   dateEnv: DateEnv,
@@ -700,7 +700,7 @@ function formatCell(
 
 function buildCellObject(
   key: string,
-  date: DateMarker,
+  date: PlainMs,
   startMs: number | null,
   isMajor: boolean,
   textParts: DateTimeFormatPartWithWeek[],

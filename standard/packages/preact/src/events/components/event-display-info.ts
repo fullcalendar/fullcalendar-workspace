@@ -2,7 +2,7 @@ import { EventRenderRange } from '../../event-segs/event-ranges'
 import { buildRangeEdgeOutput } from '../../events/event-instance'
 import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
-import { addMs, DateMarker, startOfDay, markersEqual, compareMarkers } from '../../datelib/marker'
+import { addMs, PlainMs, startOfDay } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { EventImpl } from '../../api/EventImpl'
 import { EventApi } from '../../api/EventApi'
@@ -18,8 +18,8 @@ tag and attributes, whether it's draggable, and where its range sits relative to
 
 export interface MinimalEventProps {
   eventRange: EventRenderRange // timed/whole-day span
-  slicedStart?: DateMarker // view-sliced timed/whole-day span
-  slicedEnd?: DateMarker // view-sliced timed/whole-day span
+  slicedStart?: PlainMs // view-sliced timed/whole-day span
+  slicedEnd?: PlainMs // view-sliced timed/whole-day span
   isStart: boolean
   isEnd: boolean
   isFirst?: boolean
@@ -90,8 +90,8 @@ however, daygrid only slices by row/col
 export function buildEventRangeTimeText(
   timeFormat: DateFormatter,
   eventRange: EventRenderRange, // timed/whole-day span
-  slicedStart: DateMarker | undefined, // view-sliced timed/whole-day span
-  slicedEnd: DateMarker | undefined, // view-sliced timed/whole-day span
+  slicedStart: PlainMs | undefined, // view-sliced timed/whole-day span
+  slicedEnd: PlainMs | undefined, // view-sliced timed/whole-day span
   isStart: boolean,
   isEnd: boolean,
   context: ViewContext,
@@ -110,19 +110,19 @@ export function buildEventRangeTimeText(
 
   const startDate = (
     !isStart &&
-    slicedStart &&
+    slicedStart != null &&
     // if seg is the first seg, but start-date cut-off by slotMinTime, (technically isStart=false)
     // we still want to display the original start-time
-    !markersEqual(startOfDay(slicedStart), startOfDay(canonicalStart.marker))
+    startOfDay(slicedStart) !== startOfDay(canonicalStart.marker)
   )
     ? slicedStart
     : canonicalStart.marker
 
   const endDate = (
     !isEnd &&
-    slicedEnd &&
+    slicedEnd != null &&
     // See above HACK, but for end-time
-    !markersEqual(startOfDay(addMs(slicedEnd, -1)), startOfDay(addMs(canonicalEnd.marker, -1)))
+    startOfDay(addMs(slicedEnd, -1)) !== startOfDay(addMs(canonicalEnd.marker, -1))
   )
     ? slicedEnd
     : canonicalEnd.marker
@@ -181,7 +181,7 @@ function detectMultiDayTimes(parts: DateTimeRangeFormatPartWithWeek[]): string |
 export function getEventRangeMeta(
   eventRange: EventRenderRange,
   todayRange: DayRange,
-  nowDate?: DateMarker,
+  nowDate?: PlainMs,
   nowMs?: number,
 ) {
   let segRange = eventRange.range
@@ -189,10 +189,10 @@ export function getEventRangeMeta(
   return {
     isPast: segRange.instantEndMs != null && nowMs != null
       ? segRange.instantEndMs <= nowMs
-      : compareMarkers(segRange.end, nowDate || todayRange.start) <= 0,
+      : segRange.end <= (nowDate ?? todayRange.start),
     isFuture: segRange.instantStartMs != null && nowMs != null
       ? segRange.instantStartMs >= nowMs
-      : compareMarkers(segRange.start, nowDate || todayRange.end) >= 0,
+      : segRange.start >= (nowDate ?? todayRange.end),
     isToday: todayRange && rangeContainsMarker(todayRange, segRange.start),
   }
 }

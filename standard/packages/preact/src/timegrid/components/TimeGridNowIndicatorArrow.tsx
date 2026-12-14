@@ -1,13 +1,13 @@
 import { joinClassNames } from '../../util/html'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { NowIndicatorHeaderContainer } from '../../now-indicator/NowIndicatorHeaderContainer'
 import { computeDateTopFrac } from './time-geometry'
 import classNames from '../../styles.module.css'
 
 export interface TimeGridNowIndicatorArrowProps {
-  nowDate: DateMarker
-  dayDate: DateMarker // the column day that nowDate is drawn within
+  nowDate: PlainMs
+  dayDate: PlainMs // the column day that nowDate is drawn within
   dateProfile: DateProfile
   totalHeight: number | undefined
 }

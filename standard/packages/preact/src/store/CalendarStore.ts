@@ -1,7 +1,7 @@
 import { memoize, memoizeObjArg } from '../util/memoize'
 import { Action } from './actions'
 import { DateEnv } from '../datelib/env'
-import { DateMarker, markersEqual } from '../datelib/marker'
+import { PlainMs } from '../datelib/marker'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { isPropsEqualShallow } from '../util/object'
@@ -480,7 +480,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     }
   }
 
-  function reduceNowDate(optionsData: CalendarOptionsData): DateMarker {
+  function reduceNowDate(optionsData: CalendarOptionsData): PlainMs {
     return nowTimer.update({
       unit: 'day',
       unitValue: 1,
@@ -496,7 +496,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     action: Action,
     optionsData: CalendarOptionsData,
     currentViewData: CalendarCurrentViewData,
-    nowDate: DateMarker,
+    nowDate: PlainMs,
   ) {
     let currentDate = prevState
       ? reduceCurrentDate(prevState.currentDate, action)
@@ -514,7 +514,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       dateProfile = reduceDateProfile(dateProfile, action, currentDate, nowDate, currentViewData.dateProfileGenerator)
 
       // a new day, and nothing rebuilt the profile: a now-dependent validRange may have moved
-      if (dateProfile === prevState.dateProfile && !markersEqual(nowDate, prevState.nowDate)) {
+      if (dateProfile === prevState.dateProfile && nowDate !== prevState.nowDate) {
         probeNewDayValidRange(dateProfile, currentViewData.dateProfileGenerator, nowDate)
       }
     }
@@ -538,7 +538,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   the calendar that day), so the old profile stays, as before this. Built-in generators only: a custom class
   has no rebuild protocol yet. See planning/phase-10-date-profile.md §4
   */
-  function probeNewDayValidRange(dateProfile: DateProfile, generator: DateProfileGenerator, nowDate: DateMarker) {
+  function probeNewDayValidRange(dateProfile: DateProfile, generator: DateProfileGenerator, nowDate: PlainMs) {
     let { props } = generator
 
     if (
@@ -668,9 +668,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     currentViewData: CalendarCurrentViewData,
     derived: CalendarDerivedData,
     newState: CalendarDataManagerState,
-    currentDate: DateMarker, // the core's, even if a plugin slice returned its own
+    currentDate: PlainMs, // the core's, even if a plugin slice returned its own
     dateProfile: DateProfile,
-    nowDate: DateMarker,
+    nowDate: PlainMs,
   ): CalendarData {
     let viewTitleParts = buildTitlePartsMemo(dateProfile, currentViewData.options, optionsData.dateEnv)
     let viewTitle = joinTitlePartsMemo(viewTitleParts)

@@ -192,6 +192,10 @@ describe('DateEnv', () => {
       })
     })
 
+    it('keeps milliseconds', () => {
+      expect(env.toDate(env.createMarker('2018-06-08T10:00:00.123'))).toEqual(new Date(2018, 5, 8, 10, 0, 0, 123))
+    })
+
     // because `new Date(year)` is error-prone
     it('startOfYear', () => {
       const marker = env.createMarker(new Date(2018, 5, 5, 12))
@@ -224,6 +228,22 @@ describe('markers from fields', () => {
 
   it('rejects numbers that aren\'t finite', () => {
     expect(env.createMarker(Infinity)).toBe(null)
+  })
+
+  it('truncates a number\'s fraction', () => {
+    expect(env.createMarkerMeta(1.5)).toEqual({ marker: 1, instantMs: 1, isTimeUnspecified: false })
+  })
+
+  it('accepts 0, the first moment of 1970', () => {
+    expect(env.createMarkerMeta(0)).toEqual({ marker: 0, instantMs: 0, isTimeUnspecified: false })
+    expect(env.createMarkerMeta('1970-01-01')).toMatchObject({ marker: 0, isTimeUnspecified: true })
+  })
+
+  it('floors times before 1970 to their own day', () => {
+    const marker = env.createMarker('1969-12-31T18:30:00')
+    expect(startOfDay(marker)).toBe(env.createMarker('1969-12-31'))
+    expect(env.startOf(marker, 'hour')).toBe(env.createMarker('1969-12-31T18:00:00'))
+    expect(markerKey(env.startOfWeek(marker))).toBe('1969-12-28T00:00:00.000Z')
   })
 
   it('lets time roll a date back into range, as Date.UTC did', () => {

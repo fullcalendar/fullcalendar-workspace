@@ -1,7 +1,7 @@
 import { InlineWeekNumberInfo } from '../../day-table/info-types'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { DayRange } from '../../datelib/date-range'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { buildEventRangeKey, sortEventSegs, EventRangeProps } from '../../event-segs/event-ranges'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
@@ -805,7 +805,7 @@ function InlineWeekNumber(props: { attrs: Record<string, any>, renderProps: Inli
 }
 
 function buildWeekNumberRenderProps(
-  weekDateMarker: DateMarker,
+  weekDateMarker: PlainMs,
   context: ViewContext,
   isNarrow: boolean,
   hasNavLink: boolean,

@@ -1,5 +1,5 @@
 import { MoreLinkContainer } from '../../more-link/MoreLinkContainer'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { Dictionary } from '../../util/object'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -14,7 +14,7 @@ import { joinClassNames } from '../../util/html'
 
 export interface DayGridMoreLinkProps {
   className?: string
-  allDayDate: DateMarker
+  allDayDate: PlainMs
   segs: DayRowEventRangePart[]
   hiddenSegs: DayRowEventRange[]
   alignElRef: RefObject<HTMLElement>

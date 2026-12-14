@@ -1,6 +1,6 @@
 import { Duration } from '../../datelib/duration'
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { DateMarker } from '../../datelib/marker'
+import { PlainMs } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { SlotHeaderInfo } from '../info-types'
 import { joinClassNames } from '../../util/html'
@@ -150,7 +150,7 @@ function TimeGridSlatHeaderLabel(props: TimeGridSlatHeaderLabelProps) {
 }
 
 function createRenderProps(
-  date: DateMarker,
+  date: PlainMs,
   time: Duration,
   isMinor: boolean,
   isNarrow: boolean,

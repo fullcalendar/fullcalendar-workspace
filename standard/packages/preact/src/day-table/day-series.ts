@@ -1,4 +1,4 @@
-import { DateMarker, addDays, diffDays, compareMarkers } from '../datelib/marker'
+import { PlainMs, addDays, diffDays } from '../datelib/marker'
 import { DateRange } from '../datelib/date-range'
 import { SlicedCoordRange } from '../event-segs/coord-range'
 import { HiddenDays } from '../date-profile/hidden-days'
@@ -10,7 +10,7 @@ export interface DaySeries {
   cnt: number
   // for each column, left to right. each day's start, except in a range aligned to less than a day
   // (`dateAlignment: 'hour'`), where each has the range's time of day
-  dates: DateMarker[]
+  dates: PlainMs[]
   // the columns a range covers, its endpoints clamped inward off hidden days. null if it covers none
   sliceRange(range: DateRange): SlicedCoordRange | null
 }
@@ -32,13 +32,13 @@ type DayIndexResult =
 
 // `hiddenDays` is the generator's (DateProfileGenerator.hiddenDays), so a subclass's isHiddenDay applies
 export function buildDaySeries(range: DateRange, hiddenDays: HiddenDays): DaySeries {
-  let date: DateMarker = range.start
+  let date: PlainMs = range.start
   let { end } = range
   let entries: DaySeriesEntry[] = []
-  let dates: DateMarker[] = []
+  let dates: PlainMs[] = []
   let dayIndex = -1
 
-  while (compareMarkers(date, end) < 0) { // loop each day from start to end
+  while (date < end) { // loop each day from start to end
     if (hiddenDays.isHidden(date)) {
       entries.push({
         kind: 'hidden',
@@ -83,10 +83,10 @@ export function buildDaySeries(range: DateRange, hiddenDays: HiddenDays): DaySer
 }
 
 function getDateIndex(
-  rangeStart: DateMarker,
+  rangeStart: PlainMs,
   entries: DaySeriesEntry[],
   cnt: number,
-  date: DateMarker,
+  date: PlainMs,
 ): DayIndexResult {
   let dayOffset = Math.floor(diffDays(rangeStart, date))
 

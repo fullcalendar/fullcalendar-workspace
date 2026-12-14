@@ -1,4 +1,4 @@
-import { startOfDay, addDays, DateMarker, compareMarkers, dayOfWeek } from '../datelib/marker'
+import { startOfDay, addDays, PlainMs, dayOfWeek } from '../datelib/marker'
 import { Duration, subtractDurations } from '../datelib/duration'
 import { DateRange, intersectRanges } from '../datelib/date-range'
 import { DateEnv } from '../datelib/env'
@@ -17,8 +17,8 @@ interface SimpleRecurringData {
   daysOfWeek: number[] | null
   startTime: Duration | null
   endTime: Duration | null
-  startRecur: DateMarker | null
-  endRecur: DateMarker | null
+  startRecur: PlainMs | null
+  endRecur: PlainMs | null
   dateEnv: DateEnv // DateEnv when the recurring definition was created
 }
 
@@ -30,8 +30,8 @@ let recurring: RecurringType<SimpleRecurringData> = {
         daysOfWeek: refined.daysOfWeek || null,
         startTime: refined.startTime || null,
         endTime: refined.endTime || null,
-        startRecur: refined.startRecur ? dateEnv.createMarker(refined.startRecur) : null,
-        endRecur: refined.endRecur ? dateEnv.createMarker(refined.endRecur) : null,
+        startRecur: refined.startRecur != null ? dateEnv.createMarker(refined.startRecur) : null,
+        endRecur: refined.endRecur != null ? dateEnv.createMarker(refined.endRecur) : null,
         dateEnv,
       }
 
@@ -54,7 +54,7 @@ let recurring: RecurringType<SimpleRecurringData> = {
     return null
   },
 
-  expand(typeData: SimpleRecurringData, framingRange: DateRange, dateEnv: DateEnv): DateMarker[] {
+  expand(typeData: SimpleRecurringData, framingRange: DateRange, dateEnv: DateEnv): PlainMs[] {
     let clippedFramingRange = intersectRanges(
       framingRange,
       { start: typeData.startRecur, end: typeData.endRecur },
@@ -86,11 +86,11 @@ function expandRanges(
   eventDateEnv: DateEnv,
   calendarDateEnv: DateEnv,
   framingRange: DateRange,
-): DateMarker[] {
+): PlainMs[] {
   let dowHash: { [num: string]: true } | null = daysOfWeek ? arrayToHash(daysOfWeek) : null
   let dayMarker = startOfDay(framingRange.start)
   let endMarker = framingRange.end
-  let instanceStarts: DateMarker[] = []
+  let instanceStarts: PlainMs[] = []
 
   // https://github.com/fullcalendar/fullcalendar/issues/7934
   if (startTime) {
@@ -103,7 +103,7 @@ function expandRanges(
     }
   }
 
-  while (compareMarkers(dayMarker, endMarker) < 0) {
+  while (dayMarker < endMarker) {
     let instanceStart
 
     // if everyday, or this particular day-of-week
