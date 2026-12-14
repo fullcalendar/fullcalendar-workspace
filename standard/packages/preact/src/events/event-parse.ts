@@ -1,7 +1,7 @@
 import { DateInput } from '../datelib/env'
 import { startOfDay } from '../datelib/marker'
 import { DateValue, OpenDateValueRange, joinDates, toPlainMs, toZonedRange } from '../datelib/date-value'
-import { TimeZone, getTimeZone } from '../datelib/time-zone'
+import { TimeZone } from '../datelib/time-zone'
 import { EventRefiners, RefinedOptionsFromRefiners, RawOptionsFromRefiners } from '@fullcalendar/core/protected-api'
 import { guid } from '../util/misc'
 import { parseRecurring } from './recurring-event'
@@ -9,8 +9,10 @@ import { CalendarContext } from '../context/CalendarContext'
 import { EventDef } from './event-def'
 import { EventInstance } from './event-instance'
 import { buildDatesFromStart } from './default-event-end'
+import { EventOrigin, getEventTimeZone, needsTimeZone } from './event-time-zone'
 import { EventSource } from '../event-sources/event-source'
 import { identity, Identity, refineProps, GenericRefiners } from '../options/refine'
+import { EventStore } from './event-store'
 import { Dictionary } from '../util/object'
 import { EVENT_UI_REFINERS, createEventUi, EventUiInput, EventUiRefined } from './event-ui'
 
@@ -71,9 +73,9 @@ export function parseEvent(
   context: CalendarContext,
   refiners?: GenericRefiners,
   id?: string, // of the def, and of a single event's instance
-  prevDef?: EventDef,
+  origin?: EventOrigin,
 ): EventTuple | null {
-  let parsed = parseEventDates(raw, eventSource, context, false, refiners, id, prevDef)
+  let parsed = parseEventDates(raw, eventSource, context, false, refiners, id, origin)
 
   if (!parsed) {
     return null
@@ -87,7 +89,7 @@ export function parseEvent(
     instance: dates && {
       instanceId: defId,
       defId,
-      range: (def.allDay ? dates.range : toZonedRange(dates, zone)) as EventInstance['range'],
+      range: buildInstanceRange(dates, def.allDay, zone),
     },
   }
 }
@@ -99,51 +101,72 @@ export function parseEventDates(
   allowOpenRange: boolean,
   refiners = buildEventRefiners(context),
   id = guid(),
-  prevDef?: EventDef, // of the same event, when it was last given
+  origin?: EventOrigin, // none for business hours and constraints, which are on the calendar's clock
 ): ParsedEvent | null {
   let { refined, extra } = refineEventDef(raw, context, refiners)
   let sourceId = eventSource ? eventSource.sourceId : ''
-  let { zone } = context.dateEnv
-
+  let zone = origin ? getEventTimeZone(context, origin) : context.dateEnv.zone
   let defaultAllDay = computeIsDefaultAllDay(eventSource, context)
   let recurringRes = parseRecurring(refined, defaultAllDay, context, zone)
+  let singleRes = recurringRes ? null : parseSingle(refined, defaultAllDay, context, zone, allowOpenRange)
 
-  // An event given directly, not fetched, stays at its moment when the calendar's time zone changes. So when
-  // it's given again with the same dates, they're read in the same zone
-  let isRemembered = !eventSource || context.pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange
-  let datesKey = isRemembered ? JSON.stringify([
-    refined.allDay,
-    ...(recurringRes ? recurringRes.inputs : [refined.start ?? refined.date, refined.end]),
-  ]) : ''
-
-  if (datesKey && prevDef && prevDef.datesKey === datesKey && prevDef.readIn !== zone.id) {
-    zone = getTimeZone(prevDef.readIn)
-    recurringRes = recurringRes && parseRecurring(refined, defaultAllDay, context, zone)
+  if (!recurringRes && !singleRes) {
+    return null
   }
+
+  let { allDay } = recurringRes || singleRes
+  let hasEnd = recurringRes ? Boolean(recurringRes.recurringDef.duration) : singleRes.hasEnd
+  let def = parseEventDef(refined, extra, sourceId, allDay, hasEnd, context, id)
 
   if (recurringRes) {
-    let { allDay, recurringDef } = recurringRes
-    let def = parseEventDef(refined, extra, sourceId, allDay, Boolean(recurringDef.duration), context, id)
-
-    def.recurringDef = recurringDef
-    def.datesKey = datesKey
-    def.readIn = zone.id
-
-    return { def, dates: null, zone }
+    def.recurringDef = recurringRes.recurringDef
   }
 
-  let singleRes = parseSingle(refined, defaultAllDay, context, zone, allowOpenRange)
+  if (origin && (recurringRes ? allDay === recurringRes.recurringDef.isClockNamed : singleRes.needsZone)) {
+    def.zonelessInput = refined
 
-  if (singleRes) {
-    let def = parseEventDef(refined, extra, sourceId, singleRes.allDay, singleRes.hasEnd, context, id)
-
-    def.datesKey = datesKey
-    def.readIn = zone.id
-
-    return { def, dates: singleRes.dates, zone }
+    if (origin === 'given') {
+      context.calendarApi._eventTimeZone = zone
+    }
   }
 
-  return null
+  return { def, dates: singleRes && singleRes.dates, zone }
+}
+
+function buildInstanceRange(dates: OpenDateValueRange, allDay: boolean, zone: TimeZone): EventInstance['range'] {
+  return (allDay ? dates.range : toZonedRange(dates, zone)) as EventInstance['range']
+}
+
+/*
+Reads the dates again that were read in `eventTimeZone`, which changed. A single event that was moved since then
+stays where it is. A recurring event has to be expanded again, without its occurrences' changes
+*/
+export function rereadEvents(eventStore: EventStore, context: CalendarContext): EventStore {
+  let zone = context.calendarApi._eventTimeZone = getEventTimeZone(context)
+  let defs = { ...eventStore.defs }
+  let instances: EventStore['instances'] = {}
+
+  for (let instanceId in eventStore.instances) {
+    let instance = eventStore.instances[instanceId]
+    let { zonelessInput, recurringDef, allDay } = defs[instance.defId]
+
+    if (!zonelessInput) {
+      instances[instanceId] = instance
+    } else if (!recurringDef) {
+      let { dates } = parseSingle(zonelessInput, allDay, context, zone, false)
+      instances[instanceId] = { ...instance, range: buildInstanceRange(dates, allDay, zone) }
+    }
+  }
+
+  for (let defId in defs) {
+    let def = defs[defId]
+
+    if (def.recurringDef && def.zonelessInput) {
+      defs[defId] = { ...def, recurringDef: parseRecurring(def.zonelessInput, def.allDay, context, zone).recurringDef }
+    }
+  }
+
+  return { defs, instances }
 }
 
 export function refineEventDef(raw: EventInput, context: CalendarContext, refiners = buildEventRefiners(context)): {
@@ -176,8 +199,7 @@ export function parseEventDef(
     publicId: refined.id || '',
     url: refined.url || '',
     recurringDef: null,
-    datesKey: '',
-    readIn: '',
+    zonelessInput: null,
     defId,
     sourceId,
     allDay,
@@ -207,7 +229,7 @@ function parseSingle(
   context: CalendarContext,
   zone: TimeZone,
   allowOpenRange: boolean,
-): { allDay: boolean, hasEnd: boolean, dates: OpenDateValueRange } | null {
+): { allDay: boolean, hasEnd: boolean, dates: OpenDateValueRange, needsZone: boolean } | null {
   let { dateEnv, options } = context
   let startInput = dateEnv.createMarkerMeta(refined.start ?? refined.date)
   let endInput = refined.end != null ? dateEnv.createMarkerMeta(refined.end) : null
@@ -221,6 +243,7 @@ function parseSingle(
     (!startInput || startInput.isTimeUnspecified) &&
     (!endInput || endInput.isTimeUnspecified)
   )
+  let needsZone = needsTimeZone(startInput, allDay) || needsTimeZone(endInput, allDay)
   let start: DateValue | null = startInput
   let end: DateValue | null = endInput
 
@@ -233,7 +256,7 @@ function parseSingle(
     let dates = joinDates(start, end, zone)
 
     if (dates) {
-      return { allDay, hasEnd: true, dates }
+      return { allDay, hasEnd: true, dates, needsZone }
     }
   }
 
@@ -244,6 +267,7 @@ function parseSingle(
       allDay,
       hasEnd: !start && Boolean(end),
       dates: { kind, range: { start: start && start.ms, end: start ? null : end && end.ms } } as OpenDateValueRange,
+      needsZone,
     }
   }
 
@@ -251,6 +275,7 @@ function parseSingle(
     allDay,
     hasEnd: options.forceEventDuration || false,
     dates: buildDatesFromStart(start, allDay, null, context, zone),
+    needsZone,
   }
 }
 

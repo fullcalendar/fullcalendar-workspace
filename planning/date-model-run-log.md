@@ -356,3 +356,28 @@ Not fixed:
 in the first.
 
 **Sizes:** `fullcalendar` 93,489 B (19 B more), scheduler 35,890 B (the same).
+
+## After step 8: `eventTimeZone`
+
+Decided December 14. It replaces the rule from December 13 that an event keeps the zone it was first read in while its
+text is the same. That rule undid a drag to exactly the clock time the event was first given with, read the same text
+in two zones, and needed ids. The design and the reasons are in fullcalendar-architecture's
+`planning/features/require-event-time-zone.md`.
+
+- **A time without an offset is read in `eventTimeZone`.** Without the option, that's the `timeZone` when it's first
+  needed, which the calendar's API object remembers (`_eventTimeZone`). Fetched events use the current `timeZone` then.
+- "Needed" is when a single event is timed and has a time without an offset, or is all-day and has a moment, whose day
+  depends on the zone. For a recurring one, it's when it's timed and its rule names no clock, or the other way around.
+- Business hours and constraints stay on the calendar's clock.
+- **When the option changes, events are read again from what they were given** (`zonelessInput`, `rereadEvents`), also
+  those from `addEvent`. A single event that was moved stays where it is. A recurring event's changed occurrences go
+  back to the rule.
+- After the option is removed, the last zone stays in use, so nothing moves.
+- `datesKey`, `readIn` and the recurring types' `inputs` are gone.
+- Left: an all-day `daysOfWeek` event whose `startRecur` has an offset uses the zone without deciding it.
+
+**Verified:** all suites pass in both runtimes (standard 2,585 and 13 skipped, scheduler 1,026 and 13; React 2,598, and
+1,038 and 1). DOM snapshots and call counts identical. React's suites and the snapshots needed a second run, since the
+browsers closed or timed out in the first.
+
+**Sizes:** `fullcalendar` 93,823 B (334 B more), scheduler 35,890 B (the same).

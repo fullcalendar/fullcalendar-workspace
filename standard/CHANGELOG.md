@@ -70,7 +70,22 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Time Zones and Daylight Saving
 
-- FIX: After a `timeZone` change, changing one event in the `events` array moved others. An event whose time has no zone or offset (`2026-06-10T09:00:00`) is read in the calendar's time zone when you first give it, and now stays at that moment until you change its `start`, `end` or `allDay`
+- CHANGE: An event time without an offset (`2026-06-10T09:00:00`) now always means the same moment, also after `timeZone` changes. Before, it was read in the current `timeZone` each time you gave it. So after a change, adding or moving one event in the `events` array moved all the others, and in React, an inline `events` array didn't move with the time zone at all. Now these times are read in the new `eventTimeZone`. If you don't set it, it's what `timeZone` is when you give the first such event. `addEvent`, `setStart`, `setEnd` and `setDates` follow it too
+
+  This only affects you if `timeZone` changes while the calendar is shown, and your events have times without an offset. **Check your code for these two things:**
+
+  - **Do you save an event after it's dragged?** Save `event.startStr` with its offset, or `event.start`. If you cut off the offset, the event moves to another time when you give it back
+  - **Do you give events before you know the time zone?** They're read in the first one. Set `eventTimeZone` as well, and they're read again when it changes:
+
+    ```jsx
+    <FullCalendar
+      timeZone={settings?.timeZone ?? 'local'}
+      eventTimeZone={settings?.timeZone ?? 'local'}
+      events={events}
+    />
+    ```
+
+- FEATURE: `eventTimeZone`, the time zone of event times that don't have an offset. For example, `eventTimeZone: 'America/New_York'` if your database has New York times, whatever time zone the user sees. If you set it, it also applies to events loaded from a URL or function. Otherwise, those are still read in the current `timeZone`, which is sent with each request
 - FIX: An event that starts in the hour skipped by daylight saving was drawn at that nonexistent time. It's now drawn at the time its text says, an hour later. An event or selection that would then end too early keeps its length
 - FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
 - FIX: Resource TimeGrid: moving an event to another resource during the hour repeated by daylight saving changed its time
@@ -84,7 +99,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Recurring Events (RRule)
 
-Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalendar standard says: UTC for a `Z`, the offset if it has one, the time zone for a `TZID` or `tzid`, and otherwise the calendar's.
+Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalendar standard says: UTC for a `Z`, the offset if it has one, the time zone for a `TZID` or `tzid`, and otherwise `eventTimeZone`.
 
 - FIX: A time zone in an rrule, either `DTSTART;TZID=America/New_York:…` in a string or `tzid` in an object, is now respected. Events were missing, showed as all-day, or were at times that depended on the computer's own time zone (#6932, #7921, #6833, #6834, #7190)
 - FIX: When an rrule object's `dtstart` has an offset, the rule's days, months and hours are now read in that offset instead of in UTC. If you adjusted a rule to work around this, such as writing `byhour` in UTC, undo that adjustment (#6815, #7926)

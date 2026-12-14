@@ -5,6 +5,7 @@ import { RangeApi, buildRangeApi } from '../events/date-span'
 import { EVENT_UI_REFINERS, EventUiBases } from '../events/event-ui'
 import { DateDelta, EventMutation, applyMutationToEventStore, isDeltasEqual } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
+import { parseEventDate } from '../events/event-time-zone'
 import { createDuration } from '../datelib/duration'
 import { DateValue, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../datelib/date-value'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
@@ -108,7 +109,7 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
   }
 
   setStart(startInput: DateInput, options: { granularity?: string, maintainDuration?: boolean } = {}): void {
-    let start = this._context.dateEnv.createMarkerMeta(startInput)
+    let start = parseEventDate(startInput, this._def.allDay, this._context)
 
     if (start && this.prepareChange() && this._instance) { // TODO: warning if parsed bad
       let delta = this.computeDelta('start', start, options.granularity)
@@ -118,7 +119,7 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
   }
 
   setEnd(endInput: DateInput | null, options: { granularity?: string } = {}): void {
-    let end = endInput != null ? this._context.dateEnv.createMarkerMeta(endInput) : null
+    let end = endInput != null ? parseEventDate(endInput, this._def.allDay, this._context) : null
 
     if (this.prepareChange() && this._instance) {
       if (end) {
@@ -130,17 +131,17 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
   }
 
   setDates(startInput: DateInput, endInput: DateInput | null, options: { allDay?: boolean, granularity?: string } = {}): void {
-    let { dateEnv } = this._context
-    let { allDay, granularity } = options
-    let standardProps = { allDay } as any
-    let start = dateEnv.createMarkerMeta(startInput)
-    let end = endInput != null ? dateEnv.createMarkerMeta(endInput) : null
+    let { granularity } = options
+    let allDay = Boolean(options.allDay)
+    let standardProps = { allDay: options.allDay } as any
+    let start = parseEventDate(startInput, allDay, this._context)
+    let end = endInput != null ? parseEventDate(endInput, allDay, this._context) : null
 
     if (!start || (endInput != null && !end) || !this.prepareChange() || !this._instance) {
       return // TODO: warning if parsed bad
     }
 
-    let startDelta = this.computeDelta('start', start, granularity, Boolean(allDay))
+    let startDelta = this.computeDelta('start', start, granularity, allDay)
 
     if (!end) { // means "clear the end"
       standardProps.hasEnd = false
@@ -148,7 +149,7 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
       return
     }
 
-    let endDelta = this.computeDelta('end', end, granularity, Boolean(allDay))
+    let endDelta = this.computeDelta('end', end, granularity, allDay)
 
     // an all-day event moved to a moment keeps its number of days, which may not reach this end
     if (isDeltasEqual(startDelta, endDelta) && !(this._def.allDay && startDelta.kind === 'elapsed')) {

@@ -573,6 +573,15 @@ export const BASE_OPTION_REFINERS = {
   timeZone: String,
 
   /**
+   * The time zone of event times that don't say theirs, such as `'2026-06-10T09:00:00'`: `'local'`, `'UTC'`,
+   * or a named IANA time zone such as `'America/New_York'`. Defaults to what `timeZone` is when the first
+   * such event is given, and doesn't change with it. For events loaded from a URL or function, it defaults to
+   * the current `timeZone`.
+   * @see https://fullcalendar.io/docs/eventTimeZone
+   */
+  eventTimeZone: String,
+
+  /**
    * Locale definitions to make available to the calendar, such as imported locale files. The active
    * one is chosen with `locale`.
    * @see https://fullcalendar.io/docs/locale

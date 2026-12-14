@@ -4,6 +4,7 @@ import { Entry, reconcileList } from '../data-sources/reconcile'
 import { isArraysEqual } from '../util/array'
 import { isItemEqual } from '../util/object'
 import { EventStore } from './event-store'
+import { EventOrigin } from './event-time-zone'
 import { EventInput, EventInputTransformer, EventTuple, buildEventRefiners, parseEvent } from './event-parse'
 
 /*
@@ -21,6 +22,7 @@ export function parseSourceEvents(
 ): EventSource<any> {
   let parseInputs = getParseInputs(eventSource, context)
   let refiners = buildEventRefiners(context)
+  let origin: EventOrigin = isSourceFetched(eventSource, context) ? 'fetched' : 'given'
   let { raws, inputs } = transformEvents(rawEvents, [
     eventSource.eventDataTransform,
     context.options.eventDataTransform,
@@ -30,7 +32,7 @@ export function parseSourceEvents(
     getCurrentEntries(eventSource, eventStore),
     raws,
     inputs,
-    (input, id) => parseEvent(input, eventSource, context, refiners, id, eventStore.defs[id]),
+    (input, id) => parseEvent(input, eventSource, context, refiners, id, origin),
     mayBeEdited,
     !isArraysEqual(parseInputs, eventSource.parseInputs),
     raws !== inputs,
@@ -45,12 +47,11 @@ export function parseSourceEvents(
       let storeInstance = eventStore.instances[entry.id]
 
       if (storeDef) {
-        // '10:00' and '10:00:00' are the same time, so the new text isn't a change. But it's the one to
-        // recognize the next time
-        let { datesKey, readIn } = def
+        // '10:00' and '10:00:00' are the same time, so the new text isn't a change
+        let { zonelessInput } = def
 
-        if (isItemEqual(storeDef, { ...def, datesKey: storeDef.datesKey, readIn: storeDef.readIn })) {
-          def = Object.assign(storeDef, { datesKey, readIn })
+        if (isItemEqual(storeDef, { ...def, zonelessInput: storeDef.zonelessInput })) {
+          def = Object.assign(storeDef, { zonelessInput })
         }
       }
 
@@ -66,16 +67,19 @@ export function parseSourceEvents(
 
 // what parsing an event depends on besides the event
 function getParseInputs(eventSource: EventSource<any>, context: CalendarContext): unknown[] {
-  let { pluginHooks, options, dateEnv } = context
+  let { options, dateEnv } = context
 
   return [
     ...getContextParseInputs(context),
     eventSource.defaultAllDay,
     // without a transform, the same object is the same input. With one, or before, it isn't
     Boolean(eventSource.eventDataTransform || options.eventDataTransform),
-    // fetched events are read in the zone the fetch asked for. Those given directly remember theirs
-    pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange ? null : dateEnv.zone,
+    options.eventTimeZone || (isSourceFetched(eventSource, context) && dateEnv.zone),
   ]
+}
+
+function isSourceFetched(eventSource: EventSource<any>, { pluginHooks }: CalendarContext): boolean {
+  return !pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange
 }
 
 // what parsing an event, or business hours, depends on in the calendar, besides its time zone

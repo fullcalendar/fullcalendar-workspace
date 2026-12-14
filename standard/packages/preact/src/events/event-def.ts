@@ -1,5 +1,6 @@
 import { RecurringDef } from './recurring-event'
 import { EventUi } from './event-ui'
+import { EventRefined } from './event-parse'
 import { Dictionary } from '../util/object'
 
 export interface EventDef { // TODO: add recurring type here?
@@ -16,9 +17,9 @@ export interface EventDef { // TODO: add recurring type here?
   interactive?: boolean
   extendedProps: Dictionary
 
-  // of an event given directly, not fetched: its dates as text. empty for others
-  datesKey: string
-  readIn: string // the time zone its dates were read in
+  // what it was given, if its dates were read in `eventTimeZone`, to read them again when that changes. Not for
+  // a single event that was moved since
+  zonelessInput: EventRefined | null
 }
 
 export type EventDefHash = { [defId: string]: EventDef }

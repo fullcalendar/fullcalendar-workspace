@@ -25,8 +25,6 @@ export interface ParsedRecurring<RecurringData> {
 }
 
 export interface RecurringType<RecurringData> {
-  inputs: string[] // the event's props that say when it recurs
-
   // `zone`: whose clock its dates are read on, unless they name another
   parse: (refined: EventRefined, dateEnv: DateEnv, zone: TimeZone) => ParsedRecurring<RecurringData> | null // TODO: rename to post-process or something
 
@@ -40,6 +38,8 @@ export interface RecurringDef {
   duration: Duration | null
   isClockDuration: boolean
   clock: string // a time zone
+  isClockNamed: boolean // by the rule
+  dayZone: string // the time zone that says which days its moments are on, if it's all-day
 }
 
 export function parseRecurring(
@@ -47,10 +47,9 @@ export function parseRecurring(
   defaultAllDay: boolean | null,
   { dateEnv, pluginHooks: { recurringTypes } }: CalendarContext,
   zone: TimeZone,
-): { allDay: boolean, recurringDef: RecurringDef, inputs: unknown[] } | null {
+): { allDay: boolean, recurringDef: RecurringDef } | null {
   for (let typeId = 0; typeId < recurringTypes.length; typeId += 1) {
-    let { parse, inputs } = recurringTypes[typeId]
-    let parsed = parse(refined, dateEnv, zone)
+    let parsed = recurringTypes[typeId].parse(refined, dateEnv, zone)
 
     if (parsed) {
       return {
@@ -61,8 +60,9 @@ export function parseRecurring(
           duration: parsed.duration,
           isClockDuration: parsed.isClockDuration || false,
           clock: parsed.clock || zone.id,
+          isClockNamed: Boolean(parsed.clock),
+          dayZone: zone.id,
         },
-        inputs: inputs.map((name) => refined[name]),
       }
     }
   }
@@ -108,9 +108,9 @@ export function expandRecurringDef(
 ): { instanceId: string, dates: DateValueRange }[] {
   let { dateEnv, options, pluginHooks } = context
   let { allDay } = def
-  let { typeId, typeData, duration, isClockDuration, clock: clockId } = def.recurringDef
+  let { typeId, typeData, duration, isClockDuration, clock: clockId, dayZone } = def.recurringDef
   let clock = getTimeZone(clockId)
-  let zone = allDay ? getTimeZone(def.readIn) : dateEnv.zone // an all-day one is on the same days in every zone
+  let zone = allDay ? getTimeZone(dayZone) : dateEnv.zone // an all-day one is on the same days in every zone
 
   if (allDay) {
     framing = { kind: 'plain', range: toPlainRange(framing, dateEnv.zone) }

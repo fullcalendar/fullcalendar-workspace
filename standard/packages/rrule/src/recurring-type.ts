@@ -58,8 +58,6 @@ export interface RuleSetInput {
 const MS_PER_DAY = 86400000
 
 export const recurringType = {
-  inputs: ['rrule', 'exrule', 'exdate'],
-
   parse(
     { rrule, exrule, exdate, duration }: {
       rrule?: RRuleInput
@@ -96,7 +94,7 @@ export const recurringType = {
 
     return {
       typeData,
-      clock: typeData.clock.id,
+      clock: typeData.isExact ? typeData.clock.id : undefined,
       allDayGuess: ![
         input.start,
         ...input.exdates,

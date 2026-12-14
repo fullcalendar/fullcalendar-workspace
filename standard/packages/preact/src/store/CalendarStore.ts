@@ -14,6 +14,7 @@ import { reduceDateProfile } from './reducers/date-profile'
 import { reduceEventSources, initEventSources, reduceEventSourcesNewTimeZone, computeEventSourcesLoading } from './reducers/event-sources'
 import { reduceEventStore } from './reducers/event-store'
 import { expandRecurring } from '../events/recurring-event'
+import { rereadEvents } from '../events/event-parse'
 import { reduceDateSelection } from './reducers/date-selection'
 import { reduceSelectedEvent } from './reducers/selected-event'
 import { reduceEventDrag } from './reducers/event-drag'
@@ -712,8 +713,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
   /*
   After the data is built: a time zone change refetches (per source, as in stage 5) and expands the
-  recurring events again, since the view's dates are other moments now, writing into the new state and data, then the change handlers of the options that changed run
-  with the new data (getCurrentData() still returns the previous), each handler once
+  recurring events again, since the view's dates are other moments now. An `eventTimeZone` change reads events
+  again. Both write into the new state and data. Then the change handlers of the options that changed run with
+  the new data (getCurrentData() still returns the previous), each handler once
   */
   function reduceLate(
     prevData: CalendarData | undefined,
@@ -725,13 +727,22 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
 
     if (prevData) {
-      if (prevData.calendarOptions.timeZone !== optionsData.calendarOptions.timeZone) {
+      let { timeZone, eventTimeZone } = optionsData.calendarOptions
+      let isNewTimeZone = prevData.calendarOptions.timeZone !== timeZone
+      let isNewEventTimeZone = eventTimeZone && prevData.calendarOptions.eventTimeZone !== eventTimeZone
+
+      if (isNewTimeZone) {
         // HACK
         newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
+      }
 
+      if (isNewTimeZone || isNewEventTimeZone) {
         let { eventStore, renderableEventStore } = newData
-        let expand = (store: EventStore) => (
-          expandRecurring(store, { kind: 'plain', range: dateProfile.activeRange }, newData, true)
+        let expand = (store: EventStore) => expandRecurring(
+          isNewEventTimeZone ? rereadEvents(store, newData) : store,
+          { kind: 'plain', range: dateProfile.activeRange },
+          newData,
+          true,
         )
 
         newState.eventStore = newData.eventStore = expand(eventStore)

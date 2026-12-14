@@ -58,68 +58,20 @@ describe('changing the timeZone', () => {
     expect(getRenderedTimes(calendar)).toEqual([['11:00', 'e']])
   })
 
-  it('reads new dates in the new time zone, for an event object from before', async () => {
+  it("reads an event object's new dates in the first time zone too", async () => {
     const calendar = initCalendar({ ...options, events: [{ id: 'a', start: '2023-02-07T12:00:00' }] })
     const event = calendar.getEventById('a')!
     calendar.setOption('timeZone', 'America/Chicago')
     await waitForSettle()
 
     event.setStart('2023-02-07T09:00:00')
-    expect(event.startStr).toBe('2023-02-07T09:00:00-06:00')
-    expect(getInstants(calendar)).toEqual(['2023-02-07T15:00:00.000Z'])
-  })
-
-  describe('then giving the events again', () => {
-    const changeZone = async (events: EventInput[], newEvents: EventInput[]) => {
-      const calendar = initCalendar({ ...options, events })
-      await waitForSettle()
-      calendar.setOption('timeZone', 'America/Chicago')
-      await waitForSettle()
-      calendar.setOption('events', newEvents)
-      await waitForSettle()
-      return calendar
-    }
-    const start = '2023-02-07T12:00:00' // 17:00Z in New York, 18:00Z in Chicago
-
-    it('keeps the moment of an event whose dates are the same, though it changed otherwise', async () => {
-      const calendar = await changeZone(
-        [{ id: 'a', title: 'a', start }, { id: 'b', title: 'b', start }],
-        [{ id: 'a', title: 'a, edited', start }, { id: 'b', title: 'b', start }],
-      )
-      expect(calendar.getEventById('a')!.title).toBe('a, edited')
-      expect(getInstants(calendar)).toEqual(['2023-02-07T17:00:00.000Z', '2023-02-07T17:00:00.000Z'])
-    })
-
-    it('reads changed dates in the new time zone, and new events', async () => {
-      const calendar = await changeZone(
-        [{ id: 'a', start }, { id: 'b', start }],
-        [{ id: 'a', start: '2023-02-08T12:00:00' }, { id: 'b', start, end: '2023-02-07T13:00:00' }, { id: 'c', start }],
-      )
-      expect(getInstants(calendar)).toEqual([
-        '2023-02-08T18:00:00.000Z', '2023-02-07T18:00:00.000Z', '2023-02-07T18:00:00.000Z',
-      ])
-    })
-
-    it('stays in the first time zone through several changes', async () => {
-      const calendar = await changeZone([{ id: 'a', title: '1', start }], [{ id: 'a', title: '2', start }])
-      calendar.setOption('timeZone', 'UTC')
-      calendar.setOption('events', [{ id: 'a', title: '3', start }])
-      await waitForSettle()
-      expect(calendar.getEventById('a')!.title).toBe('3')
-      expect(getInstants(calendar)).toEqual(['2023-02-07T17:00:00.000Z'])
-    })
-  })
-
-  it('reads fetched events with no offset in the new time zone', async () => {
-    const calendar = initCalendar({
-      ...options,
-      events: (_info, success) => success([{ id: 'a', start: '2023-02-07T12:00:00' }]),
-    })
-    await waitForSettle()
-    expect(getInstants(calendar)).toEqual(['2023-02-07T17:00:00.000Z'])
-    calendar.setOption('timeZone', 'America/Chicago')
-    await waitForSettle()
-    expect(getInstants(calendar)).toEqual(['2023-02-07T18:00:00.000Z'])
+    expect(event.startStr).toBe('2023-02-07T08:00:00-06:00')
+    event.setEnd('2023-02-07T10:00:00')
+    expect(event.endStr).toBe('2023-02-07T09:00:00-06:00')
+    event.setDates('2023-02-08T09:00:00', '2023-02-08T11:00:00')
+    expect([event.startStr, event.endStr]).toEqual(['2023-02-08T08:00:00-06:00', '2023-02-08T10:00:00-06:00'])
+    event.setDates('2023-02-09T09:00:00-06:00', null) // says its own
+    expect(event.startStr).toBe('2023-02-09T09:00:00-06:00')
   })
 
   it('keeps occurrences and the changes made to them, firing eventsSet once', async () => {

@@ -22,8 +22,6 @@ interface SimpleRecurringData {
 }
 
 let recurring: RecurringType<SimpleRecurringData> = {
-  inputs: Object.keys(SIMPLE_RECURRING_REFINERS),
-
   parse(refined: EventRefined, dateEnv: DateEnv, zone: TimeZone) {
     let { daysOfWeek, startTime, endTime, startRecur, endRecur } = refined
 

@@ -3,6 +3,7 @@ import { FormatterInput, createFormatter } from '../datelib/formatting'
 import { createDuration } from '../datelib/duration'
 import { toPlainMs, toZonedMs } from '../datelib/date-value'
 import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-utils'
+import { TimeZone } from '../datelib/time-zone'
 import { PointerDragEvent } from '../interactions/pointer-types'
 import type { CalendarStore } from '../store/CalendarStore'
 import { Action } from '../store/actions'
@@ -39,6 +40,7 @@ export class CalendarApiImpl implements CalendarApi {
   _liveApis: LiveApis<any, any>[] = [] // each adds itself
   _eventApis = new LiveApis<EventStore, EventImpl>(this, (data) => data.eventStore)
   _eventSourceApis = new LiveApis<EventSourceHash, EventSourceImpl>(this, (data) => data.eventSources)
+  _eventTimeZone?: TimeZone // see getEventTimeZone
 
   getCurrentData(): CalendarData {
     return this.store!.getData()
@@ -351,7 +353,7 @@ export class CalendarApiImpl implements CalendarApi {
       eventSource = sourceApi.internalEventSource
     }
 
-    let tuple = parseEvent(eventInput, eventSource, state)
+    let tuple = parseEvent(eventInput, eventSource, state, undefined, undefined, 'given')
 
     if (tuple) {
       return addParsedEvent(this, new EventImpl(state, tuple.def, tuple.instance), eventTupleToStore(tuple))

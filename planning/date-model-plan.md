@@ -115,6 +115,9 @@ None.
 
 ## Remembering the zone
 
+**Replaced on December 14 by the `eventTimeZone` option** (the end of `date-model-run-log.md`). This is what was built
+first.
+
 Today the store keeps the moment on a zone change, but any later reparse reads every wall-clock event
 again in the new zone, and giving `events` again with one change reparses the whole source
 (`replaceSourceEvents`). On 7.1.5: switch New York to Los Angeles, change another event's title, switch

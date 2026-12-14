@@ -107,6 +107,13 @@ function applyMutationToEventDef(eventDef: EventDef, eventConfig: EventUi, mutat
     copy.extendedProps = { ...copy.extendedProps, ...mutation.extendedProps }
   }
 
+  if (!copy.recurringDef && (
+    mutation.datesDelta || mutation.startDelta || mutation.endDelta ||
+    copy.allDay !== eventDef.allDay || copy.hasEnd !== eventDef.hasEnd
+  )) {
+    copy.zonelessInput = null
+  }
+
   for (let applier of context.pluginHooks.eventDefMutationAppliers) {
     applier(copy, mutation, context)
   }

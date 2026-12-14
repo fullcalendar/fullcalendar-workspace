@@ -306,7 +306,7 @@ describe('time zones of recurring events', () => {
       expect(getEventEls(calendar.el, 'a')).toHaveLength(1)
     })
 
-    it.each(rules)('keeps %s on its first clock when it\'s given again, until its dates change', (_desc, event) => {
+    it.each(rules)('keeps %s on its first clock when it\'s given again, also with new dates', (_desc, event) => {
       const calendar = initRecurring(event, options)
       calendar.setOption('timeZone', 'Pacific/Honolulu')
       calendar.setOption('events', [{ ...event, title: 'changed' }])
@@ -317,7 +317,7 @@ describe('time zones of recurring events', () => {
         ? { ...event, rrule: { ...event.rrule as object, dtstart: '2023-02-01T03:00:00' } }
         : { ...event, startTime: '03:00' },
       ])
-      expect(getStarts(calendar)).toEqual(['2023-02-07T03:00:00-10:00'])
+      expect(getStarts(calendar)).toEqual(['2023-02-07T22:00:00-10:00'])
     })
 
     it.each<[string, EventInput]>([
