@@ -17,7 +17,6 @@ describe('reconcileList', () => {
     return reconcileList(
       prev, raws, inputs,
       (input) => { parsed.push(input.title); return input.title ? { title: input.title } : null },
-      (prevItem, item) => prevItem.title === item.title ? prevItem : item,
       mayBeEdited, isStale,
     )
   }
@@ -44,7 +43,6 @@ describe('reconcileList', () => {
     const nextEntries = reconcile(entries, [{ id: '1', title: 'a', tags: ['x'], date: new Date(date) }])
     expect(parsed).toEqual(['a']) // 1 isn't '1', though it's the same event
     expect(nextEntries[0].id).toBe(entries[0].id)
-    expect(nextEntries[0].item).toBe(entries[0].item) // parsed to an equal one
     reconcile(entries, [{ id: 1, title: 'a', tags: ['x'], date: new Date(date) }])
     expect(parsed).toEqual([])
   })
@@ -107,9 +105,13 @@ describe('reconcileList', () => {
     const entries = reconcile([], raws)
     raws[1].title = 'edited, changed'
     const nextEntries = reconcile(entries, raws, { mayBeEdited: true })
-    // the arrays and objects in them may have changed
-    expect(parsed).toEqual(['edited, changed', 'array', 'date', 'nested'])
+    // the object in one may have changed. An array and a date are compared with a copy
+    expect(parsed).toEqual(['edited, changed', 'nested'])
     expect(getIds(nextEntries)).toEqual(getIds(entries))
+    ;(raws[2] as any).tags.push('y')
+    ;(raws[3] as any).date.setDate(5)
+    reconcile(nextEntries, raws, { mayBeEdited: true })
+    expect(parsed).toEqual(['array', 'date', 'nested'])
   })
 
   it('parses everything again when stale, and keeps the ids', () => {

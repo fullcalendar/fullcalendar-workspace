@@ -55,3 +55,48 @@ Step 1 was skipped: step 5 fixes the same bugs, in the same release.
 | Change one title, 500 on-screen | 11.6 | 17.1 | 6.0 |
 
 The other scenarios take as long as before (179 ms over all Preact ones, against 181).
+
+**Review fixes:**
+- **A transform that was removed left its result** on events given as the same objects. Whether there was one is
+  now among what saved results depend on.
+- **Two events with one `id` could swap** after a reorder, because the previous entries came in the order of
+  internal ids. Now they come in the order they were given.
+- **An `EventApi` change that the app then saves isn't drawn again.** A parsed event is compared with the one in
+  the store, not with the saved parse result.
+- **An event source changed in place kept its old settings** (`defaultAllDay`, its transform), and broke when a
+  function became an array. It's now parsed again (see step 4).
+- **`events.push(x)`, then `[...events]`, showed nothing.** Not from this step: the options compared the new
+  array with the old one, which had changed too. 7.1.5 shows it. Options now keep a copy to compare with
+  (`copyInput`), of all that `isInputEqual` looks inside. So do events and resources, so `tags.push(…)` or a
+  changed `Date` also shows when the event is copied.
+- Left until date model step 3: after a zone change, an event in an array that's parsed again is read in the new
+  zone, and its unchanged neighbors stay at their moment. `readIn` fixes it. In 7.1.5 they all move.
+- Left as decided: a function source that gives the same objects each time redraws those with an object inside.
+
+## Step 4: resources and event sources
+
+- `resource/resource-entries.ts` does for resources what `event-entries.ts` does for events. The resource
+  source keeps the entries, and hands them on when another source replaces it.
+- **Nested resources are flattened first,** each compared without its `children`. Where it's nested is looked up
+  after matching, so a resource moved to another parent isn't parsed again.
+- A resource with no `id` keeps its generated one when it's given as the same object.
+- A resource with business hours no longer counts as changed each time. Its parsed hours got new ids.
+- **Event sources use only the matching** (`matchEntries`), not `reconcileList`: a source has nothing to skip
+  parsing for, but a fetch to avoid. `isSourceInputEqual` compares one more level than for events, so an inline
+  `extraParams` is equal.
+- An array source that changed is reset with its new settings, and its events are matched. Any other that changed
+  is removed and added, as before.
+- `RESET_RAW_EVENTS` is now `RESET_EVENT_SOURCE`, with the new parsed source.
+- **Known bug, not touched:** after a `timeZone` change, a resource's `businessHours` stay at their old moments
+  until it's parsed again. Check in date model step 4.
+
+**Verified:** all suites pass in both runtimes, Vue's and Angular's too. DOM snapshots identical. The benchmark
+then showed every event redrawn when one changed, because the reset source had a new `ui` object. Fixed, with a
+spec, and checked with the event, source, option and resource specs in both runtimes.
+
+**Sizes:** `fullcalendar` 92,874 B (333 B more than step 3, mostly the copies and the source matching), scheduler
+36,005 B (385 B more).
+
+**Timings:** events as in step 3 (5.3 ms to change one of 5,000). One of 60 resources changed, in a timeline with
+400 events: 1.9 ms, and 3.8 in React, against 13.6 before this step.
+

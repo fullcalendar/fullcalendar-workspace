@@ -1,4 +1,4 @@
-import { filterHash, mapHash, keepEqualValues, PARSED_ITEM_DEPTH } from '../../util/object'
+import { filterHash, mapHash, keepEqualValues, isItemEqual } from '../../util/object'
 import { EventDef } from '../../events/event-def'
 import {
   buildEventInstanceRange, buildValidInstanceRange, EventInstance, EventInstanceHash,
@@ -37,7 +37,7 @@ export function reduceEventStore(
         ? replaceSourceEvents(eventStore, eventSource, false, action.fetchRange, context)
         : eventStore
 
-    case 'RESET_RAW_EVENTS':
+    case 'RESET_EVENT_SOURCE':
       return eventSource
         ? replaceSourceEvents(eventStore, eventSource, action.replacesAll, dateProfile.activeRange, context)
         : eventStore
@@ -116,8 +116,8 @@ function replaceSourceEvents(
 
   // the existing hashes, and instances, where nothing changed, so the views re-render only what did.
   // A def that didn't is the same object already
-  let defs = keepEqualValues(existingEventStore.defs, newEventStore.defs, Infinity)
-  let instances = keepEqualValues(existingEventStore.instances, newEventStore.instances, PARSED_ITEM_DEPTH)
+  let defs = keepEqualValues(existingEventStore.defs, newEventStore.defs)
+  let instances = keepEqualValues(existingEventStore.instances, newEventStore.instances, isItemEqual)
 
   return defs === existingEventStore.defs && instances === existingEventStore.instances
     ? existingEventStore

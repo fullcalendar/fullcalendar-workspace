@@ -6,7 +6,7 @@ import { Duration } from '../datelib/duration'
 import { PlainMs, startOfDay } from '../datelib/marker'
 import { EventStore } from './event-store'
 import { CalendarContext } from '../context/CalendarContext'
-import { filterHash, keepEqualValues, PARSED_ITEM_DEPTH } from '../util/object'
+import { filterHash, keepEqualValues, isItemEqual } from '../util/object'
 import { EventRefined } from './event-parse'
 
 /*
@@ -98,7 +98,7 @@ export function expandRecurring(eventStore: EventStore, framingRange: DateRange,
     }
   }
 
-  return { defs, instances: keepEqualValues(eventStore.instances, instances, PARSED_ITEM_DEPTH) }
+  return { defs, instances: keepEqualValues(eventStore.instances, instances, isItemEqual) }
 }
 
 /*

@@ -1,6 +1,7 @@
 import { CalendarApiImpl } from '@fullcalendar/preact/protected-api'
 import { ResourceApi } from './ResourceApi'
-import { ResourceInput, parseResource, ResourceHash, Resource } from '../resource'
+import { ResourceInput, ResourceHash, Resource } from '../resource'
+import { buildResourceHash, parseResources } from '../resource-entries'
 import { ResourceAction } from '../store/actions'
 
 declare module '@fullcalendar/preact/public-api' {
@@ -38,8 +39,9 @@ CalendarApiImpl.prototype.addResource = function ( // eslint-disable-line func-n
     resource = input._resource
     resourceHash = { [resource.id]: resource }
   } else {
-    resourceHash = {}
-    resource = parseResource(input, '', resourceHash, currentState)
+    let entries = parseResources([], [input], false, false, {}, currentState) // with its children
+    resource = entries[0].item
+    resourceHash = buildResourceHash(entries)
   }
 
   this.dispatch({

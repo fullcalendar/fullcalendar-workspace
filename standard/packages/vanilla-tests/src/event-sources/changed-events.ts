@@ -51,6 +51,36 @@ describe('events given again', () => {
       expect(calendar.getEventById('a')!.title).toBe(expectedTitle)
     })
 
+    it('copies, with an array and a date inside edited: seen', async () => {
+      const events = [{ id: 'a', title: 'a', start: new Date('2024-01-10T00:00:00Z'), tags: ['x'] }]
+      const tracker = trackDrawn()
+      const calendar = initCalendar({ ...options, ...tracker.options, events })
+      await waitForSettle()
+      tracker.getDrawn()
+      events[0].start.setUTCDate(11)
+      events[0].tags.push('y')
+      calendar.resetOptions(buildCalendarOptions({
+        ...options, ...tracker.options, events: events.map((event) => ({ ...event })),
+      }))
+      await waitForSettle()
+      expect(tracker.getDrawn()).toEqual(['a x+y'])
+      expect(calendar.getEvents()[0].startStr).toBe('2024-01-11T00:00:00Z')
+    })
+
+    it.each([
+      ['events', (events: EventInput[]) => ({ events })],
+      ['eventSources', (events: EventInput[]) => ({ eventSources: [events] })],
+    ])('the array, then a copy of it: seen, for %s', (_optionName, getOption) => {
+      const events = [{ id: 'a', title: 'a', start: '2024-01-10' }]
+      const calendar = initCalendar({ ...options, ...getOption(events) })
+      events.push({ id: 'b', title: 'b', start: '2024-01-11' })
+      calendar.resetOptions(buildCalendarOptions({ ...options, ...getOption([...events]) }))
+      expect(getTitles(calendar)).toEqual(['a', 'b'])
+      events.pop()
+      calendar.resetOptions(buildCalendarOptions({ ...options, ...getOption([...events]) }))
+      expect(getTitles(calendar)).toEqual(['a'])
+    })
+
     it('copies, but an object inside was edited: not seen', async () => {
       const events = [{ id: 'a', title: 'a', start: '2024-01-10', dept: { name: 'x' } }]
       const tracker = trackDrawn()
@@ -96,8 +126,8 @@ describe('events given again', () => {
       events[5].start.setUTCDate(14)
       calendar.resetOptions(option, [optionName])
       await waitForSettle()
-      // c and d have objects inside that may have changed. a, b and e don't: e's class is the same
-      expect(tracker.getDrawn().sort()).toEqual(['c y', 'd x+y', 'f'])
+      // c has an object inside that may have changed
+      expect(tracker.getDrawn().sort()).toEqual(['c y', 'f'])
       expect(calendar.getEvents().find((event) => event.title === 'f')!.startStr).toBe('2024-01-14T00:00:00Z')
     })
 
@@ -117,9 +147,12 @@ describe('events given again', () => {
   it('without ids, draws only the one that changed, and keeps the others\' elements', async () => {
     const events = ['a', 'b', 'c'].map((title, i) => ({ title, start: `2024-01-1${i}` }))
     const tracker = trackDrawn()
+    const classTitles = new Set<string>() // called more often than eventContent: on every render
+    tracker.options.eventClass = (info) => { classTitles.add(info.event.title); return '' }
     const calendar = initCalendar({ ...options, ...tracker.options, events })
     await waitForSettle()
     tracker.getDrawn()
+    classTitles.clear()
     const els = getEventEls(calendar.el)
 
     calendar.resetOptions(buildCalendarOptions({
@@ -127,6 +160,7 @@ describe('events given again', () => {
     }))
     await waitForSettle()
     expect(tracker.getDrawn()).toEqual(['b, changed'])
+    expect([...classTitles]).toEqual(['b, changed'])
     const newEls = getEventEls(calendar.el)
     expect([newEls[0] === els[0], newEls[1] === els[1], newEls[2] === els[2]]).toEqual([true, false, true])
   })
@@ -277,6 +311,52 @@ describe('events given again', () => {
       given.setOption('events', [rawEvents[0], { id: 'b', start: '2024-01-11' }])
       expect(given.getEventById('a')!.startStr).toBe('2024-01-10T07:00:00-08:00') // the same moment
     })
+  })
+
+  it('a transform removed: seen for the same objects', () => {
+    const events = [{ id: 'a', title: 'a', start: '2024-01-10' }]
+    const calendar = initCalendar({ ...options, events, eventDataTransform: (event) => ({ ...event, title: 'changed' }) })
+    expect(getTitles(calendar)).toEqual(['changed'])
+    calendar.resetOptions(buildCalendarOptions({ ...options, events: [...events, { title: 'b', start: '2024-01-11' }] }))
+    expect(getTitles(calendar)).toEqual(['a', 'b'])
+  })
+
+  it('events with one id, reordered, keep their elements', async () => {
+    const a = { id: 'x', title: 'a', start: '2024-01-10' }
+    const b = { id: 'x', title: 'b', start: '2024-01-11' }
+    const calendar = initCalendar({ ...options, events: [a, b] })
+    await waitForSettle()
+    const getEl = (title: string) => getEventEls(calendar.el).find((el) => el.textContent!.includes(title))
+    const els = [getEl('a'), getEl('b')]
+    calendar.setOption('events', [b, a])
+    calendar.setOption('events', [{ ...b }, { ...a }])
+    await waitForSettle()
+    expect([getEl('a'), getEl('b')]).toEqual(els)
+  })
+
+  it('a change made with the API that the app saves isn\'t drawn again, nor reported', async () => {
+    const events = [{ id: 'a', title: 'a', start: '2024-01-10' }, { id: 'b', title: 'b', start: '2024-01-11' }]
+    const tracker = trackDrawn()
+    let setCnt = 0
+    const calendar = initCalendar({ ...options, ...tracker.options, events, eventsSet: () => { setCnt++ } })
+    calendar.getEventById('a')!.setProp('title', 'a, edited')
+    calendar.getEventById('a')!.moveDates({ days: 10 })
+    await waitForSettle()
+    tracker.getDrawn()
+    setCnt = 0
+    calendar.setOption('events', [{ ...events[0], title: 'a, edited', start: '2024-01-20' }, events[1]])
+    await waitForSettle()
+    expect(tracker.getDrawn()).toEqual([])
+    expect(setCnt).toBe(0)
+    expect(getTitles(calendar)).toEqual(['a, edited', 'b'])
+  })
+
+  it('one removed with the API, then given again, comes back', () => {
+    const events = [{ id: 'a', title: 'a', start: '2024-01-10' }, { id: 'b', title: 'b', start: '2024-01-11' }]
+    const calendar = initCalendar({ ...options, events })
+    calendar.getEventById('a')!.remove()
+    calendar.setOption('events', [events[0], { ...events[1] , title: 'b, changed' }])
+    expect(getTitles(calendar).sort()).toEqual(['a', 'b, changed'])
   })
 
   it('an invalid event is left out, and shows once it\'s valid', () => {

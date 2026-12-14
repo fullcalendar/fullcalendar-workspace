@@ -21,8 +21,8 @@ export function reduceResources(
   action: ResourceAction | undefined,
   context: CalendarContext & { dateProfile: DateProfile },
 ) {
-  let resourceSource = reduceResourceSource(state && state.resourceSource, action, context)
-  let resourceStore = reduceResourceStore(state && state.resourceStore, action, resourceSource, context)
+  let resourceSource = reduceResourceSource(state && state.resourceSource, action, state && state.resourceStore, context)
+  let resourceStore = reduceResourceStore(state && state.resourceStore, action, resourceSource)
   let resourceEntityExpansions = reduceResourceEntityExpansions(state && state.resourceEntityExpansions, action)
 
   return {

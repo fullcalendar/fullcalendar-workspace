@@ -2,7 +2,7 @@ import { identity, Identity, RawOptionsFromRefiners } from '@fullcalendar/core/p
 import { ConstraintInput, AllowFunc, BusinessHoursInput } from '@fullcalendar/preact/public-api'
 import {
   EventStore, parseBusinessHours, CalendarContext, EventUi,
-  guid, refineProps, createEventUi, Dictionary, refineClassName,
+  refineProps, createEventUi, Dictionary, refineClassName,
 } from '@fullcalendar/preact/protected-api'
 
 const PRIVATE_ID_PREFIX = '_fc:'
@@ -48,15 +48,13 @@ export interface Resource {
 
 export type ResourceHash = { [resourceId: string]: Resource }
 
-/*
-needs a full store so that it can populate children too
-*/
-export function parseResource(raw: ResourceInput, parentId: string = '', store: ResourceHash, context: CalendarContext): Resource {
+// not its `children`. `generatedId` is for when it has no `id`
+export function parseResource(raw: ResourceInput, generatedId: string, context: CalendarContext): Resource {
   let { refined, extra } = refineProps(raw, RESOURCE_REFINERS)
 
   let resource: Resource = {
-    id: refined.id || (PRIVATE_ID_PREFIX + guid()),
-    parentId: refined.parentId || parentId,
+    id: refined.id || (PRIVATE_ID_PREFIX + generatedId),
+    parentId: refined.parentId || '',
     title: refined.title || '',
     businessHours: refined.businessHours ? parseBusinessHours(refined.businessHours, context) : null,
     ui: createEventUi({
@@ -79,16 +77,6 @@ export function parseResource(raw: ResourceInput, parentId: string = '', store: 
   // help out ResourceApi from having user modify props
   Object.freeze(resource.ui.className) // might be simple string, but freeze still works
   Object.freeze(resource.extendedProps)
-
-  if (!store[resource.id]) { // no duplicate resource ID?
-    store[resource.id] = resource
-
-    if (refined.children) {
-      for (let childInput of refined.children) {
-        parseResource(childInput, resource.id, store, context)
-      }
-    }
-  }
 
   return resource
 }

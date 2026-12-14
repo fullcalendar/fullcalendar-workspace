@@ -1,6 +1,6 @@
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
-import { arrayToHash, filterHash, mapHash } from '../../util/object'
+import { arrayToHash, filterHash, isInputEqual, mapHash } from '../../util/object'
 import { DateRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { parseSourceEvents, rezoneSourceEvents } from '../../events/event-entries'
@@ -44,18 +44,21 @@ export function reduceEventSources(
     case 'REMOVE_EVENT_SOURCE':
       return removeSource(eventSources, action.sourceId)
 
-    case 'RESET_RAW_EVENTS': { // an array source given a new array. refetch() fetches it
+    case 'RESET_EVENT_SOURCE': {
       let eventSource = eventSources[action.sourceId]
 
       if (!eventSource) { // removed by an earlier action in the queue
         return eventSources
       }
 
+      let { sourceId, latestFetchId, fetchRange, entries, parseInputs } = eventSource
+      let ui = isInputEqual(eventSource.ui, action.eventSource.ui) ? eventSource.ui : action.eventSource.ui
+
       return {
         ...eventSources,
-        [action.sourceId]: parseSourceEvents(
-          { ...eventSource, _raw: action.rawSource, meta: action.rawEvents },
-          action.rawEvents,
+        [sourceId]: parseSourceEvents(
+          { ...action.eventSource, sourceId, latestFetchId, fetchRange, entries, parseInputs, ui },
+          action.eventSource.meta,
           action.mayBeEdited,
           eventStore,
           context,

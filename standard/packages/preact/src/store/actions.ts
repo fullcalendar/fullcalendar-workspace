@@ -3,7 +3,6 @@ import { DateRange } from '../datelib/date-range'
 import { PlainMs } from '../datelib/marker'
 import { EventStore } from '../events/event-store'
 import { EventSource } from '../event-sources/event-source'
-import { EventSourceInput } from '../event-sources/event-source-parse'
 import { EventInteractionState } from '../interactions/event-interaction-state'
 import { DateSpan } from '../events/date-span'
 import type { DateProfile, DateProfileGenerator } from '../date-profile/DateProfileGenerator'
@@ -58,12 +57,11 @@ export type Action =
 
   { type: 'ADD_EVENTS', eventStore: EventStore } |
   { type: 'RESET_EVENTS', eventStore: EventStore } |
-  { // an array source, given as `rawSource`, has new events
-    type: 'RESET_RAW_EVENTS'
+  { // an array source was given again, with new events or other settings
+    type: 'RESET_EVENT_SOURCE'
     sourceId: string
-    rawSource: EventSourceInput
-    rawEvents: EventInput[]
-    mayBeEdited: boolean // the same objects may have changed
+    eventSource: EventSource<EventInput[]> // newly parsed
+    mayBeEdited: boolean // the same event objects may have changed
     replacesAll: boolean
   } |
   { type: 'MERGE_EVENTS', eventStore: EventStore } |

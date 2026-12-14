@@ -288,6 +288,106 @@ describe('option changes', () => {
       expect(getEventTitles(calendar)).toEqual(['from source a', 'from source b, changed'])
     })
 
+    describe('an event source with an id, given again in a new object', () => {
+      const { events: _events, ...ownOptions } = options
+      const fetchEvents = (calls: string[], name = 'fetch') => (_info, success) => {
+        calls.push(name)
+        success([{ id: 's', title: 's', start: '2024-01-12' }])
+      }
+
+      it('stays, without fetching again, if it\'s equal', async () => {
+        const calls: string[] = []
+        const events = fetchEvents(calls)
+        const build = (title = 'a') => buildCalendarOptions({
+          ...ownOptions,
+          eventSources: [
+            { id: 'func', events, color: 'red', extraParams: { team: 1 } },
+            { id: 'array', events: [{ id: 'a', title, start: '2024-01-11' }] },
+          ],
+        })
+        const calendar = initCalendar(build())
+        await waitForSettle()
+        const sourceIds = ['a', 's'].map((id) => getSourceIdOfEvent(calendar, id))
+        calendar.getEventById('s')!.setProp('title', 's, edited')
+
+        calendar.resetOptions(build('a, changed'))
+        await waitForSettle()
+        expect(calls).toEqual(['fetch'])
+        expect(getEventTitles(calendar)).toEqual(['a, changed', 's, edited'])
+        expect(['a', 's'].map((id) => getSourceIdOfEvent(calendar, id))).toEqual(sourceIds)
+      })
+
+      it.each([
+        ['its function', (calls) => ({ events: fetchEvents(calls, 'new fetch') }), ['fetch', 'new fetch']],
+        ['a nested value', () => ({ extraParams: { team: 2 } }), ['fetch', 'fetch']],
+      ])('fetches again if %s changed', async (_desc, getChange, expectedCalls) => {
+        const calls: string[] = []
+        const source = { id: 'func', events: fetchEvents(calls), extraParams: { team: 1 } }
+        const calendar = initCalendar({ ...ownOptions, eventSources: [source] })
+        await waitForSettle()
+        calendar.resetOptions(buildCalendarOptions({ ...ownOptions, eventSources: [{ ...source, ...getChange(calls) }] }))
+        await waitForSettle()
+        expect(calls).toEqual(expectedCalls)
+        expect(calendar.getEventSources()).toHaveLength(1)
+        expect(getEventTitles(calendar)).toEqual(['s'])
+      })
+
+      it('with an array, has its new settings', async () => {
+        const event = { id: 'a', title: 'a', start: '2024-01-11T10:00:00' }
+        const build = (settings) => buildCalendarOptions({
+          ...ownOptions, eventSources: [{ id: 'x', events: [event], ...settings }],
+        })
+        const calendar = initCalendar(build({ className: 'one', defaultAllDay: false }))
+        await waitForSettle()
+        const el = getEventEls(calendar.el, 'a')[0]
+        expect(el.classList.contains('one')).toBe(true)
+
+        calendar.resetOptions(build({ className: 'two' }))
+        await waitForSettle()
+        expect(getEventEls(calendar.el, 'a')).toEqual([el])
+        expect(['one', 'two'].map((name) => el.classList.contains(name))).toEqual([false, true])
+
+        calendar.resetOptions(build({ defaultAllDay: true }))
+        expect(calendar.getEventById('a')!.allDay).toBe(true)
+      })
+    })
+
+    it('an event source changed in place, with eventSources named as changed, has its new settings', async () => {
+      const { events: _events, ...ownOptions } = options
+      const source: any = { events: [{ id: 'a', title: 'a', start: '2024-01-11T10:00:00' }], defaultAllDay: false }
+      const calendar = initCalendar({ ...ownOptions, eventSources: [source] })
+      await waitForSettle()
+
+      source.defaultAllDay = true
+      calendar.resetOptions({ eventSources: [source] }, ['eventSources'])
+      expect(calendar.getEventById('a')!.allDay).toBe(true)
+
+      // to a function and back
+      const { events } = source
+      source.events = (_info, success) => success([{ id: 'f', title: 'f', start: '2024-01-12' }])
+      calendar.resetOptions({ eventSources: [source] }, ['eventSources'])
+      await waitForSettle()
+      expect(getEventTitles(calendar)).toEqual(['f'])
+      source.events = events
+      calendar.resetOptions({ eventSources: [source] }, ['eventSources'])
+      await waitForSettle()
+      calendar.refetchEvents()
+      await waitForSettle()
+      expect(getEventTitles(calendar)).toEqual(['a'])
+    })
+
+    it('a function event source not changed isn\'t fetched again when eventSources is named as changed', async () => {
+      let fetchCnt = 0
+      const eventSources: any[] = [{ events: (_info, success) => { fetchCnt++; success([]) }, extraParams: {} }, []]
+      const calendar = initCalendar({ ...options, eventSources })
+      await waitForSettle()
+      eventSources[1].push({ id: 'b', title: 'b', start: '2024-01-12' })
+      calendar.resetOptions({ eventSources }, ['eventSources'])
+      await waitForSettle()
+      expect(fetchCnt).toBe(1)
+      expect(getEventTitles(calendar)).toEqual(['a', 'b'])
+    })
+
     // as Vue and Angular pass a deep change
     it('an events array changed in place, named as changed, is reparsed', async () => {
       const events = [{ id: 'a', title: 'a', start: '2024-01-11T10:00:00' }]

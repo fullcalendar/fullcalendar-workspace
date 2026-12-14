@@ -1,5 +1,6 @@
 import { DateRange } from '../datelib/date-range'
 import { guid } from '../util/misc'
+import { copyInput, isInputEqual } from '../util/object'
 
 /*
 What event sources and the resource source share: the input as given, the def that fetches it (its
@@ -7,7 +8,8 @@ index among the defs, with the meta it parsed), and the latest fetch. Each fetch
 only the response to the latest is taken, so a slow response to an outdated fetch is ignored
 */
 export interface Source<Meta> {
-  _raw: any
+  raw: any
+  inputCopy: any // since the app may edit its object. for isSourceInputEqual
   sourceId: string
   sourceDefId: number // one of the few IDs that's a NUMBER not a string
   meta: Meta
@@ -15,6 +17,14 @@ export interface Source<Meta> {
   isFetching: boolean
   latestFetchId: string
   fetchRange: DateRange | null // of the latest response. Also marks that one has come
+}
+
+// how deep to compare inputs: a source's fields, and those of a plain object in one (`extraParams`)
+const SOURCE_DEPTH = 2
+
+// whether the source would be the same. An array is equal if its items are the same objects
+export function isSourceInputEqual(source: Source<any>, input: unknown): boolean {
+  return isInputEqual(source.inputCopy, input, SOURCE_DEPTH)
 }
 
 export interface SourceDefMeta<Refined> {
@@ -52,7 +62,8 @@ export function buildSource<Refined extends { id?: string }>(
 
     if (meta) {
       return {
-        _raw: input,
+        raw: input,
+        inputCopy: copyInput(input, SOURCE_DEPTH),
         sourceId: guid(),
         sourceDefId: i,
         meta,

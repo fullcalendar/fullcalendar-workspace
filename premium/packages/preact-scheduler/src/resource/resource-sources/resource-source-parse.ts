@@ -39,7 +39,9 @@ export function parseResourceSource(input: ResourceSourceInput): ResourceSource<
 
     warnUnknownProps(extra)
 
-    return buildSource(input, refined, getResourceSourceDefs())
+    let source = buildSource(input, refined, getResourceSourceDefs())
+
+    return source && { ...source, entries: [], parseInputs: [] }
   }
 
   return null

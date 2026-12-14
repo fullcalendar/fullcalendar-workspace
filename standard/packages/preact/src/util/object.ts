@@ -150,15 +150,41 @@ export function isInputEqual(input0: any, input1: any, depth = 0, mayBeEdited = 
 }
 
 /*
-The new values, where each value equal to the previous one under its key (`isInputEqual`, from
-`depth`) is that one. The previous object itself if nothing changed, in the same key order, so a change
-is a new object, at both levels. For the user's options, and the parsed events and resources, whose
-unchanged items then keep their identity (the views re-render only what's new)
+A copy to compare with later (`isInputEqual`, from the same `depth`), since the app may edit its object:
+of everything the comparison looks inside. An array's items, and what's deeper, are the same objects
+*/
+export function copyInput(input: any, depth = 0): any {
+  if (input instanceof Date) {
+    return new Date(input)
+  }
+
+  if (depth <= MAX_INPUT_DEPTH && Array.isArray(input)) {
+    return input.map((item) => item instanceof Date ? new Date(item) : item)
+  }
+
+  if (depth < MAX_INPUT_DEPTH && isPlainObject(input)) {
+    let copy = { ...input } // with any symbol keys
+
+    for (let key in copy) {
+      copy[key] = copyInput(copy[key], depth + 1)
+    }
+
+    return copy
+  }
+
+  return input
+}
+
+/*
+The new values, where each value equal to the previous one under its key is that one. The previous
+object itself if nothing changed, in the same key order, so a change is a new object, at both levels.
+For the user's options, and the parsed events and resources, whose unchanged items then keep their
+identity (the views re-render only what's new)
 */
 export function keepEqualValues<Values extends object>(
   prevValues: Values | undefined,
   values: Values,
-  depth?: number,
+  isEqual?: (prevValue: any, value: any) => boolean, // when they're not the same object
 ): Values {
   if (!prevValues) {
     return values
@@ -170,8 +196,10 @@ export function keepEqualValues<Values extends object>(
   let i = 0
 
   for (let key in values) {
-    if (key in prevValues && isInputEqual(prevValues[key], values[key], depth)) {
-      keptValues[key] = prevValues[key]
+    let prevValue = prevValues[key]
+
+    if (key in prevValues && (prevValue === values[key] || (isEqual && isEqual(prevValue, values[key])))) {
+      keptValues[key] = prevValue
     } else {
       keptValues[key] = values[key]
       isSame = false
@@ -186,11 +214,13 @@ export function keepEqualValues<Values extends object>(
 }
 
 /*
-For keepEqualValues on parsed items (event defs and instances, resources): their own fields one level
-deep (`ui`, `range`), and anything below by identity. That's what the app gave (in `extendedProps`),
-which other items may share: a kept item must not hold an equal copy of an object they now share
+Whether two parsed items (event defs and instances, resources) are the same: their own fields one level
+deep (`ui`, `range`). Anything below is what the app gave (in `extendedProps`). There, a new object counts
+as a change, since other items may share it, and so does the same one, which the app may have edited
 */
-export const PARSED_ITEM_DEPTH = 2
+export function isItemEqual(prevItem: unknown, item: unknown): boolean {
+  return isInputEqual(prevItem, item, MAX_INPUT_DEPTH - 2, true)
+}
 
 export function isPlainObject(input: any): boolean {
   if (typeof input === 'object' && input) {

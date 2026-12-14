@@ -25,7 +25,7 @@ import { GenericRefiners } from './refine'
 import { mergeCalendarOptions, mergeUserOptions } from './merge'
 import { globalPlugins } from '../plugins/global-plugins'
 import { warn } from '../util/warn'
-import { Dictionary, isInputEqual, keepEqualValues } from '../util/object'
+import { Dictionary, copyInput, isInputEqual, keepEqualValues } from '../util/object'
 import { CalendarOptionsData } from '../store/data-types'
 
 /*
@@ -98,6 +98,8 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   // the user's layers, made stable (see above)
   let optionOverrides: CalendarOptions | undefined
   let dynamicOptionOverrides: CalendarOptions | undefined
+  // of the objects in them, as they were last refined. The app may edit one, then give a copy (`[...events]`)
+  const inputCopies = new WeakMap<object, unknown>()
 
   let calendarPass: OptionsPass | undefined
   let viewPass: OptionsPass | undefined
@@ -140,8 +142,10 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   ): CalendarOptionsData {
     let prevOptionOverrides = optionOverrides
     let prevDynamicOptionOverrides = dynamicOptionOverrides
-    optionOverrides = keepEqualValues(optionOverrides, newOptionOverrides)
-    dynamicOptionOverrides = keepEqualValues(dynamicOptionOverrides, newDynamicOptionOverrides)
+    optionOverrides = keepEqualValues(optionOverrides, newOptionOverrides, isOptionEqual)
+    dynamicOptionOverrides = keepEqualValues(dynamicOptionOverrides, newDynamicOptionOverrides, isOptionEqual)
+    copyNewInputs(optionOverrides, prevOptionOverrides)
+    copyNewInputs(dynamicOptionOverrides, prevDynamicOptionOverrides)
 
     if (
       optionsData &&
@@ -170,6 +174,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       buildCalendarRefinersMemo(pluginHooks),
       buildDataRefinersMemo(pluginHooks),
       optionsForRefiningView,
+      isOptionEqual,
     )
     lastChangedNames = calendarPass.changedNames
 
@@ -211,6 +216,22 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     }
   }
 
+  function isOptionEqual(prevInput: unknown, input: unknown): boolean {
+    return prevInput === input || isInputEqual(inputCopies.get(prevInput as object) || prevInput, input)
+  }
+
+  function copyNewInputs(layer: CalendarOptions, prevLayer: CalendarOptions = {}) {
+    for (let name in layer) {
+      let input = layer[name]
+
+      if (typeof input === 'object' && input && (
+        input !== prevLayer[name] || optionsForRefining.indexOf(name) !== -1
+      )) {
+        inputCopies.set(input, copyInput(input))
+      }
+    }
+  }
+
   // the user's value for an option, setOption's first, else the default
   function getUserOption(optionName: string): any {
     return optionName in dynamicOptionOverrides ? dynamicOptionOverrides[optionName]
@@ -230,6 +251,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       buildViewRefinersMemo(pluginHooks),
       buildDataRefinersMemo(pluginHooks),
       optionsForRefiningView,
+      isOptionEqual,
       calendarPass,
     )
     optionsForRefiningView = []
@@ -256,6 +278,7 @@ function refineOptionLayers(
   refiners: GenericRefiners,
   dataRefiners: GenericRefiners, // known, and in `raw`, but not refined
   forcedNames: string[],
+  isOptionEqual: (prevInput: unknown, input: unknown) => boolean,
   shared?: OptionsPass,
 ): OptionsPass {
   let canReuse = prev && prev.refiners === refiners && prev.defaultLayers.length === defaultLayers.length
@@ -268,7 +291,7 @@ function refineOptionLayers(
       if (
         name in prev.userOptions &&
         forcedNames.indexOf(name) === -1 && // may have changed in place, in any layer
-        (changedNames.indexOf(name) === -1 || isInputEqual(prev.userOptions[name], userOptions[name]))
+        (changedNames.indexOf(name) === -1 || isOptionEqual(prev.userOptions[name], userOptions[name]))
       ) {
         userOptions[name] = prev.userOptions[name]
       }

@@ -1,7 +1,7 @@
 
 export { CalendarListeners, CalendarListenersRefined, ViewOptionsRefined } from './options/options'
 export { Identity, identity, refineProps } from './options/refine'
-export { Dictionary, keepEqualValues, PARSED_ITEM_DEPTH } from './util/object'
+export { Dictionary, keepEqualValues, isItemEqual } from './util/object'
 
 export type { EventDef, EventDefHash } from './events/event-def'
 export type { EventInstanceHash, EventInstanceRange, EventRangeEdge } from './events/event-instance'
@@ -13,6 +13,9 @@ export type { OrderSpec } from './util/field-specs'
 export { parseFieldSpecs, compareByFieldSpecs, flexibleCompare } from './util/field-specs'
 export { guid } from './util/misc'
 export type { Source } from './data-sources/source'
+export type { Entry } from './data-sources/reconcile'
+export { reconcileList } from './data-sources/reconcile'
+export { getContextParseInputs } from './events/event-entries'
 export { normalizeSourceInput, buildSource, startFetch, receiveFetch } from './data-sources/source'
 export { computeViewBorderless } from './views/view-borderless'
 export { warn } from './util/warn'

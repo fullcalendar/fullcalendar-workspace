@@ -1,13 +1,13 @@
-import { CalendarContext, keepEqualValues, PARSED_ITEM_DEPTH } from '@fullcalendar/preact/protected-api'
+import { keepEqualValues } from '@fullcalendar/preact/protected-api'
 import { ResourceAction } from '../actions'
-import { ResourceHash, ResourceInput, parseResource } from '../../resource'
+import { ResourceHash } from '../../resource'
+import { buildResourceHash } from '../../resource-entries'
 import { ResourceSource } from '../../resource-sources/resource-source'
 
 export function reduceResourceStore(
   store: ResourceHash | null,
   action: ResourceAction | null,
   source: ResourceSource<any>,
-  context: CalendarContext,
 ): ResourceHash {
   if (!store || !action) {
     return {}
@@ -18,7 +18,9 @@ export function reduceResourceStore(
       return source ? store : {}
 
     case 'RECEIVE_RESOURCES':
-      return receiveRawResources(store, action.rawResources, action.fetchId, source, context)
+      return source && source.latestFetchId === action.fetchId // a source removed mid-fetch has none
+        ? keepEqualValues(store, buildResourceHash(source.entries))
+        : store
 
     case 'ADD_RESOURCE':
       return addResource(store, action.resourceHash)
@@ -35,27 +37,6 @@ export function reduceResourceStore(
     default:
       return store
   }
-}
-
-function receiveRawResources(
-  existingStore: ResourceHash,
-  inputs: ResourceInput[],
-  fetchId: string,
-  source: ResourceSource<any>,
-  context: CalendarContext,
-): ResourceHash {
-  if (source && source.latestFetchId === fetchId) { // a source removed mid-fetch has none
-    let nextStore: ResourceHash = {}
-
-    for (let input of inputs) {
-      parseResource(input, '', nextStore, context)
-    }
-
-    // an unchanged resource keeps its object, so the views re-render only what changed
-    return keepEqualValues(existingStore, nextStore, PARSED_ITEM_DEPTH)
-  }
-
-  return existingStore
 }
 
 function addResource(existingStore: ResourceHash, additions: ResourceHash) {

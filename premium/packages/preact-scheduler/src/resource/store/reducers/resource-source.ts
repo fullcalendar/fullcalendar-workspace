@@ -1,6 +1,8 @@
 import { DateProfile, rangesEqual, DateRange, guid, CalendarContext, startFetch, receiveFetch } from '@fullcalendar/preact/protected-api'
 import { ResourceSource } from '../../resource-sources/resource-source'
 import { parseResourceSource } from '../../resource-sources/resource-source-parse'
+import { parseSourceResources } from '../../resource-entries'
+import { ResourceHash } from '../../resource'
 import { getResourceSourceDef } from '../../resource-sources/resource-source-defs'
 import { ResourceAction } from '../actions'
 
@@ -11,6 +13,7 @@ import { ResourceAction } from '../actions'
 export function reduceResourceSource(
   source: ResourceSource<any> | null | undefined,
   action: ResourceAction | null,
+  resourceStore: ResourceHash | undefined, // the previous
   context: CalendarContext & { dateProfile: DateProfile },
 ): ResourceSource<any> | null {
   let { options, dateProfile, calendarApi } = context
@@ -18,6 +21,8 @@ export function reduceResourceSource(
   if (source === undefined || !action) {
     return createSource(
       calendarApi.getOption('initialResources') || calendarApi.getOption('resources'),
+      null,
+      false,
       dateProfile.activeRange,
       options.refetchResourcesOnNavigate,
       context,
@@ -25,7 +30,14 @@ export function reduceResourceSource(
   }
 
   if (action.type === 'RESET_RESOURCE_SOURCE') { // from the `resources` change handler
-    return createSource(action.resourceSourceInput, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
+    return createSource(
+      action.resourceSourceInput,
+      source,
+      action.mayBeEdited,
+      dateProfile.activeRange,
+      options.refetchResourcesOnNavigate,
+      context,
+    )
   }
 
   if (!source) {
@@ -43,7 +55,15 @@ export function reduceResourceSource(
 
     case 'RECEIVE_RESOURCES':
     case 'RECEIVE_RESOURCE_ERROR':
-      return receiveFetch(source, action.fetchId, action.fetchRange)
+      if (source.latestFetchId !== action.fetchId) { // outdated
+        return source
+      }
+
+      source = receiveFetch(source, action.fetchId, action.fetchRange)
+
+      return action.type === 'RECEIVE_RESOURCES'
+        ? parseSourceResources(source, action.rawResources, action.mayBeEdited, resourceStore, context)
+        : source
 
     case 'REFETCH_RESOURCES':
       return fetchSource(source, dateProfile.activeRange, context)
@@ -55,13 +75,28 @@ export function reduceResourceSource(
 
 function createSource(
   input,
+  prevSource: ResourceSource<any> | null,
+  mayBeEdited: boolean,
   activeRange: DateRange,
   refetchResourcesOnNavigate,
   context: CalendarContext,
 ) {
   let source = input ? parseResourceSource(input) : null // also null if no def takes it
 
-  return source && fetchSource(source, refetchResourcesOnNavigate ? activeRange : null, context)
+  if (!source) {
+    return null
+  }
+
+  if (prevSource) { // an unchanged resource is kept, whichever source gives it
+    source = { ...source, entries: prevSource.entries, parseInputs: prevSource.parseInputs }
+  }
+
+  return fetchSource(
+    source,
+    refetchResourcesOnNavigate ? activeRange : null,
+    context,
+    mayBeEdited || !doesSourceIgnoreRange(source),
+  )
 }
 
 function handleRangeChange(
@@ -89,6 +124,7 @@ function fetchSource(
   source: ResourceSource<any>,
   fetchRange: DateRange | null,
   context: CalendarContext,
+  mayBeEdited = true, // a function may give the same objects again, edited, which is why the app refetched
 ): ResourceSource<any> {
   let sourceDef = getResourceSourceDef(source.sourceDefId)
   let fetchId = guid()
@@ -106,6 +142,7 @@ function fetchSource(
         fetchId,
         fetchRange,
         rawResources: res.rawResources,
+        mayBeEdited,
       })
     },
     (error) => {

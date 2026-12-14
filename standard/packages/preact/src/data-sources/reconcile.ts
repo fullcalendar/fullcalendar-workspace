@@ -1,5 +1,5 @@
 import { guid } from '../util/misc'
-import { isInputEqual, isPlainObject } from '../util/object'
+import { isInputEqual, copyInput } from '../util/object'
 
 /*
 One item of a list the app gives, such as an event, and what it was parsed into, kept so that the next
@@ -9,7 +9,7 @@ export interface Entry<Item> {
   id: string // ours. stays as long as it's the same event
   publicId: string
   raw?: unknown // the object the app gave. the same one again is the same event
-  inputCopy?: unknown // a shallow copy of what was parsed, since the app may edit its object later
+  inputCopy?: unknown // of what was parsed, since the app may edit its object later
   item?: Item | null // null if it was invalid. undefined if it wasn't parsed from a list (addEvent)
 }
 
@@ -28,7 +28,6 @@ export function reconcileList<Item>(
   raws: any[],
   inputs: any[],
   parse: (input: any, id: string) => Item | null,
-  keepEqualItem: (prevItem: Item, item: Item, mayBeEdited: boolean) => Item,
   mayBeEdited: boolean,
   isStale: boolean,
 ): Entry<Item>[] {
@@ -44,17 +43,12 @@ export function reconcileList<Item>(
       (canSkipSame && match.raw === raw) ||
       isInputEqual(match.inputCopy, input, RAW_ITEM_DEPTH, mayBeEdited)
     )) {
-      return { ...match, publicId, raw }
+      return { id: match.id, publicId, raw, inputCopy: match.inputCopy, item: match.item }
     }
 
     let id = match ? match.id : guid()
-    let item = parse(input, id)
 
-    if (match && match.item && item) {
-      item = keepEqualItem(match.item, item, mayBeEdited) // '10:00' and '10:00:00' are the same time
-    }
-
-    return { id, publicId, raw, inputCopy: isPlainObject(input) ? { ...input } : input, item }
+    return { id, publicId, raw, inputCopy: copyInput(input, RAW_ITEM_DEPTH), item: parse(input, id) }
   })
 }
 
@@ -63,7 +57,11 @@ The previous entry for each new one. First those given as the same object, for t
 another with the same public id can't take one's entry. Then by public id: the n-th left with an id is
 the n-th new one with it
 */
-function matchEntries<Item>(prevEntries: Entry<Item>[], raws: any[], inputs: any[]): (Entry<Item> | undefined)[] {
+export function matchEntries<E extends { publicId: string, raw?: unknown }>(
+  prevEntries: E[],
+  raws: any[],
+  inputs = raws,
+): (E | undefined)[] {
   let byRaw = groupEntries(prevEntries, (entry) => entry.raw)
   let matches = raws.map((raw) => byRaw.get(raw)?.shift())
   let matched = new Set(matches)
@@ -72,8 +70,8 @@ function matchEntries<Item>(prevEntries: Entry<Item>[], raws: any[], inputs: any
   return matches.map((match, i) => match || byPublicId.get(getPublicId(inputs[i]))?.shift())
 }
 
-function groupEntries<Item>(entries: Entry<Item>[], getKey: (entry: Entry<Item>) => unknown): Map<unknown, Entry<Item>[]> {
-  let groups = new Map<unknown, Entry<Item>[]>()
+function groupEntries<E>(entries: E[], getKey: (entry: E) => unknown): Map<unknown, E[]> {
+  let groups = new Map<unknown, E[]>()
 
   for (let entry of entries) {
     let key = getKey(entry)

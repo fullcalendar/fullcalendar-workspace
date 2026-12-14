@@ -10,14 +10,16 @@ place). Without a source before (no resources given, removed, or not parsed), th
 */
 function handleResources(newSourceInput, context: CalendarContext, forcedNames: string[]) {
   let { resourceSource } = context.getCurrentData()
+  let mayBeEdited = forcedNames.indexOf('resources') !== -1
 
   if (
-    forcedNames.indexOf('resources') !== -1 ||
-    (resourceSource ? resourceSource._raw : undefined) !== newSourceInput
+    mayBeEdited ||
+    (resourceSource ? resourceSource.raw : undefined) !== newSourceInput
   ) {
     context.dispatch({
       type: 'RESET_RESOURCE_SOURCE',
       resourceSourceInput: newSourceInput,
+      mayBeEdited,
     })
   }
 }
