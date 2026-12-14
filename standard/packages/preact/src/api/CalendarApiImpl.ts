@@ -126,8 +126,8 @@ export class CalendarApiImpl implements CalendarApi {
     })
   }
 
-  // Forces navigation to a view for the given date: a Date whose UTC fields hold the date, as markers
-  // were. `viewType` can be a specific view name or a generic one like "week" or "day".
+  // Forces navigation to a view for the given date: a Date whose UTC fields hold the date.
+  // `viewType` can be a specific view name or a generic one like "week" or "day".
   // needs to change
   zoomTo(date: Date, viewType?: string): void {
     this.zoomToMarker(markerFromUtcDate(date), viewType)

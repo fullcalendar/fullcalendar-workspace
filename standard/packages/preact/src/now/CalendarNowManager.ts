@@ -42,7 +42,7 @@ export function createNowManager(): CalendarNowManager {
           // inputs that express an exact instant (ISO with offset, Date, epoch ms) keep their
           // exact epoch (marker round-trips are ambiguous during DST folds). civil inputs
           // resolve deterministically to the first occurrence.
-          nowAnchorDate = nowInput
+          nowAnchorDate = nowInput != null
             ? resolveInputToDate(nowInput, dateEnv)
             : new Date()
           nowAnchorQueried = Date.now()

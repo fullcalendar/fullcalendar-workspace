@@ -9,7 +9,6 @@ import {
   warn,
   rangeContainsMarker,
   joinDateTimeFormatParts,
-  
   markerKey,
 } from '@fullcalendar/preact/protected-api'
 import { buildTimelineTimeAxis, TimelineTimeAxis } from './timeline-time-axis'

@@ -272,7 +272,7 @@ A `TimeZone` object per `timeZone` option. Everything else that converts calls i
     `InstantFns.toZonedDateTimeISO`;
   - for `'UTC'`, the offset is 0;
   - for `'local'`, everything goes through `Date`, whose fold and gap choices match `toZoned`.
-- **Memo, not interval cache.** For named zones and `'UTC'`, `offsetAt` and `toZoned` memoize
+- **Memo, not interval cache.** For named zones, `offsetAt` and `toZoned` memoize
   exact inputs in a bounded map per `TimeZone`. `'local'` isn't memoized, because the host's zone
   can change while the page is open. That's always correct, and the same values recur across renders: event
   edges, day

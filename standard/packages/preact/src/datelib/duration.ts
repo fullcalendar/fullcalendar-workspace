@@ -74,11 +74,12 @@ function parseObject(obj: DurationObjectInput): Duration {
     years: obj.years || obj.year || 0,
     months: obj.months || obj.month || 0,
     days: obj.days || obj.day || 0,
-    milliseconds:
+    milliseconds: Math.round( // 1.001 * 1000 is 1000.9999999999999
       (obj.hours || obj.hour || 0) * 60 * 60 * 1000 + // hours
       (obj.minutes || obj.minute || 0) * 60 * 1000 + // minutes
       (obj.seconds || obj.second || 0) * 1000 + // seconds
       (obj.milliseconds || obj.millisecond || obj.ms || 0), // ms
+    ),
   }
 
   let weeks = obj.weeks || obj.week

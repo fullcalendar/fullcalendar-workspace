@@ -57,9 +57,10 @@ inside the call, over three interleaved runs:
 **Review fixes:**
 - An invalid date (`initialDate`, `gotoDate`, `changeView`, `formatIso`) became 1970, since `null` counts as 0 in
   arithmetic. The records threw. The first three are now ignored, and `formatIso` throws, as `formatDate` does.
-- Adding fractional seconds truncates the sum, not the part added.
+- Durations are rounded to whole milliseconds when parsed. `{ seconds: 1.001 }` lost one once `addMs` truncated
+  what it adds.
 - `formatTimeZoneOffset` rounds before splitting, so an old offset with seconds can't give `-09:60`.
-- `changeView(type, 0)`.
+- `changeView(type, 0)`, and `now: 0`.
 - Left as is: `startRecur: 0` alone doesn't make an event recurring. `exdate: 0` and other numbers in rrule input
   belong to step 4's rrule part.
 

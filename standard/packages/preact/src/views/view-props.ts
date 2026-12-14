@@ -31,8 +31,8 @@ export interface ViewProps {
 
 /*
 What a custom view's `content` gets. Its date profile, and the ranges sliceEvents gives, hold Dates
-whose UTC fields hold the reading in the calendar's time zone: what the calendar's markers were before
-they were Temporal records, and what custom views were written against
+whose UTC fields hold the reading in the calendar's time zone, which is what custom views were written
+against
 */
 export type ViewContentInfo = Omit<ViewProps, 'dateProfile' | 'dateSelection'> & ViewDisplayInfo & {
   dateProfile: ViewContentDateProfile

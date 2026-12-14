@@ -70,6 +70,11 @@ describe('dates at the start of 1970 (the number 0)', () => {
     expect(queryPart(calendar.el, 'highlight')).not.toBe(null)
   })
 
+  it('can be now', async () => {
+    const calendar = initCalendar({ initialView: 'dayGridDay', now: 0 })
+    expect(getCurrentRange(calendar)).toEqual(['1970-01-01', '1970-01-02'])
+  })
+
   it('navigates to it with changeView', async () => {
     const calendar = initCalendar({ initialView: 'dayGridMonth', initialDate: '1981-05-01' })
     calendar.changeView('dayGridDay', '1970-01-01')

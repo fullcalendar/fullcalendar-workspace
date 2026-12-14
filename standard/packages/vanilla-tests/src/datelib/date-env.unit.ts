@@ -99,11 +99,6 @@ describe('DateEnv', () => {
         expect(env.toDate(env.add(marker, dur))).toEqual(new Date(Date.UTC(2019, 7, 8, 16, 5, 6, 7)))
       })
 
-      it('adds fractional seconds to the millisecond', () => { // 1.001 * 1000 is 1000.9999999999999
-        const marker = env.createMarker('2016-05-05T00:00:00.500')
-        expect(env.add(marker, createDuration({ seconds: 1.001 }))).toBe(Date.parse('2016-05-05T00:00:01.501Z'))
-      })
-
       it('adds negative durations', () => {
         const dur = createDuration({
           year: -1, month: -2, day: -3, hour: -4, minute: -5, second: -6, millisecond: -7,
@@ -210,6 +205,10 @@ describe('DateEnv', () => {
   })
 
   describe('duration parsing', () => {
+    it('gives whole milliseconds', () => {
+      expect(createDuration({ seconds: 1.001 }).milliseconds).toBe(1001) // 1.001 * 1000 is 1000.9999999999999
+    })
+
     it.each([
       ['a whole day', '2.00:00:00', 2, 0],
       ['hours, minutes, seconds and milliseconds', '01:02:03.500', 0, ((1 * 60 + 2) * 60 + 3) * 1000 + 500],
