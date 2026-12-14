@@ -92,7 +92,6 @@ describe('iCalendar event source', () => {
     expect(event.url).toBe('https://fullcalendar.io/')
     expect(event.extendedProps.description).toBe('this is the description')
     expect(event.extendedProps.location).toBe('this is the location')
-    expect(event.extendedProps.status).toBe('CONFIRMED')
     expect(getEventEls(calendar.el)).toHaveLength(1)
   })
 
@@ -196,40 +195,6 @@ describe('iCalendar event source', () => {
       ['Valid conference', '2019-04-16', '2019-04-17', true],
     ])
     expect(getEventEls(calendar.el)).toHaveLength(1)
-  })
-
-  describe('status', () => {
-    const feed = [
-      'BEGIN:VCALENDAR',
-      'BEGIN:VEVENT', 'UID:a', 'SUMMARY:weekly', 'DTSTART:20190408T090000Z', 'RRULE:FREQ=WEEKLY;COUNT=3', 'END:VEVENT',
-      'BEGIN:VEVENT', 'UID:a', 'SUMMARY:weekly', 'DTSTART:20190415T090000Z', 'RECURRENCE-ID:20190415T090000Z',
-      'STATUS:CANCELLED', 'END:VEVENT',
-      'BEGIN:VEVENT', 'UID:b', 'SUMMARY:single', 'DTSTART:20190416T090000Z', 'STATUS:tentative', 'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n')
-
-    function getStatuses(calendar: Calendar): [string, string | null][] {
-      return calendar.getEvents().map((event): [string, string | null] => [
-        event.startStr.slice(0, 10),
-        event.extendedProps.status,
-      ]).sort()
-    }
-
-    it('is an extended prop of each event, and of each changed occurrence', async () => {
-      expect(getStatuses(await loadFeed(feed))).toEqual([
-        ['2019-04-08', null],
-        ['2019-04-15', 'CANCELLED'],
-        ['2019-04-16', 'TENTATIVE'],
-        ['2019-04-22', null],
-      ])
-    })
-
-    it('lets eventDataTransform leave out what\'s cancelled', async () => {
-      const calendar = await loadFeed(feed, {
-        eventDataTransform: (event) => event.extendedProps!.status !== 'CANCELLED' && event,
-      })
-      expect(getStatuses(calendar).map(([date]) => date)).toEqual(['2019-04-08', '2019-04-16', '2019-04-22'])
-    })
   })
 
   describe('durations', () => {

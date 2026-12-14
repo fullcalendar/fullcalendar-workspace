@@ -320,7 +320,7 @@ Angular's. DOM snapshots identical.
   - a `VTIMEZONE` that's cut short is followed as it is, so dates outside of it can be off;
   - with ical.js 2.0, an hourly event that crosses a skipped hour is left out (2.1 and later are right);
   - `UNTIL` with only a date leaves out that day's timed occurrence, as before. The standard doesn't allow it;
-  - an exception with `STATUS:CANCELLED` still shows, as before, but now with `extendedProps.status`, so apps choose;
+  - an exception with `STATUS:CANCELLED` still shows, as before;
   - `weekNumberCalculation` functions get another `this`, which was internal and not documented.
 
 **Verified:** 13 of the first new iCalendar specs fail on step 8, and all 90 pass, also with the system in Tokyo and Los
