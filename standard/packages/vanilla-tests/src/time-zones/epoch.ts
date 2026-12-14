@@ -75,6 +75,23 @@ describe('dates at the start of 1970 (the number 0)', () => {
     calendar.changeView('dayGridDay', '1970-01-01')
     await waitForSettle()
     expect(getCurrentRange(calendar)).toEqual(['1970-01-01', '1970-01-02'])
+
+    calendar.gotoDate('1981-05-01')
+    calendar.changeView('dayGridWeek', 0)
+    expect(getCurrentRange(calendar)).toEqual(['1969-12-28', '1970-01-04'])
+
+    calendar.changeView('dayGrid', { start: 0, end: 172800000 })
+    expect(getCurrentRange(calendar)).toEqual(['1970-01-01', '1970-01-03'])
+  })
+
+  it('isn\'t what an invalid date means', () => {
+    const calendar = initCalendar({ initialView: 'dayGridDay', initialDate: 'invalid', now: '1981-05-01' })
+    expect(getCurrentRange(calendar)).toEqual(['1981-05-01', '1981-05-02'])
+
+    calendar.gotoDate('invalid')
+    calendar.changeView('dayGridWeek', 'invalid')
+    expect(getCurrentRange(calendar)).toEqual(['1981-04-26', '1981-05-03'])
+    expect(() => calendar.formatIso('invalid')).toThrow()
   })
 
   it('works as an edge of validRange', async () => {

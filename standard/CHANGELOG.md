@@ -63,6 +63,8 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: A button's options in `buttons` replaced a theme's options for that button instead of combining with them, as top-level options do: an `iconContent` returning `true` rendered no icon instead of the theme's, and a `class`, `didMount` or `willUnmount` dropped the theme's. Now classes join, `iconContent` falls back to the theme's, and both callbacks run
 - FIX: A `validRange` function that depends on the current date (`validRange: (nowDate) => ({ start: nowDate })`, for example) wasn't applied again when the day changed: until the next navigation, the calendar kept yesterday's range. Now, at a new day, the function is called once and, if the range changed, the view updates as if navigated, fetching events and calling `datesSet`
 - FIX: With `timeZone: 'local'` (the default), a time given without an offset lost its milliseconds: `event.start` for `'2026-06-10T09:00:00.500'` had none
+- FIX: An invalid `initialDate`, or an invalid date given to `gotoDate` or `changeView`, threw an error from inside the calendar. Now it's ignored
+- FIX: `changeView` ignored a date given as the timestamp `0`
 
 ### Size
 

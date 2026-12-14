@@ -3,6 +3,7 @@ import { DateEnv, type DateEnvSettings } from '../../../preact/src/datelib/env'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { Locale } from '../../../preact/src/datelib/locale'
 import { createDuration } from '../../../preact/src/datelib/duration'
+import { formatTimeZoneOffset } from '../../../preact/src/datelib/formatting-utils'
 import {
   addMs, diffDayAndTime, diffWholeDays, diffWholeWeeks, markerKey, startOfDay,
 } from '../../../preact/src/datelib/marker'
@@ -96,6 +97,11 @@ describe('DateEnv', () => {
         const dur = createDuration({ year: 1, month: 2, day: 3, hour: 4, minute: 5, second: 6, ms: 7 })
         const marker = env.createMarker(new Date(Date.UTC(2018, 5, 5, 12)))
         expect(env.toDate(env.add(marker, dur))).toEqual(new Date(Date.UTC(2019, 7, 8, 16, 5, 6, 7)))
+      })
+
+      it('adds fractional seconds to the millisecond', () => { // 1.001 * 1000 is 1000.9999999999999
+        const marker = env.createMarker('2016-05-05T00:00:00.500')
+        expect(env.add(marker, createDuration({ seconds: 1.001 }))).toBe(Date.parse('2016-05-05T00:00:01.501Z'))
       })
 
       it('adds negative durations', () => {
@@ -211,6 +217,13 @@ describe('DateEnv', () => {
     ])('parses %s', (_desc, input, days, milliseconds) => {
       expect(createDuration(input)).toEqual({ years: 0, months: 0, days, milliseconds })
     })
+  })
+})
+
+describe('formatTimeZoneOffset', () => {
+  it('rounds an offset with seconds to the minute', () => {
+    expect(formatTimeZoneOffset(-(9 * 60 + 59 + 36 / 60), true)).toBe('-10:00') // Anchorage in 1900
+    expect(formatTimeZoneOffset(5 * 60 + 53 + 28 / 60, true)).toBe('+05:53') // Kolkata in 1900
   })
 })
 

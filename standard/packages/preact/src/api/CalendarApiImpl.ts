@@ -97,8 +97,8 @@ export class CalendarApiImpl implements CalendarApi {
     this.batchRendering(() => {
       this.unselect()
 
-      if (dateOrRange) {
-        if ((dateOrRange as DateRangeInput).start && (dateOrRange as DateRangeInput).end) { // a range
+      if (dateOrRange != null) {
+        if ((dateOrRange as DateRangeInput).start != null && (dateOrRange as DateRangeInput).end != null) { // a range
           this.dispatch({
             type: 'CHANGE_VIEW_TYPE',
             viewType,
@@ -265,7 +265,7 @@ export class CalendarApiImpl implements CalendarApi {
   formatIso(d: DateInput, omitTime?: boolean): string {
     let { dateEnv } = this.getCurrentData()
 
-    return dateEnv.formatIso(dateEnv.createMarker(d), { omitTime })
+    return dateEnv.formatIso(dateEnv.createMarkerMeta(d).marker, { omitTime })
   }
 
   // Date Selection / Event Selection / DayClick

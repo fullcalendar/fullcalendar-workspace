@@ -13,10 +13,8 @@ export function reduceDateProfile(
 
   switch (action.type) {
     case 'CHANGE_VIEW_TYPE':
-      return dateProfileGenerator.build(action.dateMarker ?? currentDate, nowDate)
-
     case 'CHANGE_DATE':
-      return dateProfileGenerator.build(action.dateMarker, nowDate)
+      return dateProfileGenerator.build(action.dateMarker ?? currentDate, nowDate)
 
     case 'REFRESH_DATE_PROFILE':
       // built by the store's new-day probe, unless options changed the generator since (an option

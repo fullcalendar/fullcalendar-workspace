@@ -84,7 +84,7 @@ export function markerFromUtcDate(date: Date): PlainMs | null {
 
 // Adding
 
-// whole units. fractions are truncated
+// whole weeks and days. fractions are truncated
 
 export function addWeeks<M extends PlainMs>(m: M, n: number): M {
   return addDays(m, Math.trunc(n) * 7)
@@ -94,8 +94,9 @@ export function addDays<M extends PlainMs>(m: M, n: number): M {
   return m + Math.trunc(n) * MS_PER_DAY as M
 }
 
+// truncates the sum, not `n`, which can be a hair below a whole number (1.001 seconds is 1000.9999999999999)
 export function addMs(m: PlainMs, n: number): PlainMs {
-  return m + Math.trunc(n) as PlainMs
+  return Math.trunc(m + n) as PlainMs
 }
 
 // Diffing (all return floats)

@@ -53,3 +53,12 @@ inside the call, over three interleaved runs:
 | the same, `'local'` | 25.0 | 35.1 | 25.0 |
 | the same, New York | 36.9 | 43.0 | 24.6 |
 | Preact, `timeGridWeek` refetch of new instants, New York | 11.8 | 14.7 | 9.2 |
+
+**Review fixes:**
+- An invalid date (`initialDate`, `gotoDate`, `changeView`, `formatIso`) became 1970, since `null` counts as 0 in
+  arithmetic. The records threw. The first three are now ignored, and `formatIso` throws, as `formatDate` does.
+- Adding fractional seconds truncates the sum, not the part added.
+- `formatTimeZoneOffset` rounds before splitting, so an old offset with seconds can't give `-09:60`.
+- `changeView(type, 0)`.
+- Left as is: `startRecur: 0` alone doesn't make an event recurring. `exdate: 0` and other numbers in rrule input
+  belong to step 4's rrule part.

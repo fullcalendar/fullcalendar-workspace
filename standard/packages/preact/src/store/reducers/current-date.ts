@@ -7,7 +7,7 @@ import { CalendarNowManager } from '../../now/CalendarNowManager'
 export function reduceCurrentDate(currentDate: PlainMs, action: Action) {
   switch (action.type) {
     case 'CHANGE_DATE':
-      return action.dateMarker
+      return action.dateMarker ?? currentDate // null if the input was invalid
     default:
       return currentDate
   }
@@ -20,12 +20,7 @@ export function getInitialDate(
   dateEnv: DateEnv,
   nowManager: CalendarNowManager,
 ): PlainMs {
-  let initialDateInput = options.initialDate
+  let { initialDate } = options
 
-  // compute the initial ambig-timezone date
-  if (initialDateInput != null) {
-    return dateEnv.createMarker(initialDateInput)
-  }
-
-  return nowManager.getDateMarker()
+  return (initialDate != null ? dateEnv.createMarker(initialDate) : null) ?? nowManager.getDateMarker()
 }

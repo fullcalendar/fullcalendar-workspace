@@ -35,10 +35,10 @@ export function formatIsoTimeString(marker: PlainMs) {
 }
 
 export function formatTimeZoneOffset(minutes: number, doIso = false) {
+  let abs = Math.round(Math.abs(minutes)) // zones had offsets with seconds once
   let sign = minutes < 0 ? '-' : '+'
-  let abs = Math.abs(minutes)
   let hours = Math.floor(abs / 60)
-  let mins = Math.round(abs % 60)
+  let mins = abs % 60
 
   if (doIso) {
     return `${sign + padStart(hours, 2)}:${padStart(mins, 2)}`
