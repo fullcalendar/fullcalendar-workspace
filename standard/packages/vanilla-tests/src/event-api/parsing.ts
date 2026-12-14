@@ -122,5 +122,15 @@ describe('event parsing', () => {
       expect(event.title).toBe('transformed')
       expect(event.extendedProps.was_processed).toBe(true)
     })
+
+    const events = [{ title: 'shown', start: '2017-10-23' }, { title: 'hidden', start: '2017-10-23' }]
+    const leaveOutHidden = (raw: EventInput) => raw.title !== 'hidden' && raw
+
+    it.each<[string, CalendarOptions]>([
+      ['the calendar', { events, eventDataTransform: leaveOutHidden }],
+      ['an event source', { eventSources: [{ events, eventDataTransform: leaveOutHidden }] }],
+    ])('leaves out an event when it returns false, set on %s', (_desc, options) => {
+      expect(initCalendar(options).getEvents().map((event) => event.title)).toEqual(['shown'])
+    })
   })
 })

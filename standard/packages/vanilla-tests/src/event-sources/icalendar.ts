@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import fetchMock from 'fetch-mock'
-import { Calendar, CalendarOptions, EventInput } from 'fullcalendar'
+import { Calendar, CalendarOptions } from 'fullcalendar'
 import iCalendarPlugin from '@fullcalendar/icalendar'
 import { initCalendar } from '../lib/calendar'
 import { getEventEls } from '../lib/models/events'
@@ -226,9 +226,7 @@ describe('iCalendar event source', () => {
 
     it('lets eventDataTransform leave out what\'s cancelled', async () => {
       const calendar = await loadFeed(feed, {
-        eventDataTransform: (event) => (
-          (event.extendedProps!.status === 'CANCELLED' ? false : event) as EventInput
-        ),
+        eventDataTransform: (event) => event.extendedProps!.status !== 'CANCELLED' && event,
       })
       expect(getStatuses(calendar).map(([date]) => date)).toEqual(['2019-04-08', '2019-04-16', '2019-04-22'])
     })

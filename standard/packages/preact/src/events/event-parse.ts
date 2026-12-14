@@ -55,7 +55,7 @@ export interface EventTuple { // TODO: not an array-style tuple!
   instance: EventInstance | null
 }
 
-export type EventInputTransformer = (input: EventInput) => EventInput
+export type EventInputTransformer = (input: EventInput) => EventInput | false // false leaves it out
 export type EventDefMemberAdder = (refined: EventRefined) => Partial<EventDef>
 
 // an event as it was given: a wall-clock one isn't resolved to moments, and an edge may be missing

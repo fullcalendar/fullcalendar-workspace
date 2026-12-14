@@ -4,7 +4,7 @@ import { Entry, reconcileList } from '../data-sources/reconcile'
 import { isArraysEqual } from '../util/array'
 import { isItemEqual } from '../util/object'
 import { EventStore } from './event-store'
-import { EventInput, EventTuple, buildEventRefiners, parseEvent } from './event-parse'
+import { EventInput, EventInputTransformer, EventTuple, buildEventRefiners, parseEvent } from './event-parse'
 
 /*
 What an event source remembers of the events it gave: each one's input and what it was parsed into, so
@@ -122,7 +122,7 @@ function getCurrentEntries(eventSource: EventSource<any>, eventStore: EventStore
 // `raws` are the same array as `inputs` if there's no transform
 function transformEvents(
   rawEvents: EventInput[],
-  transforms: (((input: EventInput) => EventInput) | undefined | null)[],
+  transforms: (EventInputTransformer | undefined | null)[],
 ): { raws: EventInput[], inputs: EventInput[] } {
   transforms = transforms.filter(Boolean)
 
@@ -134,7 +134,7 @@ function transformEvents(
   let inputs: EventInput[] = []
 
   for (let raw of rawEvents) {
-    let input = raw
+    let input: EventInput | false = raw
 
     for (let transform of transforms) {
       if (input) {
@@ -142,7 +142,7 @@ function transformEvents(
       }
     }
 
-    if (input) { // a transform can return false, to leave the event out
+    if (input) {
       raws.push(raw)
       inputs.push(input)
     }

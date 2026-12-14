@@ -145,6 +145,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: With `timeZone: 'local'` (the default), a time given without an offset lost its milliseconds: `event.start` for `'2026-06-10T09:00:00.500'` had none
 - FIX: An invalid `initialDate`, or an invalid date given to `gotoDate` or `changeView`, threw an error from inside the calendar. Now it's ignored
 - FIX: `changeView` ignored a date given as the timestamp `0`
+- FIX: TypeScript: `eventDataTransform` couldn't return `false`, which leaves an event out
 
 ### Size
 
