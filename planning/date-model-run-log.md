@@ -206,3 +206,32 @@ the minute. The rest passed: standard 2,425 and 13 skipped, scheduler 972 and 13
 skipped. DOM snapshots identical in both runtimes.
 
 **Sizes:** `fullcalendar` 92,925 B (67 B more), scheduler 35,962 B (the same).
+
+## Step 5: the timeline's slots
+
+- A timeline's `tDateProfile` has one list, `slots`: each has its date, its key, and on an axis with times, its real
+  range. Four arrays are gone, and with them `applyExactSlotMeta`. Positions, event coverage and the virtual
+  scrolling all search the same list.
+- `buildTimeAxis` gets each day's window as moments and divides it by real time. A window that a clock change skips
+  whole gives no slots. **That fixes a bug:** in `Pacific/Apia`, the day that Samoa skipped (December 30, 2011)
+  had the next day's slots, so they were there twice.
+- Different from the plan: `isEnd` still asks whether the last millisecond of the event is in a slot. Containment and
+  a day check give the same answer with more code.
+- Whole days still compare readings to know what's past. On the day that Havana repeats midnight, comparing moments
+  would show today as past.
+
+## Step 6: the two 1 ms comparisons
+
+- Whether a month's name is shown compares the end with the start of the next month, from the calendar system. The
+  Hebrew leap year is in `calendar-systems.unit.ts`.
+- Whether an event ends on a later day rounds both ends up to a midnight.
+
+**Verified, both steps together:** all suites pass in both runtimes (standard 2,467 and 13 skipped, scheduler 1,017
+and 13; React 2,480, and 1,029 and 1), and Vue's and Angular's. DOM snapshots identical.
+
+**Sizes:** `fullcalendar` 93,460 B (28 B saved), scheduler 35,909 B (284 B saved).
+
+**Timings:** the same as before (median of 3 runs over all Preact scenarios: 191 ms, against 194). Navigating the
+timeline in React measured 8 ms slower (90 against 82), but not for users: React's development build logs the props
+that changed for the browser's profiler, going through the objects in them. With that off, it's 33 ms before and
+after, and all React scenarios take 267 ms. React's numbers above in this log include it.
