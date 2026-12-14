@@ -137,3 +137,13 @@ and 1), and Vue's and Angular's. DOM snapshots identical, and no hook is called 
 **Sizes:** `fullcalendar` 93,488 B (563 B more), scheduler 36,193 B (231 B more).
 
 **Timings:** the same as before this step (median of 4 runs over all Preact scenarios: 175 ms, against 183).
+
+**Review fixes:**
+- **`moreLinkContent` wasn't drawn again when its resource changed.** It has no event, so it was missed, but in
+  resource views it gets the resource. It now gets `revision` too.
+- An object that's put back by a `revert` and whose record doesn't come back is forgotten. They used to stay in the
+  map: those of occurrences no longer in view, for example.
+- `revert` in `eventLeave` brings back the objects of all of a recurring event's occurrences. It only did for the
+  dragged one.
+- Left: removing and reverting inside a callback of another change gives the event a new object. An object of an
+  occurrence that went out of view and came back isn't up to date, but can still change the event.

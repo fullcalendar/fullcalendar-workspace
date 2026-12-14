@@ -380,6 +380,8 @@ describe('one live object per event', () => {
       expect(calendar.getEvents().map((event) => event.startStr)).toEqual(
         [14, 15, 16, 17, 18, 19, 20].map((day) => `2026-06-${day}T09:00:00-04:00`),
       )
+      const { apis } = (calendar as any)._eventApis
+      expect([...apis.values()].filter((event: any) => !event._isLive)).toEqual([]) // none kept for nothing
     })
 
     it('keeps a moved occurrence when the removal is reverted', () => {

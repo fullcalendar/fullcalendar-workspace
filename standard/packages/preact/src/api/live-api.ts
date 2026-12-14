@@ -77,10 +77,9 @@ export class LiveApis<Store, Api extends LiveApi<Store>> {
       this.store = store
 
       for (let [id, api] of this.apis) {
-        let wasLive = api._isLive
         api._isLive = api._takeRecord(store)
 
-        if (wasLive && !api._isLive) {
+        if (!api._isLive) {
           this.apis.delete(id)
         }
       }

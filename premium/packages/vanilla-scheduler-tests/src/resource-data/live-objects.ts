@@ -124,6 +124,32 @@ describe('one live object per resource', () => {
       })
 
       it.each([
+        'resourceTimelineDay',
+        'resourceTimeGridDay',
+        'resourceDayGridDay',
+      ])('in %s, moreLinkContent is drawn again', async (initialView) => {
+        const calendar = init({
+          initialView,
+          eventMaxStack: 1,
+          dayMaxEvents: 1,
+          events: [1, 2, 3].map((id) => ({
+            id: String(id),
+            resourceId: 'a',
+            start: '2026-06-10T01:00:00',
+            allDay: initialView === 'resourceDayGridDay',
+          })),
+          moreLinkContent: ((info: { resource: ResourceApi }) => `more:${info.resource.title}`) as any,
+        })
+        const getTexts = () => getLeafTexts(calendar.el).filter((text) => text.startsWith('more:'))
+        await waitForSettle()
+        expect(getTexts()).toEqual(['more:first'])
+
+        change(calendar)
+        await waitForSettle()
+        expect(getTexts()).toEqual(['more:second'])
+      })
+
+      it.each([
         ['resourceTimelineDay', 'resourceCellClass', 'resourceCell'],
         ['resourceTimelineDay', 'resourceLaneClass', 'resourceLane'],
         ['resourceTimelineDay', 'eventClass', 'event'],

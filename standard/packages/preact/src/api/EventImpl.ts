@@ -435,7 +435,11 @@ events have all their occurrences, also if the calendar shows other dates by the
 */
 export function buildRemovalRevert(eventStore: EventStore, context: CalendarContext): () => void {
   let { _eventApis: eventApis } = context.calendarApi
-  let apis = eventApis.getMade(Object.keys({ ...eventStore.defs, ...eventStore.instances }))
+  let { instances } = context.getCurrentData().eventStore
+  let apis = eventApis.getMade([
+    ...Object.keys(eventStore.defs),
+    ...Object.keys(instances).filter((id) => instances[id].defId in eventStore.defs),
+  ])
 
   return () => {
     eventApis.add(...apis)

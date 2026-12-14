@@ -1,4 +1,5 @@
 import { getEventApi } from '../api/EventImpl'
+import { getRevision } from '../api/live-api'
 import { DayRange } from '../datelib/date-range'
 import { addDays, PlainMs, markerKey } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -122,6 +123,7 @@ export const MoreLinkTrigger = memo(function MoreLinkTrigger(props: MoreLinkTrig
             : classNames.stickyT,
         )}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName="moreLinkContent"
         generator={options.moreLinkContent}
         fallback={renderMoreLinkText}

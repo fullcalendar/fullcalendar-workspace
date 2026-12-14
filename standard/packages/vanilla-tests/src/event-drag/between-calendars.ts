@@ -202,4 +202,28 @@ describe('dragging events between calendars', () => {
     event0.setProp('title', 'changed')
     expect(calendar0.getEventById('a')!.title).toBe('changed')
   })
+
+  it('gives back every occurrence\'s event object when eventLeave is reverted', async () => {
+    const eventLeave = vi.fn()
+    const [el0, el1] = createSideBySideEls()
+    const calendar0 = initCalendar({
+      ...options,
+      initialView: 'dayGridMonth',
+      events: [{ id: 'a', daysOfWeek: [2], startRecur: '2019-01-01', endRecur: '2019-01-10' }],
+      eventLeave,
+    }, el0)
+    const calendar1 = initCalendar({ ...options, initialView: 'dayGridMonth', droppable: true }, el1)
+    await waitForSettle()
+    const events = calendar0.getEvents()
+    expect(events.map((event) => event.startStr)).toEqual(['2019-01-01', '2019-01-08'])
+
+    const dayGrid1 = new DayGridModel(calendar1.el)
+    await new DayGridModel(calendar0.el).dragEvent('a', '2019-01-01', () => dayGrid1.pointForDate('2019-01-05'))
+    expect(calendar0.getEvents()).toEqual([])
+
+    eventLeave.mock.calls[0][0].revert()
+    expect(calendar0.getEvents()).toHaveLength(2)
+    expect(calendar0.getEvents()[0]).toBe(events[0])
+    expect(calendar0.getEvents()[1]).toBe(events[1])
+  })
 })
