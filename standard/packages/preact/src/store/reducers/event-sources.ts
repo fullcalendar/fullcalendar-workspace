@@ -5,6 +5,7 @@ import { DateRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
 import { parseSourceEvents, rezoneSourceEvents } from '../../events/event-entries'
 import { EventStore } from '../../events/event-store'
+import { EventInput } from '../../events/event-parse'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Action } from '../actions'
 import { guid } from '../../util/misc'
@@ -58,7 +59,10 @@ export function reduceEventSources(
         ...eventSources,
         [sourceId]: parseSourceEvents(
           { ...action.eventSource, sourceId, latestFetchId, fetchRange, entries, parseInputs, ui },
-          action.eventSource.meta,
+          // as it always has, one plain array given for another skips the callbacks
+          action.replacesAll
+            ? action.eventSource.meta
+            : processRawEvents(action.eventSource, action.eventSource.meta, context),
           action.mayBeEdited,
           eventStore,
           context,
@@ -231,22 +235,12 @@ function fetchSource(
       context,
     },
     (res) => {
-      let { rawEvents } = res
-
-      if (options.eventSourceSuccess) {
-        rawEvents = options.eventSourceSuccess.call(calendarApi, rawEvents, res.response) || rawEvents
-      }
-
-      if (eventSource.success) {
-        rawEvents = eventSource.success.call(calendarApi, rawEvents, res.response) || rawEvents
-      }
-
       context.dispatch({
         type: 'RECEIVE_EVENTS',
         sourceId: eventSource.sourceId,
         fetchId,
         fetchRange,
-        rawEvents,
+        rawEvents: processRawEvents(eventSource, res.rawEvents, context, res.response),
       })
     },
     (error) => {
@@ -277,6 +271,22 @@ function fetchSource(
   )
 
   return startFetch(eventSource, fetchId)
+}
+
+// by the success callbacks, which may return others
+function processRawEvents(
+  eventSource: EventSource<any>,
+  rawEvents: EventInput[],
+  { options, calendarApi }: CalendarContext,
+  response?: Response,
+): EventInput[] {
+  for (let callback of [options.eventSourceSuccess, eventSource.success]) {
+    if (callback) {
+      rawEvents = callback.call(calendarApi, rawEvents, response) || rawEvents
+    }
+  }
+
+  return rawEvents
 }
 
 function excludeStaticSources(eventSources: EventSourceHash, context: CalendarContext): EventSourceHash {

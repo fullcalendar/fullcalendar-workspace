@@ -67,6 +67,29 @@ describe('events given again', () => {
       expect(calendar.getEvents()[0].startStr).toBe('2024-01-11T00:00:00Z')
     })
 
+    it('an array inside, then an event as it was first: the edit is gone', async () => {
+      const buildEvents = () => [{ id: 'a', title: 'a', start: '2024-01-10', tags: ['x'] }]
+      const events = buildEvents()
+      const tracker = trackDrawn()
+      const calendar = initCalendar({ ...options, ...tracker.options, events })
+      events[0].tags.push('y')
+      calendar.setOption('events', buildEvents())
+      await waitForSettle()
+      expect(tracker.getDrawn().pop()).toBe('a x')
+      expect(calendar.getEvents()[0].extendedProps.tags).toEqual(['x'])
+    })
+
+    it.each([[[]], [['events']]])('the array, then one as it was first: the edit is gone, with %j named', (names) => {
+      const a = { title: 'a', start: '2024-01-10' }
+      const events = [a]
+      const calendar = initCalendar({ ...options, events })
+      events.push({ title: 'b', start: '2024-01-11' })
+      calendar.resetOptions(buildCalendarOptions({ ...options, events: [a] }), names)
+      expect(getTitles(calendar)).toEqual(['a'])
+      calendar.getEventSources()[0].refetch()
+      expect(getTitles(calendar)).toEqual(['a'])
+    })
+
     it.each([
       ['events', (events: EventInput[]) => ({ events })],
       ['eventSources', (events: EventInput[]) => ({ eventSources: [events] })],

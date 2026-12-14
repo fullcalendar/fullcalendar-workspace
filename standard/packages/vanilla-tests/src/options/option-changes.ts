@@ -350,6 +350,31 @@ describe('option changes', () => {
         calendar.resetOptions(build({ defaultAllDay: true }))
         expect(calendar.getEventById('a')!.allDay).toBe(true)
       })
+
+      it('with an array, goes through the success callbacks', () => {
+        const build = (...titles: string[]) => buildCalendarOptions({
+          ...ownOptions,
+          eventSources: [{ id: 'x', events: titles.map((title) => ({ title, start: '2024-01-11' })), success }],
+          eventSourceSuccess,
+        })
+        const success = (events) => events.slice(0, 2)
+        const eventSourceSuccess = (events) => events.slice(1)
+        const calendar = initCalendar(build('a', 'b', 'c', 'd'))
+        expect(getEventTitles(calendar)).toEqual(['b', 'c'])
+        calendar.resetOptions(build('e', 'f', 'g', 'h'))
+        expect(getEventTitles(calendar)).toEqual(['f', 'g'])
+      })
+
+      it('is refetched from what was given last, if it\'s equal', () => {
+        const events = [{ title: 'a', start: '2024-01-11' }]
+        const calendar = initCalendar({ ...ownOptions, eventSources: [{ id: 'x', events }] })
+        const newEvents = [...events]
+        calendar.resetOptions(buildCalendarOptions({ ...ownOptions, eventSources: [{ id: 'x', events: newEvents }] }))
+        events.push({ title: 'old', start: '2024-01-11' })
+        newEvents.push({ title: 'new', start: '2024-01-11' })
+        calendar.getEventSourceById('x')!.refetch()
+        expect(getEventTitles(calendar)).toEqual(['a', 'new'])
+      })
     })
 
     it('an event source changed in place, with eventSources named as changed, has its new settings', async () => {

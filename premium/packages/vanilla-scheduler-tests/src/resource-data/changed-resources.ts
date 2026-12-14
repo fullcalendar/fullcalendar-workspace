@@ -42,6 +42,16 @@ describe('resources given again', () => {
     expect(calendar.getResourceById('c')!.title).toBe('d')
   })
 
+  it('drops an edit made in place, of the list or inside a resource, given again as it was first', () => {
+    const buildResources = () => [{ id: 'a', tags: ['x'] }]
+    const resources = buildResources()
+    const calendar = initCalendar({ ...options, resources })
+    resources[0].tags.push('y')
+    resources.push({ id: 'b', tags: [] })
+    giveResources(calendar, buildResources())
+    expect(calendar.getResources().map((resource) => [resource.id, resource.extendedProps.tags])).toEqual([['a', ['x']]])
+  })
+
   it('keeps one without an id, given as the same object', () => {
     const resources = [{ title: 'a', children: [{ title: 'a1' }] }, { title: 'b' }]
     const calendar = initCalendar({ ...options, resources })

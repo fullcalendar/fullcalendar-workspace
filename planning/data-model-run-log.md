@@ -100,3 +100,11 @@ spec, and checked with the event, source, option and resource specs in both runt
 **Timings:** events as in step 3 (5.3 ms to change one of 5,000). One of 60 resources changed, in a timeline with
 400 events: 1.9 ms, and 3.8 in React, against 13.6 before this step.
 
+**Review fixes:**
+- **An edit made in place, then undone by giving the original again, still showed:** the saved copy matched, but
+  the saved result had the edited array. The old input must now be unedited too, for items and for options.
+- **An array source given again skipped the success callbacks** (`success`, `eventSourceSuccess`). It goes
+  through them again. One plain array given for another still skips them, as in 7.1.5.
+- **An equal source given again was refetched from the old object.** It now reads from the one given last.
+- Left: two sources with one `id`, reordered, may be fetched again.
+

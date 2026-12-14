@@ -9,7 +9,8 @@ export interface Entry<Item> {
   id: string // ours. stays as long as it's the same event
   publicId: string
   raw?: unknown // the object the app gave. the same one again is the same event
-  inputCopy?: unknown // of what was parsed, since the app may edit its object later
+  input?: unknown // what was parsed: `raw`, or what a transform returned for it
+  inputCopy?: unknown // of `input`, since the app may edit its object later
   item?: Item | null // null if it was invalid. undefined if it wasn't parsed from a list (addEvent)
 }
 
@@ -40,15 +41,18 @@ export function reconcileList<Item>(
     let match = matches[i]
 
     if (match && match.item !== undefined && !isStale && (
-      (canSkipSame && match.raw === raw) ||
-      isInputEqual(match.inputCopy, input, RAW_ITEM_DEPTH, mayBeEdited)
+      (canSkipSame && match.raw === raw) || (
+        isInputEqual(match.inputCopy, input, RAW_ITEM_DEPTH, mayBeEdited) &&
+        // the item has the old input's arrays and objects, so they must be unedited too
+        (match.input === input || isInputEqual(match.inputCopy, match.input, RAW_ITEM_DEPTH))
+      )
     )) {
-      return { id: match.id, publicId, raw, inputCopy: match.inputCopy, item: match.item }
+      return { ...match, publicId, raw }
     }
 
     let id = match ? match.id : guid()
 
-    return { id, publicId, raw, inputCopy: copyInput(input, RAW_ITEM_DEPTH), item: parse(input, id) }
+    return { id, publicId, raw, input, inputCopy: copyInput(input, RAW_ITEM_DEPTH), item: parse(input, id) }
   })
 }
 

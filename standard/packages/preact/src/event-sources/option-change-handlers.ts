@@ -51,6 +51,11 @@ function handleEventSourceOptions(_input: unknown, data: CalendarData, forcedNam
         (match.raw === input && !mayBeEdited) ||
         (isSourceInputEqual(match, input) && !(isArraySource && mayBeEdited))
       ) {
+        if (match.raw !== input) {
+          // refetch from what was given last, which the app may edit. Nothing to render, so no action
+          Object.assign(match, { raw: input, meta: parseEventSource(input, data).meta })
+        }
+
         goneSources.delete(match)
         return
       }

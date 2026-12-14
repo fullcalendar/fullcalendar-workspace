@@ -217,7 +217,14 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   }
 
   function isOptionEqual(prevInput: unknown, input: unknown): boolean {
-    return prevInput === input || isInputEqual(inputCopies.get(prevInput as object) || prevInput, input)
+    if (prevInput === input) {
+      return true
+    }
+
+    let prevCopy = inputCopies.get(prevInput as object)
+
+    // if the app edited the previous one since, that one can't stand in for the new one
+    return isInputEqual(prevInput, input) && (!prevCopy || isInputEqual(prevCopy, input))
   }
 
   function copyNewInputs(layer: CalendarOptions, prevLayer: CalendarOptions = {}) {
