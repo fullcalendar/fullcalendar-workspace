@@ -1,4 +1,4 @@
-import { EventImpl } from '../api/EventImpl'
+import { getEventApi } from '../api/EventImpl'
 import { DayRange } from '../datelib/date-range'
 import { addDays, PlainMs, markerKey } from '../datelib/marker'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
@@ -156,7 +156,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
       let { start, end } = getEventRangeMoments(seg.eventRange, dateEnv.zone)
 
       return {
-        event: new EventImpl(context, def, instance),
+        event: getEventApi(context, def, instance),
         start: new Date(start),
         end: new Date(end),
         isStart: seg.isStart,

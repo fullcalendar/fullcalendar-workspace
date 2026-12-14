@@ -19,9 +19,8 @@ import { getElEventRange } from '../../events/components/el-event-range'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, hitTargetStore, isValidSegDownEl } from '../../interactions/hit-target'
 import type { CalendarContext } from '../../context/CalendarContext'
-import { buildEventApis } from '../../api/EventImpl'
 import { isInteractionValid } from '../../validation/validation'
-import { EventImpl } from '../../api/EventImpl'
+import { EventImpl, buildEventApis, buildRemovalRevert, getEventApi } from '../../api/EventImpl'
 import { getAppendableRoot } from '../../util/dom-manip'
 import classNames from '../../styles.module.css'
 import { HitDragging } from './HitDragging'
@@ -138,7 +137,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
       initialContext.calendarApi.unselect(ev) // unselect *date* selection
       initialContext.emitter.trigger('eventDragStart', {
         el: this.subjectEl,
-        event: new EventImpl(initialContext, eventRange.def, eventRange.instance),
+        event: getEventApi(initialContext, eventRange.def, eventRange.instance),
         jsEvent: ev.origEvent as MouseEvent, // Is this always a mouse event? See #4655
         view: initialContext.viewApi,
       } as EventDragStartInfo)
@@ -248,7 +247,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
       let { receivingContext, validMutation } = this
       let eventDef = this.eventRange!.def
       let eventInstance = this.eventRange!.instance
-      let eventApi = new EventImpl(initialContext, eventDef, eventInstance)
+      let eventApi = getEventApi(initialContext, eventDef, eventInstance)
       let relevantEvents = this.relevantEvents!
       let mutatedRelevantEvents = this.mutatedRelevantEvents!
       let { finalHit } = this.hitDragging
@@ -271,20 +270,14 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
             ))
           }
 
-          let updatedEventApi = new EventImpl(
-            initialContext,
-            mutatedRelevantEvents.defs[eventDef.defId],
-            eventInstance ? mutatedRelevantEvents.instances[eventInstance.instanceId] : null,
-          )
-
           initialContext.dispatch({
             type: 'MERGE_EVENTS',
             eventStore: mutatedRelevantEvents,
           })
 
           let eventChangeData: EventChangeInfo = {
-            oldEvent: eventApi,
-            event: updatedEventApi,
+            oldEvent: new EventImpl(initialContext, eventDef, eventInstance),
+            event: getEventApi(initialContext, eventDef, eventInstance),
             relatedEvents: buildEventApis(mutatedRelevantEvents, initialContext, eventInstance),
             revert() {
               initialContext.dispatch({
@@ -315,12 +308,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
           let eventRemoveData: EventRemoveInfo = {
             event: eventApi,
             relatedEvents: buildEventApis(relevantEvents, initialContext, eventInstance),
-            revert() {
-              initialContext.dispatch({
-                type: 'MERGE_EVENTS',
-                eventStore: relevantEvents,
-              })
-            },
+            revert: buildRemovalRevert(relevantEvents, initialContext),
           }
 
           initialContext.emitter.trigger('eventLeave', {
@@ -338,7 +326,6 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 
           let addedEventDef = mutatedRelevantEvents.defs[eventDef.defId]
           let addedEventInstance = mutatedRelevantEvents.instances[eventInstance.instanceId]
-          let addedEventApi = new EventImpl(receivingContext, addedEventDef, addedEventInstance)
 
           receivingContext.dispatch({
             type: 'MERGE_EVENTS',
@@ -346,7 +333,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
           })
 
           let eventAddData: EventAddInfo = {
-            event: addedEventApi,
+            event: getEventApi(receivingContext, addedEventDef, addedEventInstance),
             relatedEvents: buildEventApis(mutatedRelevantEvents, receivingContext, addedEventInstance),
             revert() {
               receivingContext.dispatch({

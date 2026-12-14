@@ -2,7 +2,7 @@ import {
   CalendarContext, PlainMs, DayCol, DayTableCell, DayTableModel, Hit,
   markerKey,
 } from '@fullcalendar/preact/protected-api'
-import { ResourceApi } from '../resource/api/ResourceApi'
+import { getResourceApi } from '../resource/api/ResourceApi'
 import { Resource } from '../resource/resource'
 import { HasEventsByDate } from '../resource/resource-filtering'
 import {
@@ -194,14 +194,11 @@ function buildResourceCellRows(
   return rows
 }
 
-/*
-What makes a day cell resource-specific. A fresh ResourceApi per cell is deliberate: in
-multi-row daygrid the same column is rebuilt for each week row.
-*/
+// what makes a day cell resource-specific
 function buildResourceCellFields(resource: Resource, date: PlainMs, context: CalendarContext) {
   return {
     key: resource.id + ':' + markerKey(date),
-    renderProps: { resource: new ResourceApi(context, resource) },
+    renderProps: { resource: getResourceApi(context, resource) },
     attrs: { 'data-resource-id': resource.id },
     className: '',
     dateSpanProps: { resourceId: resource.id },

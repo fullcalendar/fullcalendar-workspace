@@ -6,19 +6,20 @@ import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { PointerDragEvent } from '../interactions/pointer-types'
 import type { CalendarStore } from '../store/CalendarStore'
 import { Action } from '../store/actions'
-import { buildEventApis, eventApiToStore, EventImpl } from './EventImpl'
+import { buildEventApis, eventApiToStore, EventImpl, getEventApi } from './EventImpl'
 import { DateSpanInput, parseDateSpan } from '../events/date-span'
 import { parseEventSource } from '../event-sources/event-source-parse'
-import { EventSource } from '../event-sources/event-source'
+import { EventSource, EventSourceHash } from '../event-sources/event-source'
 import { parseEvent } from '../events/event-parse'
-import { eventTupleToStore } from '../events/event-store'
+import { EventStore, eventTupleToStore } from '../events/event-store'
 import { ViewSpec } from '../views/view-spec'
 import { triggerDateSelect, triggerDateUnselect } from '../interactions/date-callbacks'
 import { hashValuesToArray } from '../util/object'
 import { CalendarData } from '../store/data-types'
 import { CalendarApi } from './CalendarApi'
 import { ViewImpl } from './ViewImpl'
-import { EventSourceImpl } from './EventSourceImpl'
+import { EventSourceImpl, getEventSourceApi } from './EventSourceImpl'
+import { LiveApis } from './live-api'
 import { warn } from '../util/warn'
 import {
   CalendarOptions,
@@ -35,6 +36,9 @@ import { CalendarOptionsRefined } from '../options/options'
 
 export class CalendarApiImpl implements CalendarApi {
   store?: CalendarStore // set by the store, which is created together with this
+  _liveApis: LiveApis<any, any>[] = [] // each adds itself
+  _eventApis = new LiveApis<EventStore, EventImpl>(this, (data) => data.eventStore)
+  _eventSourceApis = new LiveApis<EventSourceHash, EventSourceImpl>(this, (data) => data.eventSources)
 
   getCurrentData(): CalendarData {
     return this.store!.getData()
@@ -312,20 +316,19 @@ export class CalendarApiImpl implements CalendarApi {
 
   addEvent(eventInput: EventInput, sourceInput?: EventSourceImpl | string | boolean): EventImpl | null {
     if (eventInput instanceof EventImpl) {
-      let def = eventInput._def
-      let instance = eventInput._instance
       let currentData = this.getCurrentData()
+      let { _def: def, _instance: instance } = eventInput
 
-      // not already present? don't want to add an old snapshot
-      if (!currentData.eventStore.defs[def.defId]) {
-        this.dispatch({
-          type: 'ADD_EVENTS',
-          eventStore: eventTupleToStore({ def, instance }), // TODO: better util for two args?
-        })
-        triggerEventAdd(this, eventInput)
+      // already present? don't want to add an old snapshot
+      if (currentData.eventStore.defs[def.defId]) {
+        return getEventApi(currentData, def, instance)
       }
 
-      return eventInput
+      return addParsedEvent(
+        this,
+        eventInput._calendarApi === this ? eventInput : new EventImpl(currentData, def, instance),
+        eventApiToStore(eventInput),
+      )
     }
 
     let state = this.getCurrentData()
@@ -350,18 +353,7 @@ export class CalendarApiImpl implements CalendarApi {
     let tuple = parseEvent(eventInput, eventSource, state)
 
     if (tuple) {
-      let newEventApi = new EventImpl(
-        state,
-        tuple.def,
-        tuple.def.recurringDef ? null : tuple.instance,
-      )
-      this.dispatch({
-        type: 'ADD_EVENTS',
-        eventStore: eventTupleToStore(tuple),
-      })
-      triggerEventAdd(this, newEventApi)
-
-      return newEventApi
+      return addParsedEvent(this, new EventImpl(state, tuple.def, tuple.instance), eventTupleToStore(tuple))
     }
 
     return null
@@ -378,14 +370,14 @@ export class CalendarApiImpl implements CalendarApi {
 
       if (def.publicId === id) {
         if (def.recurringDef) {
-          return new EventImpl(state, def, null)
+          return getEventApi(state, def)
         }
 
         for (let instanceId in instances) {
           let instance = instances[instanceId]
 
           if (instance.defId === def.defId) {
-            return new EventImpl(state, def, instance)
+            return getEventApi(state, def, instance)
           }
         }
       }
@@ -413,7 +405,7 @@ export class CalendarApiImpl implements CalendarApi {
     let sourceApis: EventSourceImpl[] = []
 
     for (let internalId in sourceHash) {
-      sourceApis.push(new EventSourceImpl(state, sourceHash[internalId]))
+      sourceApis.push(getEventSourceApi(state, sourceHash[internalId]))
     }
 
     return sourceApis
@@ -426,7 +418,7 @@ export class CalendarApiImpl implements CalendarApi {
 
     for (let sourceId in sourceHash) {
       if (sourceHash[sourceId].publicId === id) {
-        return new EventSourceImpl(state, sourceHash[sourceId])
+        return getEventSourceApi(state, sourceHash[sourceId])
       }
     }
 
@@ -436,27 +428,22 @@ export class CalendarApiImpl implements CalendarApi {
   addEventSource(sourceInput: EventSourceInput): EventSourceImpl {
     let state = this.getCurrentData()
 
-    if (sourceInput instanceof EventSourceImpl) {
-      // not already present? don't want to add an old snapshot
-      if (!state.eventSources[sourceInput.internalEventSource.sourceId]) {
-        this.dispatch({
-          type: 'ADD_EVENT_SOURCES',
-          sources: [sourceInput.internalEventSource],
-        })
-      }
+    let sourceApi = sourceInput instanceof EventSourceImpl && sourceInput._calendarApi === this ? sourceInput : null
+    let eventSource = sourceInput instanceof EventSourceImpl
+      ? sourceInput.internalEventSource
+      : parseEventSource(sourceInput, state)
 
-      return sourceInput
+    if (!eventSource) { // TODO: error?
+      return null
     }
 
-    let eventSource = parseEventSource(sourceInput, state)
-
-    if (eventSource) { // TODO: error otherwise?
+    // not already present? don't want to add an old snapshot
+    if (!state.eventSources[eventSource.sourceId]) {
+      this._eventSourceApis.add(sourceApi || new EventSourceImpl(state, eventSource))
       this.dispatch({ type: 'ADD_EVENT_SOURCES', sources: [eventSource] })
-
-      return new EventSourceImpl(state, eventSource)
     }
 
-    return null
+    return getEventSourceApi(this.getCurrentData(), eventSource)
   }
 
   removeAllEventSources(): void {
@@ -554,10 +541,12 @@ export class CalendarApiImpl implements CalendarApi {
   }
 }
 
-function triggerEventAdd(calendarApi: CalendarApiImpl, eventApi: EventImpl): void {
-  let { emitter } = calendarApi.getCurrentData()
+// with the object that will be its live one
+function addParsedEvent(calendarApi: CalendarApiImpl, eventApi: EventImpl, eventStore: EventStore): EventImpl {
+  calendarApi._eventApis.add(eventApi)
+  calendarApi.dispatch({ type: 'ADD_EVENTS', eventStore })
 
-  emitter.trigger('eventAdd', {
+  calendarApi.getCurrentData().emitter.trigger('eventAdd', {
     event: eventApi,
     relatedEvents: [],
     revert: () => {
@@ -567,6 +556,8 @@ function triggerEventAdd(calendarApi: CalendarApiImpl, eventApi: EventImpl): voi
       })
     },
   })
+
+  return eventApi
 }
 
 // Given a duration singular unit, like "week" or "day", finds a matching view spec.

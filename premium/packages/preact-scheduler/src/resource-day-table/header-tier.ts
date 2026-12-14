@@ -1,7 +1,7 @@
 import { DayHeaderInfo } from '@fullcalendar/preact/public-api'
 import { DateFormatter, PlainMs, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
 import { buildDateDataConfigs, buildDateRenderConfig, buildDateRowConfig, CellDataConfig, CellRenderConfig, RowConfig } from '@fullcalendar/preact/protected-api'
-import { ResourceApi } from '../resource/api/ResourceApi'
+import { getResourceApi } from '../resource/api/ResourceApi'
 import { ResourceHeaderInput } from './model'
 import { Resource } from '../resource/resource'
 import { ResourceDayHeaderInfo } from './info-types'
@@ -109,7 +109,7 @@ export function buildResourceRowConfigs(
     const dateDataConfigsPerResource = groups.map((group) => {
       const resource = group.resource as Resource
 
-      const resourceApi = new ResourceApi(context, resource)
+      const resourceApi = getResourceApi(context, resource)
       const resourceApiId = resourceApi.id
 
       return buildDateDataConfigs(
@@ -212,7 +212,7 @@ function buildResourceDataConfigs(
     : {}
 
   return resources.map((resource, i) => {
-    const resourceApi = new ResourceApi(context, resource)
+    const resourceApi = getResourceApi(context, resource)
     const resourceApiId = resourceApi.id
 
     return {

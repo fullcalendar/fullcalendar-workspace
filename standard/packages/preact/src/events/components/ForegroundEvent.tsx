@@ -9,6 +9,7 @@ import { Dictionary } from '../../util/object'
 import { ViewOptionsRefined } from '../../options/options'
 import { EventDisplayInfo } from './event-display-info'
 import { useEventElRef } from './useEventElRef'
+import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { ContentGenerator, generateClassName } from '../../render-hook/render-hook-types'
 import { joinClassNames } from '../../util/html'
@@ -119,6 +120,7 @@ export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEv
           !props.disableZindexes && classNames.z0,
         )}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName="eventContent"
         generator={options.eventContent}
         fallback={renderInnerContent}
@@ -172,6 +174,7 @@ function renderEventEdge(
           style={DISPLAY_CONTENTS}
           attrs={ARIA_HIDDEN}
           renderProps={renderProps}
+          revision={getRevision(renderProps)}
           generatorName={undefined}
           generator={content}
         />

@@ -1,15 +1,43 @@
 import { EventApi } from '@fullcalendar/preact/public-api'
-import { EventImpl, CalendarContext, Dictionary } from '@fullcalendar/preact/protected-api'
+import { LiveApi, LiveApis, getEventApi, warn, CalendarContext, Dictionary } from '@fullcalendar/preact/protected-api'
 import { Resource, getPublicId, ResourceHash } from '../resource'
 
-export class ResourceApi {
+/*
+With `new`, it's a copy of the resource at a moment, like `oldResource`. For its one live object, use getResourceApi
+*/
+export class ResourceApi extends LiveApi<ResourceHash> {
   constructor(
-    private _context: CalendarContext,
+    context: CalendarContext,
     public _resource: Resource,
   ) {
+    super(context, _resource.id)
+  }
+
+  _takeRecord(resourceStore: ResourceHash): boolean {
+    let resource = resourceStore[this._id]
+
+    if (resource && resource !== this._resource) {
+      this._resource = resource
+      this._revision += 1
+    }
+    return Boolean(resource)
+  }
+
+  // before a change. A copy may be behind. Returns whether the resource can be changed
+  private prepareChange(): boolean {
+    let isInCalendar = this._takeRecord(this._context.resourceStore)
+
+    if (!isInCalendar) {
+      warn('A resource that isn\'t in the calendar anymore can\'t be changed.')
+    }
+    return isInCalendar
   }
 
   setProp(name: string, value: any) {
+    if (!this.prepareChange()) {
+      return
+    }
+
     let oldResource = this._resource
 
     this._context.dispatch({
@@ -19,10 +47,14 @@ export class ResourceApi {
       propValue: value,
     })
 
-    this.sync(oldResource)
+    this.triggerChange(oldResource)
   }
 
   setExtendedProp(name: string, value: any) {
+    if (!this.prepareChange()) {
+      return
+    }
+
     let oldResource = this._resource
 
     this._context.dispatch({
@@ -32,20 +64,19 @@ export class ResourceApi {
       propValue: value,
     })
 
-    this.sync(oldResource)
+    this.triggerChange(oldResource)
   }
 
-  // after a prop change: the wrapper gets the new resource, then resourceChange
-  private sync(oldResource: Resource) {
+  // after a prop change: resourceChange
+  private triggerChange(oldResource: Resource) {
     let context = this._context
     let resourceId = oldResource.id
 
-    // TODO: what if dispatch didn't complete synchronously?
-    this._resource = context.getCurrentData().resourceStore[resourceId]
+    this._takeRecord(context.resourceStore) // if it's a copy
 
     context.emitter.trigger('resourceChange', {
       oldResource: new ResourceApi(context, oldResource),
-      resource: this,
+      resource: getResourceApi(context, oldResource),
       revert() {
         context.dispatch({
           type: 'ADD_RESOURCE', // function as a merge. TODO: rename
@@ -58,8 +89,13 @@ export class ResourceApi {
   }
 
   remove() {
+    if (!this.prepareChange()) {
+      return
+    }
+
     let context = this._context
     let internalResource = this._resource
+    let resource = getResourceApi(context, internalResource)
     let resourceId = internalResource.id
 
     context.dispatch({
@@ -68,8 +104,9 @@ export class ResourceApi {
     })
 
     context.emitter.trigger('resourceRemove', {
-      resource: this,
+      resource,
       revert() {
+        getResourceApis(context).add(resource)
         context.dispatch({
           type: 'ADD_RESOURCE', // function as a merge. TODO: rename
           resourceHash: {
@@ -82,29 +119,20 @@ export class ResourceApi {
 
   getParent(): ResourceApi | null {
     let context = this._context
-    let parentId = this._resource.parentId
+    let parent = context.resourceStore[this._resource.parentId]
 
-    if (parentId) {
-      return new ResourceApi(
-        context,
-        context.getCurrentData().resourceStore[parentId],
-      )
-    }
-
-    return null
+    return parent ? getResourceApi(context, parent) : null
   }
 
   getChildren(): ResourceApi[] {
     let thisResourceId = this._resource.id
     let context = this._context
-    let { resourceStore } = context.getCurrentData()
+    let { resourceStore } = context
     let childApis: ResourceApi[] = []
 
     for (let resourceId in resourceStore) {
       if (resourceStore[resourceId].parentId === thisResourceId) {
-        childApis.push(
-          new ResourceApi(context, resourceStore[resourceId]),
-        )
+        childApis.push(getResourceApi(context, resourceStore[resourceId]))
       }
     }
 
@@ -118,7 +146,7 @@ export class ResourceApi {
   getEvents(): EventApi[] {
     let thisResourceId = this._resource.id
     let context = this._context
-    let { defs, instances } = context.getCurrentData().eventStore
+    let { defs, instances } = context.eventStore
     let eventApis: EventApi[] = []
 
     for (let instanceId in instances) {
@@ -126,7 +154,7 @@ export class ResourceApi {
       let def = defs[instance.defId]
 
       if (def.resourceIds.indexOf(thisResourceId) !== -1) { // inefficient!!!
-        eventApis.push(new EventImpl(context, def, instance))
+        eventApis.push(getEventApi(context, def, instance))
       }
     }
 
@@ -187,11 +215,26 @@ export class ResourceApi {
   }
 }
 
+declare module '@fullcalendar/preact/protected-api' {
+  interface CalendarApiImpl {
+    _resourceApis?: LiveApis<ResourceHash, ResourceApi>
+  }
+}
+
+export function getResourceApis({ calendarApi }: CalendarContext): LiveApis<ResourceHash, ResourceApi> {
+  return calendarApi._resourceApis ??= new LiveApis(calendarApi, (data) => data.resourceStore)
+}
+
+// the resource's one live object
+export function getResourceApi(context: CalendarContext, resource: Resource): ResourceApi {
+  return getResourceApis(context).get(resource.id, () => new ResourceApi(context, resource))
+}
+
 export function buildResourceApis(resourceStore: ResourceHash, context: CalendarContext) {
   let resourceApis: ResourceApi[] = []
 
   for (let resourceId in resourceStore) {
-    resourceApis.push(new ResourceApi(context, resourceStore[resourceId]))
+    resourceApis.push(getResourceApi(context, resourceStore[resourceId]))
   }
 
   return resourceApis

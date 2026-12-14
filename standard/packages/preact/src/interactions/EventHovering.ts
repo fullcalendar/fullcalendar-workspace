@@ -1,5 +1,5 @@
 import { listenToHoverBySelector } from '../util/dom-event'
-import { EventImpl } from '../api/EventImpl'
+import { EventImpl, getEventApi } from '../api/EventImpl'
 import { getElEventRange } from '../events/components/el-event-range'
 import { Interaction } from './interaction'
 import { HitTarget, isValidSegDownEl } from './hit-target'
@@ -68,7 +68,7 @@ export class EventHovering extends Interaction {
 
     context.emitter.trigger(publicEvName, {
       el: segEl,
-      event: new EventImpl(
+      event: getEventApi(
         context,
         eventRange.def,
         eventRange.instance,

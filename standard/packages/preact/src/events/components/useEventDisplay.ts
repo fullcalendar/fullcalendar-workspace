@@ -8,7 +8,7 @@ import {
   getEventTagAndAttrs,
 } from './event-display-info'
 import { ViewContext } from '../../context/ViewContext'
-import { EventImpl } from '../../api/EventImpl'
+import { EventImpl, getEventApi } from '../../api/EventImpl'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { joinClassNames } from '../../util/html'
 import { ViewOptionsRefined } from '../../options/options'
@@ -52,11 +52,13 @@ export function useEventDisplay(
   )
   const [tag, attrs, isInteractive] = getEventTagAndAttrs(eventRange, context)
 
-  // stable while def/instance are, even though eventRange gets reconstructed a lot
-  const eventApi = useMemo(
-    () => new EventImpl(context, eventRange.def, eventRange.instance),
-    [context, eventRange.def, eventRange.instance],
+  // a mirror's event has the dates it would be dropped at. Stable while def/instance are, even though
+  // eventRange gets reconstructed a lot
+  const mirrorEventApi = useMemo(
+    () => props.isMirror ? new EventImpl(context, eventRange.def, eventRange.instance) : null,
+    [props.isMirror, context, eventRange.def, eventRange.instance],
   )
+  const eventApi = mirrorEventApi || getEventApi(context, eventRange.def, eventRange.instance)
   // stable, so <CustomContent>'s shallow renderProps check can skip re-running eventContent
   const eventOptions = useMemo(
     () => ({ eventOverlap: Boolean(options.eventOverlap) }),

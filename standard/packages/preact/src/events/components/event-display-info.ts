@@ -6,7 +6,7 @@ import { rangeContainsMarker, DayRange } from '../../datelib/date-range'
 import { DateFormatter, DateTimeRangeFormatPartWithWeek } from '../../datelib/formatting-interface'
 import { addMs, PlainMs, startOfDay } from '../../datelib/marker'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
-import { EventImpl } from '../../api/EventImpl'
+import { EventImpl, getEventApi } from '../../api/EventImpl'
 import { EventApi } from '../../api/EventApi'
 import { ViewContext } from '../../context/ViewContext'
 import { ViewApi } from '../../api/ViewApi'
@@ -216,7 +216,7 @@ export function getEventTagAndAttrs(eventRange: EventRenderRange, context: ViewC
     attrs = createAriaKeyboardAttrs((ev: UIEvent) => {
       emitter.trigger('eventClick', {
         el: ev.target as HTMLElement,
-        event: new EventImpl(context, def, instance),
+        event: getEventApi(context, def, instance),
         jsEvent: ev as MouseEvent,
         view: context.viewApi,
       })

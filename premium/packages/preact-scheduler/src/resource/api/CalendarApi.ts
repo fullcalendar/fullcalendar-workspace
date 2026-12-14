@@ -1,5 +1,5 @@
 import { CalendarApiImpl } from '@fullcalendar/preact/protected-api'
-import { ResourceApi } from './ResourceApi'
+import { ResourceApi, buildResourceApis, getResourceApi, getResourceApis } from './ResourceApi'
 import { ResourceInput, ResourceHash, Resource } from '../resource'
 import { buildResourceHash, parseResources } from '../resource-entries'
 import { ResourceAction } from '../store/actions'
@@ -44,6 +44,11 @@ CalendarApiImpl.prototype.addResource = function ( // eslint-disable-line func-n
     resourceHash = buildResourceHash(entries)
   }
 
+  let resourceApi = input instanceof ResourceApi && input._calendarApi === this
+    ? input
+    : new ResourceApi(currentState, resource)
+
+  getResourceApis(currentState).add(resourceApi)
   this.dispatch({
     type: 'ADD_RESOURCE',
     resourceHash,
@@ -54,8 +59,7 @@ CalendarApiImpl.prototype.addResource = function ( // eslint-disable-line func-n
     this.trigger('_resourceScrollRequest', resource.id)
   }
 
-  let resourceApi = new ResourceApi(currentState, resource)
-
+  resourceApi = getResourceApi(currentState, resource)
   currentState.emitter.trigger('resourceAdd', {
     resource: resourceApi,
     revert: () => {
@@ -77,7 +81,7 @@ CalendarApiImpl.prototype.getResourceById = function (this: CalendarApiImpl, id:
     let rawResource = currentState.resourceStore[id]
 
     if (rawResource) {
-      return new ResourceApi(currentState, rawResource)
+      return getResourceApi(currentState, rawResource)
     }
   }
 
@@ -86,36 +90,12 @@ CalendarApiImpl.prototype.getResourceById = function (this: CalendarApiImpl, id:
 
 CalendarApiImpl.prototype.getResources = function (this: CalendarApiImpl): ResourceApi[] { // eslint-disable-line func-names
   let currentState = this.getCurrentData()
-  let { resourceStore } = currentState
-  let resourceApis: ResourceApi[] = []
 
-  if (resourceStore) { // guard against calendar with no resource functionality
-    for (let resourceId in resourceStore) {
-      resourceApis.push(
-        new ResourceApi(currentState, resourceStore[resourceId]),
-      )
-    }
-  }
-
-  return resourceApis
+  return buildResourceApis(currentState.resourceStore, currentState)
 }
 
 CalendarApiImpl.prototype.getTopLevelResources = function (this: CalendarApiImpl): ResourceApi[] { // eslint-disable-line func-names
-  let currentState = this.getCurrentData()
-  let { resourceStore } = currentState
-  let resourceApis: ResourceApi[] = []
-
-  if (resourceStore) { // guard against calendar with no resource functionality
-    for (let resourceId in resourceStore) {
-      if (!resourceStore[resourceId].parentId) {
-        resourceApis.push(
-          new ResourceApi(currentState, resourceStore[resourceId]),
-        )
-      }
-    }
-  }
-
-  return resourceApis
+  return this.getResources().filter((resourceApi) => !resourceApi._resource.parentId)
 }
 
 CalendarApiImpl.prototype.refetchResources = function (this: CalendarApiImpl) { // eslint-disable-line func-names

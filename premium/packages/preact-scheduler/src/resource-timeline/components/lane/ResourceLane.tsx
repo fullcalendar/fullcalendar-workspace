@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -8,7 +8,7 @@ import { TimelineFg } from '../../../timeline/components/TimelineFg'
 import { TimelineBg } from '../../../timeline/components/TimelineBg'
 import { TimelineLaneSlicer } from '../../../timeline/TimelineLaneSlicer'
 import { ResourceLaneContentArgInput, ResourceLaneInfo } from '../../info-types'
-import { ResourceApi } from '../../../resource/public-api'
+import { ResourceApi, getResourceApi } from '../../../resource/api/ResourceApi'
 import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
 
 export interface ResourceLaneProps extends AriaCellInput {
@@ -193,7 +193,7 @@ export function useResourceLane(
   )
   const eventRenderProps = useMemo(
     () => buildResourceEventRenderProps(renderProps.resource),
-    [renderProps.resource],
+    [renderProps], // not its `resource`, which is the same object after a change
   )
   const dateSpanProps = useMemo(() => buildResourceDateSpanProps(resource.id), [resource.id])
 
@@ -271,6 +271,7 @@ export function renderResourceLaneInner(
           generateClassName(options.resourceLaneTopClass, renderProps),
         )}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName='resourceLaneTopContent'
         generator={options.resourceLaneTopContent}
       />
@@ -284,6 +285,7 @@ export function renderResourceLaneInner(
           generateClassName(options.resourceLaneBottomClass, renderProps),
         )}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName='resourceLaneBottomContent'
         generator={options.resourceLaneBottomContent}
       />
@@ -305,7 +307,7 @@ export function buildResourceEventRenderProps(resource: ResourceApi) {
 
 export function refineResourceLaneRenderProps(input: ResourceLaneContentArgInput): ResourceLaneInfo {
   return {
-    resource: new ResourceApi(input.context, input.resource),
+    resource: getResourceApi(input.context, input.resource),
     options: { eventOverlap: input.eventOverlap },
   }
 }

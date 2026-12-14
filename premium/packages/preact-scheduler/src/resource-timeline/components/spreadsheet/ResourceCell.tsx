@@ -3,6 +3,7 @@ import {
   CustomContent,
   ViewContext,
   generateClassName,
+  getRevision,
   useRenderHookEl,
   useReportedSize,
   useStableCallback,
@@ -10,7 +11,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type ReactNode, createElement, memo, useMemo, type Ref } from 'react'
-import { ResourceApi } from '../../../resource/api/ResourceApi'
+import { getResourceApi } from '../../../resource/api/ResourceApi'
 import { Resource } from '../../../resource/resource'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
@@ -119,6 +120,7 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
           classNames.z1,
         )}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName="resourceCellContent"
         generator={colSpec.cellContent}
         fallback={renderResourceInner}
@@ -142,7 +144,7 @@ interface RenderPropsInput {
 
 function refineRenderProps(input: RenderPropsInput): ResourceCellInfo {
   return {
-    resource: new ResourceApi(input.context, input.resource),
+    resource: getResourceApi(input.context, input.resource),
     field: input.field,
     fieldValue: input.fieldValue,
     view: input.context.viewApi,

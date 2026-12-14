@@ -10,47 +10,58 @@ import { DateValue, toPlainMs, toPlainRange, toZonedMs, toZonedRange } from '../
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { createFormatter } from '../datelib/formatting'
 import { CalendarContext } from '../context/CalendarContext'
-import { EventStore, getRelevantEvents } from '../events/event-store'
+import { EventStore, filterEventStoreDefs, getRelevantEvents } from '../events/event-store'
 import { Dictionary } from '../util/object'
 import { warn } from '../util/warn'
 import { EventApi } from './EventApi'
-import { EventSourceImpl } from './EventSourceImpl'
+import { EventSourceImpl, getEventSourceApi } from './EventSourceImpl'
+import { LiveApi } from './live-api'
 import {
   DateInput,
   DurationInput,
   FormatterInput,
 } from './public-types'
 
-export class EventImpl implements EventApi {
-  _context: CalendarContext
+/*
+With `new`, it's a copy of the event at a moment, like `oldEvent` or a drag's preview. For its one live object, use
+getEventApi
+*/
+export class EventImpl extends LiveApi<EventStore> implements EventApi {
   _def: EventDef
   _instance: EventInstance | null
   // instance will be null if expressing a recurring event that has no current instances,
   // OR if trying to validate an incoming external event that has no dates assigned
 
-  constructor(context: CalendarContext, def: EventDef, instance?: EventInstance) {
-    this._context = context
+  constructor(context: CalendarContext, def: EventDef, instance?: EventInstance | null) {
+    super(context, instance ? instance.instanceId : def.defId)
     this._def = def
     this._instance = instance || null
   }
 
-  /*
-  Takes the event as it is in the calendar now, if it's still there, so a change is computed from it.
-  This object may be from before another EventApi object, or a refetch (which keeps the event's ids),
-  changed it
-  */
-  private takeCurrent(): void {
-    let { eventStore, dateEnv } = this._context.getCurrentData()
-    let instance = this._instance && eventStore.instances[this._instance.instanceId]
+  _takeRecord({ defs, instances }: EventStore): boolean {
+    let instance = instances[this._id] || null
+    let def = defs[instance ? instance.defId : this._id]
 
-    if (instance) {
+    if (def && (def !== this._def || instance !== this._instance)) {
+      this._def = def
       this._instance = instance
-      this._def = eventStore.defs[instance.defId]
+      this._revision += 1
     }
 
-    if (this._context.dateEnv !== dateEnv) { // ex: the time zone changed
-      this._context = { ...this._context, dateEnv }
+    return Boolean(def)
+  }
+
+  /*
+  Before a change, which is computed from the event as it is now. A copy may be behind. Returns whether the
+  event can be changed
+  */
+  private prepareChange(): boolean {
+    let isInCalendar = this._takeRecord(this._context.eventStore)
+
+    if (!isInCalendar) {
+      warn('An event that isn\'t in the calendar anymore can\'t be changed.')
     }
+    return isInCalendar
   }
 
   /*
@@ -96,10 +107,9 @@ export class EventImpl implements EventApi {
   }
 
   setStart(startInput: DateInput, options: { granularity?: string, maintainDuration?: boolean } = {}): void {
-    this.takeCurrent()
     let start = this._context.dateEnv.createMarkerMeta(startInput)
 
-    if (start && this._instance) { // TODO: warning if parsed bad
+    if (start && this.prepareChange() && this._instance) { // TODO: warning if parsed bad
       let delta = this.computeDelta('start', start, options.granularity)
 
       this.mutate(options.maintainDuration ? { datesDelta: delta } : { startDelta: delta })
@@ -107,10 +117,9 @@ export class EventImpl implements EventApi {
   }
 
   setEnd(endInput: DateInput | null, options: { granularity?: string } = {}): void {
-    this.takeCurrent()
     let end = endInput != null ? this._context.dateEnv.createMarkerMeta(endInput) : null
 
-    if (this._instance) {
+    if (this.prepareChange() && this._instance) {
       if (end) {
         this.mutate({ endDelta: this.computeDelta('end', end, options.granularity) })
       } else if (endInput == null) { // TODO: warning if parsed bad
@@ -120,14 +129,13 @@ export class EventImpl implements EventApi {
   }
 
   setDates(startInput: DateInput, endInput: DateInput | null, options: { allDay?: boolean, granularity?: string } = {}): void {
-    this.takeCurrent()
     let { dateEnv } = this._context
     let { allDay, granularity } = options
     let standardProps = { allDay } as any
     let start = dateEnv.createMarkerMeta(startInput)
     let end = endInput != null ? dateEnv.createMarkerMeta(endInput) : null
 
-    if (!start || (endInput != null && !end) || !this._instance) {
+    if (!start || (endInput != null && !end) || !this.prepareChange() || !this._instance) {
       return // TODO: warning if parsed bad
     }
 
@@ -199,7 +207,10 @@ export class EventImpl implements EventApi {
   }
 
   setAllDay(allDay: boolean, options: { maintainDuration?: boolean } = {}): void {
-    this.takeCurrent()
+    if (!this.prepareChange()) {
+      return
+    }
+
     let standardProps = { allDay } as any
     let { maintainDuration } = options
 
@@ -227,13 +238,12 @@ export class EventImpl implements EventApi {
   }
 
   mutate(mutation: EventMutation): void { // meant to be private. but plugins need access
-    this.takeCurrent()
-    let instance = this._instance
+    let instance = this.prepareChange() && this._instance
 
     if (instance) {
       let def = this._def
       let context = this._context
-      let { eventStore } = context.getCurrentData()
+      let { eventStore } = context
       let relevantEvents = getRelevantEvents(eventStore, instance.instanceId)
       let eventConfigBase: EventUiBases = {
         base: { // HACK. always allow API to mutate events
@@ -252,9 +262,8 @@ export class EventImpl implements EventApi {
 
       relevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
 
-      let oldEvent = new EventImpl(context, def, instance) // snapshot
-      this._def = relevantEvents.defs[def.defId]
-      this._instance = relevantEvents.instances[instance.instanceId]
+      let oldEvent = new EventImpl(context, def, instance)
+      this._takeRecord(relevantEvents) // now, since a dispatch within another one waits for that
 
       context.dispatch({
         type: 'MERGE_EVENTS',
@@ -263,7 +272,7 @@ export class EventImpl implements EventApi {
 
       context.emitter.trigger('eventChange', {
         oldEvent,
-        event: this,
+        event: getEventApi(context, def, instance),
         relatedEvents: buildEventApis(relevantEvents, context, instance),
         revert() {
           context.dispatch({
@@ -276,37 +285,32 @@ export class EventImpl implements EventApi {
   }
 
   remove(): void {
-    this.takeCurrent()
+    if (!this.prepareChange()) {
+      return
+    }
+
     let context = this._context
-    let asStore = eventApiToStore(this)
+    let { _def: def } = this
+    let event = getEventApi(context, def, this._instance)
+    let eventStore = filterEventStoreDefs(context.eventStore, (otherDef) => otherDef === def)
+    let revert = buildRemovalRevert(eventStore, context)
 
     context.dispatch({
       type: 'REMOVE_EVENTS',
-      eventStore: asStore,
+      eventStore,
     })
 
     context.emitter.trigger('eventRemove', {
-      event: this,
+      event,
       relatedEvents: [],
-      revert() {
-        context.dispatch({
-          type: 'MERGE_EVENTS',
-          eventStore: asStore,
-        })
-      },
+      revert,
     })
   }
 
   get source(): EventSourceImpl | null {
-    let { sourceId } = this._def
+    let eventSource = this._context.eventSources[this._def.sourceId]
 
-    if (sourceId) {
-      return new EventSourceImpl(
-        this._context,
-        this._context.getCurrentData().eventSources[sourceId],
-      )
-    }
-    return null
+    return eventSource ? getEventSourceApi(this._context, eventSource) : null
   }
 
   get start(): Date | null {
@@ -417,6 +421,28 @@ export class EventImpl implements EventApi {
   }
 }
 
+// the event's one live object
+export function getEventApi(context: CalendarContext, def: EventDef, instance?: EventInstance | null): EventImpl {
+  return context.calendarApi._eventApis.get(
+    instance ? instance.instanceId : def.defId,
+    () => new EventImpl(context, def, instance),
+  )
+}
+
+/*
+For `revert` after these are removed. Call it before. Their EventApi objects will be live again, and recurring
+events have all their occurrences, also if the calendar shows other dates by then
+*/
+export function buildRemovalRevert(eventStore: EventStore, context: CalendarContext): () => void {
+  let { _eventApis: eventApis } = context.calendarApi
+  let apis = eventApis.getMade(Object.keys({ ...eventStore.defs, ...eventStore.instances }))
+
+  return () => {
+    eventApis.add(...apis)
+    context.dispatch({ type: 'ADD_EVENTS', eventStore })
+  }
+}
+
 export function eventApiToStore(eventApi: EventImpl): EventStore {
   let def = eventApi._def
   let instance = eventApi._instance
@@ -439,7 +465,7 @@ export function buildEventApis(eventStore: EventStore, context: CalendarContext,
     let def = defs[instance.defId]
 
     if (instance.instanceId !== excludeInstanceId) {
-      eventApis.push(new EventImpl(context, def, instance))
+      eventApis.push(getEventApi(context, def, instance))
     }
   }
 

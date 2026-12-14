@@ -18,7 +18,7 @@ import { getHitStart } from '../../interactions/hit'
 import type { EventInstance } from '../../events/event-instance'
 import { buildDatesFromStart } from '../../events/default-event-end'
 import { refineEventDef } from '../../events/event-parse'
-import { EventImpl } from '../../api/EventImpl'
+import { getEventApi } from '../../api/EventImpl'
 import classNames from '../../styles.module.css'
 import { guid } from '../../util/misc'
 import { HitDragging } from '../interactions/HitDragging'
@@ -162,7 +162,7 @@ export class ExternalElementDragging {
 
         // signal that an external event landed
         receivingContext.emitter.trigger('eventReceive', {
-          event: new EventImpl(
+          event: getEventApi(
             receivingContext,
             droppableEvent.def,
             droppableEvent.instance,

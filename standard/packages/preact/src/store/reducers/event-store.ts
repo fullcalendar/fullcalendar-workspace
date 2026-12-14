@@ -158,7 +158,8 @@ function switchOccurrences(
 
 function addEvent(eventStore: EventStore, subset: EventStore, expandRange: DateRange | null, context: CalendarContext): EventStore {
   if (expandRange) {
-    subset = expandRecurring(subset, { kind: 'plain', range: expandRange }, context)
+    // an event that's added again after it was removed keeps its edits
+    subset = expandRecurring(subset, { kind: 'plain', range: expandRange }, context, true)
   }
 
   return mergeEventStores(eventStore, subset)

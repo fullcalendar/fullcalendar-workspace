@@ -228,7 +228,8 @@ export { MeasuredHeightHarness } from './layout/MeasuredHeightHarness'
 export { ViewContainer } from './views/ViewContainer'
 
 export { CalendarApiImpl } from './api/CalendarApiImpl'
-export { EventImpl } from './api/EventImpl'
+export { EventImpl, getEventApi, buildEventApis } from './api/EventImpl'
+export { LiveApi, LiveApis, getRevision } from './api/live-api'
 
 export { CalendarMediaRoot, computeRootClassName } from './calendar/CalendarMediaRoot'
 export { RenderId } from './render-hook/RenderId'

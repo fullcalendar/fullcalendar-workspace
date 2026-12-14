@@ -15,6 +15,7 @@ import { watchSize } from '../../layout/resize-observer'
 import { isDimsEqual } from '../../layout/dims'
 import { getDateMeta, DateMeta } from '../../date-profile/date-meta'
 import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
+import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
@@ -204,6 +205,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
             }
             className={generateClassName(options.dayCellTopInnerClass, renderProps)}
             renderProps={renderProps}
+            revision={getRevision(renderProps)}
             generatorName="dayCellTopContent"
             generator={options.dayCellTopContent}
             fallback={renderTopInner}

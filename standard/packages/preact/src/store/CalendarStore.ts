@@ -331,6 +331,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
         ;({ state, data } = reduce(state, data, action))
 
+        for (const liveApis of calendarApi._liveApis) {
+          liveApis.sync(data)
+        }
+
         // outside React, the reduced data is what renders. React's CalendarInner syncs on commit
         if (!isMountGated && isMounted) {
           syncController(data.calendarOptions.controller)

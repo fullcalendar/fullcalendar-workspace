@@ -2,8 +2,9 @@ import { memo, useMemo } from 'react'
 import { EventDisplayInfo, EventTextInfo } from './event-display-info'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { useEventElRef } from './useEventElRef'
-import { EventImpl } from '../../api/EventImpl'
+import { getEventApi } from '../../api/EventImpl'
 import { joinClassNames } from '../../util/html'
+import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { generateClassName } from '../../render-hook/render-hook-types'
@@ -30,10 +31,7 @@ export const BgEvent = memo(function BgEvent(props: BgEventProps) {
   const { options } = context
   const eventUi = eventRange.ui
 
-  const eventApi = useMemo(
-    () => new EventImpl(context, eventRange.def, eventRange.instance),
-    [context, eventRange.def, eventRange.instance],
-  )
+  const eventApi = getEventApi(context, eventRange.def, eventRange.instance)
   const eventOverlap = Boolean(options.eventOverlap)
   const renderPropsOptions = useMemo(() => ({ eventOverlap }), [eventOverlap])
   const subcontentRenderProps: EventTextInfo = {
@@ -102,6 +100,7 @@ export const BgEvent = memo(function BgEvent(props: BgEventProps) {
         tag='div'
         className={innerClassName}
         renderProps={renderProps}
+        revision={getRevision(renderProps)}
         generatorName="backgroundEventContent"
         generator={options.backgroundEventContent}
         fallback={renderInnerContent}

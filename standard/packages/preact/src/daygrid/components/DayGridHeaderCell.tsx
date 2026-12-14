@@ -1,4 +1,5 @@
 import { joinClassNames } from '../../util/html'
+import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { renderText, generateClassName } from '../../render-hook/render-hook-types'
 import { useDateEnv } from '../../context/useGranularContexts'
@@ -242,6 +243,7 @@ function DayGridHeaderCellLabel<
         attrs={dataConfig.innerAttrs}
         className={generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps)}
         renderProps={finalRenderProps}
+        revision={getRevision(finalRenderProps)}
         generatorName={renderConfig.generatorName}
         generator={renderConfig.customGenerator}
         fallback={renderText}

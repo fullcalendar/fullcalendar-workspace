@@ -22,6 +22,7 @@ export interface CustomContentProps<RenderProps> {
   attrs?: ElAttrs
   elRef?: Ref<HTMLElement>
   renderProps: RenderProps
+  revision?: number // needed if renderProps has a live `event` or `resource`. See getRevision
   generatorName: string | undefined // for Vue/Angular, if `generator` is undefined
   generator?: ContentGenerator<RenderProps>
   fallback?: (renderProps: RenderProps) => ReactNode

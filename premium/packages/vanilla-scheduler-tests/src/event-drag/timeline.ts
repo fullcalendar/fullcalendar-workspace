@@ -68,7 +68,11 @@ describe('event dragging in timeline', () => {
   })
 
   it('gives eventAllow the dragged event with its dates', async () => {
-    const eventAllow = vi.fn<AllowFunc>(() => true)
+    let draggedStartStr: string | undefined
+    const eventAllow = vi.fn<AllowFunc>((_dropInfo, draggedEvent) => {
+      draggedStartStr = draggedEvent!.startStr // changes after the drop
+      return true
+    })
     const calendar = initCalendar({ ...options, events: [event], eventAllow })
     await waitForSettle()
 
@@ -79,8 +83,8 @@ describe('event dragging in timeline', () => {
     )
 
     expect(eventAllow).toHaveBeenCalled()
-    const [dropInfo, draggedEvent] = eventAllow.mock.calls.at(-1)!
-    expect(draggedEvent.startStr).toBe('2015-11-29T02:00:00Z')
+    const [dropInfo] = eventAllow.mock.calls.at(-1)!
+    expect(draggedStartStr).toBe('2015-11-29T02:00:00Z')
     expect(dropInfo.startStr).toBe('2015-11-29T05:00:00Z')
     expect(dropInfo.resource.id).toBe('a')
   })

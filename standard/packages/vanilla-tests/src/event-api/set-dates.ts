@@ -214,33 +214,40 @@ describe('setting event dates', () => {
     })
   })
 
-  /*
-  An inverse-background event renders as segments that aren't tied to an instance of the event.
-  Mutating the event given to their content hooks does nothing.
-  */
-  it('ignores date changes made through a non-instance event', async () => {
-    let renderCnt = 0
+  // its segments aren't tied to an occurrence
+  it('changes an inverse-background event through the object its content hook gets', async () => {
+    const backgroundEventContent = vi.fn()
     const calendar = initCalendar({
       initialView: 'dayGridWeek',
       initialDate: '2018-09-03',
       events: [
         { id: '1', start: '2018-09-04', display: 'inverse-background' }, // renders two segments
       ],
-      backgroundEventContent(info) {
-        renderCnt += 1
-        if (renderCnt === 2) {
-          info.event.setStart('2018-08-04')
-          info.event.setEnd('2018-10-04')
-          info.event.setDates('2018-08-04', '2018-10-04')
-        }
-      },
+      backgroundEventContent,
     })
     await waitForSettle()
 
-    expect(renderCnt).toBe(2 * strictModeFactor)
+    expect(backgroundEventContent).toHaveBeenCalledTimes(2 * strictModeFactor)
+    const { event } = backgroundEventContent.mock.lastCall![0]
+    event.setStart('2018-09-05')
+    expect(event.startStr).toBe('2018-09-05')
+    expect(calendar.getEventById('1')!.startStr).toBe('2018-09-05')
+  })
+
+  it('ignores date changes of a recurring event from getEventById, which has no dates', () => {
+    const eventChange = vi.fn()
+    const calendar = initCalendar({
+      initialView: 'dayGridWeek',
+      initialDate: '2018-09-03',
+      events: [{ id: '1', daysOfWeek: [2] }],
+      eventChange,
+    })
     const event = calendar.getEventById('1')!
-    expect(getDates(event)).toEqual(['2018-09-04', null])
-    expect(event.allDay).toBe(true)
+    event.setStart('2018-08-04')
+    event.setEnd('2018-10-04')
+    event.setDates('2018-08-04', '2018-10-04')
+    expect(eventChange).not.toHaveBeenCalled()
+    expect(getDates(calendar.getEvents()[0])).toEqual(['2018-09-04', null])
   })
 
   describe('on an EventApi object from before the event moved', () => {

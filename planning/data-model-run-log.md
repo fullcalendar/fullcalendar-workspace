@@ -112,3 +112,28 @@ spec, and checked with the event, source, option and resource specs in both runt
 - Left: an array source with an object `constraint` redraws all its events when one changes, since each parse makes
   a new one.
 
+
+## Step 5: one live object per event
+
+- `api/live-api.ts` has the base of the three API objects (`LiveApi`) and a calendar's map of them (`LiveApis`).
+  `CalendarStore` syncs each map right after each reduce, so a callback never sees an old object, and reads stay
+  plain field reads. Only objects that were asked for are in it.
+- `getEventApi`, `getResourceApi` and `getEventSourceApi` give the live object. `new EventImpl(…)` makes a copy
+  of a moment, for `oldEvent`, drag previews and validation.
+- **The memoized content needs a `revision` prop wherever `renderProps` has an event or a resource.** The specs go
+  through each render hook. A wrapper that found the objects by itself made the first render 5% slower.
+- An inverse background's `info.event` now has its dates, and can be changed. It had none, and ignored changes.
+- A removed source's object now has its last record, which said it was already fetched. So sources that are added
+  are always fetched.
+- `addEvent`, `addResource` and `addEventSource` with another calendar's object make a new one.
+- Header cells of resources aren't drawn again when navigating, and a renamed resource only redraws its own
+  columns. Each had a new `ResourceApi` before.
+
+**Verified:** 61 of the 80 new specs fail on the previous commit. Two existing specs changed: one read the dates of
+an event given to `eventAllow` after the drop, and one expected changes to an inverse background to be ignored.
+All suites pass in both runtimes (standard 2,463 and 13 skipped, scheduler 1,016 and 13; React 2,476, and 1,028
+and 1), and Vue's and Angular's. DOM snapshots identical, and no hook is called more.
+
+**Sizes:** `fullcalendar` 93,488 B (563 B more), scheduler 36,193 B (231 B more).
+
+**Timings:** the same as before this step (median of 4 runs over all Preact scenarios: 175 ms, against 183).

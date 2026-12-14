@@ -17,9 +17,8 @@ import { getElEventRange } from '../../events/components/el-event-range'
 import type { EventInteractionState } from '../../interactions/event-interaction-state'
 import { Interaction } from '../../interactions/interaction'
 import { HitTarget, isValidSegDownEl } from '../../interactions/hit-target'
-import { buildEventApis } from '../../api/EventImpl'
 import { isInteractionValid } from '../../validation/validation'
-import { EventImpl } from '../../api/EventImpl'
+import { EventImpl, buildEventApis, getEventApi } from '../../api/EventImpl'
 import classNames from '../../styles.module.css'
 import { HitDragging } from './HitDragging'
 import { isDateSpansEqual } from '../../events/date-span'
@@ -108,7 +107,7 @@ export class EventResizing extends Interaction {
     context.calendarApi.unselect()
     context.emitter.trigger('eventResizeStart', {
       el: segEl,
-      event: new EventImpl(context, eventRange.def, eventRange.instance),
+      event: getEventApi(context, eventRange.def, eventRange.instance),
       jsEvent: ev.origEvent as MouseEvent, // Is this always a mouse event? See #4655
       view: context.viewApi,
     } as EventResizeStartInfo)
@@ -180,13 +179,12 @@ export class EventResizing extends Interaction {
     let { context } = this.target
     let eventDef = this.eventRange!.def
     let eventInstance = this.eventRange!.instance
-    let eventApi = new EventImpl(context, eventDef, eventInstance)
     let relevantEvents = this.relevantEvents!
     let mutatedRelevantEvents = this.mutatedRelevantEvents!
 
     context.emitter.trigger('eventResizeStop', {
       el: this.draggingSegEl,
-      event: eventApi,
+      event: getEventApi(context, eventDef, eventInstance),
       jsEvent: ev.origEvent as MouseEvent, // Is this always a mouse event? See #4655
       view: context.viewApi,
     } as EventResizeStopInfo)
@@ -198,20 +196,14 @@ export class EventResizing extends Interaction {
         ))
       }
 
-      let updatedEventApi = new EventImpl(
-        context,
-        mutatedRelevantEvents.defs[eventDef.defId],
-        eventInstance ? mutatedRelevantEvents.instances[eventInstance.instanceId] : null,
-      )
-
       context.dispatch({
         type: 'MERGE_EVENTS',
         eventStore: mutatedRelevantEvents,
       })
 
       let eventChangeData: EventChangeInfo = {
-        oldEvent: eventApi,
-        event: updatedEventApi,
+        oldEvent: new EventImpl(context, eventDef, eventInstance),
+        event: getEventApi(context, eventDef, eventInstance),
         relatedEvents: buildEventApis(mutatedRelevantEvents, context, eventInstance),
         revert() {
           context.dispatch({

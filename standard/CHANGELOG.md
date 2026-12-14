@@ -1,6 +1,32 @@
 
 ## unreleased
 
+### One Object per Event
+
+- CHANGE: Each event now has one `EventApi` object, and it always shows the event's current data. `getEventById`, `getEvents` and every callback give you the same object each time, like the DOM's `getElementById`. Before, you got a new object each time, with the data from that moment. `ResourceApi` and `EventSourceApi` objects work the same way
+
+  **Check your code for these two things:**
+
+  - **Do you pass an event to your own component?** Pass the fields it needs instead. Vue, React's `memo` and React Compiler skip a component when its props are the same objects as before, so it would keep showing the old data:
+
+    ```jsx
+    // before
+    eventContent={(info) => <EventCard event={info.event} />}
+
+    // after
+    eventContent={(info) => <EventCard title={info.event.title} />}
+
+    // or, if it needs many fields
+    eventContent={(info) => <EventCard {...info.event.toPlainObject()} />}
+    ```
+
+  - **Do you keep an event to compare with later?** It now changes along with the event. Keep `event.toPlainObject()` instead, or use `oldEvent` in `eventChange`
+
+- FIX: An `EventApi` object kept during a `timeZone` change gave dates in the old time zone
+- FIX: Calling `revert()` after removing a recurring event brought back only one of its occurrences, or none
+- FIX: Reading an `EventApi` object threw an error if you had tried to change it after its event was removed. It now keeps its last values
+- FIX: An event source that was removed, then added again with `addEventSource(source)`, brought back no events if they had been loaded before
+
 ### React lifecycle, fixed at the source
 
 v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class components. The components are now function components with hooks, which fix them where they started: timers, the delivery of fetch results, callbacks like `loading`, and the `controller` binding take effect only for renders React commits, and each view keeps its own scroll position when it's shown again. v7.1.5's patches are gone, replaced by this.

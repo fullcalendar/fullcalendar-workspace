@@ -2,7 +2,7 @@ import { DateSpan } from '../events/date-span'
 import { getEventDates } from '../events/event-instance'
 import { dateValueRangesIntersect, toPlainRange } from '../datelib/date-value'
 import { rangeContainsRange } from '../datelib/date-range'
-import { EventImpl } from '../api/EventImpl'
+import { EventImpl, getEventApi } from '../api/EventImpl'
 import { compileEventUis } from '../event-segs/event-ranges'
 import { excludeInstances } from '../store/reducers/event-store'
 import { EventInteractionState } from '../interactions/event-interaction-state'
@@ -135,7 +135,7 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
         }
 
         if (eventOverlapFunc && !eventOverlapFunc(
-          new EventImpl(context, otherDefs[otherInstance.defId], otherInstance), // still event
+          getEventApi(context, otherDefs[otherInstance.defId], otherInstance), // still event
           new EventImpl(context, subjectDef, subjectInstance), // moving event
         )) {
           return false
@@ -159,7 +159,7 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
       let eventApi
 
       if (origDef) { // was previously in the calendar
-        eventApi = new EventImpl(context, origDef, origInstance)
+        eventApi = getEventApi(context, origDef, origInstance)
       } else { // was an external event
         eventApi = new EventImpl(context, subjectDef) // no instance, because had no dates
       }
@@ -212,7 +212,7 @@ function isDateSelectionPropsValid(state: SplittableProps, context: CalendarCont
       }
 
       if (selectOverlapFunc && !selectOverlapFunc(
-        new EventImpl(context, relevantDefs[relevantInstance.defId], relevantInstance),
+        getEventApi(context, relevantDefs[relevantInstance.defId], relevantInstance),
         null,
       )) {
         return false

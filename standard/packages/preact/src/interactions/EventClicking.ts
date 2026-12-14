@@ -1,5 +1,5 @@
 import { listenBySelector } from '../util/dom-event'
-import { EventImpl } from '../api/EventImpl'
+import { EventImpl, getEventApi } from '../api/EventImpl'
 import { getElEventRange } from '../events/components/el-event-range'
 import { Interaction } from './interaction'
 import { HitTarget, isValidSegDownEl } from './hit-target'
@@ -39,7 +39,7 @@ export class EventClicking extends Interaction {
     ) {
       context.emitter.trigger('eventClick', {
         el: segEl,
-        event: new EventImpl(
+        event: getEventApi(
           target.context,
           eventRange.def,
           eventRange.instance,

@@ -156,7 +156,7 @@ function addSources(
   }
 
   if (fetchRange) {
-    hash = fetchDirtySources(hash, fetchRange, context)
+    hash = fetchSourcesByIds(hash, hash, fetchRange, false, context) // also one that's added again
   }
 
   return { ...eventSourceHash, ...hash }

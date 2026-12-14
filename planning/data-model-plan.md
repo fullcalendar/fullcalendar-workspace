@@ -213,15 +213,14 @@ sources today. That's fullcalendar-architecture's `planning/bugs/addevent-events
 Like the DOM's `getElementById`: the same object each time, in every method and callback, and always up to
 date. `ResourceApi` and `EventSourceApi` work the same way.
 
-`EventImpl` holds the occurrence's internal id and looks its records up on each read, with one object per
-`instanceId` in a `Map`. An event without an occurrence has its object under its `defId`: `getEventById` gives
-one for a recurring event, and so do inverse backgrounds.
+Each calendar has a `Map` of its objects, with one per `instanceId`. After each change of its data, the calendar
+gives every object its new records, so reads stay plain field reads (`api/live-api.ts`). An event without an
+occurrence has its object under its `defId`: `getEventById` gives one for a recurring event.
 
 - **`info` stays a new object on each draw,** as in 7.1.5. Apps that pass the whole `info` to a component rely
   on it.
 - **Every occurrence of a recurring event has its own object,** though they share a public `id`.
 - **A removed event's object keeps its last values.** Changing it does nothing, and logs a console warning.
-  - It gets its last records when the event leaves the store, not when it's next read. By then they're gone.
   - If the event comes back, through `addEvent(event)` or `eventRemove`'s `revert()`, the same object is live
     again.
 - **Not live:** `oldEvent` in `eventChange`, and the previews made while dragging.
@@ -231,8 +230,9 @@ one for a recurring event, and so do inverse backgrounds.
 - **Objects are made when first asked for,** not for thousands of events off-screen.
 - **Our own rendering can't compare the object.** `CustomContent` skips a render when the fields of
   `renderProps` are equal, and today a changed event gives a new `EventApi`. With one live object, a new title
-  wouldn't be drawn, even by our default renderer. So it also compares the event's def and instance, for
-  foreground and background events and everything else that passes `event` in `renderProps`.
+  wouldn't be drawn, even by our default renderer. So each object has a revision number that grows with its
+  record, and `CustomContent` takes that of the `event` and `resource` in `renderProps` as a prop
+  (`getRevision`).
 - **Removing a recurring event and calling `revert()` brings back every occurrence.** Today it brings back one,
   or none if the object came from `getEventById`.
 - **It reads the calendar's current settings.** In 7.1.5 and on this branch, an object kept during a
