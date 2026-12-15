@@ -49,7 +49,7 @@ main had 50 commits since the merge base faf8beca1. Every behavior, option, type
 
 - **Angular** Karma tests (a888e5eae, 4ab2942a9, and the Angular connector changes) weren't run. Angular stays out of CI.
 - **de0d67ca9** isn't ported as code. The branch's refiner already drops an option that the next view doesn't have, and main's spec in options/views-specific-options passes.
-- **Full suites** weren't run, only the areas below.
+- **Full suites:** run afterwards, see "Full run".
 
 ## Test runs (final build)
 
@@ -61,3 +61,36 @@ main had 50 commits since the merge base faf8beca1. Every behavior, option, type
 | vue3 / react / react-scheduler `test` | 34 / 55 / 3 passed | — |
 
 Typecheck is clean for vanilla-tests and vanilla-scheduler-tests, and the build is clean (35 of 35 turbo tasks).
+
+## Full run
+
+After the merge, on `5d36a06ac` (the merge, plus #5878's fix and the #5594 spec). Nothing failed.
+
+| Suite | default | FORCE_REACT=1 |
+|---|---|---|
+| vanilla-tests | 2677 passed, 13 skipped | 2690 passed |
+| vanilla-scheduler-tests | 1038 passed, 14 skipped | 1051 passed, 1 skipped |
+| react / react17-tests / react18-tests | 55 / 8 / 8 passed | - |
+| vue3 / react-scheduler | 34 / 3 passed | - |
+| theme-fork `test` / `test:render` / `test:render:full` | 983 / 177 / 901 passed | - |
+
+**DOM:** 18 views in LTR and RTL, drawn by main's bundle and by the branch's, have the same elements, attributes,
+text and classes. Only the slot width of resource timelines differs, by a pixel. It also varies from one mount to
+the next within each build, 7.1.5 included. Against the snapshots from before the merge, only class names changed,
+and no render hook is called more often.
+
+**First render**, in ms (median of 9 rounds, the builds taking turns):
+
+| | 7.1.5 | main | branch |
+|---|---|---|---|
+| The page's first calendar | 39.6 | 39.7 | 43.2 |
+| Month, no events | 7.7 | 9.1 | 9.4 |
+| Month, 200 events | 16.3 | 16.8 | 17.7 |
+| Week, 100 events | 16.1 | 16.1 | 17.4 |
+| Resource timeline, 200 events | 12.6 | 12.5 | 12.0 |
+| Month, 5,000 events out of view | 27.8 | 27.8 | 34.6 |
+
+In the last row, about half the difference is `keepEqualValues` copying the hashes when the store has no events yet.
+
+**Size**, min+gzip of `all/global.js`: standard 94,481 B (main 93,311, 7.1.5 92,614), scheduler 35,966 B (main
+35,868, 7.1.5 35,776).
