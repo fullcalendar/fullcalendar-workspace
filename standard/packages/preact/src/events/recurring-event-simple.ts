@@ -5,6 +5,7 @@ import { DateValue, toPlainMs } from '../datelib/date-value'
 import { DateEnv, DateInput } from '../datelib/env'
 import { TimeZone } from '../datelib/time-zone'
 import { RecurringType } from './recurring-event'
+import { needsTimeZone } from './event-time-zone'
 import { EventRefined } from './event-parse'
 import { SIMPLE_RECURRING_REFINERS } from './recurring-event-simple-refiners'
 import './recurring-event-simple-declare'
@@ -26,8 +27,10 @@ let recurring: RecurringType<SimpleRecurringData> = {
     let { daysOfWeek, startTime, endTime, startRecur, endRecur } = refined
 
     if (daysOfWeek || startTime || endTime || startRecur || endRecur) {
+      let hasMoments = false
       let parseReading = (input: DateInput | null | undefined): PlainMs | null => {
         let date = input != null ? dateEnv.createMarkerMeta(input) : null
+        hasMoments = hasMoments || needsTimeZone(date, true)
         return date && toPlainMs(date, zone)
       }
 
@@ -41,6 +44,7 @@ let recurring: RecurringType<SimpleRecurringData> = {
         allDayGuess: !startTime && !endTime,
         duration: refined.duration || (startTime && endTime ? subtractDurations(endTime, startTime) : null),
         isClockDuration: !refined.duration,
+        hasMoments,
       }
     }
 

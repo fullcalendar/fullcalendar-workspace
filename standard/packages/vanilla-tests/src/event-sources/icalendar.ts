@@ -330,6 +330,20 @@ describe('iCalendar event source', () => {
       ])
     })
 
+    it('reads times without a time zone in eventTimeZone, also when it changes', async () => {
+      const calendar = await loadFeed(buildFeed([
+        ['DTSTART:20261110T090000', 'RRULE:FREQ=DAILY;COUNT=2'],
+        ['DTSTART;TZID=America/Los_Angeles:20261110T090000'],
+      ]), { ...octoberToNovember, eventTimeZone: 'America/Chicago' })
+      const getStarts = () => calendar.getEvents().map((event) => event.startStr)
+      expect(getStarts()).toEqual(['2026-11-10T10:00:00-05:00', '2026-11-11T10:00:00-05:00', '2026-11-10T12:00:00-05:00'])
+
+      const loaded = whenLoaded(calendar)
+      calendar.setOption('eventTimeZone', 'America/New_York')
+      await loaded
+      expect(getStarts()).toEqual(['2026-11-10T09:00:00-05:00', '2026-11-11T09:00:00-05:00', '2026-11-10T12:00:00-05:00'])
+    })
+
     it('uses its own data for a named time zone that the feed describes', async () => {
       expect(await getDates([
         ['DTSTART;TZID=Europe/Berlin:20260707T090000', 'RRULE:FREQ=YEARLY'],

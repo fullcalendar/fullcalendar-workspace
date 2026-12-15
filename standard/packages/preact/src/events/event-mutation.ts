@@ -107,8 +107,10 @@ function applyMutationToEventDef(eventDef: EventDef, eventConfig: EventUi, mutat
     copy.extendedProps = { ...copy.extendedProps, ...mutation.extendedProps }
   }
 
+  // moved, as applyMutationToEventInstance does
   if (!copy.recurringDef && (
-    mutation.datesDelta || mutation.startDelta || mutation.endDelta ||
+    (eventConfig.startEditable && mutation.datesDelta) ||
+    (eventConfig.durationEditable && (mutation.startDelta || mutation.endDelta)) ||
     copy.allDay !== eventDef.allDay || copy.hasEnd !== eventDef.hasEnd
   )) {
     copy.zonelessInput = null

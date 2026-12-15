@@ -365,19 +365,39 @@ in two zones, and needed ids. The design and the reasons are in fullcalendar-arc
 `planning/features/require-event-time-zone.md`.
 
 - **A time without an offset is read in `eventTimeZone`.** Without the option, that's the `timeZone` when it's first
-  needed, which the calendar's API object remembers (`_eventTimeZone`). Fetched events use the current `timeZone` then.
-- "Needed" is when a single event is timed and has a time without an offset, or is all-day and has a moment, whose day
-  depends on the zone. For a recurring one, it's when it's timed and its rule names no clock, or the other way around.
+  needed, which the calendar's API object remembers (`_eventTimeZone`). Fetched events use the current `timeZone` then,
+  and so do iCalendar times without a zone.
+- "Needed" is when an event is timed and has a time without an offset, or is all-day and has a moment, whose day
+  depends on the zone. For a recurring one, also when the rule says when it starts or ends with a moment
+  (`hasMoments` of a recurring type).
 - Business hours and constraints stay on the calendar's clock.
-- **When the option changes, events are read again from what they were given** (`zonelessInput`, `rereadEvents`), also
-  those from `addEvent`. A single event that was moved stays where it is. A recurring event's changed occurrences go
-  back to the rule.
-- After the option is removed, the last zone stays in use, so nothing moves.
+- **When the option changes, given events are read again from what they were given** (`zonelessInput`,
+  `rereadEvents`), also those from `addEvent`. A single event that was moved stays where it is. A recurring event's
+  changed occurrences go back to the rule. One that can't be read anymore, as when its plugin was removed, is removed.
+  **Fetched events are fetched again,** as for a `timeZone` change.
+- After the option is removed, the last zone stays in use for given events, so nothing moves.
 - `datesKey`, `readIn` and the recurring types' `inputs` are gone.
-- Left: an all-day `daysOfWeek` event whose `startRecur` has an offset uses the zone without deciding it.
+- A recurring event's changed occurrence that's still in the view after a `timeZone` change stays, also when its
+  rule's start isn't in the view anymore. Before, it disappeared.
 
-**Verified:** all suites pass in both runtimes (standard 2,585 and 13 skipped, scheduler 1,026 and 13; React 2,598, and
-1,038 and 1). DOM snapshots and call counts identical. React's suites and the snapshots needed a second run, since the
-browsers closed or timed out in the first.
+Reviewed. Fixed from the review: a source kept events read in an older zone when given again; `setStart` after
+`setDates` read in the wrong zone; rereading kept an end that was now invalid, or a recurring event's cleared end;
+rereading crashed when a plugin was removed at the same time; all-day recurring events with a moment were skipped;
+a change to a removed event, or one that changed nothing, decided the zone; fetched events stayed in a removed
+option's zone; an event in a group that couldn't move stopped being read again; iCalendar times ignored the option.
 
-**Sizes:** `fullcalendar` 93,823 B (334 B more), scheduler 35,890 B (the same).
+Left, as too unlikely to be worth the code (each was reproduced by a reviewer):
+
+- `revert()` from before an `eventTimeZone` change puts the event back in the old zone.
+- An abandoned React render with the first event can decide the zone.
+- An event whose `Date` the app changes in place afterwards is read with the new value, or removed if invalid.
+- `setDates` into the hour daylight saving skips, when `eventTimeZone` differs from `timeZone`, gives an hour long
+  event. Moving by days across a clock change depends on the shown zone.
+- A default duration in days, with `forceEventDuration`, isn't read again.
+- A move by zero stops the event from being read again.
+
+**Verified:** all suites pass in both runtimes (standard 2,593 and 13 skipped, scheduler 1,026 and 13; React 2,606, and
+1,038 and 1). DOM snapshots and call counts identical.
+
+**Sizes:** `fullcalendar` 93,870 B (381 B more than before `eventTimeZone`, 47 B more than before the review fixes),
+scheduler 35,890 B (the same).

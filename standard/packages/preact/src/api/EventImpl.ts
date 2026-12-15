@@ -109,9 +109,10 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
   }
 
   setStart(startInput: DateInput, options: { granularity?: string, maintainDuration?: boolean } = {}): void {
-    let start = parseEventDate(startInput, this._def.allDay, this._context)
+    // the event as it is now, which may be all-day now, before the date is read for it
+    let start = this.prepareChange() && this._instance && parseEventDate(startInput, this._def.allDay, this._context)
 
-    if (start && this.prepareChange() && this._instance) { // TODO: warning if parsed bad
+    if (start) { // TODO: warning if parsed bad
       let delta = this.computeDelta('start', start, options.granularity)
 
       this.mutate(options.maintainDuration ? { datesDelta: delta } : { startDelta: delta })
@@ -119,9 +120,9 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
   }
 
   setEnd(endInput: DateInput | null, options: { granularity?: string } = {}): void {
-    let end = endInput != null ? parseEventDate(endInput, this._def.allDay, this._context) : null
-
     if (this.prepareChange() && this._instance) {
+      let end = endInput != null ? parseEventDate(endInput, this._def.allDay, this._context) : null
+
       if (end) {
         this.mutate({ endDelta: this.computeDelta('end', end, options.granularity) })
       } else if (endInput == null) { // TODO: warning if parsed bad
@@ -134,10 +135,15 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
     let { granularity } = options
     let allDay = Boolean(options.allDay)
     let standardProps = { allDay: options.allDay } as any
+
+    if (!this.prepareChange() || !this._instance) {
+      return
+    }
+
     let start = parseEventDate(startInput, allDay, this._context)
     let end = endInput != null ? parseEventDate(endInput, allDay, this._context) : null
 
-    if (!start || (endInput != null && !end) || !this.prepareChange() || !this._instance) {
+    if (!start || (endInput != null && !end)) {
       return // TODO: warning if parsed bad
     }
 

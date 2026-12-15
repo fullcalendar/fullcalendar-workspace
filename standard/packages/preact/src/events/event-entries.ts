@@ -4,7 +4,7 @@ import { Entry, reconcileList } from '../data-sources/reconcile'
 import { isArraysEqual } from '../util/array'
 import { isItemEqual } from '../util/object'
 import { EventStore } from './event-store'
-import { EventOrigin } from './event-time-zone'
+import { EventOrigin, getEventTimeZone } from './event-time-zone'
 import { EventInput, EventInputTransformer, EventTuple, buildEventRefiners, parseEvent } from './event-parse'
 
 /*
@@ -20,9 +20,9 @@ export function parseSourceEvents(
   eventStore: EventStore,
   context: CalendarContext,
 ): EventSource<any> {
-  let parseInputs = getParseInputs(eventSource, context)
+  let origin: EventOrigin = context.pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange ? 'given' : 'fetched'
+  let parseInputs = getParseInputs(eventSource, origin, context)
   let refiners = buildEventRefiners(context)
-  let origin: EventOrigin = isSourceFetched(eventSource, context) ? 'fetched' : 'given'
   let { raws, inputs } = transformEvents(rawEvents, [
     eventSource.eventDataTransform,
     context.options.eventDataTransform,
@@ -66,20 +66,16 @@ export function parseSourceEvents(
 }
 
 // what parsing an event depends on besides the event
-function getParseInputs(eventSource: EventSource<any>, context: CalendarContext): unknown[] {
-  let { options, dateEnv } = context
+function getParseInputs(eventSource: EventSource<any>, origin: EventOrigin, context: CalendarContext): unknown[] {
+  let { options } = context
 
   return [
     ...getContextParseInputs(context),
     eventSource.defaultAllDay,
     // without a transform, the same object is the same input. With one, or before, it isn't
     Boolean(eventSource.eventDataTransform || options.eventDataTransform),
-    options.eventTimeZone || (isSourceFetched(eventSource, context) && dateEnv.zone),
+    getEventTimeZone(context, origin),
   ]
-}
-
-function isSourceFetched(eventSource: EventSource<any>, { pluginHooks }: CalendarContext): boolean {
-  return !pluginHooks.eventSourceDefs[eventSource.sourceDefId].ignoreRange
 }
 
 // what parsing an event, or business hours, depends on in the calendar, besides its time zone

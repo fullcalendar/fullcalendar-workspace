@@ -85,7 +85,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
     />
     ```
 
-- FEATURE: `eventTimeZone`, the time zone of event times that don't have an offset. For example, `eventTimeZone: 'America/New_York'` if your database has New York times, whatever time zone the user sees. If you set it, it also applies to events loaded from a URL or function. Otherwise, those are still read in the current `timeZone`, which is sent with each request
+- FEATURE: `eventTimeZone`, the time zone of event times that don't have an offset. For example, `eventTimeZone: 'America/New_York'` if your database has New York times, whatever time zone the user sees. If you set it, it also applies to events loaded from a URL or function, and to iCalendar times without a time zone. Otherwise, those are still read in the current `timeZone`, which the server may have answered in. Changing either option loads them again
 - FIX: An event that starts in the hour skipped by daylight saving was drawn at that nonexistent time. It's now drawn at the time its text says, an hour later. An event or selection that would then end too early keeps its length
 - FIX: In the hour repeated by daylight saving, events were ordered by their clock times instead of by when they happen
 - FIX: Resource TimeGrid: moving an event to another resource during the hour repeated by daylight saving changed its time

@@ -38,6 +38,7 @@ export const eventSourceDef = {
       }
       context: {
         dateEnv: DateEnv
+        options: { eventTimeZone?: string }
       }
     },
     successCallback, // any
@@ -45,7 +46,7 @@ export const eventSourceDef = {
   ) {
     let meta: ICalFeedMeta = arg.eventSource.meta
     let { internalState } = meta
-    let { dateEnv } = arg.context
+    let { dateEnv, options } = arg.context
 
     /*
     NOTE: isRefetch is a HACK. we would do the recurring-expanding in a separate plugin hook
@@ -59,7 +60,9 @@ export const eventSourceDef = {
         ).then((response) => {
           return response.text().then((icsText) => {
             internalState.response = response
-            return parseFeed(icsText, dateEnv) // a timeZone change fetches again
+            // floating times are in `eventTimeZone`, which defaults to the calendar's for fetched events. A change of
+            // either fetches again
+            return parseFeed(icsText, dateEnv, dateEnv.getTimeZone(options.eventTimeZone || dateEnv.timeZone))
           })
         }),
       }

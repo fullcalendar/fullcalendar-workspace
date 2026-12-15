@@ -136,6 +136,37 @@ describe('eventTimeZone', () => {
       expect(getTimes(calendar).sort()).toEqual(['09:00', '14:00'])
     })
 
+    it('is not decided by a change to a removed event', async () => {
+      const calendar = initCalendar({ ...options, events: [{ id: 'a', start: '2026-11-10T09:00:00Z' }] })
+      const event = calendar.getEventById('a')!
+      event.remove()
+      event.setStart(nine)
+      await setOptions(calendar, { timeZone: LONDON })
+      calendar.addEvent({ start: nine })
+      expect(getTimes(calendar)).toEqual(['09:00'])
+    })
+
+    it('reads the dates of setStart after setDates in the first time zone', async () => {
+      const calendar = initCalendar({ ...options, events: [{ id: 'a', start: nine }] })
+      await setOptions(calendar, { timeZone: LONDON })
+      const event = calendar.getEventById('a')!
+      event.setDates(nine, '2026-11-10T10:00:00')
+      event.setStart('2026-11-10T09:30:00')
+      expect([event.startStr, event.endStr]).toEqual(['2026-11-10T14:30:00Z', '2026-11-10T15:00:00Z'])
+    })
+
+    it('keeps a moved occurrence that is still in the view, though its rule\'s start is not', async () => {
+      const calendar = initCalendar({
+        ...options,
+        initialView: 'timeGridDay',
+        timeZone: 'UTC',
+        events: [{ daysOfWeek: [2], startTime: '02:00' }],
+      })
+      calendar.getEvents()[0].moveDates('10:00')
+      await setOptions(calendar, { timeZone: NEW_YORK }) // 02:00 UTC is the day before
+      expect(getTimes(calendar)).toEqual(['07:00'])
+    })
+
     it('leaves business hours and constraints on the calendar\'s clock', async () => {
       const calendar = initCalendar({
         ...options,
@@ -221,6 +252,58 @@ describe('eventTimeZone', () => {
       calendar.getEventById('z')!.setProp('title', 'z') // not a move
       await setOptions(calendar, { eventTimeZone: 'America/Chicago' })
       expect(getTimes(calendar)).toEqual(['11:00', '10:00', '10:00'])
+    })
+
+    it('reads an end again that was invalid, or the end of a recurring event that was cleared', async () => {
+      const calendar = initCalendar({
+        ...options,
+        eventTimeZone: NEW_YORK,
+        events: [
+          { title: 'single', start: nine, end: '2026-11-10T12:00:00Z' },
+          { title: 'recurring', daysOfWeek: [2], startTime: '09:00', endTime: '12:00' },
+        ],
+      })
+      expect(calendar.getEvents().map((event) => event.endStr)).toEqual(['', '2026-11-10T12:00:00-05:00'])
+      calendar.getEvents()[1].setEnd(null)
+      await setOptions(calendar, { eventTimeZone: LONDON })
+      expect(calendar.getEvents().map((event) => event.endStr)).toEqual([
+        '2026-11-10T07:00:00-05:00',
+        '2026-11-10T07:00:00-05:00',
+      ])
+    })
+
+    it('reads the end of an all-day recurring event again, which is a moment', async () => {
+      const calendar = initCalendar({
+        ...options,
+        initialView: 'dayGridWeek',
+        eventTimeZone: NEW_YORK,
+        events: [{ daysOfWeek: [2], endRecur: '2026-11-10T03:00:00Z' }], // Monday evening in New York
+      })
+      expect(calendar.getEvents()).toHaveLength(0)
+      await setOptions(calendar, { eventTimeZone: 'UTC' })
+      expect(calendar.getEvents().map((event) => event.startStr)).toEqual(['2026-11-10'])
+    })
+
+    it('keeps reading the events in its last value after it is removed, also when they are given again', async () => {
+      const x = { id: 'x', start: nine }
+      const calendar = initCalendar({ ...options, events: [x] })
+      await setOptions(calendar, { eventTimeZone: LONDON })
+      await setOptions(calendar, { eventTimeZone: undefined })
+      expect(getTimes(calendar)).toEqual(['04:00'])
+      await setOptions(calendar, { events: [x, { id: 'y', start: nine }] })
+      expect(getTimes(calendar)).toEqual(['04:00', '04:00'])
+    })
+
+    it('reads fetched events in the calendar\'s time zone right after it is removed', async () => {
+      const calendar = initCalendar({
+        ...options,
+        eventTimeZone: LONDON,
+        events: (_info, success) => success([{ start: nine }]),
+      })
+      await waitForSettle()
+      expect(getTimes(calendar)).toEqual(['04:00'])
+      await setOptions(calendar, { eventTimeZone: undefined })
+      expect(getTimes(calendar)).toEqual(['09:00'])
     })
 
     it('stays in use after it is removed', async () => {

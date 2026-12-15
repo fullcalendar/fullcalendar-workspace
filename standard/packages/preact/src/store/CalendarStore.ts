@@ -712,9 +712,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   }
 
   /*
-  After the data is built: a time zone change refetches (per source, as in stage 5) and expands the
-  recurring events again, since the view's dates are other moments now. An `eventTimeZone` change reads events
-  again. Both write into the new state and data. Then the change handlers of the options that changed run with
+  After the data is built: a change of `timeZone` or `eventTimeZone` refetches (per source, as in stage 5), reads
+  the given events again if their zone changed, and expands the recurring events again, since the view's dates
+  are other moments now, writing into the new state and data. Then the change handlers of the options that changed run with
   the new data (getCurrentData() still returns the previous), each handler once
   */
   function reduceLate(
@@ -728,18 +728,18 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
     if (prevData) {
       let { timeZone, eventTimeZone } = optionsData.calendarOptions
-      let isNewTimeZone = prevData.calendarOptions.timeZone !== timeZone
-      let isNewEventTimeZone = eventTimeZone && prevData.calendarOptions.eventTimeZone !== eventTimeZone
+      let isNewTimeZone = prevData.calendarOptions.timeZone !== timeZone ||
+        prevData.calendarOptions.eventTimeZone !== eventTimeZone
 
       if (isNewTimeZone) {
+        let prevEventTimeZone = calendarApi._eventTimeZone
+
         // HACK
         newState.eventSources = newData.eventSources = reduceEventSourcesNewTimeZone(newData.eventSources, dateProfile, newData)
-      }
 
-      if (isNewTimeZone || isNewEventTimeZone) {
         let { eventStore, renderableEventStore } = newData
         let expand = (store: EventStore) => expandRecurring(
-          isNewEventTimeZone ? rereadEvents(store, newData) : store,
+          rereadEvents(store, prevEventTimeZone, newData),
           { kind: 'plain', range: dateProfile.activeRange },
           newData,
           true,

@@ -1,5 +1,5 @@
 import { EventDef } from './event-def'
-import { EventInstance } from './event-instance'
+import { EventInstance, getEventDates } from './event-instance'
 import { buildDatesFromStart } from './default-event-end'
 import { DateRange } from '../datelib/date-range'
 import { DateValue, DateValueRange, dateValueRangesIntersect, toPlainRange, toZonedRange } from '../datelib/date-value'
@@ -22,6 +22,7 @@ export interface ParsedRecurring<RecurringData> {
   duration: Duration | null // signals hasEnd
   isClockDuration?: boolean // it says what the clock reads at the end. Otherwise, it's real time
   clock?: string // the time zone its rule is in, if it names one
+  hasMoments?: boolean // other dates that are moments, such as when it ends, whose days depend on the zone
 }
 
 export interface RecurringType<RecurringData> {
@@ -38,7 +39,6 @@ export interface RecurringDef {
   duration: Duration | null
   isClockDuration: boolean
   clock: string // a time zone
-  isClockNamed: boolean // by the rule
   dayZone: string // the time zone that says which days its moments are on, if it's all-day
 }
 
@@ -47,20 +47,24 @@ export function parseRecurring(
   defaultAllDay: boolean | null,
   { dateEnv, pluginHooks: { recurringTypes } }: CalendarContext,
   zone: TimeZone,
-): { allDay: boolean, recurringDef: RecurringDef } | null {
+): { allDay: boolean, hasEnd: boolean, needsZone: boolean, recurringDef: RecurringDef } | null {
   for (let typeId = 0; typeId < recurringTypes.length; typeId += 1) {
     let parsed = recurringTypes[typeId].parse(refined, dateEnv, zone)
 
     if (parsed) {
+      let allDay = refined.allDay ?? defaultAllDay ?? parsed.allDayGuess ?? false
+
       return {
-        allDay: refined.allDay ?? defaultAllDay ?? parsed.allDayGuess ?? false,
+        allDay,
+        hasEnd: Boolean(parsed.duration),
+        // a time needs a zone to be a moment, and a moment needs one to be a day
+        needsZone: allDay ? Boolean(parsed.clock || parsed.hasMoments) : !parsed.clock,
         recurringDef: {
           typeId,
           typeData: parsed.typeData,
           duration: parsed.duration,
           isClockDuration: parsed.isClockDuration || false,
           clock: parsed.clock || zone.id,
-          isClockNamed: Boolean(parsed.clock),
           dayZone: zone.id,
         },
       }
@@ -84,9 +88,14 @@ export function expandRecurring(
 ): EventStore {
   let { defs, instances } = eventStore
 
-  // remove existing recurring instances
+  // remove existing recurring instances, but those to keep that are still in the range: one that was moved may
+  // be there though the rule's start isn't anymore
   // TODO: bad. always expand events as a second step
-  instances = filterHash(instances, (instance: EventInstance) => !defs[instance.defId].recurringDef)
+  instances = filterHash(instances, (instance: EventInstance) => {
+    let def = defs[instance.defId]
+    return !def.recurringDef ||
+      (keepsEdits && dateValueRangesIntersect(getEventDates(def, instance), framing, context.dateEnv.zone))
+  })
 
   for (let defId in defs) {
     if (defs[defId].recurringDef) {

@@ -33,9 +33,10 @@ interface Span {
 
 const MS_PER_DAY = 86400000
 
-export function parseFeed(ics: string, dateEnv: DateEnv): FeedEvent[] {
+// `zone`: of times that don't say theirs
+export function parseFeed(ics: string, dateEnv: DateEnv, zone: TimeZone): FeedEvent[] {
   let root = new ICAL.Component(ICAL.parse(ics))
-  let getZone = buildZoneGetter(root, dateEnv)
+  let getZone = buildZoneGetter(root, dateEnv, zone)
   let components = root.getAllSubcomponents('vevent').filter((component) => {
     try {
       setZones(component, getZone)
@@ -248,8 +249,7 @@ function setZones(component: ICAL.Component, getZone: ZoneGetter): void {
   }
 }
 
-function buildZoneGetter(root: ICAL.Component, dateEnv: DateEnv): ZoneGetter {
-  let calendarZone = dateEnv.getTimeZone(dateEnv.timeZone)
+function buildZoneGetter(root: ICAL.Component, dateEnv: DateEnv, floatingZone: TimeZone): ZoneGetter {
   let zones = new Map<string, ICAL.Timezone>()
 
   for (let component of root.getAllSubcomponents('vtimezone')) {
@@ -272,9 +272,9 @@ function buildZoneGetter(root: ICAL.Component, dateEnv: DateEnv): ZoneGetter {
       return zone
     }
 
-    // without a description, the TZID may be a name we know. Otherwise, it's the calendar's clock
+    // without a description, the TZID may be a name we know. Otherwise, it's the clock of floating times
     if (!zones.has(tzid)) {
-      let timeZone = tzid && getNamedZone(tzid, dateEnv) || calendarZone
+      let timeZone = tzid && getNamedZone(tzid, dateEnv) || floatingZone
       zones.set(tzid, buildZone(tzid, (reading) => (reading - timeZone.toZoned(reading)) / 1000))
     }
 
