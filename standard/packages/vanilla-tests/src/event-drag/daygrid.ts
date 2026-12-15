@@ -164,6 +164,33 @@ describe('event dragging in dayGrid', () => {
     expect(calendar.getEventById('1')!.startStr).toBe('2014-06-20')
   })
 
+  // https://github.com/fullcalendar/fullcalendar/issues/5594. 7.1.5 drew every event again
+  it('draws only the dropped event again', async () => {
+    const drawnIds = new Set<string>()
+    const calendar = initCalendar({
+      ...options,
+      events: [
+        { id: '1', title: '1', start: '2014-06-11' },
+        { id: '2', title: '2', start: '2014-06-13' },
+        { id: '3', title: '3', start: '2014-06-25' },
+      ],
+      eventContent: (info) => {
+        if (!info.isMirror) {
+          drawnIds.add(info.event.id)
+        }
+        return info.event.title
+      },
+    })
+    await waitForSettle()
+    drawnIds.clear()
+
+    await new DayGridModel(calendar.el).dragEvent('1', '2014-06-11', '2014-06-20')
+    await waitForSettle()
+
+    expect(calendar.getEventById('1')!.startStr).toBe('2014-06-20')
+    expect([...drawnIds]).toEqual(['1'])
+  })
+
   /*
   validRange applies to the moved event's whole range, not just the day under the pointer.
   These drops all land the pointer on a valid day. (Pointers over disabled days are covered below.)
