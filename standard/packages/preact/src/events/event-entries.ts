@@ -39,9 +39,9 @@ export function parseSourceEvents(
   )
 
   // the def and instance in the store where the new one is equal, so the views re-render only what
-  // changed: the app may have saved what the API changed
+  // changed: the app may have saved what the API changed. One that wasn't parsed again is the store's already
   for (let entry of entries) {
-    if (entry.item) {
+    if (entry.item && entry.item.def !== eventStore.defs[entry.id]) {
       let { def, instance } = entry.item
       let storeDef = eventStore.defs[entry.id]
       let storeInstance = eventStore.instances[entry.id]
@@ -104,7 +104,7 @@ function getCurrentEntries(eventSource: EventSource<any>, eventStore: EventStore
     givenIds.add(entry.id)
 
     if (def) {
-      currentEntries.push({ ...entry, publicId: def.publicId })
+      currentEntries.push(def.publicId === entry.publicId ? entry : { ...entry, publicId: def.publicId })
     } else if (!entry.item) { // invalid
       currentEntries.push(entry)
     }

@@ -168,3 +168,12 @@ and 1), and Vue's and Angular's. DOM snapshots identical, and no hook is called 
 All suites pass in both runtimes (standard 2,549 and 13 skipped, scheduler 1,023 and 13; React 2,562, and 1,035 and 1),
 and Vue's (27) and Angular's (22). DOM snapshots identical. `fullcalendar` 93,470 B (73 B more), scheduler 35,890 B
 (2 B more).
+
+## After both plans: one of 5,000 events changed
+
+Measured again on December 14: changing one of 5,000 events took 10.2 ms, not 4.8 as in step 3. Each update compared
+every unchanged event with the store's, through a copy, though it was the store's already. That's skipped now, and
+an entry is copied only when its `id` changed: 6.8 ms, against 20.7 in 7.1.5. Rebuilding all 5,000 objects with
+`id`s takes 10.9 ms (20.3). Without `id`s, 29.6 ms (19.7): the parsing costs the same, and the rest is the matching
+and comparing that finds nothing to keep.
+
