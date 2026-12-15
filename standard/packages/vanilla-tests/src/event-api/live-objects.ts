@@ -295,6 +295,42 @@ describe('one live object per event', () => {
       ])
     })
 
+    // a group moves together, and is put back together
+    it('puts back the events of a group that moved with it, and only them', () => {
+      const eventChange = vi.fn()
+      const calendar = init([
+        { ...single, id: 'a', groupId: 'g' },
+        { ...single, id: 'b', groupId: 'g' },
+        { ...single, id: 'c' },
+      ], { eventChange })
+      const getStarts = () => calendar.getEvents().map((event) => [event.id, event.startStr.slice(8, 13)])
+
+      calendar.getEventById('a')!.moveDates({ days: 1 })
+      expect(eventChange.mock.calls[0][0].relatedEvents.map((event: EventApi) => event.id)).toEqual(['b'])
+      calendar.getEventById('c')!.moveDates({ days: 2 })
+      expect(getStarts()).toEqual([['a', '11T09'], ['b', '11T09'], ['c', '12T09']])
+
+      eventChange.mock.calls[0][0].revert()
+      expect(getStarts()).toEqual([['a', '10T09'], ['b', '10T09'], ['c', '12T09']])
+    })
+
+    it('undoes later changes to the events of the group too', () => {
+      const eventChange = vi.fn()
+      const calendar = init([
+        { ...single, id: 'a', groupId: 'g' },
+        { ...single, id: 'b', groupId: 'g' },
+      ], { eventChange })
+      const getStarts = () => calendar.getEvents().map((event) => [event.id, event.title, event.startStr.slice(8, 13)])
+
+      calendar.getEventById('a')!.moveDates({ days: 1 })
+      calendar.getEventById('b')!.setProp('title', 'second') // renames the group
+      calendar.getEventById('b')!.moveDates({ days: 1 })
+      expect(getStarts()).toEqual([['a', 'second', '12T09'], ['b', 'second', '12T09']])
+
+      eventChange.mock.calls[0][0].revert()
+      expect(getStarts()).toEqual([['a', 'first', '10T09'], ['b', 'first', '10T09']])
+    })
+
     it.each<[string, EventInput]>([
       ['timed to all-day', daily],
       ['all-day to timed', { id: 'r', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], startRecur: '2026-06-01' }],
