@@ -121,7 +121,10 @@ export function getCompiledEventCalendar(
   )
 
   if (!needsThemeCss) {
-    code = code.replace(/^ +scopeClass="root-reset"\n/m, '')
+    code = code.replace("joinClassNames('root-reset', scopeClass)", 'scopeClass')
+    if (import.meta.env.DEV && code.includes('root-reset')) {
+      throw new Error(`Unexpected root-reset in the ${themeName} Tailwind demo. Check the scopeClass expression in the template.`)
+    }
     code = code.replace(/\s*(button-reset|link-reset)\s*/g, '')
   }
 

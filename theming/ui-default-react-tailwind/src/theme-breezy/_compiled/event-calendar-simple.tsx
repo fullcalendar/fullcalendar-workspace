@@ -167,6 +167,8 @@ export interface EventCalendarProps extends CalendarOptions {
 export function EventCalendar({
   availableViews,
   addButton,
+  scopeClass,
+  className: userClassName,
   buttons: userButtons,
   views: userViews,
   ...restOptions
@@ -174,10 +176,11 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
-      scopeClass="root-reset"
+      scopeClass={joinClassNames('root-reset', scopeClass)}
       className={(info) => joinClassNames(
         'bg-(--fc-breezy-background)',
         !(info.borderlessTop || info.borderlessBottom || info.borderlessX) && 'rounded-lg',
+        typeof userClassName === 'function' ? userClassName(info) : userClassName,
       )}
       viewClass={(info) => {
         const hasBorderTop = !info.options.headerToolbar && !info.borderlessTop
