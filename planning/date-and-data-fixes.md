@@ -146,7 +146,7 @@ text.
 - **#5594** is named by the PERF entries that the specs prove: a drop, and an `events` array with one event
   changed. A third covers an option change.
 - **#5878** has its entry.
-- **#6218** has none. If it's credited, say it's only for events with an `id`.
+- **#6218** is credited with #7067, only for events with an `id`.
 
 ## Behavior that changes without a bug report
 

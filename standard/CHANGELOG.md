@@ -146,7 +146,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: An `EventApi` object kept from before a refetch, such as `info.event` saved in `eventClick`, stopped working: `setProp()` changed nothing but still fired `eventChange`, and `remove()` removed nothing but fired `eventRemove`. Now it acts on the refetched event with the same `id`. A selected event (on touch devices) also stays selected across a refetch
 - FIX: Two events with the same `id` in a new `events` array: one of them was dropped
 - FIX: An `EventApi` object's `setStart()`, `setEnd()`, `setDates()` and `setAllDay()` worked from the dates it was made with, so once the event had moved (through another `EventApi` object, or a drag), `setStart()` moved it to the wrong date. They now work from the event as it is
-- FIX: An event dropped or resized after its events were fetched or given again during the drag was duplicated, or got its earlier title and other fields back. With an `id`, the drop now applies to the event as it is (#7067)
+- FIX: An event dropped or resized after its events were fetched or given again during the drag was duplicated, or got its earlier title and other fields back. Now the drop applies to the event as it is, if the event has an `id`. Without one, it can still be duplicated (#7067, #6218)
 - FIX: After `events` changed, `refetch()` on its event source brought back the previous events
 
 ### Misc
