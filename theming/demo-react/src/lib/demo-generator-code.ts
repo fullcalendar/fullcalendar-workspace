@@ -121,7 +121,8 @@ export function getCompiledEventCalendar(
   )
 
   if (!needsThemeCss) {
-    code = code.replace(/\s*(root-reset|button-reset|link-reset)\s*/g, '')
+    code = code.replace(/^ +scopeClass="root-reset"\n/m, '')
+    code = code.replace(/\s*(button-reset|link-reset)\s*/g, '')
   }
 
   return code.trim()

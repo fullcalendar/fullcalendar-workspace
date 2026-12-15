@@ -111,11 +111,12 @@ export interface EventCalendarViewsProps extends Omit<CalendarOptions, 'class' |
 
 export default function EventCalendarViews({
   views: userViews,
+  scopeClass,
   ...restOptions
 }: EventCalendarViewsProps) {
   return (
     <FullCalendar
-      className='root-reset'
+      scopeClass={joinClassNames('root-reset', scopeClass)}
 
       /* Abstract Event
       ----------------------------------------------------------------------------------------- */
@@ -123,7 +124,6 @@ export default function EventCalendarViews({
       eventColor="var(--mui-palette-primary-main)"
       eventContrastColor="var(--mui-palette-primary-contrastText)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -278,7 +278,7 @@ export default function EventCalendarViews({
       /* Popover
       ----------------------------------------------------------------------------------------- */
 
-      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 z-(--mui-zIndex-modal) min-w-55 root-reset"
+      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 z-(--mui-zIndex-modal) min-w-55"
       popoverCloseClass={`group absolute top-0.5 end-0.5 ${outlineWidthFocusClass} ${primaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => <EventCalendarCloseIcon />}
 

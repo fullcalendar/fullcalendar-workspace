@@ -131,9 +131,9 @@ The build prefixes the classnames in the published stock themes, MUI and Bootstr
 These three classnames are CSS resets defined in each theme's `theme.css` and used in the JS plugin output, the Default-UI `-simple` fork templates, and the MUI output files.
 
 Canonical placements per theme:
-- `root-reset` — on the root container `className` prop and on `popoverClass`
+- `root-reset` — on `scopeClass`, which covers the calendar root, popovers and floating drag copies
 - `button-reset` — on toolbar button class variables and on `popoverCloseClass`
-- `link-reset` — on `eventClass`, conditionally: `data.event.url && 'link-reset'` (alongside `data.isDragging && 'root-reset'` at the top of the callback)
+- `link-reset` — on `eventClass`, conditionally: `data.event.url && 'link-reset'`
 
 ## Theme Forks
 
@@ -157,7 +157,7 @@ The build reads each theme's files by their shape, not by running them, so a the
 - Types: only the syntax the TypeScript strip knows (annotations, `as`, `!`, `?`, interfaces, type aliases, `import type`). *(build)*
 - `*Content` callbacks: one plain parameter, `(info) =>`, of a type in `CONTENT_INFO_TYPES` (`src/prepare/content-types.ts`); a new content option is added there. Content options go in `optionDefaults`, never in a view. *(build)*
 - A button with an icon in `optionDefaults.buttons` has nothing but its `iconContent`. *(build)*
-- The Tailwind transform must not empty a class option whole: give an option that's only a reset class something else to keep. *(build)*
+- The Tailwind transform drops a whole option when it contains only a reset class, such as `scopeClass: "root-reset"`.
 
 `theme.css`:
 

@@ -58,7 +58,7 @@ Now we'll update the corresponding index.tsx in the same directory to USE these 
 If that file doesn't exist, look for EventCalendarView.tsx in the same directory (in the case of MUI).
 Do this to the file:
 
-  add root-reset to the end of the declarations for `className` and `popoverClass`
+  set `scopeClass` to `root-reset` so it applies to the calendar root, popovers and floating drag copies
 
   add button-reset to the end of the first string literal declarations for `buttonClass` and `popoverCloseClass`
 

@@ -137,7 +137,8 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
-      className="text-(--fc-monarch-foreground) root-reset"
+      scopeClass="root-reset"
+      className="text-(--fc-monarch-foreground)"
       viewClass={(info) => {
         const hasBorderTop = !info.options.headerToolbar && !info.borderlessTop
         const hasBorderBottom = !info.options.footerToolbar && !info.borderlessBottom
@@ -240,7 +241,6 @@ export function EventCalendar({
       eventColor="var(--fc-monarch-event)"
       eventContrastColor="var(--fc-monarch-event-contrast)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -456,7 +456,7 @@ export function EventCalendar({
       ------------------------------------------------------------------------------------------- */
 
       popoverFormat={{ day: 'numeric', weekday: 'short' }}
-      popoverClass="border border-(--fc-monarch-border) rounded-lg overflow-hidden m-2 bg-(--fc-monarch-popover) text-(--fc-monarch-popover-foreground) shadow-lg min-w-60 root-reset"
+      popoverClass="border border-(--fc-monarch-border) rounded-lg overflow-hidden m-2 bg-(--fc-monarch-popover) text-(--fc-monarch-popover-foreground) shadow-lg min-w-60"
       popoverCloseClass={`group absolute top-2 end-2 size-8 rounded-full items-center justify-center ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${outlineColorClass} button-reset`}
       popoverCloseContent={() => x(`size-5 ${mutedFgPressableGroupClass}`)}
 

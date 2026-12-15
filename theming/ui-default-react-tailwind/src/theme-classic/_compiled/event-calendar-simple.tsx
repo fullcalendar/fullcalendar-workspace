@@ -117,7 +117,8 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
-      className="gap-(--fc-classic-toolbar-view-gap) root-reset"
+      scopeClass="root-reset"
+      className="gap-(--fc-classic-toolbar-view-gap)"
       viewClass={(info) => {
         const hasBorderTop = info.options.headerToolbar || !info.borderlessTop
         const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom
@@ -186,7 +187,6 @@ export function EventCalendar({
       eventColor="var(--fc-classic-event)"
       eventContrastColor="var(--fc-classic-event-contrast)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -341,7 +341,7 @@ export function EventCalendar({
       /* Popover
       ------------------------------------------------------------------------------------------- */
 
-      popoverClass="bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) rounded-(--fc-classic-popover-radius) overflow-hidden [box-shadow:var(--fc-classic-popover-shadow)] min-w-55 root-reset"
+      popoverClass="bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) rounded-(--fc-classic-popover-radius) overflow-hidden [box-shadow:var(--fc-classic-popover-shadow)] min-w-55"
       popoverCloseClass={`group absolute top-0.5 end-0.5 ${outlineWidthFocusClass} ${primaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => x('size-5 text-sm not-group-hover:opacity-65')}
 

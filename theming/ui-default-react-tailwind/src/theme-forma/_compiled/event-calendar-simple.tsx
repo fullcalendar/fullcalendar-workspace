@@ -149,8 +149,9 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
+      scopeClass="root-reset"
       className={(info) => joinClassNames(
-        'text-(--fc-forma-foreground) root-reset',
+        'text-(--fc-forma-foreground)',
         !(info.borderlessTop || info.borderlessBottom || info.borderlessX) && 'rounded-sm shadow-xs',
       )}
       viewClass={(info) => {
@@ -244,7 +245,6 @@ export function EventCalendar({
       eventColor="var(--fc-forma-event)"
       eventContrastColor="var(--fc-forma-event-contrast)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -456,7 +456,7 @@ export function EventCalendar({
       ------------------------------------------------------------------------------------------- */
 
       popoverFormat={{ day: 'numeric', weekday: 'long' }}
-      popoverClass="border border-(--fc-forma-border) bg-(--fc-forma-background) text-(--fc-forma-foreground) shadow-md min-w-55 root-reset"
+      popoverClass="border border-(--fc-forma-border) bg-(--fc-forma-background) text-(--fc-forma-foreground) shadow-md min-w-55"
       popoverCloseClass={`group absolute top-1 end-1 p-1 rounded-sm ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${primaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => dismiss(`size-5 ${mutedFgPressableGroupClass}`)}
 
