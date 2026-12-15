@@ -199,8 +199,8 @@ export default function EventCalendarViews({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass={eventMutedFgClass}
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -402,7 +402,7 @@ export default function EventCalendarViews({
       /* Popover
       ------------------------------------------------------------------------------------------- */
 
-      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 [--fc-popover-z:var(--mui-zIndex-modal)] min-w-55"
+      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 z-(--mui-zIndex-modal) min-w-55"
       popoverCloseClass={`group absolute top-2 end-2 p-0.5 rounded-sm ${mutedHoverButtonClass}`}
       popoverCloseContent={() => (
         <CloseIcon
@@ -524,7 +524,7 @@ export default function EventCalendarViews({
         multiMonth: {
           ...dayRowCommonClasses,
           dayHeaderClass: getNormalDayHeaderBorderClass,
-          dayHeaderDividerClass: (info) => joinClassNames(info.multiMonthColumns === 1 && `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] shadow-sm`),
+          dayHeaderDividerClass: (info) => joinClassNames(info.multiMonthColumns === 1 && `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] not-print:shadow-sm`),
           dayCellClass: getNormalDayCellBorderColorClass,
           dayCellBottomClass: getShortDayCellBottomClass,
           tableBodyClass: (info) => joinClassNames(info.multiMonthColumns > 1 && 'border border-(--mui-palette-divider) rounded-md shadow-xs overflow-hidden'),

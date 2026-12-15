@@ -225,8 +225,10 @@ export function EventCalendar({
         center: 'title',
         end: availableViews.join(','),
       }}
+      toolbarLayout="wrap"
       toolbarClass={(info) => joinClassNames(
-        'px-4 py-4 bg-(--fc-breezy-faint) flex flex-row flex-wrap items-center justify-between gap-4 overflow-hidden border-(--fc-breezy-border)',
+        'px-4 py-4 bg-(--fc-breezy-faint) border-(--fc-breezy-border)',
+        info.layout !== 'none' && 'gap-4',
         !info.borderlessX && 'border-x',
       )}
       headerToolbarClass={(info) => joinClassNames(
@@ -239,14 +241,14 @@ export function EventCalendar({
         !info.borderlessBottom && 'border-b',
         !(info.borderlessBottom || info.borderlessX) && 'rounded-b-lg',
       )}
-      toolbarSectionClass="shrink-0 flex flex-row items-center gap-4"
+      toolbarSectionClass={(info) => info.layout !== 'none' && 'gap-4'}
       toolbarTitleClass="text-lg font-semibold text-(--fc-breezy-strong-foreground)"
       buttonGroupClass={(info) => joinClassNames(
         'flex flex-row items-center',
         !info.hasSelection && 'rounded-md shadow-xs',
       )}
       buttonClass={(info) => joinClassNames(
-        'group py-2 flex flex-row items-center text-sm',
+        'group py-2 flex flex-row items-center whitespace-nowrap text-sm',
         info.isIconOnly ? 'px-2' : 'px-3',
         info.buttonGroup?.hasSelection ? joinClassNames(
           'rounded-md font-medium',
@@ -326,8 +328,8 @@ export function EventCalendar({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass={eventMutedFgClass}
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -641,7 +643,7 @@ export function EventCalendar({
           ...dayRowCommonClasses,
           dayHeaderClass: getNormalDayHeaderBorderClass,
           dayHeaderDividerClass: (info) => joinClassNames(
-            info.multiMonthColumns === 1 && 'border-b border-(--fc-breezy-strong-border) shadow-sm'
+            info.multiMonthColumns === 1 && 'border-b border-(--fc-breezy-strong-border) not-print:shadow-sm'
           ),
           dayCellClass: getNormalDayCellBorderColorClass,
           dayCellBottomClass: getShortDayCellBottomClass,

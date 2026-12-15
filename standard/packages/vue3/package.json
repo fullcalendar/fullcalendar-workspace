@@ -49,7 +49,11 @@
     "typecheck": "tsc -p tsconfig.tests.json"
   },
   "type": "module",
+  "bin": {
+    "fullcalendar-vue3": "./bin/fork.js"
+  },
   "buildConfig": {
+    "forkBin": "vue3",
     "exports": {
       ".": {
         "format": "module"

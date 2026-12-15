@@ -19,7 +19,10 @@ echo "#########"
 echo "# BUILD 1"
 echo "#########"
 echo
-pnpm --filter '!./examples/**' --filter '!./theming/**' run build
+# the theme fork first, whose fork CLIs the framework packages' builds copy in. A recursive build
+# would order it after them, since its tests devDepend on them
+pnpm --filter '@fullcalendar/theme-fork' run build
+pnpm --filter '!./examples/**' --filter '!./theming/**' --filter '!@fullcalendar/theme-fork' run build
 
 echo "###########"
 echo "# INSTALL 2"

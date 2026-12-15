@@ -1,5 +1,5 @@
 import { CalendarOptions, joinClassNames, ViewOptions } from '@fullcalendar/react'
-import { EventCalendarOptionParams, xxsTextClass } from './options-event-calendar'
+import { EventCalendarOptionParams, EventCalendarSizeClasses, fixedSizeClasses, xxsTextClass } from './options-event-calendar'
 
 // ambient types (tsc strips during build because of {})
 import {} from '@fullcalendar/react-scheduler/timeline'
@@ -11,7 +11,10 @@ import {} from '@fullcalendar/react-scheduler/scrollgrid'
 
 const continuationArrowClass = 'mx-1 border-y-[5px] border-y-transparent opacity-50'
 
-export function createSchedulerOnlyOptions(params: EventCalendarOptionParams): {
+export function createSchedulerOnlyOptions(
+  params: EventCalendarOptionParams,
+  sizes: EventCalendarSizeClasses = fixedSizeClasses,
+): {
   optionDefaults: CalendarOptions
   views?: { [viewName: string]: ViewOptions }
 } {
@@ -29,7 +32,7 @@ export function createSchedulerOnlyOptions(params: EventCalendarOptionParams): {
       ),
       resourceDayHeaderInnerClass: (info) => joinClassNames(
         'mx-1 my-0.5 flex flex-col',
-        info.isNarrow ? xxsTextClass : 'text-sm',
+        info.isNarrow ? xxsTextClass : sizes.dayHeaderFontSizeClass,
       ),
 
       /* Resource Data Grid
@@ -106,7 +109,7 @@ export function createSchedulerOnlyOptions(params: EventCalendarOptionParams): {
           'me-px mb-px border border-transparent print:border-black',
           `${params.strongSolidPressableClass} print:bg-white`,
         ),
-        rowMoreLinkInnerClass: 'p-0.5 text-xs',
+        rowMoreLinkInnerClass: `p-0.5 ${sizes.moreLinkFontSizeClass}`,
 
         /* Timeline > Slot Header
         ----------------------------------------------------------------------------------------- */
@@ -135,7 +138,7 @@ export function createSchedulerOnlyOptions(params: EventCalendarOptionParams): {
           `border-t-[6px] ${params.nowBorderColorClass}`,
         ),
 
-        nowIndicatorLineClass: `border-s ${params.nowBorderColorClass}`,
+        nowIndicatorLineClass: `${sizes.nowLineStartClass} ${params.nowBorderColorClass}`,
       },
     },
   }

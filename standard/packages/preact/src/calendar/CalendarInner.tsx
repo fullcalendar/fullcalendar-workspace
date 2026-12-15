@@ -105,6 +105,7 @@ class CalendarInnerState {
       props.emitter,
       props.calendarApi,
       props.baseId,
+      props.calendarOptions.scopeClass || '',
       this.hitTargets,
     )
 

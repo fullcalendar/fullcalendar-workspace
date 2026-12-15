@@ -10,7 +10,7 @@ export const rowEventVariant: EventVariant = {
   axis: 'x',
   hitClassName: classNames.hitY,
   getTitleClassName: (options) => options.rowEventTitleSticky ? classNames.stickyS : undefined,
-  getEdgeContent: (options, edge) => edge === 'start' ? options.rowEventBeforeContent : options.rowEventAfterContent,
+  edgeContentNames: ['rowEventBeforeContent', 'rowEventAfterContent'],
 }
 
 // TimeGrid timed events

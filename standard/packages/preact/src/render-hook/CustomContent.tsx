@@ -23,7 +23,7 @@ export interface CustomContentProps<RenderProps> {
   elRef?: Ref<HTMLElement>
   renderProps: RenderProps
   revision?: number // needed if renderProps has a live `event` or `resource`. See getRevision
-  generatorName: string | undefined // for Vue/Angular, if `generator` is undefined
+  generatorName: string | undefined // for Vue/Angular slots/templates, which win over `generator`
   generator?: ContentGenerator<RenderProps>
   fallback?: (renderProps: RenderProps) => ReactNode
 }
@@ -43,6 +43,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
   const idRef = useRef<string>(null)
   idRef.current ??= guid()
   const currentDomNodesRef = useRef<Node[]>([])
+  const isCustomRenderingRef = useRef(false) // whether the UI-framework renders this element's content
 
   const { generator, fallback, renderProps } = props
   const attrs: ElAttrs = { ...props.attrs, ref: handleEl }
@@ -58,7 +59,12 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
     attrs.style = props.style
   }
 
-  if (generator != null) {
+  if (hasCustomRenderingHandler(props.generatorName, options)) {
+    // A UI-framework slot/template for this part wins over the option, which isn't called.
+    // Leave the element empty: triggerCustomRendering hands the slot to the framework.
+    // NOTE: checked by the top-level name, so it also beats per-item content merged into
+    // `generator` (see mergeContentInjectors)
+  } else if (generator != null) {
     const res = typeof generator === 'function' ?
       (generator as (renderProps: RenderProps) => any)(renderProps) :
       generator
@@ -83,7 +89,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
       }
     }
   } else {
-    useFallback = !hasCustomRenderingHandler(props.generatorName, options)
+    useFallback = true
   }
 
   if (useFallback && fallback) {
@@ -110,6 +116,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
     committedElRef.current = elRef.current
     triggerCustomRendering(
       options, idRef.current, true, elRef.current, generatorMeta, renderProps, props.generatorName,
+      isCustomRenderingRef,
     )
   })
 
@@ -117,7 +124,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
     const latest = latestRef.current
     triggerCustomRendering(
       latest.options, idRef.current, false, committedElRef.current,
-      latest.generatorMeta, latest.renderProps, latest.generatorName,
+      latest.generatorMeta, latest.renderProps, latest.generatorName, isCustomRenderingRef,
     )
   }, [])
 
@@ -148,20 +155,25 @@ function triggerCustomRendering<RenderProps>(
   meta: any,
   renderProps: RenderProps,
   generatorName: string | undefined,
+  isCustomRenderingRef: { current: boolean },
 ) {
   const { handleCustomRendering, customRenderingMetaMap } = options
 
   if (handleCustomRendering) {
-    const resolvedMeta = meta ?? customRenderingMetaMap?.[generatorName]
+    const generatorMeta = meta ?? customRenderingMetaMap?.[generatorName]
+    const isCustomRendering = Boolean(isActive && generatorMeta)
 
-    if (resolvedMeta) {
+    // also when the UI-framework rendered here before, so it removes its content: on unmount, or
+    // when core renders instead, such as when the slot was removed
+    if (isCustomRendering || isCustomRenderingRef.current) {
       handleCustomRendering({
         id,
-        isActive,
+        isActive: isCustomRendering,
         containerEl,
-        generatorMeta: resolvedMeta,
+        generatorMeta,
         renderProps,
       })
+      isCustomRenderingRef.current = isCustomRendering
     }
   }
 }

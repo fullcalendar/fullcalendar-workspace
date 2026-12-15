@@ -10,15 +10,23 @@ export interface ToolbarModel {
   hasTitle: boolean
 }
 
+/*
+How the toolbar's sections are arranged (the `toolbarLayout` option). 'menu' is reserved for a later
+release.
+*/
+export type ToolbarLayout = 'wrap' | 'none'
+
 export interface ToolbarInfo {
   borderlessX: boolean
   borderlessTop: boolean
   borderlessBottom: boolean
+  layout: ToolbarLayout
   // TODO: isSticky
 }
 
 export interface ToolbarSectionInfo {
   name: string
+  layout: ToolbarLayout
 }
 
 // Button / Toolbar
@@ -49,9 +57,14 @@ export interface ButtonInput {
   className?: ClassNameGenerator<ButtonInfo>
   display?: ButtonDisplay
   iconClass?: string | undefined,
-  iconContent?: ContentGenerator<{}>,
+  iconContent?: ContentGenerator<ButtonInfo>,
   text?: string
   isPrimary?: boolean
+}
+
+// a ButtonInput merged across layers (options/merge.ts)
+export interface MergedButtonInput extends ButtonInput {
+  fallbackIconContent?: ContentGenerator<ButtonInfo> // the earlier layers' iconContent
 }
 
 // Info for internal rendering
@@ -63,7 +76,8 @@ export interface ToolbarWidget {
   buttonHint?: string | ((currentUnit: string) => string)
   buttonDisplay?: ButtonDisplay
   buttonIconClass?: string | undefined
-  buttonIconContent?: ContentGenerator<{}>,
+  buttonIconContent?: ContentGenerator<ButtonInfo>,
+  buttonIconFallback?: ContentGenerator<ButtonInfo>, // the earlier layers' iconContent
   buttonClick?: (ev: MouseEvent) => void
   buttonIsPrimary?: boolean
   buttonClass?: ClassNameGenerator<ButtonInfo>
@@ -82,4 +96,9 @@ export interface ToolbarInput {
 // Custom Elements
 // -------------------------------------------------------------------------------------------------
 
-export type ToolbarElementInput = ContentGenerator<{}>
+export interface ToolbarElementInfo {
+  name: string
+}
+
+// `true` declares an element drawn by the top-level toolbarElementContent
+export type ToolbarElementInput = ContentGenerator<ToolbarElementInfo> | true

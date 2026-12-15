@@ -26,7 +26,7 @@ TODO: make more DRY with HeaderCell. Almost exactly the same except doesn't need
 export const SuperHeaderCell = memo(function SuperHeaderCell(props: SuperHeaderCellProps) {
   let context = useViewContext()
   let { renderHooks, forPrint } = props
-  let renderProps: ResourceColumnHeaderInfo = { view: context.viewApi }
+  let renderProps: ResourceColumnHeaderInfo = { level: 1, view: context.viewApi }
   const { options } = context
   const renderHookEl = useRenderHookEl({
     classGenerator: renderHooks.headerClass,

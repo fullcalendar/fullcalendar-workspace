@@ -26,6 +26,7 @@ export interface ViewContext extends CalendarContext {
   viewSpec: ViewSpec
   viewApi: ViewImpl
   baseId: string
+  scopeClass: string
   hitTargets: HitTargetRegistry
 }
 
@@ -42,6 +43,7 @@ export function buildViewContext(
   emitter: Emitter<Required<CalendarListeners>>,
   calendarApi: CalendarApiImpl,
   baseId: string,
+  scopeClass: string,
   hitTargets: HitTargetRegistry,
 ): ViewContext {
   return {
@@ -57,6 +59,7 @@ export function buildViewContext(
     viewApi,
     dateProfileGenerator,
     baseId,
+    scopeClass,
     hitTargets,
   }
 }

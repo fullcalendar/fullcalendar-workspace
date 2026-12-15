@@ -57,12 +57,16 @@ jobs:
             --filter '!@fullcalendar-tests/*' \
             run lint
 
+      # the theme fork first, whose fork CLIs the framework packages' builds copy in. A recursive build
+      # would order it after them, since its tests devDepend on them
       - name: Build
         run: |
+          pnpm --filter '@fullcalendar/theme-fork' run build
           pnpm \
             --filter '!./examples/**' \
             --filter '!@fullcalendar/angular' \
             --filter '!@fullcalendar-tests/*' \
+            --filter '!@fullcalendar/theme-fork' \
             run build
 
       # execute only connector-package tests, as "smoke" tests. they're fast
@@ -104,3 +108,13 @@ jobs:
             --filter '@fullcalendar-tests/*' \
             --workspace-concurrency=1 \
             run test
+
+      # The theme fork (standard/packages/theme-fork): its tests, and its forks rendered next to the
+      # stock themes, Classic only, in every framework and styling (the release renders every theme).
+      # Angular's are left out, since CI doesn't build @fullcalendar/angular
+      - name: Test theme fork
+        env:
+          THEME_FORK_SKIP_ANGULAR: '1'
+        run: |
+          pnpm --filter '@fullcalendar/theme-fork' run test
+          pnpm --filter '@fullcalendar/theme-fork' run test:render

@@ -170,7 +170,9 @@ export class HitDragging {
 
         if (
           localHit &&
-          // make sure the hit is within activeRange, meaning it's not a dead cell
+          // make sure the hit is within activeRange, meaning it's not a dead cell. A multiMonth month
+          // entirely outside validRange has no activeRange (#8134)
+          localHit.dateProfile.activeRange &&
           rangeContainsRange(localHit.dateProfile.activeRange, toPlainRange(localHit.dateSpan, target.context.dateEnv.zone)) &&
           // Ensure the component we are querying for the hit is accessibly my the pointer
           // Prevents obscured calendars (ex: under a modal dialog) from accepting hit

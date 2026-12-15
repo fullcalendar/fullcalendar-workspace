@@ -146,7 +146,8 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
-      className="gap-6 root-reset"
+      scopeClass="root-reset"
+      className="gap-6"
       viewClass={(info) => {
         const hasBorderTop = info.options.headerToolbar || !info.borderlessTop
         const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom
@@ -171,11 +172,12 @@ export function EventCalendar({
         center: 'title',
         end: availableViews.join(','),
       }}
+      toolbarLayout="wrap"
       toolbarClass={(info) => joinClassNames(
-        'flex flex-row flex-wrap items-center justify-between gap-5',
+        info.layout !== 'none' && 'gap-5',
         info.borderlessX && 'px-3',
       )}
-      toolbarSectionClass="shrink-0 flex flex-row items-center gap-5"
+      toolbarSectionClass={(info) => info.layout !== 'none' && 'gap-5'}
       toolbarTitleClass="text-2xl font-bold text-(--fc-pulse-foreground)"
       buttonGroupClass={(info) => joinClassNames(
         'py-px rounded-sm flex flex-row items-center',
@@ -184,7 +186,7 @@ export function EventCalendar({
           : `bg-(--fc-pulse-secondary) ${smallBoxShadowClass}`
       )}
       buttonClass={(info) => joinClassNames(
-        'group py-2 flex flex-row items-center text-sm button-reset',
+        'group py-2 flex flex-row items-center whitespace-nowrap text-sm button-reset',
         info.isIconOnly ? 'px-2.5' : 'px-4',
         info.buttonGroup?.hasSelection
           ? joinClassNames(
@@ -250,7 +252,6 @@ export function EventCalendar({
       eventColor="var(--fc-pulse-event)"
       eventContrastColor="var(--fc-pulse-event-contrast)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -289,8 +290,8 @@ export function EventCalendar({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass="text-(--fc-event-contrast-color) print:text-black"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -494,7 +495,7 @@ export function EventCalendar({
       /* Popover
       ------------------------------------------------------------------------------------------- */
 
-      popoverClass="bg-(--fc-pulse-background) border border-(--fc-pulse-strong-border) rounded-sm overflow-hidden shadow-md m-1 min-w-55 root-reset"
+      popoverClass="bg-(--fc-pulse-background) border border-(--fc-pulse-strong-border) rounded-sm overflow-hidden shadow-md m-1 min-w-55"
       popoverCloseClass={`group absolute top-1.5 end-1.5 p-0.5 rounded-sm ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${tertiaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => x(`size-5 ${mutedFgPressableGroupClass}`)}
 

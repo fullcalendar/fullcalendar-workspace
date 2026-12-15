@@ -180,8 +180,8 @@ export default function EventCalendarViews({
           : eventMutedBgClass,
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -351,7 +351,7 @@ export default function EventCalendarViews({
       ------------------------------------------------------------------------------------------- */
 
       popoverFormat={{ day: 'numeric', weekday: 'long' }}
-      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 [--fc-popover-z:var(--mui-zIndex-modal)] min-w-55"
+      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 z-(--mui-zIndex-modal) min-w-55"
       popoverCloseClass={`group absolute top-1 end-1 p-1 rounded-sm ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
       popoverCloseContent={() => (
         <CloseIcon

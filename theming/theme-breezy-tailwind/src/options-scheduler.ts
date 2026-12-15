@@ -119,7 +119,7 @@ export function createSchedulerOnlyOptions(params: EventCalendarOptionParams): {
         ),
 
         // divider between label and lane
-        slotHeaderDividerClass: `border-b ${params.strongBorderColorClass} shadow-sm`,
+        slotHeaderDividerClass: `border-b ${params.strongBorderColorClass} not-print:shadow-sm`,
       },
     },
   }

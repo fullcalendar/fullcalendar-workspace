@@ -5,7 +5,7 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type ReactNode, createElement, memo, type Ref } from 'react'
 import { ColSpec } from '../../col-options'
-import { ResourceGroupHeaderInfo } from '../../info-types'
+import { ResourceCellInfo } from '../../info-types'
 import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
 
 export interface ResourceGroupCellProps extends AriaCellInput {
@@ -24,8 +24,10 @@ Cell for a resource group that can span multiple logical rows.
 export const ResourceGroupCell = memo(function ResourceGroupCell(props: ResourceGroupCellProps) {
   const context = useViewContext()
   const { colSpec, forPrint } = props
-  const renderProps: ResourceGroupHeaderInfo = {
+  const renderProps: ResourceCellInfo = { // for resourceCellContent, but no resource
+    field: colSpec.field || 'title', // as for the column's header
     fieldValue: props.fieldValue,
+    index: colSpec.index!, // set by processColOptions
     view: context.viewApi,
   }
   const renderHookEl = useRenderHookEl({
@@ -83,6 +85,6 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
   )
 })
 
-function renderGroupInner(renderProps: ResourceGroupHeaderInfo): ReactNode {
+function renderGroupInner(renderProps: ResourceCellInfo): ReactNode {
   return renderProps.fieldValue || <>&nbsp;</>
 }

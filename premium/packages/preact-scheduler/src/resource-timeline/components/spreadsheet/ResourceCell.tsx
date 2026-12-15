@@ -45,8 +45,9 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     resource: props.resource,
     field: props.field,
     fieldValue: props.fieldValue,
+    index: colSpec.index!, // set by processColOptions
     context,
-  }), [props.resource, props.field, props.fieldValue, context])
+  }), [props.resource, props.field, props.fieldValue, colSpec.index, context])
   let renderHookEl = useRenderHookEl({
     classGenerator: colSpec.cellClass,
     didMount: colSpec.cellDidMount,
@@ -139,6 +140,7 @@ interface RenderPropsInput {
   resource: Resource
   field: string
   fieldValue: any
+  index: number
   context: ViewContext
 }
 
@@ -147,6 +149,7 @@ function refineRenderProps(input: RenderPropsInput): ResourceCellInfo {
     resource: getResourceApi(input.context, input.resource),
     field: input.field,
     fieldValue: input.fieldValue,
+    index: input.index,
     view: input.context.viewApi,
   }
 }

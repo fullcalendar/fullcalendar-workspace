@@ -3,6 +3,7 @@ import { AllowFunc, PluginInput } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { getRectCenter, pointer, touchPointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { getEventEls, queryPart } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { getResizerEl } from '@fullcalendar-tests/standard/src/lib/models/resize'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { TimelineModel } from '../lib/models/timeline'
 import { expectElSpansSlots } from '../lib/models/timeline-layout'
@@ -244,6 +245,42 @@ describe('event dragging in timeline', () => {
     const event = calendar.getEventById('3')!
     expect([event.startStr, event.endStr]).toEqual(['2021-05-07T04:00:00Z', '2021-05-07T07:00:00Z'])
     expect(getResourceIds(calendar, '3')).toEqual(['c'])
+  })
+
+  /*
+  A popover's hit is its whole day, not where an event's edge is, so a resize begun there would land
+  off by the difference. It stays in the popover, where it can't change anything (see the planning
+  ticket more-popover-events-resizable.md). The day grid's popover has no resize handles at all
+  */
+  it('doesn\'t resize an event out of a more-link popover', async () => {
+    const eventResize = vi.fn()
+    const calendar = initCalendar({
+      ...options,
+      initialDate: '2021-05-07',
+      eventMaxStack: 2,
+      eventResize,
+      events: [
+        { id: '1', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' },
+        { id: '2', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' },
+        { id: '3', start: '2021-05-07T00:00:00', end: '2021-05-07T03:00:00', resourceId: 'a' }, // in the popover
+      ],
+    })
+    await waitForSettle()
+
+    const timeline = new TimelineModel(calendar.el)
+    await pointer.click(getRectCenter(queryPart(timeline.getResourceLane('a'), 'moreLink')!.getBoundingClientRect()))
+    await waitForSettle()
+    const popoverEventEl = getEventEls(queryPart(document, 'popover')!, '3')[0]
+    await pointer.move(getRectCenter(popoverEventEl.getBoundingClientRect()), 1)
+    await waitForSettle()
+    await pointer.press(getRectCenter(getResizerEl(popoverEventEl, 'end')!.getBoundingClientRect()), async () => {
+      await pointer.move(timeline.pointForDateTime({ date: '2021-05-07T06:00', resourceId: 'c' }))
+      await waitForSettle()
+    })
+    await waitForSettle()
+
+    expect(eventResize).not.toHaveBeenCalled()
+    expect(calendar.getEventById('3')!.endStr).toBe('2021-05-07T03:00:00Z')
   })
 
   /*

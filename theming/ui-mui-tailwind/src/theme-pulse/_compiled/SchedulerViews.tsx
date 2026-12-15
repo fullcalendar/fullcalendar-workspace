@@ -1,5 +1,6 @@
 import React from 'react'
-import { CalendarOptions, joinClassNames } from '@fullcalendar/react'
+import { type CalendarOptions, joinClassNames } from '@fullcalendar/react'
+import type {} from '@fullcalendar/react-scheduler' // the resource options' types
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import EventCalendarViews, {
   mutedBgClass,
@@ -95,7 +96,7 @@ export default function SchedulerViews({
             ),
             info.hasNavLink && 'hover:underline',
           ),
-          slotHeaderDividerClass: `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] shadow-sm`,
+          slotHeaderDividerClass: `border-b border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)] not-print:shadow-sm`,
 
           ...userViews?.timeline,
         },

@@ -135,7 +135,7 @@ export { useReportedSize } from './layout/useReportedSize'
 export type { RenderHookElInput, RenderHookEl } from './render-hook/useRenderHookEl'
 export { useRenderHookEl } from './render-hook/useRenderHookEl'
 export type { CustomContentProps } from './render-hook/CustomContent'
-export { CustomContent } from './render-hook/CustomContent'
+export { CustomContent, hasCustomRenderingHandler } from './render-hook/CustomContent'
 export { ElementDragging } from './interactions/ElementDragging'
 
 export { config } from './plugins/global-config'

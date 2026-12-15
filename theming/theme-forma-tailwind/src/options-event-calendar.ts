@@ -203,8 +203,14 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         params.outlineOffsetClass,
       ),
 
-      blockEventTimeClass: 'whitespace-nowrap overflow-hidden shrink-1', // shrinks second
-      blockEventTitleClass: 'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+      blockEventTimeClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'order-1 shrink-100' : 'shrink-1', // one line: second, shrinks first. Otherwise shrinks second
+      ),
+      blockEventTitleClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'shrink-1' : 'shrink-100', // one line: first, shrinks second. Otherwise shrinks first
+      ),
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -556,9 +562,10 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         ----------------------------------------------------------------------------------------- */
 
         allDayHeaderClass: 'items-center justify-end', // v-align, h-align
+        // one slot tall when empty: the same vertical margin and text size as
+        // slotHeaderInnerClass, which sets a slot's height, so change the two together. A row
+        // with one all-day event is 9px taller (6px when narrow)
         allDayHeaderInnerClass: (info) => joinClassNames(
-          /*
-          */
           'm-2 text-end',
           info.isNarrow ? xxsTextClass : 'text-xs',
         ),

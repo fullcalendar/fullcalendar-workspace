@@ -10,8 +10,8 @@ import { ViewOptionsRefined } from '../../options/options'
 import { EventDisplayInfo } from './event-display-info'
 import { useEventElRef } from './useEventElRef'
 import { getRevision } from '../../api/live-api'
-import { CustomContent } from '../../render-hook/CustomContent'
-import { ContentGenerator, generateClassName } from '../../render-hook/render-hook-types'
+import { CustomContent, hasCustomRenderingHandler } from '../../render-hook/CustomContent'
+import { generateClassName } from '../../render-hook/render-hook-types'
 import { joinClassNames } from '../../util/html'
 import classNames from '../../styles.module.css'
 
@@ -69,7 +69,7 @@ export interface EventVariant {
   axis: 'x' | 'y' // which way the event runs: picks the resize cursors
   hitClassName?: string // the selected event's enlarged hit area, if any
   getTitleClassName?: (options: ViewOptionsRefined) => string | undefined
-  getEdgeContent?: (options: ViewOptionsRefined, edge: 'start' | 'end') => ContentGenerator<EventDisplayInfo> | undefined
+  edgeContentNames?: ['rowEventBeforeContent', 'rowEventAfterContent'] // the start and end edges' content options
 }
 
 export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEventProps) {
@@ -146,10 +146,13 @@ function renderEventEdge(
     isStart ? 'Before' : 'After',
     renderProps,
   )
-  const content = variant.getEdgeContent?.(options, edge)
+  const contentName = variant.edgeContentNames?.[isStart ? 0 : 1]
+  const content = contentName ? options[contentName] : undefined
+  // a UI-framework slot/template counts as content too
+  const hasContent = Boolean(content) || hasCustomRenderingHandler(contentName, options)
   const isResizable = isStart ? renderProps.isStartResizable : renderProps.isEndResizable
 
-  if (!className && !content) {
+  if (!className && !hasContent) {
     return null
   }
 
@@ -168,14 +171,14 @@ function renderEventEdge(
         ),
       )}
     >
-      {content && (
+      {hasContent && (
         <CustomContent<EventDisplayInfo>
           tag="div"
           style={DISPLAY_CONTENTS}
           attrs={ARIA_HIDDEN}
           renderProps={renderProps}
           revision={getRevision(renderProps)}
-          generatorName={undefined}
+          generatorName={contentName}
           generator={content}
         />
       )}

@@ -142,8 +142,8 @@ export function EventCalendarViews({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass="text-[color-mix(in_oklab,var(--fc-event-color)_50%,var(--foreground))]"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ----------------------------------------------------------------------------------------- */
@@ -331,7 +331,7 @@ export function EventCalendarViews({
       /* Popover
       ----------------------------------------------------------------------------------------- */
 
-      popoverClass="border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground [--fc-popover-z:50] pointer-events-auto min-w-55"
+      popoverClass="border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground z-50 pointer-events-auto min-w-55"
       popoverCloseClass={`group absolute top-2 end-2 p-0.5 rounded-sm ${mutedHoverButtonClass}`}
 
       /* Lane
@@ -442,7 +442,7 @@ export function EventCalendarViews({
         multiMonth: {
           ...dayRowCommonClasses,
           dayHeaderClass: getNormalDayHeaderBorderClass,
-          dayHeaderDividerClass: (info) => cn(info.multiMonthColumns === 1 && 'border-b border-foreground/20 shadow-sm'),
+          dayHeaderDividerClass: (info) => cn(info.multiMonthColumns === 1 && 'border-b border-foreground/20 not-print:shadow-sm'),
           dayCellClass: getNormalDayCellBorderColorClass,
           dayCellBottomClass: getShortDayCellBottomClass,
           tableBodyClass: (info) => cn(info.multiMonthColumns > 1 && 'border rounded-md shadow-xs overflow-hidden'),

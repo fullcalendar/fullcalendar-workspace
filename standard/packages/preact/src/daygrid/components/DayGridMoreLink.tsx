@@ -76,7 +76,7 @@ export const DayGridMoreLink = memo(function DayGridMoreLink(props: DayGridMoreL
                   isMirror={false}
                   isSelected={instanceId === props.eventSelection}
                   defaultDisplayEventEnd={false}
-                  isListItemResizable
+                  disableResizing // the popover shows one day, so a resize has nowhere to go, as in the time grid's popover
                   renderProps={props.renderProps}
                   {...getEventRangeMeta(eventRange, props.todayRange, dateEnv.zone)}
                 />

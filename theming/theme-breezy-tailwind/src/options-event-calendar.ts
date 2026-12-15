@@ -252,8 +252,14 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
       ),
 
       blockEventInnerClass: params.eventMutedFgClass,
-      blockEventTimeClass: 'whitespace-nowrap overflow-hidden shrink-1', // shrinks second
-      blockEventTitleClass: 'whitespace-nowrap overflow-hidden shrink-100', // shrinks first
+      blockEventTimeClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'order-1 shrink-100' : 'shrink-1', // one line: second, shrinks first. Otherwise shrinks second
+      ),
+      blockEventTitleClass: (info) => joinClassNames(
+        'whitespace-nowrap overflow-hidden',
+        info.isShort ? 'shrink-1' : 'shrink-100', // one line: first, shrinks second. Otherwise shrinks first
+      ),
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
@@ -597,7 +603,7 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         dayHeaderClass: getNormalDayHeaderBorderClass,
         dayHeaderDividerClass: (info) => joinClassNames(
           info.multiMonthColumns === 1 &&
-            `border-b ${params.strongBorderColorClass} shadow-sm`
+            `border-b ${params.strongBorderColorClass} not-print:shadow-sm`
         ),
         tableBodyClass: (info) => joinClassNames(
           info.multiMonthColumns > 1 &&
@@ -632,6 +638,9 @@ export function createEventCalendarOptions(params: EventCalendarOptionParams): {
         ----------------------------------------------------------------------------------------- */
 
         allDayHeaderClass: 'items-center', // v-align
+        // no jump: margins + line height (40px, 36px when narrow) are at least the height of a row
+        // with one all-day event (39px, 31px), so the row keeps its height when its last event goes.
+        // Retune if events change
         allDayHeaderInnerClass: (info) => joinClassNames(
           `m-3 ${params.faintFgClass}`,
           info.isNarrow ? xxsTextClass : 'text-xs',

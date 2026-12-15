@@ -23,13 +23,14 @@ const userLayerMergeFuncs = {
 }
 
 /*
-A button's options combine like the calendar's top-level ones: classes join, content falls back (`true`),
-lifecycle callbacks both run. The rest (text, hint, click, iconClass...) are last-wins
+A button's options combine like the calendar's top-level ones: classes join, lifecycle callbacks both
+run. The rest (text, hint, click, iconClass...) are last-wins. iconContent falls back (`true`) to the
+top-level buttonIconContent first, then to the earlier layer's iconContent, kept as fallbackIconContent
+(see ButtonIcon)
 */
 const BUTTON_MERGE_FUNCS = {
   class: joinFuncishClassNames,
   className: joinFuncishClassNames,
-  iconContent: mergeContentInjectors,
   didMount: mergeLifecycleCallbacks,
   willUnmount: mergeLifecycleCallbacks,
 }
@@ -56,6 +57,12 @@ function mergeButtonInput(button0: any, button1: any): any {
     dest[key] = (mergeFunc && key in button0)
       ? mergeFunc(button0[key], button1[key], key)
       : button1[key]
+  }
+
+  if (button1.iconContent == null) {
+    dest.iconContent = button0.iconContent
+  } else if (button0.iconContent != null) {
+    dest.fallbackIconContent = mergeContentInjectors(button0.fallbackIconContent, button0.iconContent)
   }
 
   return dest

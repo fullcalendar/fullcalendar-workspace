@@ -18,7 +18,7 @@ export interface DayGridEventProps extends MinimalEventProps {
   isNarrow?: boolean
   defaultDisplayEventEnd: boolean
   forcedTimeText?: string
-  isListItemResizable?: boolean // the "+N more" popover keeps list-item events resizable, as on main
+  disableResizing?: boolean // a list-item event never resizes
 }
 
 // a DayGrid event: list-item (a dot) or row display, per event
@@ -30,7 +30,7 @@ export const DayGridEvent = memo(function DayGridEvent(props: DayGridEventProps)
       {...props}
       variant={isListItem ? listItemEventVariant : rowEventVariant}
       defaultTimeFormat={DEFAULT_TIME_FORMAT}
-      disableResizing={isListItem && !props.isListItemResizable}
+      disableResizing={props.disableResizing || isListItem}
     />
   )
 })

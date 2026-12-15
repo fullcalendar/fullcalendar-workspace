@@ -31,7 +31,11 @@
     "lint": "eslint ."
   },
   "type": "module",
+  "bin": {
+    "fullcalendar-mui": "./bin/fork.js"
+  },
   "buildConfig": {
+    "forkBin": "mui",
     "exports": {
       "./breezy/theme.css": { "format": "css" },
       "./breezy/icons": { "format": "module" },

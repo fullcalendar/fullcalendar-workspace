@@ -69,6 +69,9 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
       const localSnapIndex = Math.floor(partial * snapsPerSlot) // the snap # relative to start of slat
       const snapIndex = slatIndex * snapsPerSlot + localSnapIndex
 
+      const snapHeight = slatHeight / snapsPerSlot
+      const snapTop = slatTop + localSnapIndex * snapHeight
+
       const time = addDurations(
         dateProfile.slotMinTime,
         multiplyDuration(snapDuration, snapIndex),
@@ -85,11 +88,13 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
           ...cell.dateSpanProps,
         },
         getDayEl: () => getCellEl(rootElRef.current, col),
+        // the snap cell, not the whole slot, so a drag that starts from the event's center starts in
+        // the snap cell under the pointer (see HitDragging's processFirstCoord)
         rect: {
           left,
           right,
-          top: slatTop,
-          bottom: slatTop + slatHeight,
+          top: snapTop,
+          bottom: snapTop + snapHeight,
         },
       }
     },

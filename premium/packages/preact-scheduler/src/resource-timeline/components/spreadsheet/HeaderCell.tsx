@@ -28,7 +28,12 @@ export interface HeaderCellProps extends AriaCellInput {
 export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
   let context = useViewContext()
   let { colSpec, forPrint } = props
-  let renderProps: ResourceColumnHeaderInfo = { view: context.viewApi }
+  let renderProps: ResourceColumnHeaderInfo = {
+    level: 0,
+    field: colSpec.field || 'title', // as for the column's cells
+    index: colSpec.index,
+    view: context.viewApi,
+  }
   let renderHookEl = useRenderHookEl({
     classGenerator: colSpec.headerClass,
     didMount: colSpec.headerDidMount,

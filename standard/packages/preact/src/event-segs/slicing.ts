@@ -87,7 +87,7 @@ export function buildBusinessHourRanges(
   nextDayThreshold: Duration | null,
   context: CalendarContext,
 ): EventRenderRange[] {
-  if (!businessHours) {
+  if (!businessHours || !framing) {
     return []
   }
 
@@ -113,7 +113,7 @@ export function sliceDateSpanToSegs<R>(
   context: CalendarContext,
   sliceRange: (range: any) => R[], // of the axis's kind
 ): (R & EventRangeProps)[] {
-  let dates = dateSpan && convertRange(dateSpan, framing.kind, context.dateEnv.zone)
+  let dates = dateSpan && framing && convertRange(dateSpan, framing.kind, context.dateEnv.zone)
   let range = dates && intersectRanges(dates.range as DateRange, framing.range as DateRange)
 
   if (!range) {
@@ -130,15 +130,20 @@ export function sliceDateSpanToSegs<R>(
   return segs
 }
 
-// what a view slices events to: the active range, as moments if its axis is one of moments
+/*
+What a view slices events to: the active range, as moments if its axis is one of moments. Null when
+there's no active range, such as for a multiMonth month entirely outside validRange (#8134): nothing
+is sliced into it
+*/
 export function buildFraming(
   dateProfile: DateProfile,
   isComponentAllDay: boolean,
   zone?: TimeZone, // for an axis of moments
-): DateValueRange {
-  let dates: DateValueRange = { kind: 'plain', range: computeActiveRange(dateProfile, isComponentAllDay) }
+): DateValueRange | null {
+  let range = computeActiveRange(dateProfile, isComponentAllDay)
+  let dates: DateValueRange = { kind: 'plain', range }
 
-  return zone ? { kind: 'zoned', range: toZonedRange(dates, zone) } : dates
+  return !range ? null : zone ? { kind: 'zoned', range: toZonedRange(dates, zone) } : dates
 }
 
 /*
@@ -146,10 +151,10 @@ for incorporating slotMinTime/slotMaxTime if appropriate
 TODO: should be part of DateProfile!
 TimelineDateProfile already does this btw
 */
-export function computeActiveRange(dateProfile: DateProfile, isComponentAllDay: boolean): DateRange {
+export function computeActiveRange(dateProfile: DateProfile, isComponentAllDay: boolean): DateRange | null {
   let range = dateProfile.activeRange
 
-  if (isComponentAllDay) {
+  if (!range || isComponentAllDay) {
     return range
   }
 

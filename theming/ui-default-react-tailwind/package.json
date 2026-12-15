@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/check-classic-templates.mjs",
     "dev": "tsc --watch",
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },

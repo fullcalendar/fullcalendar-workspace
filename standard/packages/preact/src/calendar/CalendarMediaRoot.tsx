@@ -66,6 +66,7 @@ export function computeRootClassName(options: CalendarOptions, forPrint: boolean
   }
 
   return joinClassNames(
+    options.scopeClass,
     generateClassName(options.class, calendarDisplayData),
     generateClassName(options.className, calendarDisplayData),
     classNames.borderBoxRoot,

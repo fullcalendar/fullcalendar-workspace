@@ -1,7 +1,7 @@
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { CalendarOptionsRefined } from '../options/options'
 import { ViewSpec, ViewSpecHash } from '../views/view-spec'
-import { ToolbarInput, ToolbarModel, ToolbarWidget } from './toolbar-types'
+import { MergedButtonInput, ToolbarInput, ToolbarModel, ToolbarWidget } from './toolbar-types'
 import { formatWithOrdinals } from '../util/misc'
 
 export function parseToolbars(
@@ -83,7 +83,7 @@ function parseSection(
         }
 
         let viewSpec: ViewSpec
-        let buttonInput = calendarButtons[name] || {}
+        let buttonInput: MergedButtonInput = calendarButtons[name] || {}
         let buttonText: string
         let buttonHint: string | ((unitText: string) => string)
         let buttonClick: (ev: MouseEvent) => void
@@ -170,6 +170,7 @@ function parseSection(
           buttonDisplay: buttonInput.display,
           buttonIconClass: buttonInput.iconClass,
           buttonIconContent: buttonInput.iconContent,
+          buttonIconFallback: buttonInput.fallbackIconContent,
           buttonClick,
           buttonIsPrimary: buttonInput.isPrimary || false,
           buttonClass: buttonInput.class ?? buttonInput.className,

@@ -194,11 +194,12 @@ export function EventCalendar({
         center: 'title',
         end: availableViews.join(','),
       }}
+      toolbarLayout="wrap"
       toolbarClass={(info) => joinClassNames(
-        'flex flex-row flex-wrap items-center justify-between gap-5',
+        info.layout !== 'none' && 'gap-5',
         info.borderlessX && 'px-3',
       )}
-      toolbarSectionClass="shrink-0 flex flex-row items-center gap-5"
+      toolbarSectionClass={(info) => info.layout !== 'none' && 'gap-5'}
       toolbarTitleClass="text-2xl font-bold text-(--fc-pulse-foreground)"
       buttonGroupClass={(info) => joinClassNames(
         'py-px rounded-sm flex flex-row items-center',
@@ -207,7 +208,7 @@ export function EventCalendar({
           : `bg-(--fc-pulse-secondary) ${smallBoxShadowClass}`
       )}
       buttonClass={(info) => joinClassNames(
-        'group py-2 flex flex-row items-center text-sm',
+        'group py-2 flex flex-row items-center whitespace-nowrap text-sm',
         info.isIconOnly ? 'px-2.5' : 'px-4',
         info.buttonGroup?.hasSelection
           ? joinClassNames(
@@ -310,8 +311,8 @@ export function EventCalendar({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass="text-(--fc-event-contrast-color) print:text-black"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */

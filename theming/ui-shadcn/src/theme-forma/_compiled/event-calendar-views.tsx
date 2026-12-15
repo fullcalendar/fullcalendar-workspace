@@ -128,8 +128,8 @@ blockEventClass={(info) => cn(
   info.isInteractive && 'hover:bg-[color-mix(in_oklab,var(--fc-event-color)_30%,var(--background))]',
   (info.isDragging && !info.isSelected) && 'opacity-75',
 )}
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ----------------------------------------------------------------------------------------- */
@@ -298,7 +298,7 @@ blockEventClass={(info) => cn(
       ----------------------------------------------------------------------------------------- */
 
       popoverFormat={{ day: 'numeric', weekday: 'long' }}
-      popoverClass="border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground [--fc-popover-z:50] pointer-events-auto min-w-55"
+      popoverClass="border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground z-50 pointer-events-auto min-w-55"
       popoverCloseClass="group absolute top-1 end-1 p-1 rounded-sm hover:bg-foreground/5 focus-visible:outline-3 outline-ring/50"
 
       /* Lane

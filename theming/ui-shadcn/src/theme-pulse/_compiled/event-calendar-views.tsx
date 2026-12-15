@@ -123,8 +123,8 @@ export function EventCalendarViews({
           (info.isDragging && !info.isSelected) && 'opacity-75',
         )}
         blockEventInnerClass='text-(--fc-event-contrast-color) print:text-black'
-        blockEventTimeClass='whitespace-nowrap overflow-hidden shrink-1'
-        blockEventTitleClass='whitespace-nowrap overflow-hidden shrink-100'
+        blockEventTimeClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+        blockEventTitleClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
         /* Row Event
         ----------------------------------------------------------------------------------------- */
@@ -313,7 +313,7 @@ export function EventCalendarViews({
         /* Popover
         ----------------------------------------------------------------------------------------- */
 
-        popoverClass='border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground [--fc-popover-z:50] pointer-events-auto min-w-55'
+        popoverClass='border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground z-50 pointer-events-auto min-w-55'
         popoverCloseClass="group absolute top-1.5 end-1.5 p-0.5 rounded-sm hover:bg-foreground/5 focus-visible:outline-3 outline-ring/50"
 
         /* Lane

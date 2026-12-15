@@ -36,7 +36,7 @@ export function Scheduler({
       )}
       resourceDayHeaderInnerClass={(info) => joinClassNames(
         'mx-1 my-0.5 flex flex-col',
-        info.isNarrow ? xxsTextClass : 'text-sm',
+        info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-day-header-font-size) leading-[calc(1.25/0.875)]',
       )}
 
       /* Resource Data Grid
@@ -98,7 +98,7 @@ export function Scheduler({
           --------------------------------------------------------------------------------------- */
 
           rowMoreLinkClass: `me-px mb-px border border-transparent print:border-black ${strongSolidPressableClass} print:bg-white`,
-          rowMoreLinkInnerClass: 'p-0.5 text-xs',
+          rowMoreLinkInnerClass: 'p-0.5 text-(length:--fc-classic-more-link-font-size) leading-[calc(1/0.75)]',
 
           /* Timeline > Slot Header
           --------------------------------------------------------------------------------------- */
@@ -118,7 +118,7 @@ export function Scheduler({
           --------------------------------------------------------------------------------------- */
 
           nowIndicatorHeaderClass: 'top-0 -mx-[5px] border-x-[5px] border-x-transparent border-t-[6px] border-(--fc-classic-now)',
-          nowIndicatorLineClass: 'border-s border-(--fc-classic-now)',
+          nowIndicatorLineClass: 'border-s-(length:--fc-classic-now-line-width) border-(--fc-classic-now)',
 
           ...userViews?.timeline,
         },

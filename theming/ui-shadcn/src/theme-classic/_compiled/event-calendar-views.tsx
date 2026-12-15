@@ -13,7 +13,7 @@ const blockTouchResizerClass = 'absolute size-2 border border-(--fc-event-color)
 const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean}) => cn(
+const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean }) => cn(
   'border',
   info.isMajor && 'border-foreground/20',
   info.isDisabled ? 'bg-foreground/3' :
@@ -123,8 +123,8 @@ export function EventCalendarViews({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass='text-(--fc-event-contrast-color) print:text-black'
-      blockEventTimeClass='whitespace-nowrap overflow-hidden shrink-1'
-      blockEventTitleClass='whitespace-nowrap overflow-hidden shrink-100'
+      blockEventTimeClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => cn('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ----------------------------------------------------------------------------------------- */
@@ -236,7 +236,7 @@ export function EventCalendarViews({
       /* Popover
       ----------------------------------------------------------------------------------------- */
 
-      popoverClass='border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground [--fc-popover-z:50] pointer-events-auto min-w-55'
+      popoverClass='border rounded-md overflow-hidden shadow-lg m-1 bg-popover text-popover-foreground z-50 pointer-events-auto min-w-55'
       popoverCloseClass="group absolute top-0.5 end-0.5 focus-visible:outline-3 outline-ring/50"
 
       /* Lane

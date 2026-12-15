@@ -1,0 +1,43 @@
+/*
+Classic's size variables, for the Tailwind dev demo only, whose components read them and don't load
+theme.css. Copied from the block at the top of
+standard/packages/preact/src/themes/classic/theme.css
+*/
+:where(:root) {
+  /* toolbar */
+  --fc-classic-toolbar-title-font-size: 24px;
+  --fc-classic-toolbar-title-font-weight: 700;
+  --fc-classic-toolbar-padding: 0;
+  --fc-classic-toolbar-borderless-padding: 0 12px;
+  --fc-classic-toolbar-gap: 12px;
+  --fc-classic-toolbar-view-gap: 20px;
+
+  /* buttons */
+  --fc-classic-button-font-size: 14px;
+  --fc-classic-button-padding: 8px 12px;
+  --fc-classic-icon-button-padding: 8px 10px;
+  --fc-classic-button-radius: 4px;
+  --fc-classic-button-disabled-opacity: .65;
+
+  /* view */
+  --fc-classic-view-radius: 0;
+  --fc-classic-day-header-font-size: 14px;
+  --fc-classic-day-number-font-size: 14px;
+  --fc-classic-day-number-padding: 4px;
+  --fc-classic-slot-header-font-size: 14px;
+  --fc-classic-now-line-width: 1px;
+
+  /* events */
+  --fc-classic-event-font-size: 12px;
+  --fc-classic-event-radius: 4px;
+  --fc-classic-event-padding: 1px;
+  --fc-classic-event-margin-inline: 2px;
+  --fc-classic-event-margin-bottom: 1px;
+  --fc-classic-more-link-font-size: 12px;
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+
+  /* popover */
+  --fc-classic-popover-radius: 0;
+  --fc-classic-popover-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a;
+}

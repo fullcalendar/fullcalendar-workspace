@@ -151,8 +151,11 @@ export const defaultUiEventCalendarOptions: {
     /* Toolbar
     --------------------------------------------------------------------------------------------- */
 
+    toolbarLayout: 'wrap',
+
     toolbarClass: (info) => joinClassNames(
-      'px-4 py-4 bg-(--fc-breezy-faint) flex flex-row flex-wrap items-center justify-between gap-4 overflow-hidden border-(--fc-breezy-border)',
+      'px-4 py-4 bg-(--fc-breezy-faint) border-(--fc-breezy-border)',
+      info.layout !== 'none' && 'gap-4',
       !info.borderlessX && 'border-x',
     ),
     headerToolbarClass: (info) => joinClassNames(
@@ -166,7 +169,7 @@ export const defaultUiEventCalendarOptions: {
       !(info.borderlessBottom || info.borderlessX) && 'rounded-b-lg',
     ),
 
-    toolbarSectionClass: 'shrink-0 flex flex-row items-center gap-4',
+    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-4',
     toolbarTitleClass: 'text-lg font-semibold text-(--fc-breezy-strong-foreground)',
 
     /*
@@ -178,7 +181,7 @@ export const defaultUiEventCalendarOptions: {
       !info.hasSelection && 'rounded-md shadow-xs',
     ),
     buttonClass: (info) => joinClassNames(
-      'group py-2 flex flex-row items-center text-sm',
+      'group py-2 flex flex-row items-center whitespace-nowrap text-sm',
       info.isIconOnly ? 'px-2' : 'px-3',
       info.buttonGroup?.hasSelection ? joinClassNames(
         'rounded-md font-medium',

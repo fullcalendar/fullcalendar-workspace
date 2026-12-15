@@ -1,6 +1,6 @@
 import React from 'react'
-import { CalendarController } from '@fullcalendar/react'
-import Box, { BoxProps } from '@mui/material/Box'
+import type { CalendarController } from '@fullcalendar/react'
+import Box, { type BoxProps } from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
@@ -53,12 +53,14 @@ export default function EventCalendarToolbar({
             onClick={addButton.click as any}
             aria-label={addButton.hint}
             variant={addButton.isPrimary === false ? 'outlined' : 'contained'}
+            sx={{ whiteSpace: 'nowrap' }}
           >{addButton.text}</Button>
         )}
         <Button
           onClick={() => controller.today()}
           aria-label={buttons.today.hint}
           variant="outlined"
+          sx={{ whiteSpace: 'nowrap' }}
         >{buttons.today.text}</Button>
         <Box
           sx={{
@@ -97,7 +99,7 @@ export default function EventCalendarToolbar({
             value={availableView}
             aria-label={buttons[availableView]?.hint}
             color="primary"
-            sx={{ px: 2 }}
+            sx={{ px: 2, whiteSpace: 'nowrap' }}
           >
             {buttons[availableView]?.text}
           </ToggleButton>

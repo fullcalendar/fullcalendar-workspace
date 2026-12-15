@@ -2,11 +2,11 @@ import { memo, createElement, type ReactNode, type ReactElement } from 'react'
 import { ToolbarWidget, ButtonInfo, ButtonGroupInfo } from './toolbar-types'
 import { joinClassNames } from '../util/html'
 import { generateClassName } from '../render-hook/render-hook-types'
-import { CustomContent } from '../render-hook/CustomContent'
 import { useViewOptions } from '../context/useGranularContexts'
 import { useRenderHookEl } from '../render-hook/useRenderHookEl'
 import { ViewOptionsRefined } from '../options/options'
 import { ButtonIcon } from './ButtonIcon'
+import { ToolbarElement } from './ToolbarElement'
 import classNames from '../styles.module.css'
 
 export interface ToolbarContent {
@@ -24,16 +24,25 @@ export interface ToolbarSectionProps extends ToolbarContent {
   titleId?: string
 }
 
-const CUSTOM_ELEMENT_STYLE = { display: 'contents' }
-const CUSTOM_ELEMENT_RENDER_PROPS = {}
+// shared, so a grouped button's ButtonInfo stays shallow-equal across renders and its icon isn't rerendered
+const BUTTON_GROUP_WITH_SELECTION: ButtonGroupInfo = Object.freeze({ hasSelection: true })
+const BUTTON_GROUP_WITHOUT_SELECTION: ButtonGroupInfo = Object.freeze({ hasSelection: false })
 
 export const ToolbarSection = memo(function ToolbarSection(props: ToolbarSectionProps): any {
   let options = useViewOptions()
   let children = props.widgetGroups.map((widgetGroup) => renderWidgetGroup(widgetGroup, props, options))
+  let layout = options.toolbarLayout
 
   return createElement(
     'div', {
-      className: generateClassName(options.toolbarSectionClass, { name: props.name }),
+      className: joinClassNames(
+        generateClassName(options.toolbarSectionClass, { name: props.name, layout }),
+        layout === 'wrap' && joinClassNames(
+          classNames.noShrink,
+          classNames.flexRow,
+          classNames.alignCenter,
+        ),
+      ),
     },
     ...children, // spread, so no React key errors
   )
@@ -73,13 +82,7 @@ function renderWidgetGroup(widgetGroup: ToolbarWidget[], props: ToolbarSectionPr
       )
     } else if (customElement) {
       children.push(
-        <CustomContent
-          tag='span'
-          style={CUSTOM_ELEMENT_STYLE}
-          renderProps={CUSTOM_ELEMENT_RENDER_PROPS}
-          generatorName={undefined}
-          generator={customElement}
-        />
+        <ToolbarElement name={name} content={customElement} />
       )
     } else {
       let isSelected = name === props.selectedButton
@@ -95,18 +98,10 @@ function renderWidgetGroup(widgetGroup: ToolbarWidget[], props: ToolbarSectionPr
           : 'text'
       }
 
-      let iconNode: ReactNode
-      if (buttonDisplay !== 'text') {
-        iconNode = (
-          <ButtonIcon
-            className={widget.buttonIconClass}
-            contentGenerator={widget.buttonIconContent}
-          />
-        )
-      }
-
       let inGroup = widgetGroup.length > 1 && isOnlyButtons
-      let buttonGroup: ButtonGroupInfo | null = inGroup ? { hasSelection: isOnlyView } : null
+      let buttonGroup: ButtonGroupInfo | null = inGroup
+        ? (isOnlyView ? BUTTON_GROUP_WITH_SELECTION : BUTTON_GROUP_WITHOUT_SELECTION)
+        : null
       let renderProps: ButtonInfo = {
         name,
         text: widget.buttonText,
@@ -115,6 +110,18 @@ function renderWidgetGroup(widgetGroup: ToolbarWidget[], props: ToolbarSectionPr
         isDisabled,
         isIconOnly: buttonDisplay === 'icon',
         buttonGroup,
+      }
+
+      let iconNode: ReactNode
+      if (buttonDisplay !== 'text') {
+        iconNode = (
+          <ButtonIcon
+            renderProps={renderProps}
+            className={widget.buttonIconClass}
+            contentGenerator={widget.buttonIconContent}
+            fallbackGenerator={widget.buttonIconFallback}
+          />
+        )
       }
 
       let buttonContent = buttonDisplay === 'text'

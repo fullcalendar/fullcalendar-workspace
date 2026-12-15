@@ -24,7 +24,7 @@ export type { CalendarDisplayInfo } from '../calendar/CalendarMediaRoot'
 export type { EventClickInfo } from '../interactions/EventClicking'
 export type { EventHoveringInfo } from '../interactions/EventHovering'
 export type { DateSelectInfo, DateUnselectInfo } from '../interactions/date-callbacks'
-export type { ToolbarInput, ButtonInput, ButtonGroupInfo, ButtonInfo, ButtonDisplay, ToolbarElementInput, ToolbarSectionInfo, ToolbarInfo } from '../toolbar/toolbar-types'
+export type { ToolbarInput, ButtonInput, ButtonGroupInfo, ButtonInfo, ButtonDisplay, ToolbarElementInput, ToolbarElementInfo, ToolbarSectionInfo, ToolbarInfo, ToolbarLayout } from '../toolbar/toolbar-types'
 export type { EventDisplayInfo, EventTextInfo } from '../events/components/event-display-info'
 export type {
   ViewContentInfo, ViewContentDateProfile, ViewContentEventRange, ViewContentDateSpan,

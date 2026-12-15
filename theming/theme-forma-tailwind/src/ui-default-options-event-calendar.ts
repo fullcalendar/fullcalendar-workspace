@@ -139,8 +139,11 @@ export const defaultUiEventCalendarOptions: {
     /* Toolbar
     --------------------------------------------------------------------------------------------- */
 
+    toolbarLayout: 'wrap',
+
     toolbarClass: (info) => joinClassNames(
-      'p-3 flex flex-row flex-wrap items-center justify-between gap-3',
+      'p-3',
+      info.layout !== 'none' && 'gap-3',
       'bg-(--fc-forma-background) border-(--fc-forma-border)',
       !info.borderlessX && 'border-x',
     ),
@@ -155,12 +158,12 @@ export const defaultUiEventCalendarOptions: {
       !(info.borderlessBottom || info.borderlessX) && 'rounded-b-sm',
     ),
 
-    toolbarSectionClass: 'shrink-0 flex flex-row items-center gap-3',
+    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-3',
     toolbarTitleClass: 'text-xl',
 
     buttonGroupClass: 'flex flex-row items-center',
     buttonClass: (info) => joinClassNames(
-      'group py-1.5 rounded-sm flex flex-row items-center text-sm',
+      'group py-1.5 rounded-sm flex flex-row items-center whitespace-nowrap text-sm',
       info.isIconOnly ? 'px-2' : 'px-3',
       info.isIconOnly
         // ghost-button

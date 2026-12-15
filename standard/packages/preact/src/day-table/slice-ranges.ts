@@ -51,16 +51,16 @@ export function sliceDayTableEvents(
   nextDayThreshold: Duration | null,
   zone: TimeZone,
 ): DayTableEventSegs {
+  let framing = buildFraming(dateProfile, Boolean(nextDayThreshold))
+
+  if (!framing) {
+    return { fg: [], bg: [] }
+  }
+
   let laneStore = lane.allDayFilter
     ? filterEventStore(eventStore, (def) => isDefInLane(def, lane)) || EMPTY_EVENT_STORE
     : eventStore
-  let rangeRes = sliceEventStore(
-    laneStore,
-    eventUiBases,
-    buildFraming(dateProfile, Boolean(nextDayThreshold)),
-    zone,
-    nextDayThreshold,
-  )
+  let rangeRes = sliceEventStore(laneStore, eventUiBases, framing, zone, nextDayThreshold)
 
   return {
     fg: sliceEventRanges(rangeRes.fg, daySeries, dayCols, lane),
@@ -116,7 +116,9 @@ export function sliceDayTableInteraction(
   nextDayThreshold: Duration | null,
   zone: TimeZone,
 ): SlicedEventInteraction<DayTableRange> | null {
-  if (!interaction) {
+  let framing = buildFraming(dateProfile, Boolean(nextDayThreshold))
+
+  if (!interaction || !framing) {
     return null
   }
 
@@ -135,9 +137,7 @@ export function sliceDayTableInteraction(
     mutatedEvents = mutatedSubset || EMPTY_EVENT_STORE
   }
 
-  let { fg } = sliceEventStore(
-    mutatedEvents, eventUiBases, buildFraming(dateProfile, Boolean(nextDayThreshold)), zone, nextDayThreshold,
-  )
+  let { fg } = sliceEventStore(mutatedEvents, eventUiBases, framing, zone, nextDayThreshold)
 
   return {
     segs: sliceEventRanges(fg, daySeries, dayCols, lane),

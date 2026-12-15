@@ -42,7 +42,7 @@ const secondaryButtonIconClass = `size-5 text-(--fc-monarch-foreground) group-ho
 // tertiary
 const tertiaryClass = 'bg-(--fc-monarch-tertiary) text-(--fc-monarch-tertiary-foreground)'
 const tertiaryPressableClass = `${tertiaryClass} hover:bg-(--fc-monarch-tertiary-over) active:bg-(--fc-monarch-tertiary-down)`
-const tertiaryPressableGroupClass = `${tertiaryClass} group-hover:bg-(--fc-monarch-tertiary-over) group-active:bg-(--fc-monarch-tertiary-down) ${outlineFocusClass}`
+const tertiaryPressableGroupClass = `${tertiaryClass} group-hover:bg-(--fc-monarch-tertiary-over) group-active:bg-(--fc-monarch-tertiary-down)`
 
 // interactive neutral foregrounds
 export const mutedFgPressableGroupClass = 'text-(--fc-monarch-muted-foreground) group-hover:text-(--fc-monarch-foreground) group-focus-visible:text-(--fc-monarch-foreground)'
@@ -129,8 +129,11 @@ export const defaultUiEventCalendarOptions: {
     /* Toolbar
     --------------------------------------------------------------------------------------------- */
 
+    toolbarLayout: 'wrap',
+
     toolbarClass: (info) => joinClassNames(
-      'p-4 flex flex-row flex-wrap items-center justify-between gap-3',
+      'p-4',
+      info.layout !== 'none' && 'gap-3',
       'bg-(--fc-monarch-background) border-(--fc-monarch-border)',
       !info.borderlessX && 'border-x',
     ),
@@ -143,7 +146,7 @@ export const defaultUiEventCalendarOptions: {
       !(info.borderlessBottom || info.borderlessX) && 'rounded-b-xl',
     ),
 
-    toolbarSectionClass: 'shrink-0 flex flex-row items-center gap-3',
+    toolbarSectionClass: (info) => info.layout !== 'none' && 'gap-3',
     toolbarTitleClass: 'text-2xl font-bold',
 
     buttonGroupClass: (info) => joinClassNames(
@@ -151,7 +154,7 @@ export const defaultUiEventCalendarOptions: {
       info.hasSelection && 'border border-(--fc-monarch-border)'
     ),
     buttonClass: (info) => joinClassNames(
-      'py-2.5 rounded-full flex flex-row items-center text-sm',
+      'py-2.5 rounded-full flex flex-row items-center whitespace-nowrap text-sm',
       info.isIconOnly ? 'px-2.5' : 'px-5',
       info.buttonGroup?.hasSelection && '-m-px', // overcome select-group border
       (info.isIconOnly || (info.buttonGroup?.hasSelection && !info.isSelected))

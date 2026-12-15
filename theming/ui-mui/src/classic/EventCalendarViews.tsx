@@ -45,7 +45,7 @@ const blockTouchResizerClass = `absolute size-2 border border-(--fc-event-color)
 export const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-export const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean}) => joinClassNames(
+export const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean }) => joinClassNames(
   'border',
   info.isMajor ? 'border-[rgba(var(--mui-palette-text-primaryChannel)_/_0.2)]' : 'border-(--mui-palette-divider)',
   info.isDisabled ? faintBgClass :
@@ -111,11 +111,12 @@ export interface EventCalendarViewsProps extends Omit<CalendarOptions, 'class' |
 
 export default function EventCalendarViews({
   views: userViews,
+  scopeClass,
   ...restOptions
 }: EventCalendarViewsProps) {
   return (
     <FullCalendar
-      className='root-reset'
+      scopeClass={joinClassNames('root-reset', scopeClass)}
 
       /* Abstract Event
       ----------------------------------------------------------------------------------------- */
@@ -123,7 +124,6 @@ export default function EventCalendarViews({
       eventColor="var(--mui-palette-primary-main)"
       eventContrastColor="var(--mui-palette-primary-contrastText)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -160,8 +160,8 @@ export default function EventCalendarViews({
         (info.isDragging && !info.isSelected) && 'opacity-75',
       )}
       blockEventInnerClass="text-(--fc-event-contrast-color) print:text-black"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ----------------------------------------------------------------------------------------- */
@@ -278,7 +278,7 @@ export default function EventCalendarViews({
       /* Popover
       ----------------------------------------------------------------------------------------- */
 
-      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 [--fc-popover-z:var(--mui-zIndex-modal)] min-w-55 root-reset"
+      popoverClass="text-(--mui-palette-text-primary) bg-(--mui-palette-background-paper) bg-(image:--mui-overlays-8) rounded-(--mui-shape-borderRadius) overflow-hidden shadow-(--mui-shadows-8) m-2 z-(--mui-zIndex-modal) min-w-55"
       popoverCloseClass={`group absolute top-0.5 end-0.5 ${outlineWidthFocusClass} ${primaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => <EventCalendarCloseIcon />}
 

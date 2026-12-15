@@ -30,7 +30,7 @@ const blockTouchResizerClass = 'absolute size-2 border border-(--fc-event-color)
 const rowTouchResizerClass = `${blockTouchResizerClass} top-1/2 -mt-1`
 const columnTouchResizerClass = `${blockTouchResizerClass} left-1/2 -ml-1`
 
-const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean}) => joinClassNames(
+const getDayClass = (info: { isMajor: boolean, isToday: boolean, isDisabled: boolean }) => joinClassNames(
   'border',
   info.isMajor ? 'border-(--fc-classic-strong-border)' : 'border-(--fc-classic-border)',
   info.isDisabled ? 'bg-(--fc-classic-faint)' :
@@ -48,8 +48,8 @@ const dayRowCommonClasses: CalendarOptions = {
   --------------------------------------------------------------------------------------------- */
 
   listItemEventClass: (info) => joinClassNames(
-    'mb-px p-px rounded-sm',
-    info.isNarrow ? 'mx-px' : 'mx-0.5',
+    'mb-(--fc-classic-event-margin-bottom) p-px rounded-(--fc-classic-event-radius)',
+    info.isNarrow ? 'mx-px' : 'mx-(--fc-classic-event-margin-inline)',
     info.isSelected
       ? joinClassNames('bg-(--fc-classic-muted)', info.isDragging && 'shadow-sm')
       : (info.isInteractive ? mutedHoverPressableClass : mutedHoverClass),
@@ -62,7 +62,7 @@ const dayRowCommonClasses: CalendarOptions = {
 
   listItemEventInnerClass: (info) => joinClassNames(
     'flex flex-row items-center py-px gap-0.5',
-    info.isNarrow ? xxsTextClass : 'text-xs',
+    info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-event-font-size) leading-[calc(1/0.75)]',
   ),
 
   listItemEventTimeClass: 'px-px whitespace-nowrap overflow-hidden shrink-1',
@@ -72,13 +72,13 @@ const dayRowCommonClasses: CalendarOptions = {
   ----------------------------------------------------------------------------------------------- */
 
   rowEventClass: (info) => joinClassNames(
-    info.isStart && joinClassNames('rounded-s-sm', info.isNarrow ? 'ms-px' : 'ms-0.5'),
-    info.isEnd && joinClassNames('rounded-e-sm', info.isNarrow ? 'me-px' : 'me-0.5'),
+    info.isStart && joinClassNames('rounded-s-(--fc-classic-event-radius)', info.isNarrow ? 'ms-px' : 'ms-(--fc-classic-event-margin-inline)'),
+    info.isEnd && joinClassNames('rounded-e-(--fc-classic-event-radius)', info.isNarrow ? 'me-px' : 'me-(--fc-classic-event-margin-inline)'),
   ),
 
-  rowEventInnerClass: 'py-px gap-0.5',
-  rowEventTimeClass: 'px-px',
-  rowEventTitleClass: 'px-px',
+  rowEventInnerClass: 'py-(--fc-classic-event-padding) gap-0.5',
+  rowEventTimeClass: 'px-(--fc-classic-event-padding)',
+  rowEventTitleClass: 'px-(--fc-classic-event-padding)',
 
   /* Day Row > More-Link
   ----------------------------------------------------------------------------------------------- */
@@ -93,7 +93,7 @@ const dayRowCommonClasses: CalendarOptions = {
 
   rowMoreLinkInnerClass: (info) => joinClassNames(
     'p-px',
-    info.isNarrow ? xxsTextClass : 'text-xs',
+    info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-more-link-font-size) leading-[calc(1/0.75)]',
   ),
 }
 
@@ -117,7 +117,8 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
-      className="gap-5 root-reset"
+      scopeClass="root-reset"
+      className="gap-(--fc-classic-toolbar-view-gap)"
       viewClass={(info) => {
         const hasBorderTop = info.options.headerToolbar || !info.borderlessTop
         const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom
@@ -127,6 +128,8 @@ export function EventCalendar({
           hasBorderTop && 'border-t',
           hasBorderBottom && 'border-b',
           hasBorderX && 'border-x',
+          (hasBorderTop && hasBorderX) && 'rounded-t-(--fc-classic-view-radius)',
+          (hasBorderBottom && hasBorderX) && 'rounded-b-(--fc-classic-view-radius)',
         )
       }}
 
@@ -138,23 +141,28 @@ export function EventCalendar({
         center: 'title',
         end: availableViews.join(','),
       }}
+      toolbarLayout="wrap"
       toolbarClass={(info) => joinClassNames(
-        'flex flex-row flex-wrap items-center justify-between gap-3',
-        info.borderlessX && 'px-3',
+        info.layout !== 'none' && 'gap-(--fc-classic-toolbar-gap)',
+        info.borderlessX
+          ? 'p-(--fc-classic-toolbar-borderless-padding)'
+          : 'p-(--fc-classic-toolbar-padding)',
       )}
-      toolbarSectionClass="shrink-0 flex flex-row items-center gap-3"
-      toolbarTitleClass="text-2xl font-bold"
+      toolbarSectionClass={(info) => info.layout !== 'none' && 'gap-(--fc-classic-toolbar-gap)'}
+      toolbarTitleClass="text-(length:--fc-classic-toolbar-title-font-size) leading-[calc(2/1.5)] font-(--fc-classic-toolbar-title-font-weight)"
       buttonGroupClass="flex flex-row items-center"
       buttonClass={(info) => joinClassNames(
-        'py-2 border-x flex flex-row items-center focus-visible:outline-3 outline-(--fc-classic-button-outline) print:bg-white text-sm text-(--fc-classic-button-foreground) print:text-black button-reset',
-        info.isIconOnly ? 'px-2.5' : 'px-3',
+        'border-x flex flex-row items-center whitespace-nowrap focus-visible:outline-3 outline-(--fc-classic-button-outline) print:bg-white text-(length:--fc-classic-button-font-size) leading-[calc(1.25/0.875)] text-(--fc-classic-button-foreground) print:text-black button-reset',
+        info.isIconOnly
+          ? 'p-(--fc-classic-icon-button-padding)'
+          : 'p-(--fc-classic-button-padding)',
         info.buttonGroup
-          ? 'first:rounded-s-[4px] last:rounded-e-[4px]'
-          : 'rounded-[4px]',
+          ? 'first:rounded-s-(--fc-classic-button-radius) last:rounded-e-(--fc-classic-button-radius)'
+          : 'rounded-(--fc-classic-button-radius)',
         info.isSelected
           ? 'border-(--fc-classic-button-strong-border) bg-(--fc-classic-button-strong)'
           : 'border-(--fc-classic-button-border) hover:border-(--fc-classic-button-strong-border) active:border-(--fc-classic-button-strong-border) print:border-(--fc-classic-button-strong-border) bg-(--fc-classic-button) hover:bg-(--fc-classic-button-strong) active:bg-(--fc-classic-button-strong)',
-        info.isDisabled && 'opacity-65 pointer-events-none',
+        info.isDisabled && 'opacity-(--fc-classic-button-disabled-opacity) pointer-events-none',
       )}
       buttons={{
         prev: {
@@ -179,7 +187,6 @@ export function EventCalendar({
       eventColor="var(--fc-classic-event)"
       eventContrastColor="var(--fc-classic-event-contrast)"
       eventClass={(info) => joinClassNames(
-        info.isDragging && 'root-reset',
         info.event.url && 'link-reset',
         info.isSelected
           ? joinClassNames(
@@ -218,14 +225,14 @@ export function EventCalendar({
         outlineOffsetClass,
       )}
       blockEventInnerClass="text-(--fc-event-contrast-color) print:text-black"
-      blockEventTimeClass="whitespace-nowrap overflow-hidden shrink-1"
-      blockEventTitleClass="whitespace-nowrap overflow-hidden shrink-100"
+      blockEventTimeClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden', info.isShort ? 'order-1 shrink-100' : 'shrink-1')}
+      blockEventTitleClass={(info) => joinClassNames('whitespace-nowrap overflow-hidden font-(--fc-classic-block-event-title-font-weight)', info.isShort ? 'shrink-1' : 'shrink-100')}
 
       /* Row Event
       ------------------------------------------------------------------------------------------- */
 
       rowEventClass={(info) => joinClassNames(
-        'mb-px border-y',
+        'mb-(--fc-classic-event-margin-bottom) border-y',
         info.isStart && 'border-s',
         info.isEnd && 'border-e',
       )}
@@ -243,7 +250,7 @@ export function EventCalendar({
       )}
       rowEventInnerClass={(info) => joinClassNames(
         'flex flex-row items-center',
-        info.isNarrow ? xxsTextClass : 'text-xs',
+        info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-event-font-size) leading-[calc(1/0.75)]',
       )}
       rowEventTimeClass="font-bold"
 
@@ -252,8 +259,8 @@ export function EventCalendar({
 
       columnEventClass={(info) => joinClassNames(
         'border-x ring ring-(--fc-classic-background)',
-        info.isStart && 'border-t rounded-t-sm',
-        info.isEnd && 'mb-px border-b rounded-b-sm',
+        info.isStart && 'border-t rounded-t-(--fc-classic-event-radius)',
+        info.isEnd && 'mb-(--fc-classic-event-margin-bottom) border-b rounded-b-(--fc-classic-event-radius)',
       )}
       columnEventBeforeClass={(info) => joinClassNames(
         info.isStartResizable && joinClassNames(
@@ -279,7 +286,7 @@ export function EventCalendar({
       )}
       columnEventTitleClass={(info) => joinClassNames(
         !info.isShort &&  'py-0.5',
-        (info.isShort || info.isNarrow) ? xxsTextClass : 'text-xs',
+        (info.isShort || info.isNarrow) ? xxsTextClass : 'text-(length:--fc-classic-event-font-size) leading-[calc(1/0.75)]',
       )}
 
       /* More-Link
@@ -290,7 +297,7 @@ export function EventCalendar({
       columnMoreLinkClass={`mb-px rounded-sm border border-transparent print:border-black ${strongSolidPressableClass} print:bg-white ring ring-(--fc-classic-background) ${outlineOffsetClass}`}
       columnMoreLinkInnerClass={(info) => joinClassNames(
         'p-0.5',
-        info.isNarrow ? xxsTextClass : 'text-xs',
+        info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-more-link-font-size) leading-[calc(1/0.75)]',
       )}
 
       /* Day Header
@@ -309,7 +316,7 @@ export function EventCalendar({
       )}
       dayHeaderInnerClass={(info) => joinClassNames(
         'mx-1 my-0.5 flex flex-col',
-        info.isNarrow ? xxsTextClass : 'text-sm',
+        info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-day-header-font-size) leading-[calc(1.25/0.875)]',
       )}
       dayHeaderDividerClass="border-b border-(--fc-classic-border)"
 
@@ -322,10 +329,10 @@ export function EventCalendar({
         'flex flex-row justify-end',
       )}
       dayCellTopInnerClass={(info) => joinClassNames(
-        'mx-1 whitespace-nowrap',
+        'whitespace-nowrap',
         info.isNarrow
-          ? `my-0.5 ${xxsTextClass}`
-          : 'my-1 text-sm',
+          ? `px-1 py-0.5 ${xxsTextClass}`
+          : 'p-(--fc-classic-day-number-padding) text-(length:--fc-classic-day-number-font-size) leading-[calc(1.25/0.875)]',
         info.isOther && 'text-(--fc-classic-faint-foreground)',
         info.monthText && 'font-bold',
       )}
@@ -334,7 +341,7 @@ export function EventCalendar({
       /* Popover
       ------------------------------------------------------------------------------------------- */
 
-      popoverClass="bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) shadow-md min-w-55 root-reset"
+      popoverClass="bg-(--fc-classic-background) text-(--fc-classic-foreground) border border-(--fc-classic-border) rounded-(--fc-classic-popover-radius) overflow-hidden [box-shadow:var(--fc-classic-popover-shadow)] min-w-55"
       popoverCloseClass={`group absolute top-0.5 end-0.5 ${outlineWidthFocusClass} ${primaryOutlineColorClass} button-reset`}
       popoverCloseContent={() => x('size-5 text-sm not-group-hover:opacity-65')}
 
@@ -438,7 +445,7 @@ export function EventCalendar({
           slotHeaderClass: 'justify-end',
           slotHeaderInnerClass: (info) => joinClassNames(
             'mx-1 my-0.5',
-            info.isNarrow ? xxsTextClass : 'text-sm',
+            info.isNarrow ? xxsTextClass : 'text-(length:--fc-classic-slot-header-font-size) leading-[calc(1.25/0.875)]',
           ),
           slotHeaderDividerClass: 'border-e border-(--fc-classic-border)',
 
@@ -446,7 +453,7 @@ export function EventCalendar({
           --------------------------------------------------------------------------------------- */
 
           nowIndicatorHeaderClass: 'start-0 -mt-[5px] border-y-[5px] border-y-transparent border-s-[6px] border-s-(--fc-classic-now)',
-          nowIndicatorLineClass: 'border-t border-(--fc-classic-now)',
+          nowIndicatorLineClass: 'border-t-(length:--fc-classic-now-line-width) border-(--fc-classic-now)',
 
           ...userViews?.timeGrid,
         },

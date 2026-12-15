@@ -38,7 +38,7 @@ export function buildLicenseWarning(context: CalendarContext) {
         <div
           className={joinClassNames(
             options.popoverClass,
-            classNames.popoverZ,
+            classNames.z4, // above sticky headers (3). !important, so it overrides popoverClass's z-index
             classNames.abs,
             classNames.noPadding,
           )}

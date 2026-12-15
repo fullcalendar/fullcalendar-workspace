@@ -28,6 +28,7 @@ export interface ColHeaderRenderHooks {
 export interface ColSpec extends ColHeaderRenderHooks {
   group?: boolean
   isMain?: boolean // whether its the first resource-specific unique cell for the row
+  index?: number // internal: the position in resourceColumns as written, before group columns go first
   width?: number | string // string for percentage like '50%'
   field?: string
 
@@ -83,9 +84,13 @@ export function processColOptions(options: ViewOptionsRefined) {
   let groupRowDepth = 0
   let foundMainColSpec = false
 
-  for (let colSpec of allColSpecs) {
-    (colSpec.group ? groupColSpecs : resourceColSpecs).push({
+  for (let index = 0; index < allColSpecs.length; index++) {
+    let colSpec = allColSpecs[index]
+    let destColSpecs = colSpec.group ? groupColSpecs : resourceColSpecs
+
+    destColSpecs.push({
       ...colSpec,
+      index,
       isMain: (
         (!colSpec.group && !foundMainColSpec)
           ? (foundMainColSpec = true)

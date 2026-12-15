@@ -100,6 +100,10 @@
   left: 50%
 }
 
+.z-\(--mui-zIndex-modal\) {
+  z-index: var(--mui-zIndex-modal)
+}
+
 .-order-1 {
   order: -1
 }
@@ -222,10 +226,6 @@
 
 .\[display\:contents\] {
   display: contents
-}
-
-.block {
-  display: block
 }
 
 .flex {
@@ -495,10 +495,6 @@
   background-color: var(--mui-palette-secondary-main)
 }
 
-.\[--fc-popover-z\:var\(--mui-zIndex-modal\)\] {
-  --fc-popover-z: var(--mui-zIndex-modal)
-}
-
 @media not print {
   .not-print\:shadow-sm {
     box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a
@@ -713,10 +709,6 @@
   box-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a
 }
 
-.shadow-sm {
-  box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a
-}
-
 .ring {
   box-shadow: 0 0 0 1px var(--fc-pulse-ring-color, currentcolor)
 }
@@ -727,11 +719,6 @@
 
 .ring-\(--mui-palette-background-paper\) {
   --fc-pulse-ring-color: var(--mui-palette-background-paper)
-}
-
-.outline {
-  outline-style: solid;
-  outline-width: 1px
 }
 
 .outline-3 {
@@ -757,11 +744,6 @@
 
 .\[background\:linear-gradient\(rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\,rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\)_var\(--mui-palette-background-paper\)\] {
   background: linear-gradient(rgba(var(--mui-palette-text-primaryChannel)/.04), rgba(var(--mui-palette-text-primaryChannel)/.04))var(--mui-palette-background-paper)
-}
-
-.group-not-last\/day\:border-b:is(:where(.group\/day):not(:last-child) *) {
-  border-bottom-style: var(--fc-pulse-border-style);
-  border-bottom-width: 1px
 }
 
 @media (hover:hover) {
@@ -836,10 +818,6 @@
     background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
   }
 
-  .hover\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.12\)\]:hover {
-    background-color: rgba(var(--mui-palette-text-primaryChannel)/.12)
-  }
-
   .hover\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:hover {
     background-color: rgba(var(--mui-palette-text-primaryChannel)/.16)
   }
@@ -851,10 +829,6 @@
 
 .focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.04\)\]:focus-visible {
   background-color: rgba(var(--mui-palette-text-primaryChannel)/.04)
-}
-
-.focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.08\)\]:focus-visible {
-  background-color: rgba(var(--mui-palette-text-primaryChannel)/.08)
 }
 
 .focus-visible\:bg-\[rgba\(var\(--mui-palette-text-primaryChannel\)_\/_0\.16\)\]:focus-visible {

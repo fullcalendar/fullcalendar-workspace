@@ -58,6 +58,7 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
   const closeRef = useRef<HTMLElement | null>(null)
   const focusStartRef = useRef<HTMLDivElement | null>(null)
   const focusEndRef = useRef<HTMLDivElement | null>(null)
+  const zIndexClassNameRef = useRef<string | null>(null) // the classes the z-index was decided for
 
   const dayHeaderRenderProps: DayHeaderInfo = {
     ...props.renderProps, // first, so built-in props take precedence
@@ -132,6 +133,16 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     props.onClose?.()
   })
 
+  // decided when it opens, and again if its classes change
+  useLayoutEffect(() => {
+    const popoverEl = rootElRef.current
+
+    if (popoverEl.className !== zIndexClassNameRef.current) {
+      zIndexClassNameRef.current = popoverEl.className
+      applyZIndex(popoverEl)
+    }
+  })
+
   useLayoutEffect(() => {
     // Triggered when the user clicks *anywhere* in the document, for the autoHide feature
     const handleDocumentMouseDown = (ev: MouseEvent) => {
@@ -185,9 +196,9 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
       role='dialog'
       aria-labelledby={props.titleId}
       className={joinClassNames(
+        context.scopeClass,
         options.popoverClass,
         classNames.flexCol,
-        classNames.popoverZ,
         classNames.abs,
         classNames.borderBoxRoot,
         classNames.internalPopover,
@@ -274,6 +285,31 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     getAppendableRoot(props.alignEl) as HTMLElement,
   )
 })
+
+/*
+The popover's z-index comes from popoverClass, like the rest of its look. The deprecated
+--fc-popover-z variable still works, ranked as it was when it was the only way:
+1. set on the popover itself (by popoverClass, as themes did), it wins
+2. otherwise, a z-index from popoverClass applies
+3. otherwise, the variable inherited from the page (ex: :root) applies
+4. otherwise, the old default
+Set inline, so it beats an ordinary class but not an !important one, as the variable did.
+TODO(v8): remove the variable and the default, leaving the theme's class.
+*/
+function applyZIndex(popoverEl: HTMLElement) {
+  popoverEl.style.zIndex = '' // in case the classes changed, let it show through
+
+  let computedStyle = window.getComputedStyle(popoverEl)
+  let zVar = computedStyle.getPropertyValue('--fc-popover-z').trim()
+  let parentEl = popoverEl.parentElement || (popoverEl.parentNode as ShadowRoot | null)?.host
+  let inheritedZVar = parentEl ? window.getComputedStyle(parentEl).getPropertyValue('--fc-popover-z').trim() : ''
+
+  if (zVar && zVar !== inheritedZVar) {
+    popoverEl.style.zIndex = 'var(--fc-popover-z)'
+  } else if (computedStyle.zIndex === 'auto') {
+    popoverEl.style.zIndex = zVar ? 'var(--fc-popover-z)' : '4'
+  }
+}
 
 function updatePopoverPosition(popoverEl: HTMLElement, alignEl: HTMLElement, alignParentTop: string | undefined) {
   const isRtl = computeElIsRtl(alignEl)
