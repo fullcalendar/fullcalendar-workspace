@@ -14,7 +14,7 @@ branch. "Spec" names the spec that covers it.
 **Steps and their commits:** D1 `1a901376d`, D2 `c6f82cb34`, D3 `60f9f7d7f`, D4 `59ee859de`, D5 `03b817958`,
 D6 `363c976bb`, D7 `f69b74a53`, D8 `99f9b6364`, `eventTimeZone` `070b8fe8d`. M1 was skipped (M5 fixes the same
 bugs), M2 `f3e9fd8cb`, M3 `c545122a6`, M4 `235e932d6`, M5 `a938784e1`. Each has review-fix commits after it.
-Every row below has its changelog entry, except #5878's (see "Changelog entries to check").
+Every row below has its changelog entry (see "Changelog entries checked").
 
 ## Fixed
 
@@ -141,15 +141,13 @@ text.
 | Whether `addEvent()` events survive a change to `events` | fullcalendar-architecture's `bugs/addevent-events-on-events-change.md` | v8 |
 | Knowing that an event is recurring | #4753, #5262 | A feature |
 
-## Changelog entries to check
+## Changelog entries checked
 
-- **#7070:** the entry claims a fix, but 7.1.5 didn't warn in any of the ticket's cases. Remove it, unless there's a
-  case these runs missed.
-- **PERF, "`eventContent` is called again only when its argument or the callback itself changes":** not while
-  another option changes, which still calls it for every event. Its example, "dragging an event in month view no
-  longer calls it for every other visible event", is right for the drop. During the drag, 7.1.5 didn't call it for
-  the others either.
-- **#5878** has no entry yet. **#5594** and **#6218** aren't named in any entry.
+- **#7070** has no entry: 7.1.5 didn't warn in any of the ticket's cases.
+- **#5594** is named by the two PERF entries that the specs prove: a drop, and an `events` array with one event
+  changed. An option change still calls `eventContent` for every event.
+- **#5878** has its entry.
+- **#6218** has none: events without an `id` are still duplicated.
 
 ## Behavior that changes without a bug report
 
