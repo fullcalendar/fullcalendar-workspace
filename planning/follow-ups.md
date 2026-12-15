@@ -3,9 +3,37 @@
 Started 2026-10-21. What's left for later: pre-existing problems found along the way and not fixed,
 and the steps that are Adam's. Details of each are in `questions-for-adam.md` where noted.
 
-## Pre-existing problems, not fixed
+## Sorted, 2026-12-15
 
-Found during the work, present before it, left alone because fixing them would change behavior nobody
+Proposed, for Adam to confirm. "Checked" means run on 7.1.5 and on this branch that day.
+
+**Fix before merging**
+
+- **Server rendering warns on React 17/18** (item 1 below). Not pre-existing, as this file used to say: in React 18,
+  one server-rendered month view logs 716 "useLayoutEffect does nothing on the server" errors on the branch, and
+  none on 7.1.5, whose components were classes. Development only: none with `NODE_ENV=production`. React 19 doesn't
+  warn. Fix: use `useIsomorphicLayoutEffect` everywhere, and drop `KNOWN_ERRORS` from the React 17/18 smoke specs.
+- **`tests/lifecycle.tsx` fails in a minute's last second.** CI runs these tests. Fix: freeze the clock.
+
+**Later**
+
+- **A view with no valid date throws** (item 3). Checked: the same on both. It's #7930, open.
+- **`setOption` adds to a class, content or lifecycle option instead of replacing it** (item 2). Checked: the same on
+  both. Needs a decision, since apps may rely on it, and on a view's options adding to the calendar's.
+- **`resourceId: undefined` becomes the resource id `'undefined'`.** Checked: the same on both.
+- **Class hooks run twice on the first render** (TimeGrid's slot headers). Checked: 48 calls on both.
+- **React 17/18 smoke tests in CI:** two filters in `ci.yaml`.
+- **Lint:** off in CI and the release workflow. Both main and the branch have hundreds of errors, nearly all style.
+
+**Drop:** size reports during an `<Activity>` reveal (no visible effect), the touch long-press and the day grid's
+drag highlight (intended), flakes that only happen under load, stale paths in old docs, the pnpm store note.
+
+**Done or out of date:** how the branch lands (all at once). #8112 and #8092 are closed. #7070 is open, and can be
+closed without waiting for this branch: 7.1.5 doesn't warn (`date-and-data-fixes.md`).
+
+## Problems found along the way, not fixed
+
+Found during the work, present before it (except 1), left alone because fixing them would change behavior nobody
 sanctioned yet.
 
 1. **React 17/18 warn on every `useLayoutEffect` during server rendering** ("useLayoutEffect does nothing
