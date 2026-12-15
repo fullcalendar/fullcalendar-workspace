@@ -3,7 +3,7 @@ import {
   type ReactNode, type CSSProperties, type Ref,
 } from 'react'
 import { ContentGenerator } from './render-hook-types'
-import { useViewOptions } from '../context/useGranularContexts'
+import { CustomRenderingContext, type CustomRenderingOptions } from '../context/granular-contexts'
 import { useLatest } from '../hooks/useLatest'
 import { useForwardedElRef } from '../hooks/useForwardedElRef'
 import { guid } from '../util/misc'
@@ -12,7 +12,6 @@ import { isPropsEqualShallow, isPropsEqualWithMap } from '../util/object'
 import { isNonHandlerPropsEqual } from '../options/merge'
 import { ElAttrs } from './el-props'
 import { RenderId } from './RenderId'
-import { ViewOptions, ViewOptionsRefined } from '../options/options'
 import { joinClassNames } from '../util/html'
 
 export interface CustomContentProps<RenderProps> {
@@ -30,11 +29,12 @@ export interface CustomContentProps<RenderProps> {
 
 /*
 The slot a *Content render hook fills. Owns exactly one element. Memoized on its props (renderProps
-shallowly), which keeps *Content call counts down. Pair with useRenderHookEl for the area's *Class
-and mount hooks. See planning/hook-toolkit-spec.md §6.3
+shallowly), which keeps *Content call counts down. So it must not read ViewOptionsContext, which changes
+with any option. Pair with useRenderHookEl for the area's *Class and mount hooks. See
+planning/hook-toolkit-spec.md §6.3
 */
 function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) {
-  const options = useViewOptions()
+  const options = useContext(CustomRenderingContext)
   useContext(RenderId) // re-runs the generator when the vanilla Calendar or a connector bumps it
 
   // the ref callback must be stable, or React would detach and re-attach it on every commit
@@ -138,7 +138,7 @@ AKA. Should we NOT render the default content?
 */
 export function hasCustomRenderingHandler(
   generatorName: string | undefined,
-  options: ViewOptions,
+  options: CustomRenderingOptions,
 ): boolean {
   return Boolean(
     options.handleCustomRendering &&
@@ -148,7 +148,7 @@ export function hasCustomRenderingHandler(
 }
 
 function triggerCustomRendering<RenderProps>(
-  options: ViewOptionsRefined,
+  options: CustomRenderingOptions,
   id: string,
   isActive: boolean,
   containerEl: HTMLElement,

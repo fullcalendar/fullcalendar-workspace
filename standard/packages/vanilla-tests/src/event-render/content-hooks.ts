@@ -91,6 +91,39 @@ describe('event content hooks', () => {
       expect(getEventTexts(getVisibleEventEls(calendar.el)[0])).toEqual({ time: '1a', title: 'my event' })
     })
 
+    // https://github.com/fullcalendar/fullcalendar/issues/5594
+    it.each(['dayGridMonth', 'timeGridWeek', 'listWeek'])('isn\'t called again when another option changes, in %s', async (initialView) => {
+      let callCnt = 0
+      const calendar = initCalendar({
+        initialView,
+        initialDate: '2024-01-10',
+        events: [
+          { title: 'a', start: '2024-01-10T10:00:00' },
+          { title: 'b', start: '2024-01-11T10:00:00' },
+        ],
+        eventClick: () => {},
+        eventContent: (info) => {
+          callCnt++
+          return info.event.title
+        },
+      })
+      await waitForSettle()
+      callCnt = 0
+
+      calendar.setOption('eventClick', () => {}) // eventContent isn't told which function it is
+      calendar.setOption('eventDidMount', () => {})
+      await waitForSettle()
+      expect(callCnt).toBe(0)
+
+      calendar.setOption('eventTimeFormat', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) // eventContent gets timeText
+      await waitForSettle()
+      expect(callCnt).toBe(2)
+
+      calendar.setOption('eventContent', () => 'new')
+      await waitForSettle()
+      expect(getVisibleEventEls(calendar.el).map((el) => queryPart(el, 'eventInner')!.textContent)).toEqual(['new', 'new'])
+    })
+
     // https://github.com/fullcalendar/fullcalendar/issues/6079
     it('can be view-specific', async () => {
       const calendar = initCalendar({

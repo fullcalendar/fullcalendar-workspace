@@ -13,6 +13,8 @@ import { memoize } from '../util/memoize'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { buildViewContext, ViewContextType } from '../context/ViewContext'
 import {
+  buildCustomRenderingOptions,
+  CustomRenderingContext,
   DateEnvContext,
   ViewOptionsContext,
 } from '../context/granular-contexts'
@@ -65,6 +67,7 @@ class CalendarInnerState {
   props: CalendarInnerProps
 
   private buildViewContext = memoize(buildViewContext)
+  private buildCustomRenderingOptions = memoize(buildCustomRenderingOptions)
   private buildViewPropTransformers = memoize(buildViewPropTransformers)
   private hitTargets = new HitTargetRegistry(() => this.props.pluginHooks.componentInteractions)
   private calendarInteractions: CalendarInteraction[] = []
@@ -109,11 +112,17 @@ class CalendarInnerState {
       this.hitTargets,
     )
 
+    let customRenderingOptions = this.buildCustomRenderingOptions(
+      props.options.handleCustomRendering,
+      props.options.customRenderingMetaMap,
+    )
+
     // the facade, then its parts (granular-contexts.ts)
     return (
       <ViewContextType.Provider value={viewContext}>
         <DateEnvContext.Provider value={props.dateEnv}>
         <ViewOptionsContext.Provider value={props.options}>
+        <CustomRenderingContext.Provider value={customRenderingOptions}>
         {toolbarConfig.header && (
           <Toolbar
             model={toolbarConfig.header}
@@ -160,6 +169,7 @@ class CalendarInnerState {
             {...props.toolbarProps}
           />
         )}
+        </CustomRenderingContext.Provider>
         </ViewOptionsContext.Provider>
         </DateEnvContext.Provider>
       </ViewContextType.Provider>

@@ -73,7 +73,8 @@ Every row below has its changelog entry (see "Changelog entries checked").
 | Problem | Tickets | Step | Checked |
 |---|---|---|---|
 | Changing one event in a large array parses and redraws all of them | none | M3 | 7.1.5 |
-| Changing one event (`setProp`, `setExtendedProp`, a new array with one new object, a drop) calls `eventContent` for every event | part of #5594 | before these plans: the memoized `CustomContent` (`c652e34cb`), and M3 for a new array | 7.1.5 and branch, see #5594 below. Specs: `event-api/live-objects.ts`, `event-sources/changed-events.ts`, `event-drag/daygrid.ts` |
+| Changing one event (`setProp`, `setExtendedProp`, a new array with one new object, a drop) calls `eventContent` for every event | #5594 | before these plans: the memoized `CustomContent` (`c652e34cb`), and M3 for a new array | 7.1.5 and branch, see #5594 below. Specs: `event-api/live-objects.ts`, `event-sources/changed-events.ts`, `event-drag/daygrid.ts` |
+| Changing any option, even a handler like `eventClick`, calls `eventContent` and the other content hooks for every event | #5594 | after these plans: `CustomContent` reads the connectors' options from a context of their own | 7.1.5 and branch. Specs: `event-render/content-hooks.ts`, the react package's `tests/index.tsx` |
 | An `eventSources` array written inline refetches on every render | #7085, in part: an inline function, also `extraParams`, still refetches | M4 | code |
 
 ## Regressions on this branch, not in any release
@@ -106,10 +107,9 @@ text.
   new object, and a drop. 7.1.5 called it for all 60 events each time, the branch for that one only. A new array of
   copies with the same data: 60 calls against 0. In React with every prop stable, one changed event: 60 against 1.
   **Already fine in 7.1.5:** no event remounts in any of these (the ticket's second complaint), no calls on a
-  re-render with the same props, and none for other events during a drag. **Still broken on both:** a change to any
-  option calls it for every event, even a handler that has nothing to do with content (`eventClick`, `dateClick`,
-  `eventDidMount`: 60 calls). In React, that's every re-render of a component that passes an inline handler, as the
-  ticket's does. See below.
+  re-render with the same props, and none for other events during a drag. **Fixed after that run:** a change
+  to any option called it for every event, even a handler that has nothing to do with content (60 calls). Now only
+  one that changes `eventContent` or what it receives does. In React, `eventContent` must be the same function.
 - **#6218** (an event duplicated when `events` changes during a drag): **fixed on the branch with ids.** A function
   source refetched during the drag left the event twice in 7.1.5 (at the old and the new time), once on the branch.
   Copies with a changed title given during the drag: 7.1.5 brought back the old title. **Still broken on both
@@ -129,8 +129,7 @@ text.
 
 | What | Ticket | Why not |
 |---|---|---|
-| Any option change calls `eventContent`, and every other content hook, for every event | #5594 (the rest of it) | Found on 2026-12-15. `CustomContent` reads `useViewOptions()`, so a new options object re-renders it past its `memo`, and it calls the generator on every render. Smallest fix: don't call the generator again while `generator` and `renderProps` (shallowly) are the same as last time. With that in a copy of the built bundle, a new `eventClick` called it 0 times instead of 60 |
-| Without ids, an event dropped after its events were given again as copies, or refetched, during the drag is there twice | #6218 (the rest of it) | Found on 2026-12-15. The copy gets new internal ids, so `rebaseInteractionEvents` doesn't find the dragged instance and keeps the store from the drag's start, and `changeEvents` merges that back beside the copy. Smallest fix: at the drop, if the instance is gone because its source's events were replaced (a revision taken at the drag's start), don't merge it back. An event removed with the API during the drag still has to come back, as a spec in `live-objects.ts` expects |
+| Without ids, an event dropped after its events were given again as copies, or refetched, during the drag is there twice | #6218 (the rest of it) | **Decided 2026-12-15: no code change.** The copy gets new internal ids, so nothing says which event it was. The docs will tell people to give events an `id`. The docs note and the GitHub reply are queued in fullcalendar-evals' `queues/ticket-updates.md`, for after the release |
 | An `exdate` that's only a date doesn't remove that day's timed occurrence | #6105 | It's what the standard and rrule.js say |
 | `Date`s in an rrule default to all-day | #6689 | Keeps rrule.js's meaning |
 | Setting an event's recurrence with `setProp` | #4393, #6488 | A feature |
@@ -144,10 +143,10 @@ text.
 ## Changelog entries checked
 
 - **#7070** has no entry: 7.1.5 didn't warn in any of the ticket's cases.
-- **#5594** is named by the two PERF entries that the specs prove: a drop, and an `events` array with one event
-  changed. An option change still calls `eventContent` for every event.
+- **#5594** is named by the PERF entries that the specs prove: a drop, and an `events` array with one event
+  changed. A third covers an option change.
 - **#5878** has its entry.
-- **#6218** has none: events without an `id` are still duplicated.
+- **#6218** has none. If it's credited, say it's only for events with an `id`.
 
 ## Behavior that changes without a bug report
 

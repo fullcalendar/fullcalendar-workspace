@@ -10,3 +10,17 @@ core, plugin hooks and view spec once had their own too; nothing read them, so t
 
 export const DateEnvContext: Context<DateEnv> = createContext<DateEnv>({} as any)
 export const ViewOptionsContext: Context<ViewOptionsRefined> = createContext<ViewOptionsRefined>({} as any)
+
+/*
+The options a connector (Vue, Angular) sets to render its slots/templates. Not read from
+ViewOptionsContext, since a change to any option would then re-render every <CustomContent>, past its memo
+*/
+export type CustomRenderingOptions = Pick<ViewOptionsRefined, 'handleCustomRendering' | 'customRenderingMetaMap'>
+export const CustomRenderingContext: Context<CustomRenderingOptions> = createContext<CustomRenderingOptions>({})
+
+export function buildCustomRenderingOptions(
+  handleCustomRendering: CustomRenderingOptions['handleCustomRendering'],
+  customRenderingMetaMap: CustomRenderingOptions['customRenderingMetaMap'],
+): CustomRenderingOptions {
+  return { handleCustomRendering, customRenderingMetaMap }
+}

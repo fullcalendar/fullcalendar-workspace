@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import React, { useState, useContext, createContext, act } from 'react'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 
 /*
 Only works on build dist code!
@@ -591,6 +591,45 @@ it('no unnecessary rerenders, using events, when parent rerenders', async () => 
   })
 
   expect(customRenderCnt).toBe(1)
+})
+
+// https://github.com/fullcalendar/fullcalendar/issues/5594
+it('no unnecessary eventContent calls, with an inline eventClick, when parent rerenders', async () => {
+  const EVENTS = [
+    { title: 'event 1', start: '2022-04-04', end: '2022-04-09' }
+  ]
+  const clickedCounts: number[] = []
+  let customRenderCnt = 0
+
+  function renderEvent(info) {
+    customRenderCnt++
+    return <i>{info.event.title}</i>
+  }
+
+  function TestApp({ count }: { count: number }) {
+    return (
+      <FullCalendar
+        plugins={[dayGridPlugin]}
+        initialView='dayGridMonth'
+        initialDate='2022-04-01'
+        events={EVENTS}
+        eventContent={renderEvent}
+        eventClick={() => clickedCounts.push(count)}
+      />
+    )
+  }
+
+  const { getByText, rerender } = render(<TestApp count={0} />)
+  expect(customRenderCnt).toBe(1)
+
+  rerender(<TestApp count={1} />)
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 100))
+  })
+  expect(customRenderCnt).toBe(1)
+
+  fireEvent.click(getByText('event 1'))
+  expect(clickedCounts).toEqual([1]) // the latest function
 })
 
 it('no unnecessary rerenders, using eventSources, when parent rerenders', async () => {
