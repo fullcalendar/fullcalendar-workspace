@@ -1,4 +1,4 @@
-import { markerFromUtcDate, PlainMs, startOfDay } from '../datelib/marker'
+import { markerFromUtcDate, PlainMs } from '../datelib/marker'
 import { FormatterInput, createFormatter } from '../datelib/formatting'
 import { createDuration } from '../datelib/duration'
 import { toPlainMs, toZonedMs } from '../datelib/date-value'
@@ -263,10 +263,9 @@ export class CalendarApiImpl implements CalendarApi {
   formatIso(d: DateInput, omitTime?: boolean): string {
     let { dateEnv } = this.getCurrentData()
     let date = dateEnv.createMarkerMeta(d)
-    let plainMs = toPlainMs(date, dateEnv.zone)
 
-    return omitTime && startOfDay(plainMs) === plainMs // a midnight that's skipped is still a day
-      ? formatDayString(plainMs)
+    return omitTime // the day in the calendar's zone, whatever the time
+      ? formatDayString(toPlainMs(date, dateEnv.zone))
       : dateEnv.formatZonedIso(toZonedMs(date, dateEnv.zone))
   }
 

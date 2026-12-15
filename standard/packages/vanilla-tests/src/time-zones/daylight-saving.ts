@@ -116,10 +116,10 @@ describe('daylight saving changes', () => {
     expect(calendar.formatIso('2024-11-03T01:30:00')).toBe('2024-11-03T01:30:00-04:00')
   })
 
-  it('formats a date in the repeated or skipped hour the same with omitTime, unless it\'s midnight', () => {
+  it('formats a date in the repeated or skipped hour as its day with omitTime', () => {
     const calendar = initCalendar(fallOptions)
-    expect(calendar.formatIso('2024-11-03T01:30:00-05:00', true)).toBe('2024-11-03T01:30:00-05:00')
-    expect(calendar.formatIso('2024-03-10T02:30:00', true)).toBe('2024-03-10T03:30:00-04:00')
+    expect(calendar.formatIso('2024-11-03T01:30:00-05:00', true)).toBe('2024-11-03')
+    expect(calendar.formatIso('2024-03-10T02:30:00', true)).toBe('2024-03-10')
     expect(calendar.formatIso('2024-11-03', true)).toBe('2024-11-03')
     calendar.setOption('timeZone', 'America/Havana') // this day starts at 01:00
     expect(calendar.formatIso('2024-03-10', true)).toBe('2024-03-10')

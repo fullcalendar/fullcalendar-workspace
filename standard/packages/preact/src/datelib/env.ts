@@ -15,7 +15,7 @@ import {
   DateTimeRangeFormatPartWithWeek,
   ZonedInstant,
 } from './formatting-interface'
-import { buildIsoString, formatTimeZoneOffset } from './formatting-utils'
+import { buildIsoString, formatDayString, formatTimeZoneOffset } from './formatting-utils'
 import { parse } from './parsing'
 import { DateValue, ZonedRange, toPlainMs } from './date-value'
 import { isInt } from './utils'
@@ -324,18 +324,19 @@ export class DateEnv implements PluginDateEnv {
     return { marker: this.zone.toPlain(z), instantMs: z }
   }
 
-  /*
-  DUMB: the omitTime arg is dumb. if we omit the time, we want to omit the timezone offset. and if we do that,
-  might as well use buildIsoString or some other util directly
-  */
+  // omitTime gives only the day, whatever the time
   formatIso(marker: PlainMs, extraOptions: any = {}): string {
+    if (extraOptions.omitTime) {
+      return formatDayString(marker)
+    }
+
     let timeZoneOffset = null
 
     if (!extraOptions.omitTimeZoneOffset) {
       timeZoneOffset = this.zone.offsetAt(this.zone.toZoned(marker)) / 60000
     }
 
-    return buildIsoString(marker, timeZoneOffset, extraOptions.omitTime)
+    return buildIsoString(marker, timeZoneOffset)
   }
 
   formatZonedIso(z: ZonedMs): string {

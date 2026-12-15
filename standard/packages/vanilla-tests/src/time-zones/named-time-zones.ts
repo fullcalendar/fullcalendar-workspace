@@ -18,6 +18,17 @@ describe('named time zones', () => {
     expect(calendar.getEvents()[0].start!.toISOString()).toBe(new Date('2018-09-05T00:00:00+03:00').toISOString())
   })
 
+  // https://github.com/fullcalendar/fullcalendar/issues/5878
+  it('formats only the day in the zone with formatIso\'s omitTime, whatever the time', () => {
+    const calendar = initCalendar({ timeZone: 'America/New_York' })
+    expect(calendar.formatIso('2024-01-16T02:30:00Z', true)).toBe('2024-01-15') // 21:30 the day before in New York
+    expect(calendar.formatIso(new Date('2024-01-16T02:30:00Z'), true)).toBe('2024-01-15')
+    expect(calendar.formatIso('2024-01-16T02:30:00Z')).toBe('2024-01-15T21:30:00-05:00')
+
+    calendar.setOption('timeZone', 'Asia/Tokyo')
+    expect(calendar.formatIso('2024-01-15T21:30:00Z', true)).toBe('2024-01-16') // 06:30 the day after in Tokyo
+  })
+
   // https://github.com/fullcalendar/fullcalendar/issues/5753
   it('moves the now indicator when switching timeZone', async () => {
     const calendar = initCalendar({

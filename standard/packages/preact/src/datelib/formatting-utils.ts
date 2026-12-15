@@ -2,21 +2,15 @@ import { PlainMs, markerKey } from './marker'
 import { padStart } from './utils'
 
 // timeZoneOffset is in minutes
-export function buildIsoString(marker: PlainMs, timeZoneOffset?: number, stripZeroTime: boolean = false) {
+export function buildIsoString(marker: PlainMs, timeZoneOffset?: number) {
   let s = markerKey(marker) // the ISO string of the reading, as if UTC
 
   s = s.replace('.000', '')
 
-  if (stripZeroTime) {
-    s = s.replace('T00:00:00Z', '')
-  }
-
-  if (s.length > 10) {
-    if (timeZoneOffset == null) {
-      s = s.replace('Z', '')
-    } else if (timeZoneOffset !== 0) {
-      s = s.replace('Z', formatTimeZoneOffset(timeZoneOffset, true))
-    }
+  if (timeZoneOffset == null) {
+    s = s.replace('Z', '')
+  } else if (timeZoneOffset !== 0) {
+    s = s.replace('Z', formatTimeZoneOffset(timeZoneOffset, true))
   }
 
   return s

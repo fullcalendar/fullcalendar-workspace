@@ -80,9 +80,11 @@ describe('DateEnv formatting', () => {
     expect(joinDateTimeFormatParts(parts)).toBe('15/16')
   })
 
-  it('formatIso keeps existing omitTime behavior', () => {
+  // https://github.com/fullcalendar/fullcalendar/issues/5878
+  it('formatIso with omitTime gives only the day, whatever the time', () => {
     const env = makeEnv()
     expect(env.formatIso(markerFromIso('2024-01-15T00:00:00'), { omitTime: true })).toBe('2024-01-15')
+    expect(env.formatIso(markerFromIso('2024-01-15T23:30:00'), { omitTime: true })).toBe('2024-01-15')
   })
 
   it('formatIso preserves the UTC suffix when timeZone is UTC', () => {
