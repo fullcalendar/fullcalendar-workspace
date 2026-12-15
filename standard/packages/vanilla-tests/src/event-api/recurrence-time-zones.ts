@@ -355,6 +355,37 @@ describe('time zones of recurring events', () => {
     expect(getStarts(calendar)).toEqual(['2024-01-08T09:00:00-05:00', '2024-01-10T09:00:00-05:00'])
   })
 
+  // 7.1.5 asked rrule.js for a day more on each side of the view and kept what it gave, in every time zone
+  describe.each(['Pacific/Pago_Pago', 'UTC', 'Pacific/Kiritimati'])('an endless rule, in a day view in %s', (timeZone) => {
+    const options = { timeZone, initialDate: '2026-01-07', initialView: 'timeGridDay' }
+    const getHours = (calendar: Calendar) => getStarts(calendar).map((startStr) => startStr.slice(0, 13))
+
+    it('has only the occurrences that overlap the view', () => {
+      const calendar = initRecurring({ rrule: 'DTSTART:20260101T000000\nRRULE:FREQ=HOURLY', duration: '00:30' }, options)
+      expect(getHours(calendar)).toEqual(Array.from({ length: 24 }, (_, hour) => `2026-01-07T${String(hour).padStart(2, '0')}`))
+    })
+
+    it.each([
+      ['02:00', ['2026-01-06T23', '2026-01-07T23']],
+      ['01:00', ['2026-01-07T23']],
+    ])('has an occurrence from the day before only if it reaches into the view, given a duration of %s', (duration, expected) => {
+      const calendar = initRecurring({ rrule: 'DTSTART:20260101T230000\nRRULE:FREQ=DAILY', duration }, options)
+      expect(getHours(calendar)).toEqual(expected)
+    })
+
+    it('has one occurrence of a daily rule in UTC', () => {
+      const calendar = initRecurring({ rrule: 'DTSTART:20260101T120000Z\nRRULE:FREQ=DAILY', duration: '00:30' }, options)
+      expect(getStarts(calendar)).toHaveLength(1)
+      expect(calendar.getEvents()[0].start! >= calendar.view.activeStart).toBe(true)
+      expect(calendar.getEvents()[0].start! < calendar.view.activeEnd).toBe(true)
+    })
+
+    it('has one occurrence of a daily all-day rule', () => {
+      const calendar = initRecurring({ rrule: 'DTSTART;VALUE=DATE:20260101\nRRULE:FREQ=DAILY' }, { ...options, initialView: 'dayGridDay' })
+      expect(getStarts(calendar)).toEqual(['2026-01-07'])
+    })
+  })
+
   it('has an occurrence from the night before the view, after a revert to timed', async () => {
     let revert: () => void
     const calendar = initRecurring({ id: 'a', startTime: '22:00', duration: '08:00' }, {
