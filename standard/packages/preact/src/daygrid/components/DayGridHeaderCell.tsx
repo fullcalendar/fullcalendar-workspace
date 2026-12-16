@@ -124,7 +124,7 @@ function DayGridHeaderCellLabel<
   const isDisabled = dataConfig.renderProps.isDisabled
   const finalRenderProps = renderConfig.dayHeaderFormat
     ? buildDayHeaderRenderProps(
-        buildText,
+      buildText,
         dataConfig.renderProps as unknown as BaseDayHeaderData,
         props.cellIsNarrow,
         props.rowLevel,

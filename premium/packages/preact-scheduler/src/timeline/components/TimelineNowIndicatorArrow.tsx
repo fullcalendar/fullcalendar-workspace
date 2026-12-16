@@ -24,9 +24,9 @@ export const TimelineNowIndicatorArrow = memo(function TimelineNowIndicatorArrow
     props.slotWidth == null
       ? {}
       : {
-          insetInlineStart: props.tDateProfile.isTimeScale
+        insetInlineStart: props.tDateProfile.isTimeScale
             ? msToCoord(props.nowMs, props.tDateProfile, props.slotWidth)
-            : dateToCoord(nowDate, dateEnv, props.tDateProfile, props.slotWidth)
+          : dateToCoord(nowDate, dateEnv, props.tDateProfile, props.slotWidth),
         }
 
   return (

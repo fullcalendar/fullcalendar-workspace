@@ -611,7 +611,7 @@ it('no unnecessary eventContent calls, with an inline eventClick, when parent re
       <FullCalendar
         plugins={[dayGridPlugin]}
         initialView='dayGridMonth'
-        initialDate='2022-04-01'
+        initialDate="2022-04-01"
         events={EVENTS}
         eventContent={renderEvent}
         eventClick={() => clickedCounts.push(count)}
@@ -635,7 +635,7 @@ it('no unnecessary eventContent calls, with an inline eventClick, when parent re
 it('no unnecessary rerenders, using eventSources, when parent rerenders', async () => {
   const DATE = '2022-04-01'
   const EVENTS = [
-    { title: 'event 1', start: '2022-04-04', end: '2022-04-09' }
+    { title: 'event 1', start: '2022-04-04', end: '2022-04-09' },
   ]
   let incrementCounter: () => void = () => {}
   let customRenderCnt = 0
@@ -692,9 +692,9 @@ it('no rerender, using an inline locales array, when parent rerenders', async ()
     return (
       <FullCalendar
         {...DEFAULT_OPTIONS}
-        initialDate='2022-04-01'
+        initialDate="2022-04-01"
         locales={[frLocale]}
-        locale='fr'
+        locale="fr"
         datesSet={() => {
           datesSetCnt++
         }}
@@ -727,12 +727,12 @@ it('a prop left out goes back to its default', () => {
   }
 
   let { container, rerender } = render(
-    <FullCalendar {...options} eventContent={() => 'custom'} />
+    <FullCalendar {...options} eventContent={() => 'custom'} />,
   )
   expect(container.querySelector(`.${TEST_EVENT_CLASS}`)!.textContent).toBe('custom')
 
   rerender(
-    <FullCalendar {...options} />
+    <FullCalendar {...options} />,
   )
   expect(container.querySelector(`.${TEST_EVENT_CLASS}`)!.textContent).toBe('event 1')
 })
@@ -833,7 +833,7 @@ it('eventContent render can return true to use default rendering', () => {
     <FullCalendar
       plugins={[dayGridPlugin]}
       initialDate={INITIAL_DATE}
-      initialView='dayGridMonth'
+      initialView="dayGridMonth"
       events={EVENTS}
       eventContent={() => true}
       eventClass={TEST_EVENT_CLASS}

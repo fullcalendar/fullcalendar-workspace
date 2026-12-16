@@ -159,7 +159,7 @@ function renderWidgetGroup(widgetGroup: ToolbarWidget[], props: ToolbarSectionPr
               classNames.focusZ2, // to ensure focus-ring is raised
             ),
           )}
-        >{buttonContent}</ToolbarButton>
+        >{buttonContent}</ToolbarButton>,
       )
     }
   }

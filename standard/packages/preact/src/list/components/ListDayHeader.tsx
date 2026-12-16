@@ -10,7 +10,7 @@ import type { ViewSpec } from '../../views/view-spec'
 import { WEEKDAY_ONLY_FORMAT, FULL_DATE_FORMAT } from '../../util/date-format'
 import classNames from '../../styles.module.css'
 import { ListDayHeaderInfo } from '../info-types'
-import { ListDayHeaderInner } from "./ListDayHeaderInner"
+import { ListDayHeaderInner } from './ListDayHeaderInner'
 
 export interface ListDayHeaderProps {
   dayDate: PlainMs

@@ -20,7 +20,7 @@ import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { RowConfig } from '../../day-table/header-tier'
 import { TimeSlatMeta } from "../time-slat-meta"
-import { TimeGridRange } from "../../day-table/time-grid-range"
+import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridAxisEmpty } from "./TimeGridAxisEmpty"

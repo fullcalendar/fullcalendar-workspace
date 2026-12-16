@@ -195,7 +195,7 @@ function ListNoEvents() {
 
   return (
     <div
-      role='status' // does a polite announcement
+      role="status" // does a polite announcement
       ref={renderHookEl.ref}
       className={joinClassNames(renderHookEl.className, classNames.grow)}
     >

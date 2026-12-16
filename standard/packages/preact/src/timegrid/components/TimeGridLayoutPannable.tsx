@@ -25,7 +25,7 @@ import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { RowConfig } from '../../day-table/header-tier'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { TimeSlatMeta } from "../time-slat-meta"
-import { TimeGridRange } from "../../day-table/time-grid-range"
+import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridCols } from "./TimeGridCols"
@@ -234,7 +234,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                     tierNum === props.headerTiers.length - 1 && classNames.borderlessBottom,
                   )}
                   style={{
-                    height: headerTierHeights[tierNum]
+                    height: headerTierHeights[tierNum],
                   }}
                 >
                   {(options.weekNumbers && rowConfig.isDateRow) ? (
@@ -429,7 +429,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
             {!simplePrint && (
               <>
                 <div // canvas
-                  role='rowheader'
+                  role="rowheader"
                   className={joinClassNames(
                     classNames.flexCol,
                     classNames.grow,

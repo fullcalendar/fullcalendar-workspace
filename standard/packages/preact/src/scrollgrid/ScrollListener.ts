@@ -1,6 +1,6 @@
-import { Emitter } from "../util/Emitter"
-import { createDelayedRunner } from "../util/DelayedRunner"
-import { config } from "../plugins/global-config"
+import { Emitter } from '../util/Emitter'
+import { createDelayedRunner } from '../util/DelayedRunner'
+import { config } from '../plugins/global-config'
 
 // ms without scroll events after which a scroll has ended. Settable for tests
 config.scrollEndWait = 500

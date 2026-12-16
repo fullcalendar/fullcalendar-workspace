@@ -58,7 +58,7 @@ describe('changing the timeZone', () => {
     expect(getRenderedTimes(calendar)).toEqual([['11:00', 'e']])
   })
 
-  it("reads an event object's new dates in the first time zone too", async () => {
+  it('reads an event object\'s new dates in the first time zone too', async () => {
     const calendar = initCalendar({ ...options, events: [{ id: 'a', start: '2023-02-07T12:00:00' }] })
     const event = calendar.getEventById('a')!
     calendar.setOption('timeZone', 'America/Chicago')

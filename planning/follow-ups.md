@@ -13,7 +13,6 @@ Proposed, for Adam to confirm. "Checked" means run on 7.1.5 and on this branch t
   one server-rendered month view logs 716 "useLayoutEffect does nothing on the server" errors on the branch, and
   none on 7.1.5, whose components were classes. Development only: none with `NODE_ENV=production`. React 19 doesn't
   warn. Fix: use `useIsomorphicLayoutEffect` everywhere, and drop `KNOWN_ERRORS` from the React 17/18 smoke specs.
-- **`tests/lifecycle.tsx` fails in a minute's last second.** CI runs these tests. Fix: freeze the clock.
 
 **Later**
 
@@ -22,13 +21,16 @@ Proposed, for Adam to confirm. "Checked" means run on 7.1.5 and on this branch t
   both. Needs a decision, since apps may rely on it, and on a view's options adding to the calendar's.
 - **`resourceId: undefined` becomes the resource id `'undefined'`.** Checked: the same on both.
 - **Class hooks run twice on the first render** (TimeGrid's slot headers). Checked: 48 calls on both.
-- **React 17/18 smoke tests in CI:** two filters in `ci.yaml`.
-- **Lint:** off in CI and the release workflow. Both main and the branch have hundreds of errors, nearly all style.
+- **Lint:** off in CI and the release workflow. The errors this branch added are fixed (2026-12-16), so it adds none
+  to main's, which number in the hundreds, nearly all style. `react/prop-types` is off now: TypeScript checks props.
 
 **Drop:** size reports during an `<Activity>` reveal (no visible effect), the touch long-press and the day grid's
 drag highlight (intended), flakes that only happen under load, stale paths in old docs, the pnpm store note.
 
-**Done or out of date:** how the branch lands (all at once). #8112 and #8092 are closed. #7070 is open, and can be
+**Done or out of date:** how the branch lands (all at once). `tests/lifecycle.tsx` failing in a minute's last second
+was fixed in 3283a55a9, with a `now` at half past a minute; checked 2026-12-16 with the clock faked to a last second:
+it passes, and fails without that `now`. The React 17/18 smoke tests already run in CI, whose `@fullcalendar-tests/*`
+filter matches them. #8112 and #8092 are closed. #7070 is open, and can be
 closed without waiting for this branch: 7.1.5 doesn't warn (`date-and-data-fixes.md`).
 
 ## Problems found along the way, not fixed
@@ -77,10 +79,6 @@ see `phase-1-dom-snapshot.md`).
   Karma, `day-table identity timeGridWeek an unrelated option change` flaked the same way once.
 - **`view-render/print-scroll.ts` failed under the two-lane verify:** a test-helper race, not the
   library. `wheelScroll` timed the scroll's end from before the wheel was sent (fixed in e16a8f1b5).
-- **The React package's `tests/lifecycle.tsx` depends on the clock:** "clears its long timers on
-  unmount" and #8112's spec count timers of 1000 ms or more, expecting the calendar's day timer and
-  the now-indicator's. In a minute's last second, the now-indicator's waits less than that, and the
-  count is 1 (seen once, 2026-12-10). Fix: count by what the timer is, or freeze the clock.
 - **main's `event-drag/touch.ts`, "doesn't drag when the press is shorter than longPressDelay", failed
   once on React under the two-lane verify:** it presses for real time against a 1000ms delay, which load
   can stretch. Passes alone.
@@ -133,10 +131,6 @@ paths moved throughout (see `src-layout.md`), which matters only to deep imports
     fetch from a render discarded by Suspense updates nothing".
   - #7070: `standard/packages/react17-tests/tests/smoke.tsx`, "#7070: an event fetch that settles after
     unmount updates nothing" (React 17 and 18).
-- **CI and the React 17/18 smoke packages:** CI installs with `--filter '!@fullcalendar-tests/*'` and
-  tests only `@fullcalendar/react`, so `@fullcalendar-tests/react17` and `react18` run locally only
-  (`standard-scripts test --other`). Adding them is two filters in `.github/workflows/ci.yaml`. Left as is
-  for now.
 - **Tooling note:** in the `t3-8fb0493f` worktree, `node_modules` was rebuilt on 2026-12-07 against
   pnpm's default store (the merge dropped a patched dependency, which forces a rebuild anyway). Before
   that it needed `--store-dir /Users/adam/Code/fullcalendar-workspace/.pnpm-store/v10`.

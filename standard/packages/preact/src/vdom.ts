@@ -45,7 +45,7 @@ export function memo(component: any, isEqual?: (prevProps: any, nextProps: any) 
     return createElement(component, props)
   }
 
-  ;(Memoed as any).__f = true // receives `ref` as a prop (see forwardRef)
+  (Memoed as any).__f = true // receives `ref` as a prop (see forwardRef)
   return Memoed
 }
 
@@ -86,7 +86,7 @@ export function forwardRef(render: (props: any, ref: any) => any): any {
     return render(propsWithoutRef, props.ref || null)
   }
 
-  ;(Forwarded as any).__f = true
+  (Forwarded as any).__f = true
   return Forwarded
 }
 
@@ -103,7 +103,7 @@ Renders its vnode into another container, through a stand-in parent that manages
 children of that container
 */
 function Portal(this: any, props: { vnode: any, container: Element }) {
-  const portal = this
+  const portal = this // eslint-disable-line @typescript-eslint/no-this-alias
   const { container } = props
 
   portal.componentWillUnmount = () => {

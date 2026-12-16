@@ -94,37 +94,37 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
   // before the cell's render hooks, so the top and bottom classes are generated first, as when the
   // cell was a child component
   const inner = renderResourceLaneInner(
-      lane,
-      props,
-      props.clipStart,
-      props.clipEnd,
-      <TimelineFg
-        dateProfile={props.dateProfile}
-        tDateProfile={props.tDateProfile}
-        nowMs={props.nowMs}
-        todayRange={props.todayRange}
+    lane,
+    props,
+    props.clipStart,
+    props.clipEnd,
+    <TimelineFg
+      dateProfile={props.dateProfile}
+      tDateProfile={props.tDateProfile}
+      nowMs={props.nowMs}
+      todayRange={props.todayRange}
 
-        // content
-        fgEventSegs={slicedProps.fgEventSegs}
-        eventDrag={slicedProps.eventDrag}
-        eventResize={slicedProps.eventResize}
-        eventSelection={slicedProps.eventSelection}
-        dateSpanProps={lane.dateSpanProps}
-        renderProps={lane.eventRenderProps}
+      // content
+      fgEventSegs={slicedProps.fgEventSegs}
+      eventDrag={slicedProps.eventDrag}
+      eventResize={slicedProps.eventResize}
+      eventSelection={slicedProps.eventSelection}
+      dateSpanProps={lane.dateSpanProps}
+      renderProps={lane.eventRenderProps}
 
-        // dimensions
-        slotWidth={props.slotWidth}
+      // dimensions
+      slotWidth={props.slotWidth}
 
-        // virtualization
-        clipStart={props.clipStart}
-        clipEnd={props.clipEnd}
+      // virtualization
+      clipStart={props.clipStart}
+      clipEnd={props.clipEnd}
 
-        // ref
-        heightRef={heights.handleEventsHeight}
-      />,
-      false,
-      handleTopEl,
-      handleBottomEl,
+      // ref
+      heightRef={heights.handleEventsHeight}
+    />,
+    false,
+    handleTopEl,
+    handleBottomEl,
   )
   const renderHookEl = useRenderHookEl({
     classGenerator: options.resourceLaneClass,

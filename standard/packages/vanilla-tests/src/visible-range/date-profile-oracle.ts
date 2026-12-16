@@ -151,65 +151,65 @@ describe('date profile oracle', () => {
         let stage = 'calendar' // which side threw
         try {
 
-        if (op === 'prev' || op === 'next') {
-          calendar[op]()
-          isTracing = false
-          stage = 'oracle'
-          expected = expectNav(before, calendar.getCurrentData(), op === 'prev' ? 'PREV' : 'NEXT')
-        } else if (op === 'gotoDate') {
-          const marker = before.dateEnv.add(before.currentDate, createDuration({ days: Math.floor(random() * 800) - 400 }))
-          const date = before.dateEnv.toDate(marker)
-          calendar.gotoDate(date)
-          isTracing = false
-          stage = 'oracle'
-          // as gotoDate parses it (in the local time zone, that drops milliseconds)
-          expected = expectChangeDate(before, calendar.getCurrentData(), before.dateEnv.createMarker(date))
-        } else if (op === 'incrementDate') {
-          const days = Math.floor(random() * 21) - 10
-          const marker = before.dateEnv.add(before.currentDate, createDuration({ days }))
-          calendar.incrementDate({ days })
-          isTracing = false
-          stage = 'oracle'
-          expected = expectChangeDate(before, calendar.getCurrentData(), marker)
-        } else if (op === 'today') {
-          const marker = before.nowManager.getDateMarker()
-          calendar.today()
-          isTracing = false
-          stage = 'oracle'
-          expected = expectChangeDate(before, calendar.getCurrentData(), marker)
-        } else if (op === 'changeView') {
-          calendar.changeView(pick(views))
-          isTracing = false
-          stage = 'oracle'
-          expected = expectChangeView(before, calendar.getCurrentData(), null)
-        } else if (op === 'changeViewDate') {
-          const marker = before.dateEnv.add(before.currentDate, createDuration({ days: Math.floor(random() * 60) - 30 }))
-          const date = before.dateEnv.toDate(marker)
-          calendar.changeView(pick(views), date)
-          isTracing = false
-          stage = 'oracle'
-          expected = expectChangeView(before, calendar.getCurrentData(), before.dateEnv.createMarker(date))
-        } else {
-          const optionName = pick(canChangeHiddenDays ? ['weekends', 'hiddenDays', 'dateIncrement', 'timeZone'] : ['dateIncrement', 'timeZone'])
-          if (optionName === 'weekends') {
-            calendar.setOption('weekends', calendar.getOption('weekends') === false)
-          } else if (optionName === 'hiddenDays') {
-            calendar.setOption('hiddenDays', (calendar.getOption('hiddenDays') || []).length ? [] : [2])
-          } else if (optionName === 'dateIncrement') {
-            calendar.setOption('dateIncrement', { days: pick([1, 2, 3]) })
+          if (op === 'prev' || op === 'next') {
+            calendar[op]()
+            isTracing = false
+            stage = 'oracle'
+            expected = expectNav(before, calendar.getCurrentData(), op === 'prev' ? 'PREV' : 'NEXT')
+          } else if (op === 'gotoDate') {
+            const marker = before.dateEnv.add(before.currentDate, createDuration({ days: Math.floor(random() * 800) - 400 }))
+            const date = before.dateEnv.toDate(marker)
+            calendar.gotoDate(date)
+            isTracing = false
+            stage = 'oracle'
+            // as gotoDate parses it (in the local time zone, that drops milliseconds)
+            expected = expectChangeDate(before, calendar.getCurrentData(), before.dateEnv.createMarker(date))
+          } else if (op === 'incrementDate') {
+            const days = Math.floor(random() * 21) - 10
+            const marker = before.dateEnv.add(before.currentDate, createDuration({ days }))
+            calendar.incrementDate({ days })
+            isTracing = false
+            stage = 'oracle'
+            expected = expectChangeDate(before, calendar.getCurrentData(), marker)
+          } else if (op === 'today') {
+            const marker = before.nowManager.getDateMarker()
+            calendar.today()
+            isTracing = false
+            stage = 'oracle'
+            expected = expectChangeDate(before, calendar.getCurrentData(), marker)
+          } else if (op === 'changeView') {
+            calendar.changeView(pick(views))
+            isTracing = false
+            stage = 'oracle'
+            expected = expectChangeView(before, calendar.getCurrentData(), null)
+          } else if (op === 'changeViewDate') {
+            const marker = before.dateEnv.add(before.currentDate, createDuration({ days: Math.floor(random() * 60) - 30 }))
+            const date = before.dateEnv.toDate(marker)
+            calendar.changeView(pick(views), date)
+            isTracing = false
+            stage = 'oracle'
+            expected = expectChangeView(before, calendar.getCurrentData(), before.dateEnv.createMarker(date))
           } else {
-            calendar.setOption('timeZone', pick(timeZones.filter((timeZone) => timeZone !== calendar.getOption('timeZone'))))
+            const optionName = pick(canChangeHiddenDays ? ['weekends', 'hiddenDays', 'dateIncrement', 'timeZone'] : ['dateIncrement', 'timeZone'])
+            if (optionName === 'weekends') {
+              calendar.setOption('weekends', calendar.getOption('weekends') === false)
+            } else if (optionName === 'hiddenDays') {
+              calendar.setOption('hiddenDays', (calendar.getOption('hiddenDays') || []).length ? [] : [2])
+            } else if (optionName === 'dateIncrement') {
+              calendar.setOption('dateIncrement', { days: pick([1, 2, 3]) })
+            } else {
+              calendar.setOption('timeZone', pick(timeZones.filter((timeZone) => timeZone !== calendar.getOption('timeZone'))))
+            }
+            isTracing = false
+            stage = 'oracle'
+            // a new generator (an option that compares unequal) rebuilds from the current date; SET_OPTION
+            // itself leaves the profile
+            const after = calendar.getCurrentData()
+            const dp = after.dateProfileGenerator !== before.dateProfileGenerator
+              ? buildLegacy(after).build(before.currentDate, after.nowDate)
+              : before.dateProfile
+            expected = finish(dp, before.currentDate, false)
           }
-          isTracing = false
-          stage = 'oracle'
-          // a new generator (an option that compares unequal) rebuilds from the current date; SET_OPTION
-          // itself leaves the profile
-          const after = calendar.getCurrentData()
-          const dp = after.dateProfileGenerator !== before.dateProfileGenerator
-            ? buildLegacy(after).build(before.currentDate, after.nowDate)
-            : before.dateProfile
-          expected = finish(dp, before.currentDate, false)
-        }
 
         } catch (error) {
           crash = `${stage}: ${error}`
@@ -389,95 +389,95 @@ describe('date profile oracle', () => {
 
   // recorded from the pre-phase-10 code: the user range functions' calls (count, order, `this`, argument)
   const EXPECTED_TRACE_DIGESTS: { [key: string]: string } = {
-    "dateAlignment#1": '20cc699f',
-    "dateAlignment#2": '55d93d23',
-    "dateAlignment#3": 'c29d4884',
-    "dateAlignment#4": '95c6b9ad',
-    "dateAlignment#5": 'f91645d6',
-    "dateIncrement and hiddenDays#1": '6170f237',
-    "dateIncrement and hiddenDays#2": 'ef3bef03',
-    "dateIncrement and hiddenDays#3": 'c29d4884',
-    "dateIncrement and hiddenDays#4": '95c6b9ad',
-    "dateIncrement and hiddenDays#5": 'b363d32b',
-    "dateIncrement#1": 'd06ced67',
-    "dateIncrement#2": '47d7d84b',
-    "dateIncrement#3": 'c29d4884',
-    "dateIncrement#4": '95c6b9ad',
-    "dateIncrement#5": 'b363d32b',
-    "defaults#1": '6170f237',
-    "defaults#2": 'ef3bef03',
-    "defaults#3": 'c29d4884',
-    "defaults#4": '95c6b9ad',
-    "defaults#5": 'b363d32b',
-    "firstDay#1": '6170f237',
-    "firstDay#2": 'ef3bef03',
-    "firstDay#3": 'c29d4884',
-    "firstDay#4": '95c6b9ad',
-    "firstDay#5": 'b363d32b',
-    "fixedWeekCount: false#1": '6170f237',
-    "fixedWeekCount: false#2": 'ef3bef03',
-    "fixedWeekCount: false#3": 'c29d4884',
-    "fixedWeekCount: false#4": '95c6b9ad',
-    "fixedWeekCount: false#5": 'b363d32b',
-    "hiddenDays all but one#1": '554070a1',
-    "hiddenDays all but one#2": 'daed9ddc',
-    "hiddenDays all but one#3": 'c13072a8',
-    "hiddenDays all but one#4": 'a6f00b67',
-    "hiddenDays all but one#5": '8588594f',
-    "hiddenDays#1": '6170f237',
-    "hiddenDays#2": 'ef3bef03',
-    "hiddenDays#3": 'c29d4884',
-    "hiddenDays#4": '95c6b9ad',
-    "hiddenDays#5": 'b363d32b',
-    "showNonCurrentDates: false#1": '6170f237',
-    "showNonCurrentDates: false#2": 'ef3bef03',
-    "showNonCurrentDates: false#3": 'c29d4884',
-    "showNonCurrentDates: false#4": '95c6b9ad',
-    "showNonCurrentDates: false#5": 'b363d32b',
-    "slotMinTime/slotMaxTime#1": '6170f237',
-    "slotMinTime/slotMaxTime#2": 'ef3bef03',
-    "slotMinTime/slotMaxTime#3": 'c29d4884',
-    "slotMinTime/slotMaxTime#4": '95c6b9ad',
-    "slotMinTime/slotMaxTime#5": 'b363d32b',
-    "time zone New York, DST#1": '6170f237',
-    "time zone New York, DST#2": 'ef3bef03',
-    "time zone New York, DST#3": 'c29d4884',
-    "time zone New York, DST#4": '95c6b9ad',
-    "time zone New York, DST#5": 'b363d32b',
-    "time zone UTC#1": '87696f2a',
-    "time zone UTC#2": '91af334f',
-    "time zone UTC#3": '83b03805',
-    "time zone UTC#4": 'ef1c20fc',
-    "time zone UTC#5": '1d9af61f',
-    "validRange function#1": '6170f237',
-    "validRange function#2": 'ef3bef03',
-    "validRange function#3": 'c29d4884',
-    "validRange function#4": '95c6b9ad',
-    "validRange function#5": 'b363d32b',
-    "validRange start only#1": '6170f237',
-    "validRange start only#2": 'ef3bef03',
-    "validRange start only#3": 'c29d4884',
-    "validRange start only#4": '95c6b9ad',
-    "validRange start only#5": 'b363d32b',
-    "validRange#1": '6170f237',
-    "validRange#2": 'ef3bef03',
-    "validRange#3": 'c29d4884',
-    "validRange#4": '95c6b9ad',
-    "validRange#5": 'b363d32b',
-    "visibleRange function#1": '3bdfdd0c',
-    "visibleRange function#2": '1b9416b6',
-    "visibleRange function#3": '190e113d',
-    "visibleRange function#4": '5317cf29',
-    "visibleRange function#5": '2ae80ae9',
-    "visibleRange#1": 'a4432f66',
-    "visibleRange#2": '5e0b4f15',
-    "visibleRange#3": 'ed69f943',
-    "visibleRange#4": '8952372f',
-    "visibleRange#5": '912e1dcf',
-    "weekends: false#1": '6170f237',
-    "weekends: false#2": 'ef3bef03',
-    "weekends: false#3": 'c29d4884',
-    "weekends: false#4": '95c6b9ad',
-    "weekends: false#5": 'b363d32b',
+    'dateAlignment#1': '20cc699f',
+    'dateAlignment#2': '55d93d23',
+    'dateAlignment#3': 'c29d4884',
+    'dateAlignment#4': '95c6b9ad',
+    'dateAlignment#5': 'f91645d6',
+    'dateIncrement and hiddenDays#1': '6170f237',
+    'dateIncrement and hiddenDays#2': 'ef3bef03',
+    'dateIncrement and hiddenDays#3': 'c29d4884',
+    'dateIncrement and hiddenDays#4': '95c6b9ad',
+    'dateIncrement and hiddenDays#5': 'b363d32b',
+    'dateIncrement#1': 'd06ced67',
+    'dateIncrement#2': '47d7d84b',
+    'dateIncrement#3': 'c29d4884',
+    'dateIncrement#4': '95c6b9ad',
+    'dateIncrement#5': 'b363d32b',
+    'defaults#1': '6170f237',
+    'defaults#2': 'ef3bef03',
+    'defaults#3': 'c29d4884',
+    'defaults#4': '95c6b9ad',
+    'defaults#5': 'b363d32b',
+    'firstDay#1': '6170f237',
+    'firstDay#2': 'ef3bef03',
+    'firstDay#3': 'c29d4884',
+    'firstDay#4': '95c6b9ad',
+    'firstDay#5': 'b363d32b',
+    'fixedWeekCount: false#1': '6170f237',
+    'fixedWeekCount: false#2': 'ef3bef03',
+    'fixedWeekCount: false#3': 'c29d4884',
+    'fixedWeekCount: false#4': '95c6b9ad',
+    'fixedWeekCount: false#5': 'b363d32b',
+    'hiddenDays all but one#1': '554070a1',
+    'hiddenDays all but one#2': 'daed9ddc',
+    'hiddenDays all but one#3': 'c13072a8',
+    'hiddenDays all but one#4': 'a6f00b67',
+    'hiddenDays all but one#5': '8588594f',
+    'hiddenDays#1': '6170f237',
+    'hiddenDays#2': 'ef3bef03',
+    'hiddenDays#3': 'c29d4884',
+    'hiddenDays#4': '95c6b9ad',
+    'hiddenDays#5': 'b363d32b',
+    'showNonCurrentDates: false#1': '6170f237',
+    'showNonCurrentDates: false#2': 'ef3bef03',
+    'showNonCurrentDates: false#3': 'c29d4884',
+    'showNonCurrentDates: false#4': '95c6b9ad',
+    'showNonCurrentDates: false#5': 'b363d32b',
+    'slotMinTime/slotMaxTime#1': '6170f237',
+    'slotMinTime/slotMaxTime#2': 'ef3bef03',
+    'slotMinTime/slotMaxTime#3': 'c29d4884',
+    'slotMinTime/slotMaxTime#4': '95c6b9ad',
+    'slotMinTime/slotMaxTime#5': 'b363d32b',
+    'time zone New York, DST#1': '6170f237',
+    'time zone New York, DST#2': 'ef3bef03',
+    'time zone New York, DST#3': 'c29d4884',
+    'time zone New York, DST#4': '95c6b9ad',
+    'time zone New York, DST#5': 'b363d32b',
+    'time zone UTC#1': '87696f2a',
+    'time zone UTC#2': '91af334f',
+    'time zone UTC#3': '83b03805',
+    'time zone UTC#4': 'ef1c20fc',
+    'time zone UTC#5': '1d9af61f',
+    'validRange function#1': '6170f237',
+    'validRange function#2': 'ef3bef03',
+    'validRange function#3': 'c29d4884',
+    'validRange function#4': '95c6b9ad',
+    'validRange function#5': 'b363d32b',
+    'validRange start only#1': '6170f237',
+    'validRange start only#2': 'ef3bef03',
+    'validRange start only#3': 'c29d4884',
+    'validRange start only#4': '95c6b9ad',
+    'validRange start only#5': 'b363d32b',
+    'validRange#1': '6170f237',
+    'validRange#2': 'ef3bef03',
+    'validRange#3': 'c29d4884',
+    'validRange#4': '95c6b9ad',
+    'validRange#5': 'b363d32b',
+    'visibleRange function#1': '3bdfdd0c',
+    'visibleRange function#2': '1b9416b6',
+    'visibleRange function#3': '190e113d',
+    'visibleRange function#4': '5317cf29',
+    'visibleRange function#5': '2ae80ae9',
+    'visibleRange#1': 'a4432f66',
+    'visibleRange#2': '5e0b4f15',
+    'visibleRange#3': 'ed69f943',
+    'visibleRange#4': '8952372f',
+    'visibleRange#5': '912e1dcf',
+    'weekends: false#1': '6170f237',
+    'weekends: false#2': 'ef3bef03',
+    'weekends: false#3': 'c29d4884',
+    'weekends: false#4': '95c6b9ad',
+    'weekends: false#5': 'b363d32b',
   }
 })

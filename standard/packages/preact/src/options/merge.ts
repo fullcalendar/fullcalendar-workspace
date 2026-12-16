@@ -101,7 +101,7 @@ export function mergeUserOptions(...optionSets: CalendarOptions[]): any {
   return mergeOptionSets(optionSets, userLayerMergeFuncs)
 }
 
-function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: string]: Function }): any {
+function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: string]: (...args: any[]) => any }): any {
   let dest = {}
 
   for (const options of optionSets) {
@@ -113,7 +113,7 @@ function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: st
           lifecycleRe.test(name) ? mergeLifecycleCallbacks : undefined
         )
         dest[name] = mergeFunc
-          ? (mergeFunc as any)(dest[name], options[name], name)
+          ? mergeFunc(dest[name], options[name], name)
           : options[name] // last wins
       } else {
         dest[name] = options[name] // last wins

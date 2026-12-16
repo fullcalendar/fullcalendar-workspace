@@ -67,7 +67,7 @@ it('useReportedSize follows a change in which dimensions it watches', async () =
       height = value
     }
 
-    function Measured(props: { dim: 'width' | 'height' }) {
+    const Measured = (props: { dim: 'width' | 'height' }) => {
       const elRef = useReportedSize({
         watchWidth: props.dim === 'width',
         watchHeight: props.dim === 'height',
@@ -77,7 +77,7 @@ it('useReportedSize follows a change in which dimensions it watches', async () =
       return <div ref={elRef} />
     }
 
-    function resizeAll(inlineSize: number, blockSize: number) {
+    const resizeAll = (inlineSize: number, blockSize: number) => {
       act(() => {
         deliver(Array.from(elements, (target) => ({
           target,

@@ -67,7 +67,7 @@ function computeTightHeights<Entity, Key>(
           siblingNode.children,
           getEntityKey,
           heightMap,
-          (ownHeight - childrenHeight) / childrenExpandableCount
+          (ownHeight - childrenHeight) / childrenExpandableCount,
         )
       } else {
         // own-element is smaller. grow to height of children
@@ -123,7 +123,7 @@ export function computeTopsFromHeights<Entity, Key>(
   siblingNodes: GenericLayout<Entity>[],
   getEntityKey: (entity: Entity) => Key,
   heightMap: Map<Key, number>,
-  initialTop = 0
+  initialTop = 0,
 ): Map<Key, number> {
   const topMap = new Map<Key, number>()
   computeTopsStartingAt(siblingNodes, getEntityKey, heightMap, topMap, initialTop)

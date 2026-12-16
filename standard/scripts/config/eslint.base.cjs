@@ -36,6 +36,7 @@ module.exports = {
     // jsx
     'react/react-in-jsx-scope': 'off', // not compat w/ Preact (checked in ts anyway)
     'react/display-name': 'off',
+    'react/prop-types': 'off', // typescript checks props
 
     // easy fixes in near-term
     '@typescript-eslint/no-unused-vars': 'off',

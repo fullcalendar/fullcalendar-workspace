@@ -107,12 +107,12 @@ export function buildDayTableModel(
     ...cell,
     range: slotRange
       ? {
-          start: dateEnv.add(cell.date, slotRange.slotMinTime),
-          end: dateEnv.add(cell.date, slotRange.slotMaxTime),
+        start: dateEnv.add(cell.date, slotRange.slotMinTime),
+        end: dateEnv.add(cell.date, slotRange.slotMaxTime),
         }
       : {
-          start: cell.date,
-          end: addDays(cell.date, 1),
+        start: cell.date,
+        end: addDays(cell.date, 1),
         },
   }))
 

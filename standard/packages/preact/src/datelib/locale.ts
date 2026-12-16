@@ -1,4 +1,4 @@
-import { globalLocales } from './global-locales'; // weird to be importing this
+import { globalLocales } from './global-locales' // weird to be importing this
 import { CalendarOptions } from '../options/options'
 import { mergeCalendarOptions } from '../options/merge'
 import RAW_EN_LOCALE, { MINIMAL_RAW_EN_LOCALE } from '../locales/en'

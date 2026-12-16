@@ -74,7 +74,7 @@ export const TimeGridWeekNumber = memo(function TimeGridWeekNumber(props: TimeGr
   return (
     <div
       ref={renderHookEl.ref}
-      role='columnheader'
+      role="columnheader"
       className={joinClassNames(
         renderHookEl.className,
         classNames.flexRow,

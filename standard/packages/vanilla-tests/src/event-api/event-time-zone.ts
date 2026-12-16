@@ -59,7 +59,7 @@ describe('eventTimeZone', () => {
 
     it.each([
       ['a moment', (event: any) => event.startStr],
-      ["a time on the first time zone's clock", () => '2026-11-10T04:00:00'],
+      ['a time on the first time zone\'s clock', () => '2026-11-10T04:00:00'],
     ])('keeps a moved event where it is when it is given again as %s', async (_desc, getStart) => {
       const calendar = initCalendar({ ...options, events: [{ id: 'x', start: nine }, { id: 'y', start: nine }] })
       await setOptions(calendar, { timeZone: LONDON })
@@ -113,7 +113,7 @@ describe('eventTimeZone', () => {
     it.each<[string, EventInput]>([
       ['a recurring event', { daysOfWeek: [2], startTime: '09:00' }],
       ['an rrule', { rrule: { freq: 'weekly', dtstart: '2026-11-03T09:00:00' } }],
-    ])("repeats %s on the first time zone's clock, also when given again", async (_desc, event) => {
+    ])('repeats %s on the first time zone\'s clock, also when given again', async (_desc, event) => {
       const calendar = initCalendar({ ...options, plugins: [rrulePlugin], events: [event] })
       await setOptions(calendar, { timeZone: LONDON })
       await setOptions(calendar, { events: [{ ...event, title: 'again' }] })

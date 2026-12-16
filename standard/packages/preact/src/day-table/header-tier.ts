@@ -180,7 +180,7 @@ export function buildDateDataConfigs(
   return datesRepDistinctDays
     ? dateMarkers.map((dateMarker, i) => { // Date
         const dateMeta = getDateMeta(dateMarker, dateEnv, dateProfile, todayRange)
-        const isMajor = (isMajorMod != null && !(i % isMajorMod)) ||
+      const isMajor = (isMajorMod != null && !(i % isMajorMod)) ||
           (majorUnit != null && isMajorUnit(dateMarker, majorUnit, dateEnv))
         const hasNavLink = options.navLinks && !dateMeta.isDisabled &&
           totalDateCnt > 1 // don't show navlink to day if only one day
@@ -196,7 +196,7 @@ export function buildDateDataConfigs(
 
         // for DayGridHeaderCell
         return {
-          key: keyPrefix + markerKey(dateMarker),
+        key: keyPrefix + markerKey(dateMarker),
           dateMarker,
           renderProps,
           attrs: {
@@ -221,7 +221,7 @@ export function buildDateDataConfigs(
         }
       })
     : dateMarkers.map((dateMarker, i) => { // DayOfWeek
-        const dow = dayOfWeek(dateMarker)
+      const dow = dayOfWeek(dateMarker)
         const normDate = addDays(firstSunday, dow)
         const dateMeta: DateMeta = {
           date: dateEnv.toDate(dateMarker),

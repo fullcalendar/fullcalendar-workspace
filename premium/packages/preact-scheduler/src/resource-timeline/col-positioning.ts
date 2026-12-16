@@ -144,7 +144,7 @@ export function flexifyDimConfigs(
 }
 
 export function serializeDimConfig(
-  { pixels, frac }: { pixels: number, frac: number }
+  { pixels, frac }: { pixels: number, frac: number },
 ): CssDimValue {
   if (!frac) {
     return pixels

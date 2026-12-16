@@ -123,7 +123,7 @@ describe('NativeDateFormatter', () => {
       expect(parts.some((p) => p.type === 'minute')).toBe(true)
     })
 
-    it("renders timeZoneName:'long' as a short offset (migration normalization to 'shortOffset')", () => {
+    it('renders timeZoneName:\'long\' as a short offset (migration normalization to \'shortOffset\')', () => {
       // If the normalization did NOT happen, we'd get a long tz name like
       // "Pakistan Standard Time". Seeing "GMT+5" proves it worked.
       const fmt = new NativeDateFormatterNew({ timeZoneName: 'long' })

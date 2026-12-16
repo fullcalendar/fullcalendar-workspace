@@ -121,56 +121,56 @@ class CalendarInnerState {
     return (
       <ViewContextType.Provider value={viewContext}>
         <DateEnvContext.Provider value={props.dateEnv}>
-        <ViewOptionsContext.Provider value={props.options}>
-        <CustomRenderingContext.Provider value={customRenderingOptions}>
-        {toolbarConfig.header && (
-          <Toolbar
-            model={toolbarConfig.header}
-            isHeader={true}
-            titleId={this.viewTitleId}
-            {...props.toolbarProps}
-          />
-        )}
-        <div // wrapper needed for containing license message
-          className={joinClassNames(
-            classNames.flexCol,
-            classNames.rel,
+          <ViewOptionsContext.Provider value={props.options}>
+            <CustomRenderingContext.Provider value={customRenderingOptions}>
+              {toolbarConfig.header && (
+                <Toolbar
+                  model={toolbarConfig.header}
+                  isHeader={true}
+                  titleId={this.viewTitleId}
+                  {...props.toolbarProps}
+                />
+              )}
+              <div // wrapper needed for containing license message
+                className={joinClassNames(
+                  classNames.flexCol,
+                  classNames.rel,
 
-            // prevents browsers' "scroll anchoring behavior", which cause scroll thrashing
-            // when clicking "Next" for month-view, because rows would flex-grow while other rows
-            // temporarily removed. This behavior probably universally unhelpful for our uses,
-            // esp with virtualization, but maybe in future put on more specific row-based parents
-            classNames.overflowAnchorNone,
+                  // prevents browsers' "scroll anchoring behavior", which cause scroll thrashing
+                  // when clicking "Next" for month-view, because rows would flex-grow while other rows
+                  // temporarily removed. This behavior probably universally unhelpful for our uses,
+                  // esp with virtualization, but maybe in future put on more specific row-based parents
+                  classNames.overflowAnchorNone,
 
-            // workaround for Safari pushing content area extremely wide after returning from
-            // print-view. probably a good idea regardless, to circumvent 'auto' dimentions
-            classNames.minHeight0,
+                  // workaround for Safari pushing content area extremely wide after returning from
+                  // print-view. probably a good idea regardless, to circumvent 'auto' dimentions
+                  classNames.minHeight0,
 
-            viewHeightLiquid && classNames.liquid,
-          )}
-          style={{
-            height: viewHeight,
-            aspectRatio: viewAspectRatio != null ? String(viewAspectRatio) : undefined,
-          }}
+                  viewHeightLiquid && classNames.liquid,
+                )}
+                style={{
+                  height: viewHeight,
+                  aspectRatio: viewAspectRatio != null ? String(viewAspectRatio) : undefined,
+                }}
         >
-          {this.renderView(
-            joinClassNames(
-              (viewHeightLiquid || viewHeight) && classNames.liquid,
-              viewAspectRatio != null && classNames.fill,
-              classNames.internalView,
+                {this.renderView(
+                  joinClassNames(
+                    (viewHeightLiquid || viewHeight) && classNames.liquid,
+                    viewAspectRatio != null && classNames.fill,
+                    classNames.internalView,
             ),
-          )}
-          {this.buildAppendContent()}
-        </div>
-        {toolbarConfig.footer && (
-          <Toolbar
-            model={toolbarConfig.footer}
-            isHeader={false}
-            {...props.toolbarProps}
-          />
-        )}
-        </CustomRenderingContext.Provider>
-        </ViewOptionsContext.Provider>
+                )}
+                {this.buildAppendContent()}
+              </div>
+              {toolbarConfig.footer && (
+                <Toolbar
+                  model={toolbarConfig.footer}
+                  isHeader={false}
+                  {...props.toolbarProps}
+                />
+              )}
+            </CustomRenderingContext.Provider>
+          </ViewOptionsContext.Provider>
         </DateEnvContext.Provider>
       </ViewContextType.Provider>
     )
