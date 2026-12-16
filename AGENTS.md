@@ -45,3 +45,13 @@ Themes are hand-compiled through several committed phases: Tailwind source, vani
 **Before you edit anything in `theming/` or `standard/packages/preact/src/themes/`, read [theming/PIPELINE.md](theming/PIPELINE.md).** It maps each file to what it compiles to, and the rules for each step.
 
 **Critical:** every `theme.css` is hand-compiled, with no build step. When you change a class in a theme's output, add a definition for each new class to its `theme.css`, and remove the definitions of classes that are no longer used, neither in that output nor in the theme's plain-CSS fork templates (`*-simple.tsx`).
+
+## Changelog Notes for Forked Themes
+
+Apps own their forked theme files. When a change requires owners of existing forks to edit those files, add a **Forked themes** sub-bullet under the change in `standard/CHANGELOG.md`. Name the affected themes and explain what users will see without the update.
+
+- For a new element, say when it appears and list the relevant `*Class` and `*Content` options.
+- For a new palette variable, give its name and its light and dark values so palette-only forks can adopt it.
+- For changes to an option, callback `info` field or skeleton CSS, show what to replace and what to use.
+
+Link to [Upgrading a Forked Theme](https://fullcalendar.io/docs/forking-themes#upgrading-a-forked-theme) for the stock code. Skip the note for optional restyling.
