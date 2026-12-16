@@ -118,3 +118,4 @@ jobs:
         run: |
           pnpm --filter '@fullcalendar/theme-fork' run test
           pnpm --filter '@fullcalendar/theme-fork' run test:render
+          pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10

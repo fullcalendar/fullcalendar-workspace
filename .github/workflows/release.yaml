@@ -155,6 +155,7 @@ jobs:
         run: |
           pnpm --filter '@fullcalendar/theme-fork' run test
           pnpm --filter '@fullcalendar/theme-fork' run test:render:full
+          pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10
 
       # Must happen before tag-and-release. Would prefer to do it after as a
       # `continue-on-error:true` optional task, in case pushing back to main fails,

@@ -39,12 +39,14 @@ pnpm --filter '@fullcalendar-tests/*' run typecheck
 pnpm --filter '@fullcalendar-tests/*' --workspace-concurrency=1 run test
 
 # First check the CLI, JavaScript API and generated code. Then render the full
-# set of fork variants in Chromium against the stock themes.
+# set of fork variants in Chromium against the stock themes. Repeat the Classic
+# Preact cases with Preact 10, the other supported peer version.
 echo '3/3  Testing theme forks'
 pnpm --filter '@fullcalendar/theme-fork' run test
 pnpm --filter '@fullcalendar/theme-fork' run test:render:full
+pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10
 
-# To also check what ships in npm tarballs, replace both commands in wave 3 with
+# To also check what ships in npm tarballs, replace all three commands in wave 3 with
 # pnpm --filter '@fullcalendar/theme-fork' run test:release
 
 echo 'Local release checks passed.'

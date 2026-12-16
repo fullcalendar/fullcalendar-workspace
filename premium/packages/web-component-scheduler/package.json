@@ -7,7 +7,7 @@
     "@full-ui/headless-calendar": "workspace:7.2.0",
     "@full-ui/headless-grid": "workspace:7.2.0",
     "@fullcalendar/core": "workspace:7.2.0",
-    "preact": "^10.29.8"
+    "preact": "^11.3.0"
   },
   "peerDependencies": {
     "@fullcalendar/web-component": "workspace:7.2.0",
