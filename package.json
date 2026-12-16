@@ -25,7 +25,6 @@
     "test": "standard-scripts test",
     "test:dev": "standard-scripts test --dev",
     "clean": "standard-scripts clean",
-    "release-prep": "./scripts/bin/release-prep.sh",
     "version-bump": "changeset version",
     "version-sync": "workspace-scripts version-sync",
     "sync-repos": "workspace-scripts sync-repos",

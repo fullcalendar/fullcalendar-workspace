@@ -150,8 +150,7 @@ jobs:
             run test
 
       # The theme fork (standard/packages/theme-fork): its tests, and every theme, framework and
-      # styling rendered next to the stock theme. scripts/bin/release-prep.sh also renders them from
-      # the packed packages (test:release)
+      # styling rendered next to the stock theme.
       - name: Test theme fork
         run: |
           pnpm --filter '@fullcalendar/theme-fork' run test
