@@ -17,10 +17,10 @@ In v7, the premium plugins are part of this package, imported from subpaths like
 
 Point your coding agent to the guides in `@fullcalendar/web-component`. Both cover Scheduler features.
 
-- Upgrade from v6 to v7 — `node_modules/@fullcalendar/web-component/skills/upgrade-to-v7/SKILL.md`
-- Customize a stock theme — `node_modules/@fullcalendar/web-component/skills/theming/SKILL.md`
+- Upgrade from v6 to v7 — `node_modules/@fullcalendar/web-component/skills/fullcalendar-web-component-upgrade-to-v7/SKILL.md`
+- Customize a stock theme — `node_modules/@fullcalendar/web-component/skills/fullcalendar-web-component-theming/SKILL.md`
 
-Still on v6? To keep your project intact for comparison, run `npm pack @fullcalendar/web-component@7` in a temporary directory, extract the tarball and point your agent to `package/skills/upgrade-to-v7/SKILL.md`.
+Still on v6? To keep your project intact for comparison, run `npm pack @fullcalendar/web-component@7` in a temporary directory, extract the tarball and point your agent to `package/skills/fullcalendar-web-component-upgrade-to-v7/SKILL.md`.
 
 ## Usage
 

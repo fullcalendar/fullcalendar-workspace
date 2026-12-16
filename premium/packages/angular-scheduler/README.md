@@ -22,10 +22,10 @@ In v7, the premium plugins are part of this package, imported from subpaths like
 
 Point your coding agent to the guides in `@fullcalendar/angular`. Both cover Scheduler features.
 
-- Upgrade from v6 to v7 — `node_modules/@fullcalendar/angular/skills/upgrade-to-v7/SKILL.md`
-- Build a custom theme — `node_modules/@fullcalendar/angular/skills/theming/SKILL.md`
+- Upgrade from v6 to v7 — `node_modules/@fullcalendar/angular/skills/fullcalendar-angular-upgrade-to-v7/SKILL.md`
+- Build a custom theme — `node_modules/@fullcalendar/angular/skills/fullcalendar-angular-theming/SKILL.md`
 
-Still on v6? To keep your project intact for comparison, run `npm pack @fullcalendar/angular@7` in a temporary directory, extract the tarball and point your agent to `package/skills/upgrade-to-v7/SKILL.md`.
+Still on v6? To keep your project intact for comparison, run `npm pack @fullcalendar/angular@7` in a temporary directory, extract the tarball and point your agent to `package/skills/fullcalendar-angular-upgrade-to-v7/SKILL.md`.
 
 ## Usage
 
