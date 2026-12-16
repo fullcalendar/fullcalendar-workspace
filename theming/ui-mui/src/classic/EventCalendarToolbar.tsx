@@ -45,6 +45,8 @@ export default function EventCalendarToolbar({
           flexShrink: 0,
           alignItems: 'center',
           gap: 1,
+          width: {xs: '100%', sm: 'auto'}, 
+          flexWrap: 'wrap',
         }}
       >
         {addButton && (
