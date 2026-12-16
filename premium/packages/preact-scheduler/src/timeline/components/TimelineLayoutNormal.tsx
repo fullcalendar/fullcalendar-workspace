@@ -17,10 +17,11 @@ import {
   useMeasuredState,
   useViewContext,
   useAfterSize,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineLayoutProps } from './timeline-layout-props'
-import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { isNowInTimelineRange } from '../timeline-date-profile'
 import { computeTimelineHitData } from '../timeline-positioning'
@@ -74,7 +75,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const syncerRef = useRef<ScrollerSyncer | null>(null)
 
   // each mount, including a shown <Activity> and a Strict Mode replay
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const syncer = new ScrollerSyncer(true) // horizontal=true
     syncer.handleChildren(getScrollers())
     syncerRef.current = syncer
@@ -87,7 +88,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   }, [])
 
   // every commit, for scrollers that came or went
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncerRef.current.handleChildren(getScrollers())
   })
 

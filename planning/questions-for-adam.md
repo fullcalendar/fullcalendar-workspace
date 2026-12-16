@@ -89,11 +89,12 @@ A scheduler `protected-api` for tests would close it.
 
 **Answered (2026-10-21): CI left as is.** The SSR warning, and what's left for later, are in `follow-ups.md`.
 
-- **CI doesn't run the new smoke packages.** `@fullcalendar-tests/react17` and `react18` run with
+- **CI doesn't run the new smoke packages.** (Out of date: since the Vitest merge, CI runs them.) `@fullcalendar-tests/react17` and `react18` run with
   `standard-scripts test --other` or `pnpm --filter @fullcalendar-tests/react17 test`, but CI installs with
   `--filter '!@fullcalendar-tests/*'` and tests only `@fullcalendar/react`. Adding them is two filters in
   `.github/workflows/ci.yaml` (install and test); I left CI alone for you to decide.
-- **React 17 and 18 log a server-rendering warning per `useLayoutEffect`** ("useLayoutEffect does nothing
+- **React 17 and 18 log a server-rendering warning per `useLayoutEffect`** (Fixed 2026-12-16, and it wasn't
+  pre-existing: see `follow-ups.md`.) ("useLayoutEffect does nothing
   on the server", hundreds per `renderToString`). Pre-existing; React 19 dropped the warning. The usual fix
   is an isomorphic layout effect (`useEffect` on the server). The smoke specs tolerate exactly that
   warning, and fail on any other `console.error`. Worth fixing? It's dev-only console noise for SSR users

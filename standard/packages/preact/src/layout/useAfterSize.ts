@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { afterSize } from './resize-observer'
 import { useLatest } from '../hooks/useLatest'
 
@@ -23,7 +24,7 @@ export function useAfterSize(handle: () => void): () => void {
     }
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     isMountedRef.current = true
 
     return () => {

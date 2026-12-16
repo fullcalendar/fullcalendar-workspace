@@ -12,7 +12,8 @@ import { Ruler } from '../../scrollgrid/Ruler'
 import { Scroller } from '../../scrollgrid/Scroller'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
-import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import classNames from '../../styles.module.css'
@@ -105,7 +106,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
     })
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     isActiveRef.current = true
 
     return () => {

@@ -30,11 +30,11 @@ import {
   type ReactNode,
   createElement,
   memo,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useLatest } from '../../hooks/useLatest'
 import { DayGridMoreLink } from './DayGridMoreLink'
 import { DayRowEventRange, DayRowEventRangePart } from '../day-row-range'
@@ -298,7 +298,7 @@ function useBodyHeights(
   }
 
   // every commit: follow the body element
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const bodyEl = isMeasured ? bodyElRef.current : null
 
     if (bodyEl !== watchingRef.current?.el) {
@@ -341,7 +341,7 @@ function useBodyHeights(
     }
   })
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     if (watchingRef.current) {
       release()
     }

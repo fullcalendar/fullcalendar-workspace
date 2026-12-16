@@ -19,7 +19,8 @@ import { Scroller } from '../../scrollgrid/Scroller'
 import { fracToCssDim } from '../../util/html'
 import classNames from '../../styles.module.css'
 import { buildDayTableRenderRange } from '../../day-table/render-range'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { Ruler } from '../../scrollgrid/Ruler'
 import { SingleMonth } from './SingleMonth'
 import { settleClearTimeout, settleSetTimeout } from '../../util/settle'
@@ -78,12 +79,12 @@ function MultiMonthViewBody(props: ViewProps) {
   })
 
   // the months move when the inner width or the date range changes
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     scroll.handleGeometry()
   }, [innerWidth, props.dateProfile])
 
   // workaround for off-by-a-few-pixels on first time when multiMonthMaxColumns=1, not sure why
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const timeoutId = settleSetTimeout(scroll.handleGeometry, 0)
 
     return () => {

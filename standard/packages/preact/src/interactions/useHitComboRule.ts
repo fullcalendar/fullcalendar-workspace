@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { HitComboRule } from './HitTargetRegistry'
 import { useViewContext } from '../context/useViewContext'
 import { useStableCallback } from '../hooks/useStableCallback'
@@ -11,7 +11,7 @@ export function useHitComboRule(rule: HitComboRule): void {
   const { hitTargets } = useViewContext()
   const stableRule = useStableCallback(rule)
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     hitTargets.comboRule = stableRule
 
     return () => {

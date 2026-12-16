@@ -1,4 +1,5 @@
-import { type Ref, useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { watchSize } from './resize-observer'
 import { isDimsEqual } from './dims'
 import { setRef } from '../util/vdom'
@@ -44,7 +45,7 @@ export function useReportedSize(input: ReportedSizeInput): (el: HTMLElement | nu
   const onSizeRef = useLatest(input.onSize)
 
   // every commit: follow the target refs, the element and what to watch
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncTarget(widthRef.current, input.widthRef)
     syncTarget(heightRef.current, input.heightRef)
 
@@ -80,7 +81,7 @@ export function useReportedSize(input: ReportedSizeInput): (el: HTMLElement | nu
     }
   })
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     watchingRef.current?.disconnect()
     watchingRef.current = null
     releaseTarget(widthRef.current)

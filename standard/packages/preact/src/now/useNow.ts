@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { createNowTimerRunner, NowTimerRunnerOutput } from './NowTimerRunner'
 import { useViewContext } from '../context/useViewContext'
 
@@ -16,7 +17,7 @@ export function useNow(unit: string, unitValue?: number): NowTimerRunnerOutput {
   }))
 
   // layout timing, like the componentDidMount it replaces
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     runner.start()
 
     return () => {

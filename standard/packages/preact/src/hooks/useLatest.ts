@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect'
 
 /*
 A ref holding the value from the latest committed render. Updated in a layout effect, not during
@@ -8,7 +9,7 @@ run after this component's layout effects. See planning/hook-toolkit-spec.md §3
 export function useLatest<Value>(value: Value): RefObject<Value> {
   const ref = useRef(value)
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     ref.current = value
   })
 

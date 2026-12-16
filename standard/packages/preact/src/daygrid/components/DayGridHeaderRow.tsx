@@ -2,7 +2,8 @@ import { useAfterSize } from '../../layout/useAfterSize'
 import { setRef } from '../../util/vdom'
 import { joinClassNames } from '../../util/html'
 import { RefMap } from '../../util/RefMap'
-import { createElement, memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { createElement, memo, useRef, useState, type Ref } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useLatest } from '../../hooks/useLatest'
 import { RowConfig } from '../../day-table/header-tier'
@@ -48,7 +49,7 @@ function DayGridHeaderRowImpl<
   })
   const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     reportedHeightRef.current = undefined
     setRef(innerHeightRefRef.current, null)
   }, [])

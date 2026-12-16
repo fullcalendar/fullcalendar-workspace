@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { Hit } from './hit'
 import { HitTarget } from './hit-target'
 import { guid } from '../util/misc'
@@ -54,12 +55,12 @@ export function useHitTarget(elRef: RefObject<HTMLElement | null>, source: HitSo
     }
   }
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncRegistration()
     return unregister
   }, [])
 
-  useLayoutEffect(syncRegistration)
+  useIsomorphicLayoutEffect(syncRegistration)
 }
 
 function buildHitTarget(

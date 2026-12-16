@@ -10,9 +10,10 @@ import {
   useNow,
   useReportedSize,
   useViewContext,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { buildResourceHierarchy, GenericNode, GroupNode, ResourceNode } from '../../resource/resource-hierarchy'
 import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
@@ -150,12 +151,12 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     readPosition: (scroller) => ({ x: scroller.x }),
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     timeScroll.handleGeometry()
   }, [dateProfile, slotWidth, timeCanvasWidth, maxHScroll])
 
   const { emitter } = context
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     emitter.on('_timeScrollRequest', timeScroll.scrollToLogical)
 
     return () => {

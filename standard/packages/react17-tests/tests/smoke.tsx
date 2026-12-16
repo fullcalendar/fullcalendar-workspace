@@ -23,12 +23,6 @@ const OPTIONS = {
   eventClass: EVENT_CLASS,
 }
 
-/*
-React <= 18 warns on every useLayoutEffect during a server render (React 19 dropped the warning).
-Logged in planning/questions-for-adam.md; anything else React reports fails the spec
-*/
-const KNOWN_ERRORS = /useLayoutEffect does nothing on the server/
-
 let container: HTMLElement
 let harness: ReturnType<typeof createHarness>
 let errorSpy: ReturnType<typeof vi.spyOn>
@@ -41,7 +35,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  let errors = errorSpy.mock.calls.map((args) => String(args[0])).filter((msg) => !KNOWN_ERRORS.test(msg))
+  let errors = errorSpy.mock.calls.map((args) => String(args[0]))
 
   errorSpy.mockRestore()
   container.remove()
@@ -185,6 +179,7 @@ it('#7070: an event fetch that settles after unmount updates nothing', async () 
 it('renders on the server, and hydrates', () => {
   let el = <FullCalendar {...OPTIONS} events={[{ title: 'server', start: '2024-01-10' }]} />
   let html = renderToString(el)
+  errorSpy.mockClear() // jsdom has a `window`, so React <= 18 warns about layout effects. see ssr.tsx
 
   expect(html).toContain('server')
 

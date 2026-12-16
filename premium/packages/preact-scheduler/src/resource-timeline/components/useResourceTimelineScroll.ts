@@ -8,8 +8,9 @@ import {
   type DateProfile,
   type InitialScroll,
   type ViewContext,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 import { findEntityByCoord } from '../row-positioning'
 import { createEntityId, type Group } from '../../resource/resource-hierarchy'
 import { type Resource } from '../../resource/resource'
@@ -465,7 +466,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
   })
 
   // each mount, including a shown <Activity> and a Strict Mode replay. after the syncers are created
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const { syncers, context } = inputRef.current
     isActiveRef.current = true
 
@@ -501,7 +502,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
   // every commit after the first, like componentDidUpdate
   const hasCommittedRef = useRef(false)
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (hasCommittedRef.current) {
       /*
       Unfortunately this will execute after auto-scroll finished but before scrollEnd can record

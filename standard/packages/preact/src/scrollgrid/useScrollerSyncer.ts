@@ -1,4 +1,5 @@
-import { type Ref, type RefObject, useLayoutEffect, useRef } from 'react'
+import { type Ref, type RefObject, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { ScrollerInterface } from './scroller-types'
 import { ScrollerSyncerInterface } from './scroller-types'
 import { getScrollerSyncerClass } from './layout-options'
@@ -20,7 +21,7 @@ export function useScrollerSyncer(
   const syncerRef = useRef<ScrollerSyncerInterface | null>(null)
   const outRefRef = useLatest(outRef)
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const ScrollerSyncer = getScrollerSyncerClass(pluginHooks)
     const syncer = new ScrollerSyncer(isHorizontal)
     const exposedTo = outRefRef.current
@@ -36,7 +37,7 @@ export function useScrollerSyncer(
   }, [])
 
   // after the creating effect, so the first commit has a syncer
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncerRef.current.handleChildren(scrollerRefs.map((scrollerRef) => scrollerRef.current))
   })
 }

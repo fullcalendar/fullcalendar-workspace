@@ -1,5 +1,5 @@
-import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext, useAfterSize } from '@fullcalendar/preact/protected-api'
-import { memo, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext, useAfterSize, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { memo, useRef, useState, type Ref } from 'react'
 import { ColSpec } from '../../col-options'
 import { HeaderCell } from './HeaderCell'
 
@@ -98,7 +98,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
   })
   const { resizerElRefMap, innerHeightRefMap } = refMaps
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     reportedInnerHeightRef.current = undefined
     setRef(propsRef.current.innerHeightRef, null)
   }, [])

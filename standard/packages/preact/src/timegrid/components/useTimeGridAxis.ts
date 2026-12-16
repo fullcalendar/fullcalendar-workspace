@@ -1,4 +1,5 @@
-import { type Ref, useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useAfterSize } from '../../layout/useAfterSize'
 import { RefMap } from '../../util/RefMap'
 import { setRef } from '../../util/vdom'
@@ -82,13 +83,13 @@ export function useSlatHeightReport(slatHeight: number | undefined, slatHeightRe
   const reportedRef = useRef<number | undefined>(undefined)
   const targetRef = useLatest(slatHeightRef)
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (reportedRef.current !== slatHeight) {
       setRef(slatHeightRef, reportedRef.current = slatHeight)
     }
   })
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     reportedRef.current = undefined
     setRef(targetRef.current, null)
   }, [])

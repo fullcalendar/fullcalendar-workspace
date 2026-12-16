@@ -4,7 +4,8 @@ import { formatDayString, joinDateTimeFormatParts } from '../datelib/formatting-
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Hit } from '../interactions/hit'
 import { Dictionary } from '../util/object'
-import { type ReactNode, memo, useLayoutEffect, useMemo, useRef } from 'react'
+import { type ReactNode, memo, useMemo, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { createPortal } from 'react-dom'
 import { getDateMeta } from '../date-profile/date-meta'
 import { generateClassName } from '../render-hook/render-hook-types'
@@ -134,7 +135,7 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
   })
 
   // decided when it opens, and again if its classes change
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const popoverEl = rootElRef.current
 
     if (popoverEl.className !== zIndexClassNameRef.current) {
@@ -143,7 +144,7 @@ export const MorePopover = memo(function MorePopover(props: MorePopoverProps) {
     }
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     // Triggered when the user clicks *anywhere* in the document, for the autoHide feature
     const handleDocumentMouseDown = (ev: MouseEvent) => {
       // only hide the popover if the click happened outside the popover

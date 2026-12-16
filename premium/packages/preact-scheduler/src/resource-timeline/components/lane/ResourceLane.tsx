@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
+import { memo, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
 import { TimelineDateProfile } from '../../../timeline/timeline-date-profile'
 import { TimelineFg } from '../../../timeline/components/TimelineFg'
@@ -87,7 +87,7 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
   })
 
   // each mount: when shown again in <Activity>, the kept heights are reported again
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     scheduleHeight()
   }, [])
 

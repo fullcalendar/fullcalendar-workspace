@@ -8,8 +8,9 @@ import {
   useMeasuredState,
   useNow,
   useViewContext,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { buildTimelineDateProfile } from '../timeline-date-profile'
 import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../timeline-positioning'
 import { TimelineLaneSlicer } from '../TimelineLaneSlicer'
@@ -74,12 +75,12 @@ function TimelineViewBody(props: ViewProps) {
     readPosition: (scroller) => ({ x: scroller.x }),
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     timeScroll.handleGeometry()
   }, [props.dateProfile, slotWidth, maxHScroll])
 
   const { emitter } = context
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     emitter.on('_timeScrollRequest', timeScroll.scrollToLogical)
 
     return () => {

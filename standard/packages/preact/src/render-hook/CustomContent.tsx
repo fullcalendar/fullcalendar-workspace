@@ -1,7 +1,8 @@
 import {
-  createElement, isValidElement, memo, useContext, useLayoutEffect, useRef,
+  createElement, isValidElement, memo, useContext, useRef,
   type ReactNode, type CSSProperties, type Ref,
 } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { ContentGenerator } from './render-hook-types'
 import { CustomRenderingContext, type CustomRenderingOptions } from '../context/granular-contexts'
 import { useLatest } from '../hooks/useLatest'
@@ -100,7 +101,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
   const latestRef = useLatest({ options, generatorMeta, renderProps, generatorName: props.generatorName })
 
   // after every commit of this component
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const currentDomNodes = currentDomNodesRef.current
 
     if (!isArraysEqual(queuedDomNodes, currentDomNodes)) {
@@ -120,7 +121,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
     )
   })
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     const latest = latestRef.current
     triggerCustomRendering(
       latest.options, idRef.current, false, committedElRef.current,

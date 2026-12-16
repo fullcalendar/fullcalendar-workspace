@@ -1,7 +1,7 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { PointerDragEvent, computeElIsRtl, setRef, useForwardedElRef, useLatest, useViewContext } from '@fullcalendar/preact/protected-api'
+import { PointerDragEvent, computeElIsRtl, setRef, useForwardedElRef, useLatest, useViewContext, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { memo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { DimConfig, resizeDimConfig, serializeDimConfig } from '../col-positioning'
 
 export interface ResizableTwoColProps {
@@ -27,7 +27,7 @@ export const ResizableTwoCol = memo(function ResizableTwoCol(props: ResizableTwo
   const latestRef = useLatest({ widthConfig, resizedWidthConfigRef: props.resizedWidthConfigRef })
 
   // dragging the divider resizes the start column
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const ElementDraggingImpl = pluginHooks.elementDraggingImpl
 
     if (ElementDraggingImpl) {

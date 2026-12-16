@@ -13,7 +13,8 @@ import { ViewContainer } from '../../views/ViewContainer'
 import { afterSize } from '../../layout/resize-observer'
 import { joinClassNames } from '../../util/html'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewContext } from '../../context/useViewContext'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import classNames from '../../styles.module.css'
@@ -127,7 +128,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     }
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     emitter.on('_timeScrollRequest', scroll.scrollToLogical)
 
     return () => {

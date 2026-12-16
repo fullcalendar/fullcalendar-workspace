@@ -7,12 +7,10 @@ and the steps that are Adam's. Details of each are in `questions-for-adam.md` wh
 
 Proposed, for Adam to confirm. "Checked" means run on 7.1.5 and on this branch that day.
 
-**Fix before merging**
-
-- **Server rendering warns on React 17/18** (item 1 below). Not pre-existing, as this file used to say: in React 18,
-  one server-rendered month view logs 716 "useLayoutEffect does nothing on the server" errors on the branch, and
-  none on 7.1.5, whose components were classes. Development only: none with `NODE_ENV=production`. React 19 doesn't
-  warn. Fix: use `useIsomorphicLayoutEffect` everywhere, and drop `KNOWN_ERRORS` from the React 17/18 smoke specs.
+**Fix before merging:** nothing left. The one item, React 17/18 warning on every `useLayoutEffect` during a server
+render, is fixed (2026-12-16): every component uses `useIsomorphicLayoutEffect`. It was this branch's own, not
+pre-existing as this file used to say: 716 errors for one month view, none on 7.1.5. `react17-tests/tests/ssr.tsx`
+fails if it comes back.
 
 **Later**
 
@@ -38,13 +36,7 @@ closed without waiting for this branch: 7.1.5 doesn't warn (`date-and-data-fixes
 Found during the work, present before it (except 1), left alone because fixing them would change behavior nobody
 sanctioned yet.
 
-1. **React 17/18 warn on every `useLayoutEffect` during server rendering** ("useLayoutEffect does nothing
-   on the server", hundreds per `renderToString`). React 19 dropped the warning. The usual fix is an
-   isomorphic layout effect (`useEffect` on the server); `hooks/useIsomorphicLayoutEffect.ts` exists now
-   and the driver, `CalendarInner`, `CalendarMediaRoot` and `Scroller` use it, but the rest of the
-   components still call `useLayoutEffect`. Dev-only console noise for SSR users on 17/18. The React
-   17/18 smoke specs tolerate exactly this warning (`KNOWN_ERRORS` in
-   `standard/packages/react17-tests/tests/smoke.tsx`).
+1. **React 17/18 warned on every `useLayoutEffect` during server rendering.** Fixed; see the top.
 2. **The user's own option layers join instead of replacing.** `setOption('eventClass', 'b')` on a
    calendar created with `eventClass: 'a'` gives events both classes: the initial options, `setOption`
    and a view type's and its super type's `views` options are merged with the same rules as theme-vs-user

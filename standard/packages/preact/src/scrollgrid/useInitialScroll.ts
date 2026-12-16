@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { ScrollerInterface } from './scroller-types'
 import { useLatest } from '../hooks/useLatest'
 
@@ -134,14 +135,14 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   }
 
   // each mount, including a shown <Activity> and a Strict Mode replay
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncListener()
     applyTarget(false)
     return detachListener
   }, [])
 
   // every commit
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const { resetKey, isResetOnChange, isEnabled, createInitial } = input
     let shouldApply = false
 

@@ -1,6 +1,6 @@
-import { memo, useLayoutEffect, useState, type Ref } from 'react'
+import { memo, useState, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { PlainMs, DateProfile, RefMap, setRef, useLatest, useViewOptions, useAfterSize, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { PlainMs, DateProfile, RefMap, setRef, useLatest, useViewOptions, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile, TimelineHeaderCellData } from '../timeline-date-profile'
 import { TimelineHeaderCell } from './TimelineHeaderCell'
@@ -73,7 +73,7 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
   const [innerWidthRefMap] = useState(() => new RefMap<string, number>(scheduleInnerWidths, /* ignoreDeletes = */ true))
   const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     setRef(propsRef.current.innerWidthRef, null)
     setRef(propsRef.current.innerHeighRef, null)
   }, [])

@@ -21,7 +21,8 @@ import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { renderText } from '../../render-hook/render-hook-types'
 import { DayGridEvent } from './DayGridEvent'
 import { ViewContext } from '../../context/ViewContext'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type Ref } from 'react'
+import { memo, useMemo, useRef, useState, type ReactElement, type Ref } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useLatest } from '../../hooks/useLatest'
 import { useForwardedElRef } from '../../hooks/useForwardedElRef'
 import { useReportedSize } from '../../layout/useReportedSize'
@@ -150,7 +151,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   const { headerHeightRefMap, mainHeightRefMap } = measures
 
   // print heights start over on each print
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!props.forPrint) {
       measures.printSegHeightRefMap = measures.createPrintSegHeightRefMap()
     }

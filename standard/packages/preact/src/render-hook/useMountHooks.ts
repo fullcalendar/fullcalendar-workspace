@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { DidMountHandler, WillUnmountHandler } from './render-hook-types'
 import { useLatest } from '../hooks/useLatest'
 
@@ -20,11 +21,11 @@ export function useMountHooks<RenderProps>(
   // kept, because React might have detached the ref by cleanup time
   const committedElRef = useRef<HTMLElement | null>(null)
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     committedElRef.current = elRef.current
   })
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = elRef.current
 
     if (el) {

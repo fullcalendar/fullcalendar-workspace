@@ -1,4 +1,5 @@
-import { type Ref, useLayoutEffect, useRef } from 'react'
+import { type Ref, useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { DidMountHandler, WillUnmountHandler } from '../../render-hook/render-hook-types'
 import { useMountHooks } from '../../render-hook/useMountHooks'
@@ -34,7 +35,7 @@ export function useEventElRef<RenderProps>(
     }
   }
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (elRef.current) {
       setElEventRange(elRef.current, eventRange)
     }

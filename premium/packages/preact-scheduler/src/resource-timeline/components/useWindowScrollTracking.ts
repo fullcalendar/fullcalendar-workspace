@@ -1,5 +1,5 @@
-import { debounce, useLatest } from '@fullcalendar/preact/protected-api'
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import { debounce, useLatest, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { type RefObject, useState } from 'react'
 
 export interface WindowScrollTracker {
   isTracking: boolean
@@ -64,7 +64,7 @@ export function useWindowScrollTracking(
   })
 
   // every commit
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (isEnabled) {
       tracker.start()
     } else {
@@ -72,7 +72,7 @@ export function useWindowScrollTracking(
     }
   })
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     tracker.stop()
   }, [])
 

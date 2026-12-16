@@ -1,4 +1,5 @@
-import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, type RefObject, useRef, useState } from 'react'
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect'
 import { setRef } from '../util/vdom'
 
 /*
@@ -24,7 +25,7 @@ export function useForwardedElRef(
   })
 
   // a new forwardRef for the same element, which doesn't call the ref callback again
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (elRef.current && forwardedToRef.current !== forwardRef) {
       setRef(forwardedToRef.current, null)
       forwardedToRef.current = forwardRef

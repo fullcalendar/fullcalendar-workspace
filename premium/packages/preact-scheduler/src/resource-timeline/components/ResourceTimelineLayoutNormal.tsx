@@ -20,10 +20,11 @@ import {
   useLatest,
   useMeasuredState,
   useViewContext,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
+import { memo, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
 import { createEntityId, createGroupId, isEntityGroup } from '../../resource/resource-hierarchy'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
@@ -117,7 +118,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // first of this component's effects, so a remount (a shown <Activity>) re-enables re-rendering
   // before the others run, like the window tracking, which re-renders when it updates the virtualizers
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     isActiveRef.current = true
 
     return () => {
@@ -195,7 +196,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // the three syncers, created first on each mount, so the scroll finds them
   const [syncers] = useState<ResourceTimelineSyncers>(() => ({ time: null, body: null, spreadsheet: null }))
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncers.time = new ScrollerSyncer(true) // horizontal=true
     syncers.body = new ScrollerSyncer() // horizontal=false
     syncers.spreadsheet = new ScrollerSyncer(true) // horizontal=true
@@ -208,7 +209,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
       syncers.spreadsheet.destroy()
     }
   }, [])
-  useLayoutEffect(() => { // every commit
+  useIsomorphicLayoutEffect(() => { // every commit
     syncers.time.handleChildren([
       timeHeaderScrollerRef.current,
       timeBodyScrollerRef.current,
@@ -346,7 +347,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   } = heightRefMaps
   const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll // row heights
 
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     handlers.clearSlotInnerWidth()
   }, [])
 

@@ -12,9 +12,10 @@ import {
   useAfterSize,
   DayRange,
   ZonedMs,
+  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useMemo, useRef, useState, type Ref } from 'react'
 import { TimelineDateProfile } from '../timeline-date-profile'
 import { TimelineRange } from '../TimelineLaneSlicer'
 import { TimelineEvent } from './TimelineEvent'
@@ -127,13 +128,13 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
   // zero events and zero height
   const firedTotalHeightRef = useRef<number | undefined>(undefined)
   const heightRefRef = useLatest(props.heightRef)
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (totalHeightSettled && totalHeight !== firedTotalHeightRef.current) {
       firedTotalHeightRef.current = totalHeight
       setRef(props.heightRef, totalHeight)
     }
   })
-  useLayoutEffect(() => () => {
+  useIsomorphicLayoutEffect(() => () => {
     firedTotalHeightRef.current = undefined
     setRef(heightRefRef.current, null)
   }, [])
