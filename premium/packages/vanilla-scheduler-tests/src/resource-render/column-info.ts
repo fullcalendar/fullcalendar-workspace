@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { CalendarOptions } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
@@ -27,6 +27,11 @@ describe('resource area column info', () => {
       columns: headerEls.filter((el) => !el.hasAttribute('aria-colspan')).map(getText),
     }
   }
+
+  it('keeps the computed index out of resourceColumns input', () => {
+    type Column = NonNullable<CalendarOptions['resourceColumns']>[number]
+    expectTypeOf<Column>().not.toHaveProperty('index')
+  })
 
   it('tells column headers from the super-header by level, and columns apart by field', async () => {
     const calendar = initCalendar({
@@ -118,20 +123,33 @@ describe('resource area column info', () => {
     expect(getResourceCells(calendar.el, 'a').map(getText)).toEqual(['title 0', 'occupancy 1'])
   })
 
-  it('numbers columns as written, though group columns go first on screen', async () => {
+  it('keeps the original indexes when group columns move to the front on screen and in print', async () => {
     const calendar = initCalendar({
       ...options,
       resourceColumns: [
         { field: 'title', headerContent: (info) => `${info.field} ${info.index}` },
         { field: 'building', group: true, headerContent: (info) => `${info.field} ${info.index}` },
+        { field: 'occupancy', group: true, headerContent: (info) => `${info.field} ${info.index}` },
       ],
       resourceCellContent: (info) => `${info.field} ${info.index}`,
     })
     await waitForSettle()
 
-    expect(getResourceColumnHeaders(calendar.el).map(getText)).toEqual(['building 1', 'title 0'])
-    const groupCellEls = queryParts(calendar.el, 'resourceCell').filter((el) => !el.hasAttribute('data-resource-id'))
-    expect(groupCellEls.map(getText)).toEqual(['building 1'])
-    expect(getResourceCells(calendar.el, 'a').map(getText)).toEqual(['title 0'])
+    function checkColumns(groupCellTag: string) {
+      expect(getResourceColumnHeaders(calendar.el).map(getText)).toEqual(['building 1', 'occupancy 2', 'title 0'])
+      const groupCellEls = queryParts(calendar.el, 'resourceCell').filter((el) => !el.hasAttribute('data-resource-id'))
+      expect(groupCellEls[0].tagName).toBe(groupCellTag)
+      expect(groupCellEls.map(getText)).toEqual(['building 1', 'occupancy 2'])
+      expect(getResourceCells(calendar.el, 'a').map(getText)).toEqual(['title 0'])
+    }
+
+    checkColumns('DIV')
+    calendar.trigger('_beforeprint')
+    try {
+      await waitForSettle()
+      checkColumns('TD')
+    } finally {
+      calendar.trigger('_afterprint')
+    }
   })
 })

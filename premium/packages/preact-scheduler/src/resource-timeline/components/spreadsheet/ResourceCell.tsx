@@ -14,11 +14,12 @@ import { ResourceApi } from '../../../resource/api/ResourceApi'
 import { Resource } from '../../../resource/structs/resource'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
-import { ResourceCellInfo, ColSpec } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
+import { ResourceCellInfo } from '../../structs'
 import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../../aria'
 
 export interface ResourceCellProps extends AriaCellInput {
-  colSpec: ColSpec
+  colSpec: ProcessedColSpec
   resource: Resource
   field: string
   fieldValue: any
@@ -47,7 +48,7 @@ export class ResourceCell extends BaseComponent<ResourceCellProps> {
       resource: props.resource,
       field: props.field,
       fieldValue: props.fieldValue,
-      index: colSpec.index!, // set by processColOptions
+      index: colSpec.index,
       context,
     })
 

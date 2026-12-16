@@ -49,7 +49,7 @@ import {
   ResourceRowLayout,
   RowLayout,
 } from '../resource-layout'
-import { ColSpec } from '../structs'
+import type { ProcessedColSpec } from '../col-options'
 import { GroupLane } from './lane/GroupLane'
 import { ResourceLane } from './lane/ResourceLane'
 import { ResizableTwoCol } from './ResizableTwoCol'
@@ -75,7 +75,7 @@ interface ResourceTimelineLayoutNormalProps {
   nowMs: number // exact instant of nowDate
   todayRange: DateRange
 
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   groupColCnt: number
   superHeaderRendering: any
 

@@ -20,7 +20,7 @@ import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { getPublicId } from '../../resource/structs/resource'
 import { ResourcePrintTableRow } from '../resource-layout-print'
-import { ColSpec } from '../structs'
+import type { ProcessedColSpec } from '../col-options'
 import {
   buildResourceDateSpanProps,
   buildResourceEventRenderProps,
@@ -41,7 +41,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
   nowMs: number
   todayRange: DateRange
 
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   groupColCnt: number
   timeCanvasClipStart: number
   slotWidth: number | undefined
@@ -103,7 +103,7 @@ export class ResourcePrintRow extends TimelinePrintRenderer<ResourcePrintRowProp
         {layout.colGroupCells.map((cell, colIndex) => cell && (
           <ResourceGroupCell
             key={colIndex}
-            colSpec={cell.group.spec}
+            colSpec={props.colSpecs[colIndex]}
             fieldValue={cell.group.value}
             rowSpan={cell.rowSpan}
             borderStart={Boolean(colIndex)}

@@ -60,7 +60,6 @@ export interface ColHeaderRenderHooks {
 export interface ColSpec extends ColHeaderRenderHooks {
   group?: boolean
   isMain?: boolean // whether its the first resource-specific unique cell for the row
-  index?: number // internal: the position in resourceColumns as written, before group columns go first
   width?: number | string // string for percentage like '50%'
   field?: string
 

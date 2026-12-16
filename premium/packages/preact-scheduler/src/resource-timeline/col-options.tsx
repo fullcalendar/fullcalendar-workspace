@@ -6,6 +6,11 @@ import { GroupSpec, ColSpec } from './structs'
 
 const SPREADSHEET_COL_MIN_WIDTH = 50
 
+export interface ProcessedColSpec extends ColSpec {
+  index: number // position in resourceColumns before group columns move to the front
+  isMain: boolean
+}
+
 export function processColOptions(options: ViewOptionsRefined) {
   let allColSpecs: ColSpec[] = options.resourceColumns || []
   let superHeaderRendering = null
@@ -24,8 +29,8 @@ export function processColOptions(options: ViewOptionsRefined) {
     }
   }
 
-  let resourceColSpecs: ColSpec[] = []
-  let groupColSpecs: ColSpec[] = [] // part of the colSpecs, but filtered out in order to put first
+  let resourceColSpecs: ProcessedColSpec[] = []
+  let groupColSpecs: ProcessedColSpec[] = [] // part of the colSpecs, but filtered out in order to put first
   let groupSpecs: GroupSpec[] = []
   let groupRowDepth = 0
   let foundMainColSpec = false

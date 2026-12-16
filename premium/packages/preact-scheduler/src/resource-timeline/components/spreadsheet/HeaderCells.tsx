@@ -1,10 +1,10 @@
 import { afterSize, BaseComponent, computeElIsRtl, ElementDragging, PointerDragEvent, RefMap, setRef } from '@fullcalendar/preact/protected-api'
 import type { Ref } from 'react'
-import { ColSpec } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
 import { HeaderCell } from './HeaderCell'
 
 export interface HeaderCellsProps {
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   colWidths: number[] | undefined
   indent?: boolean // only for the 'main' cell
   indentWidth: number | undefined

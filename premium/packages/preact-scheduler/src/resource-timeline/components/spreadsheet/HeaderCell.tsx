@@ -2,12 +2,13 @@ import { createRef, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import { BaseComponent, ContentContainer, generateClassName, setRef, watchHeight } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { ColSpec, ResourceColumnHeaderInfo } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
+import { ResourceColumnHeaderInfo } from '../../structs'
 import { ResourceIndent } from './ResourceIndent'
 import { type AriaCellInput, buildAriaCellAttrs } from '../../aria'
 
 export interface HeaderCellProps extends AriaCellInput {
-  colSpec: ColSpec
+  colSpec: ProcessedColSpec
   resizer: boolean
   indent?: boolean
   borderStart: boolean

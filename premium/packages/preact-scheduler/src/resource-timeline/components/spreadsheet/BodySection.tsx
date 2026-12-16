@@ -5,7 +5,7 @@ import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'
 import { GroupCellLayout, GroupRowLayout, ResourceRowLayout } from '../../resource-layout'
-import { ColSpec } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
 import { ItemPosition } from '../../virtual/virtualizer'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 
@@ -18,7 +18,7 @@ export interface BodySectionProps {
   displayedRowCnt: number
   groupCellCnts: number[]
   colWidths: number[] | undefined
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   rowInnerHeightRefMap: RefMap<string, number>
   headerRowSpan: number
   indentWidth: number | undefined
@@ -67,7 +67,7 @@ export class BodySection extends BaseComponent<BodySectionProps> {
               return (
                 <ResourceGroupSubrow
                   key={groupKey}
-                  colSpec={group.spec}
+                  colSpec={props.colSpecs[colIndex]}
                   rowSpan={groupCellLayout.rowSpan}
                   fieldValue={group.value}
                   className={classNames.fillX}

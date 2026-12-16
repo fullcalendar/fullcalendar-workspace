@@ -2,11 +2,12 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import { BaseComponent, ContentContainer, generateClassName, setRef, watchHeight } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { type ReactNode, createRef, type Ref } from 'react'
-import { ColSpec, ResourceCellInfo } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
+import { ResourceCellInfo } from '../../structs'
 import { type AriaCellInput, buildAriaCellAttrs } from '../../aria'
 
 export interface ResourceGroupCellProps extends AriaCellInput {
-  colSpec: ColSpec
+  colSpec: ProcessedColSpec
   fieldValue: any
   rowSpan?: number
   borderStart: boolean
@@ -29,7 +30,7 @@ export class ResourceGroupCell extends BaseComponent<ResourceGroupCellProps> {
     const renderProps: ResourceCellInfo = { // for resourceCellContent, but no resource
       field: colSpec.field || 'title', // as for the column's header
       fieldValue: props.fieldValue,
-      index: colSpec.index!, // set by processColOptions
+      index: colSpec.index,
       view: context.viewApi,
     }
 

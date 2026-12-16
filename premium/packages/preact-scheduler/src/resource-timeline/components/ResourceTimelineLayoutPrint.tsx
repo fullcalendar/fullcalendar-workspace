@@ -35,7 +35,7 @@ import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
 import { HeaderCells } from './spreadsheet/HeaderCells'
 import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
-import { ColSpec } from '../structs'
+import type { ProcessedColSpec } from '../col-options'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
 
 export interface ResourceTimelineLayoutPrintProps {
@@ -51,7 +51,7 @@ export interface ResourceTimelineLayoutPrintProps {
   nowMs: number // exact instant of nowDate
   todayRange: DateRange
 
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   groupColCnt: number
   superHeaderRendering: any
 

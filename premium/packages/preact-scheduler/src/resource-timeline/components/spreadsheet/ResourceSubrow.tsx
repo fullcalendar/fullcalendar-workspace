@@ -4,13 +4,13 @@ import classNames from '@fullcalendar/preact/protected-styles'
 import type { Ref } from 'react'
 import { Resource, getPublicId } from '../../../resource/structs/resource'
 import { ResourceCell } from './ResourceCell'
-import { ColSpec } from '../../structs'
+import type { ProcessedColSpec } from '../../col-options'
 
 export interface ResourceSubrowProps {
   resource: Resource
   resourceFields: any
   colStartIndex: number
-  colSpecs: ColSpec[] // starts at colStartIndex
+  colSpecs: ProcessedColSpec[] // starts at colStartIndex
   indent: number
   isExpanded: boolean
   hasChildren: boolean
