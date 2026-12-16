@@ -13,9 +13,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fullcalendar/preact": "^7.1.5",
+    "@fullcalendar/preact": "^7.2.0",
     "preact": "^10.29.8",
-    "temporal-polyfill": "^1.0.7"
+    "temporal-polyfill": "^1.0.9"
   },
   "dependenciesMeta": {
     "@fullcalendar/preact": {

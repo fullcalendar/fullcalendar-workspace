@@ -51,6 +51,6 @@
     "tailwindcss": "^4.2.2",
     "typescript": "~5.7.2",
     "wrangler": "^4.54.0",
-    "temporal-polyfill": "^1.0.7"
+    "temporal-polyfill": "^1.0.9"
   }
 }
