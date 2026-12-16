@@ -13,6 +13,15 @@ npm install @fullcalendar/react @fullcalendar/react-scheduler temporal-polyfill
 
 In v7, the premium plugins are part of this package, imported from subpaths like `@fullcalendar/react-scheduler/resource-timeline`, and the standard plugins come from `@fullcalendar/react` (e.g. `@fullcalendar/react/daygrid`). The separate `@fullcalendar/resource`, `@fullcalendar/resource-timeline`, `@fullcalendar/timeline`, `@fullcalendar/core`, `@fullcalendar/daygrid` (etc.) packages are FullCalendar v6. Don't install them with v7, and don't downgrade to v6: uninstall them and import plugins from `@fullcalendar/react-scheduler/resource-timeline` and `@fullcalendar/react/daygrid`. See the [upgrade guide](https://fullcalendar.io/docs/upgrading-from-v6).
 
+## Agent skills
+
+Point your coding agent to the guides in `@fullcalendar/react`. Both cover Scheduler features.
+
+- Upgrade from v6 to v7 — `node_modules/@fullcalendar/react/skills/upgrade-to-v7/SKILL.md`
+- Build a custom theme — `node_modules/@fullcalendar/react/skills/theming/SKILL.md`
+
+Still on v6? To keep your project intact for comparison, run `npm pack @fullcalendar/react@7` in a temporary directory, extract the tarball and point your agent to `package/skills/upgrade-to-v7/SKILL.md`.
+
 ## Usage
 
 Render a `FullCalendar` component with [options](https://fullcalendar.io/docs#toc), including one or more scheduler plugins:
