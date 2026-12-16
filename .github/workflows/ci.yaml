@@ -47,6 +47,9 @@ jobs:
             --filter '!@fullcalendar/angular' \
             install
 
+      - name: Check theme render verification
+        run: pnpm --filter '@fullcalendar/theme-fork' run test:render:check
+
       - name: Lint
         # DISABLED!
         if: false
@@ -109,13 +112,11 @@ jobs:
             --workspace-concurrency=1 \
             run test
 
-      # The theme fork (standard/packages/theme-fork): its tests, and its forks rendered next to the
-      # stock themes, Classic only, in every framework and styling (the release renders every theme).
-      # Angular's are left out, since CI doesn't build @fullcalendar/angular
+      # The full matrix runs locally when its inputs change. Always smoke-test the built calendars.
+      # This job skips the Angular build. The fingerprint still covers its generated forks.
       - name: Test theme fork
         env:
           THEME_FORK_SKIP_ANGULAR: '1'
         run: |
           pnpm --filter '@fullcalendar/theme-fork' run test
-          pnpm --filter '@fullcalendar/theme-fork' run test:render
-          pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10
+          pnpm --filter '@fullcalendar/theme-fork' run test:render:smoke

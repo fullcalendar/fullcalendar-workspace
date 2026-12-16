@@ -141,7 +141,7 @@ The theme fork CLI's API, `@fullcalendar/theme-fork` (standard/packages/theme-fo
 
 MUI forks (`npx @fullcalendar/mui theme-fork`) are made the same way from `theming/ui-mui/src/<theme>/`: the NoPlugins components and the files they import (see [MUI's layers](#muis-layers)), with their `theme.css`. A change there reaches them without a step of its own too, and that package's `tests/mui.test.ts` and `tests-render/mui.test.tsx` check it.
 
-Vue and Angular forks can't take JSX, so each theme also has its content markup written by hand beside its `index.tsx`: `content.vue` (slots) and `content.angular.html` (`<ng-template>`s), whose markup also reads the helpers in `content.vue`'s `<script>`. When you change a theme's `*Content` options or its SVG icons, make the same change in both, and run that package's `pnpm test:render:full`, which renders every theme's forks (Vue's and Angular's among them) next to the stock theme and fails on any difference. The classes in those files need rules in `theme.css` like any other; the package's tests check that too. The format is in `standard/packages/theme-fork/src/prepare/fragment.ts`.
+Vue and Angular forks can't take JSX, so each theme also has its content markup written by hand beside its `index.tsx`: `content.vue` (slots) and `content.angular.html` (`<ng-template>`s), whose markup also reads the helpers in `content.vue`'s `<script>`. When you change a theme's `*Content` options or its SVG icons, make the same change in both. Run `pnpm test:render:verify` in `standard/packages/theme-fork`. It rebuilds the required packages for production and compares every theme's forks with the stock theme in Chromium. The classes in those files need rules in `theme.css` like any other; the package's tests check that too. The format is in `standard/packages/theme-fork/src/prepare/fragment.ts`.
 
 ### What a theme must keep for forks
 
@@ -168,7 +168,7 @@ The build reads each theme's files by their shape, not by running them, so a the
 `content.vue` and `content.angular.html`:
 
 - A block for each `*Content` option and, when the theme has any icon buttons, one for the button icons, and nothing else; each block starts and ends at the first column. Vue's blocks are in a `<template>`; Angular's are named `#theme…`, and read `content.vue`'s `<script>`, so they declare no script of their own, and that script declares only `const`s. A bound class's strings are single-quoted, with no escapes. *(build)*
-- **Unchecked in CI:** the markup must draw what `index.tsx`'s JSX draws. Only `pnpm test:render:full` compares every theme. CI's `test:render` compares Classic alone.
+- The markup must draw what `index.tsx`'s JSX draws. Run `pnpm test:render:verify` in `standard/packages/theme-fork` and commit the resulting `render-verification.json` when the [render inputs](../standard/packages/theme-fork/README.md#development) change. CI checks the fingerprint and renders a small sample against the current calendar builds.
 
 Across themes:
 

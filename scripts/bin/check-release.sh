@@ -17,6 +17,9 @@ pnpm --filter '!./examples/**' --filter '!@fullcalendar-monorepos/root' --fail-i
 # Install the locked dependencies for the packages and tests. Skip the example apps.
 pnpm --filter '!./examples/**' install --frozen-lockfile
 
+# Catch a stale render verification before building packages or running tests.
+pnpm --filter '@fullcalendar/theme-fork' run test:render:check
+
 # Build theme-fork first because each framework copies its CLI during its own build.
 pnpm --filter '@fullcalendar/theme-fork' run build
 
@@ -38,15 +41,13 @@ echo '2/3  Testing Standard and Premium calendars'
 pnpm --filter '@fullcalendar-tests/*' run typecheck
 pnpm --filter '@fullcalendar-tests/*' --workspace-concurrency=1 run test
 
-# First check the CLI, JavaScript API and generated code. Then render the full
-# set of fork variants in Chromium against the stock themes. Repeat the Classic
-# Preact cases with Preact 10, the other supported peer version.
+# Test the fork CLI, API and generated code, then smoke-test the current builds
+# in Chromium, including both Preact majors and the app's props and templates.
 echo '3/3  Testing theme forks'
 pnpm --filter '@fullcalendar/theme-fork' run test
-pnpm --filter '@fullcalendar/theme-fork' run test:render:full
-pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10
+pnpm --filter '@fullcalendar/theme-fork' run test:render:smoke
 
-# To also check what ships in npm tarballs, replace all three commands in wave 3 with
+# Optional, slower check of packed CLIs and their full render matrix:
 # pnpm --filter '@fullcalendar/theme-fork' run test:release
 
 echo 'Local release checks passed.'

@@ -96,6 +96,9 @@ jobs:
           git diff --cached --quiet || \
             git commit -m 'sync versions'
 
+      - name: Check theme render verification
+        run: pnpm --filter '@fullcalendar/theme-fork' run test:render:check
+
       # the theme fork first, whose fork CLIs the framework packages' builds copy in. A recursive build
       # would order it after them, since its tests devDepend on them
       - name: Build
@@ -149,13 +152,11 @@ jobs:
             --workspace-concurrency=1 \
             run test
 
-      # The theme fork (standard/packages/theme-fork): its tests, and every theme, framework and
-      # styling rendered next to the stock theme.
+      # The full matrix runs locally when its inputs change. Always smoke-test the built calendars.
       - name: Test theme fork
         run: |
           pnpm --filter '@fullcalendar/theme-fork' run test
-          pnpm --filter '@fullcalendar/theme-fork' run test:render:full
-          pnpm --filter '@fullcalendar/theme-fork' run test:render:preact10
+          pnpm --filter '@fullcalendar/theme-fork' run test:render:smoke
 
       # Must happen before tag-and-release. Would prefer to do it after as a
       # `continue-on-error:true` optional task, in case pushing back to main fails,
