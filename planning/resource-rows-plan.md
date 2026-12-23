@@ -1,8 +1,9 @@
 # ResourceTimeline's rows: a flat row list with group-column spans (2026-12-23)
 
 Status: built, in three steps. The proposal was reviewed once
-([resource-rows-review-1.md](resource-rows-review-1.md)) and steps 1 and 2 once more
-([resource-rows-review-2.md](resource-rows-review-2.md)). What each review changed, and the results, are
+([resource-rows-review-1.md](resource-rows-review-1.md)), steps 1 and 2 once
+([resource-rows-review-2.md](resource-rows-review-2.md)), and the finished change once
+([resource-rows-review-3.md](resource-rows-review-3.md)). What each review changed, and the results, are
 at the end. Everything above "What the review changed" is the plan as it was built, in the present
 tense of before the change: "today" there means 7.1.5.
 
@@ -378,7 +379,8 @@ Taken:
 - **Heights:** no division by zero, `minTotal` as a floor, an exact total (4).
 - **Renderers:** a `ResourceRow | GroupRow` union, the owner of a group cell's aria row, print's span
   cut, the border constant's new home (5).
-- **Late group columns** start from the row virtualizer's viewport (6).
+- **Late group columns** start from the row virtualizer's viewport (6). This turned out to be a fourth
+  bug, B4 in the results: see "What the third review changed".
 - **The extra tests it lists,** where they are about this change.
 
 Not taken:
@@ -421,6 +423,33 @@ Not taken:
   Flattening already does on the same input, so no view worked there before.
 
 
+## What the third review changed
+
+The third review is in [resource-rows-review-3.md](resource-rows-review-3.md). It read the finished
+change, found no blocker, and would keep the flat model.
+
+Taken:
+
+- **A scroll anchor on a group's header row, when that group becomes a column.** The anchor is a row's
+  key and a distance from the row's bottom. A group's key now leads to its first row, so the header's
+  distance was applied to a room's row, and the scroll landed above the group (75 px in the test). The
+  distance is now dropped unless the key is the row's own, and the scroll goes to the group's first
+  row. 7.1.5 measured from the bottom of the group's whole span instead, which was no more meaningful.
+- **The tests for late group columns never turned `virtualization` on,** so they passed without the
+  code they were for. With it on, they fail without that code. That also showed the first review was
+  right about a bug I had dismissed after testing it the same wrong way. It is B4 below.
+- **A check of group cells' positions that checked nothing,** because the cells had no text to match
+  on. Each rendered room must now have exactly one cell for its building beside it.
+- **Lanes in the aria ownership test** (its nit).
+
+The new tests were each run against the code with its fix taken out, and fail there.
+
+Not taken:
+
+- **Reusing subtotals in the height pass.** With 50,000 rows under three nested group columns, a pass
+  reads 150,000 sizes where the tree read each once. A pass is still about a millisecond per 10,000
+  rows, and it is the simplest correct loop.
+
 ## Results
 
 Measured after step 3, against the commit before step 0.
@@ -430,6 +459,9 @@ Measured after step 3, against the commit before step 0.
   click, a selection and a dropped event each report the resource under the pointer.
 - **B3:** fixed. Building the tree for 10,000 ungrouped resources takes 12 ms (1,878 ms before), and
   for 50,000, 88 ms (86,841 ms before). With two group columns: 16 ms and 133 ms.
+- **B4, found by the reviews:** with `virtualization`, group cells stayed blank when the resources came
+  after the first render, or when a group column was added later, until the calendar's height changed.
+  Measured on 7.1.5. Fixed: a new group column starts at the rows' viewport and scroll.
 - **Also fixed:** with more rows than are rendered, the last rendered group cell had no border under it.
 - **Same results as the old code,** run side by side before it was deleted:
   - The tree: 20,000 random stores, identical.
@@ -439,10 +471,11 @@ Measured after step 3, against the commit before step 0.
 - **DOM snapshots:** 187 fixtures, 2 changed, in each runtime. Both are the group-column fixtures added
   in step 0, and the only difference is the group cells' heights, which now match their rows.
 - **Render-hook counts:** none higher, none lower.
-- **Size, min+gzip:** scheduler 35,616 B, saved 381 B. Standard 94,563 B, unchanged.
-- **Lines** in `preact-scheduler/src`: 461 added, 774 removed.
-- **Suites:** standard 2,680 passed in Preact (13 skipped) and 2,693 in React; scheduler 1,125 passed
-  in Preact (14 skipped) and 1,138 in React (1 skipped); the React packages' own 56 and 3.
+- **Size, min+gzip:** scheduler 35,626 B, saved 371 B. Standard 94,563 B, unchanged.
+- **Lines** in `preact-scheduler/src`: 463 added, 774 removed.
+- **Suites,** run again after the third review's fix: standard 2,680 passed in Preact (13 skipped) and
+  2,693 in React; scheduler 1,127 passed in Preact (14 skipped) and 1,140 in React (1 skipped); the
+  React packages' own 56 and 3.
 
 One behaviour changes on purpose: `resourceOrder` with an order that isn't consistent (numbers and
 strings in one field, or a missing value beside `0` or `''`) can come out in a different order than

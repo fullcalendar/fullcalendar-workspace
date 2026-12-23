@@ -364,7 +364,9 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         if (rowIndex != null) { // shown
           const top = tops[rowIndex]
 
-          return fromBottom != null ?
+          // A group's key leads to its first row once the group is a column. An anchor recorded on the
+          // group's own header row then has a distance from that row's bottom, which means nothing here
+          return fromBottom != null && rowModel.rows[rowIndex].key === entityId ?
             top + heights[rowIndex] - fromBottom : // pixels from bottom edge
             top + // just use top edge
               (top ? 1 : 0) // overcome top border

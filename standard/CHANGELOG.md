@@ -132,6 +132,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - FIX: Resource Timeline with group columns (`resourceColumns` with `group: true`): when rows were stretched, by `expandRows` or by a group cell taller than its rows, the group cells beside them kept their unstretched height and ended partway down their rows
 - FIX: Resource Timeline with group columns: in those stretched layouts, a click, selection or drop in a resource's lane reported another resource, or none
 - FIX: Resource Timeline with group columns and `virtualization`: the last rendered cell of a group column had no bottom border, and was 1px short, when more cells followed it out of view
+- FIX: Resource Timeline with group columns and `virtualization`: the group cells stayed blank when the resources arrived after the first render, or when a group column was added later, until the calendar's height changed
 - CHANGE: Resources can come out in a different order when their `resourceOrder` values don't order consistently: a field that has both numbers and strings, or a missing value along with a `0` or an empty string and other values. Their order was, and still is, an accident of the order the resources were given in. To get a dependable order, give the field one type, and a value in every resource
 
 ### Options Given Again
