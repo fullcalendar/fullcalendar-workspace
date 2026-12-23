@@ -19,18 +19,19 @@ export interface DomFixture {
 const DATE = '2024-01-17' // a Wednesday
 
 const RESOURCES = [
-  { id: 'a', title: 'Room A', building: 'North' },
-  { id: 'b', title: 'Room B', building: 'North', eventColor: '#2a7' },
+  { id: 'a', title: 'Room A', building: 'North', floor: '1' },
+  { id: 'b', title: 'Room B', building: 'North', floor: '2', eventColor: '#2a7' },
   {
     id: 'c',
     title: 'Room C',
     building: 'South',
+    floor: '1',
     children: [
       { id: 'c1', title: 'Room C1', building: 'South' },
       { id: 'c2', title: 'Room C2', building: 'South' },
     ],
   },
-  { id: 'd', title: 'Room D', building: 'South' },
+  { id: 'd', title: 'Room D', building: 'South', floor: '1' },
 ]
 
 const EVENTS = [
@@ -126,6 +127,22 @@ const TIME_AXIS_VIEWS = [ // views with a now-indicator
   ...RESOURCE_TIMELINE_VIEWS,
 ]
 
+// resourceColumns with two group columns, whose cells span their resources' rows
+const GROUP_COLUMNS = [
+  { field: 'building', group: true },
+  { field: 'floor', group: true },
+  { field: 'title' },
+]
+
+const PRINT: Pick<DomFixture, 'setup' | 'teardown'> = {
+  setup: (calendar) => {
+    calendar.trigger('_beforeprint' as any)
+  },
+  teardown: (calendar) => {
+    calendar.trigger('_afterprint' as any)
+  },
+}
+
 interface Variant {
   name: string
   views: string[]
@@ -137,16 +154,7 @@ interface Variant {
 const VARIANTS: Variant[] = [
   { name: 'default', views: ALL_VIEWS },
   { name: 'rtl', views: ALL_VIEWS, options: { direction: 'rtl' } },
-  {
-    name: 'print',
-    views: ALL_VIEWS,
-    setup: (calendar) => {
-      calendar.trigger('_beforeprint' as any)
-    },
-    teardown: (calendar) => {
-      calendar.trigger('_afterprint' as any)
-    },
-  },
+  { name: 'print', views: ALL_VIEWS, ...PRINT },
   { name: 'pannable', views: GRID_VIEWS, options: { dayMinWidth: 220 } },
   {
     name: 'more-links',
@@ -202,6 +210,48 @@ const VARIANTS: Variant[] = [
     views: ['resourceTimelineDay'],
     options: { resourcesInitiallyExpanded: false },
   },
+
+  // ResourceTimeline's rows (planning/resource-rows-plan.md): row groups and group columns, with rows
+  // collapsed, stretched and printed
+  {
+    name: 'grouped-collapsed',
+    views: ['resourceTimelineDay'],
+    options: { resourceGroupField: 'building', resourcesInitiallyExpanded: false },
+  },
+  { name: 'grouped-print', views: ['resourceTimelineDay'], options: { resourceGroupField: 'building' }, ...PRINT },
+  { name: 'expand-rows', views: ['resourceTimelineDay'], options: { expandRows: true } },
+  { name: 'group-column', views: ['resourceTimelineDay'], options: { resourceColumns: GROUP_COLUMNS.slice(1) } },
+  { name: 'group-columns', views: ['resourceTimelineDay', 'resourceTimelineWeek'], options: { resourceColumns: GROUP_COLUMNS } },
+  {
+    name: 'group-columns-rtl',
+    views: ['resourceTimelineDay'],
+    options: { resourceColumns: GROUP_COLUMNS, direction: 'rtl' },
+  },
+  {
+    name: 'group-columns-collapsed',
+    views: ['resourceTimelineDay'],
+    options: { resourceColumns: GROUP_COLUMNS, resourcesInitiallyExpanded: false },
+  },
+  {
+    name: 'group-columns-expand-rows',
+    views: ['resourceTimelineDay'],
+    options: { resourceColumns: GROUP_COLUMNS, expandRows: true },
+  },
+  {
+    name: 'group-columns-tall-cell',
+    views: ['resourceTimelineDay'],
+    options: {
+      resourceColumns: [
+        {
+          field: 'building',
+          group: true,
+          cellContent: (info) => ({ html: `<div style="height:300px">${info.fieldValue}</div>` }),
+        },
+        ...GROUP_COLUMNS.slice(1),
+      ],
+    },
+  },
+  { name: 'group-columns-print', views: ['resourceTimelineDay'], options: { resourceColumns: GROUP_COLUMNS }, ...PRINT },
   {
     name: 'dates-above-resources',
     views: ['resourceTimeGridWeek', 'resourceDayGridWeek', 'resourceDayGridMonth', 'resourceTimeGridDay'],
