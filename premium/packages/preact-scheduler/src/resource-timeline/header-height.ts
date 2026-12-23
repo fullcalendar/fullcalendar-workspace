@@ -1,4 +1,4 @@
-import { ROW_BORDER_WIDTH } from './row-positioning'
+import { ROW_BORDER_WIDTH } from './rows'
 
 export function computeResourceTimelineHeaderHeight(
   dataGridHeaderRowInnerHeightMap: Map<boolean, number>,

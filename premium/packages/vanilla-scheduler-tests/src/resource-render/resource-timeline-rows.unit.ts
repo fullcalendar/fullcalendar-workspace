@@ -6,6 +6,7 @@ import {
   buildTableGroupColCells,
   computeRowGeometry,
   findRowAt,
+  isResourceRow,
   type RowModel,
 } from '../../../preact-scheduler/src/resource-timeline/rows'
 
@@ -28,7 +29,7 @@ function buildModel(
   }
 
   return buildRows(
-    buildResourceHierarchy(store, parseFieldSpecs('id'), groupSpecs) as any,
+    buildResourceHierarchy(store, parseFieldSpecs('id'), groupSpecs),
     asColumns ? groupSpecs.length : 0,
     expansions,
     true,
@@ -128,7 +129,7 @@ describe('ResourceTimeline rows', () => {
       const hierarchy = buildResourceHierarchy(
         { a: { id: 'a', parentId: '' }, a1: { id: 'a1', parentId: 'a' } } as any,
         [],
-      ) as any
+      )
 
       expect(buildRows(hierarchy, 0, {}, false).rows.map((row) => row.key)).toEqual(['a'])
       expect(buildRows(hierarchy, 0, { a: true }, false).rows.map((row) => row.key)).toEqual(['a', 'a1'])
@@ -139,7 +140,7 @@ describe('ResourceTimeline rows', () => {
       const B = groupKey(['building', 'B'])
 
       expect(summarizeRows(model)).toEqual([A + '@0', '.r1@1', '.r2@2', '.r3@3', B + '@4', '.r4@5'])
-      expect(model.rows[0].resourceFields).toBeUndefined()
+      expect(model.rows.map(isResourceRow)).toEqual([false, true, true, true, false, true])
       expect(model.rows[0].hasChildren).toBe(true)
       expect(model.groupCols).toEqual([])
       expect(model.hasNesting).toBe(true)
@@ -188,6 +189,8 @@ describe('ResourceTimeline rows', () => {
 
       expect(summarizeRows(model)).toEqual(['p@0', 'q@3'])
       expect(summarizeCells(model)).toEqual([[['A', 0, 1, 0, 3], ['B', 1, 2, 3, 1]]])
+      // where B's first row is among the shown rows, not among all rows
+      expect(model.indexByKey.get(groupKey(['building', 'B']))).toBe(1)
       expect(model.totalCnt).toBe(4)
       expect(model.hasNesting).toBe(true)
     })
@@ -230,6 +233,15 @@ describe('ResourceTimeline rows', () => {
 
     it('is empty for no rows', () => {
       expect(computeGeometry(buildModel([]))).toEqual({ heights: [], tops: [], total: 0 })
+    })
+
+    it('takes a missing height as zero, a group cell\'s too', () => {
+      const model = buildModel([{ id: 'a', g: 1 }, { id: 'b', g: 1 }, { id: 'c', g: 2 }, { id: 'd', g: 2 }], [{ field: 'g' }])
+      const ownHeights: { [key: string]: any } = { a: 20, b: 0, c: NaN, d: undefined }
+      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key], undefined, -20)
+
+      expect({ heights, tops, total }).toEqual({ heights: [20, 0, 0, 0], tops: [-20, 1, 2, 3], total: 23 })
+      expect([0, 1, 2, 3].map((y) => findRowAt(heights, tops, y))).toEqual([1, 2, 3, -1])
     })
 
     describe('with a minimum total (expandRows)', () => {
@@ -320,14 +332,34 @@ describe('ResourceTimeline rows', () => {
         ])
       })
 
+      const B = groupKey(['building', 'B'])
+
       it('adds up to exactly a tall cell\'s height, though its rows\' shares are fractions', () => {
         const model = buildModel(FOUR_ROOMS, [{ field: 'building' }])
-        const ownHeights = { r1: 18, r2: 18, r3: 18, r4: 18, [A]: 106, [groupKey(['building', 'B'])]: 18 }
+        const ownHeights = { r1: 18, r2: 18, r3: 18, r4: 18, [A]: 106, [B]: 18 }
 
         // 106 + 1 + 18. the rows themselves add up to 125.00000000000001
         expect(computeGeometry(model, ownHeights).total).toBe(125)
         expect(computeGeometry(model, ownHeights, 125).total).toBe(125)
         expect(computeGeometry(model, ownHeights, 125).heights).toEqual(computeGeometry(model, ownHeights).heights)
+      })
+
+      // such heights come from a zoomed page
+      it.each([16.02, 16.23])('adds up to exactly a tall cell\'s height when its rows are %d tall', (rowHeight) => {
+        const model = buildModel(FOUR_ROOMS.filter((room) => room.id !== 'r3'), [{ field: 'building' }])
+        const ownHeights = { r1: rowHeight, r2: rowHeight, r4: 20, [A]: 144, [B]: 20 }
+        const { heights, total } = computeGeometry(model, ownHeights)
+
+        expect(heights).toEqual([71.5, 71.5, 20])
+        expect(total).toBe(165) // 144 + 1 + 20
+        expect(computeGeometry(model, ownHeights, 165)).toEqual(computeGeometry(model, ownHeights))
+      })
+
+      it('adds up to exactly an outer cell\'s height, over inner cells that grew their rows', () => {
+        const model = buildModel(FOUR_ROOMS, BUILDING_AND_FLOOR)
+        const ownHeights = { r1: 16.02, r2: 16.02, r3: 16.02, r4: 20, [A1]: 51.3, [A]: 200.7, [B]: 20 }
+
+        expect(computeGeometry(model, ownHeights).total).toBe(200.7 + 1 + 20)
       })
     })
   })
@@ -353,6 +385,19 @@ describe('ResourceTimeline rows', () => {
 
     it('finds no row when there are none', () => {
       expect(findRowAt([], [], 0)).toBe(-1)
+    })
+
+    it('gives the border under a row to the next row, though the row\'s bottom is a fraction over it', () => {
+      const model = buildModel(FOUR_ROOMS, [{ field: 'building' }])
+      const ownHeights: { [key: string]: number } = { [A]: 106 }
+
+      for (const top of [0, -7]) {
+        const [sharedHeights, sharedTops] = computeRowGeometry(model, (key) => ownHeights[key] ?? 18, 125, top)
+
+        // building A's last row ends at 106.00000000000001
+        expect(sharedTops[2] + sharedHeights[2] - top).toBeGreaterThan(106)
+        expect([105.99, 106, 107, 125].map((y) => findRowAt(sharedHeights, sharedTops, y + top))).toEqual([2, 3, 3, -1])
+      }
     })
 
     it('finds the row beside a stretched group cell', () => {

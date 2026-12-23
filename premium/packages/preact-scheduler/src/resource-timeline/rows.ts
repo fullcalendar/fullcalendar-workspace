@@ -20,16 +20,20 @@ interface RowBase {
 
 export interface ResourceRow extends RowBase {
   entity: Resource
-  resourceFields: any
+  resourceFields: any // see ResourceNode
 }
 
 // a resource group's header row
 export interface GroupRow extends RowBase {
   entity: Group
-  resourceFields?: undefined // so `row.resourceFields` tells the two apart
+  resourceFields?: undefined
 }
 
 export type Row = ResourceRow | GroupRow
+
+export function isResourceRow(row: Row): row is ResourceRow {
+  return Boolean(row.resourceFields)
+}
 
 // a group column's cell, beside the rows of its group
 export interface GroupCell {
@@ -130,8 +134,8 @@ export function computeRowGeometry(
 ): [heights: number[], tops: number[], total: number] {
   const rowCnt = rows.length
   const heights = rows.map((row) => getHeight(row.key) || 0)
-  // For adding up, without the fractions that sharing puts in `heights`, which don't add back up
-  // exactly: each row's own height, plus all of what a group cell that starts at it added to its rows
+  // For adding up. Sharing puts fractions in `heights`, which don't add back up exactly, so where a
+  // group cell grew its rows, its own height stands in for theirs: at its first row, with 0 for the rest
   const sizes = heights.slice()
   const tops: number[] = []
 
@@ -139,27 +143,29 @@ export function computeRowGeometry(
     let resourceCnt = 0
 
     for (let i = start; i < end; i += 1) {
-      if (rows[i].resourceFields) {
+      if (isResourceRow(rows[i])) {
         resourceCnt += 1
       }
     }
     for (let i = start; i < end; i += 1) {
-      if (rows[i].resourceFields) {
+      if (isResourceRow(rows[i])) {
         heights[i] += amount / resourceCnt
       }
     }
   }
 
   for (let colIndex = groupCols.length - 1; colIndex >= 0; colIndex -= 1) {
-    for (const cell of groupCols[colIndex]) {
-      let extra = (getHeight(cell.key) || 0) - ROW_BORDER_WIDTH * (cell.end - cell.start - 1)
+    for (const { key, start, end } of groupCols[colIndex]) {
+      const cellSize = (getHeight(key) || 0) - ROW_BORDER_WIDTH * (end - start - 1) // without its rows' borders
+      let rowsSize = 0
 
-      for (let i = cell.start; i < cell.end; i += 1) {
-        extra -= sizes[i]
+      for (let i = start; i < end; i += 1) {
+        rowsSize += sizes[i]
       }
-      if (extra > 0) {
-        sizes[cell.start] += extra
-        growResourceRows(cell.start, cell.end, extra)
+      if (cellSize > rowsSize) {
+        growResourceRows(start, end, cellSize - rowsSize)
+        sizes.fill(0, start, end)
+        sizes[start] = cellSize
       }
     }
   }
@@ -185,11 +191,12 @@ export function computeRowGeometry(
 
 /*
 The row at a y coordinate: the first whose bottom is below it, so the border under a row is the next
-row's. -1 when below every row
+row's. -1 when below every row. A bottom is a sum of fractions when rows share a height, and can come
+out a hair over, so a y that close to it counts as at it
 */
 export function findRowAt(heights: number[], tops: number[], y: number): number {
   for (let i = 0; i < tops.length; i += 1) {
-    if (tops[i] + heights[i] > y) {
+    if (tops[i] + heights[i] - y > 1e-6) {
       return i
     }
   }

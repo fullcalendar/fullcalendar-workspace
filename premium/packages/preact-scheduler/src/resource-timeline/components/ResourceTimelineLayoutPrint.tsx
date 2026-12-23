@@ -12,12 +12,11 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { memo, useMemo, useState } from 'react'
-import { createGroupId } from '../../resource/resource-hierarchy'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { DimConfig, serializeDimConfig } from '../col-positioning'
-import { buildResourceLayouts, buildTableGroupColCells } from '../row-layout'
+import { buildTableGroupColCells, isResourceRow } from '../rows'
 import { GroupLane } from './lane/GroupLane'
 import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
@@ -59,7 +58,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
   let { options, viewSpec } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
 
-  const { tDateProfile, todayRange, nowDate, hasNesting } = props
+  const { tDateProfile, todayRange, nowDate } = props
   const { slotWidth, timeCanvasWidth } = props
   const { splitProps, bgSlicedProps, timeCanvasClipStart } = props
   const { superHeaderRendering, groupColCnt, colSpecs } = props
@@ -81,19 +80,9 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
     inTableHeader: true,
     options: { dayMinWidth: options.dayMinWidth },
   })
-  const { resourceHierarchy } = props
   // every row, collapsed ones too
-  const { flatRowLayouts, flatGroupColLayouts } = useMemo(
-    () => buildResourceLayouts(
-      resourceHierarchy,
-      hasNesting,
-      props.resourceEntityExpansions,
-      options.resourcesInitiallyExpanded,
-      /* keepCollapsed = */ true,
-    ),
-    [resourceHierarchy, hasNesting, props.resourceEntityExpansions, options.resourcesInitiallyExpanded],
-  )
-  let printRows = flatRowLayouts
+  const { rows, groupCols, hasNesting } = props.rowModel
+  let printRows = rows
 
   if (printRows.length > options.printMaxRows) {
     printRows = printRows.slice(0, options.printMaxRows)
@@ -101,8 +90,8 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
   }
 
   const groupColCellRows = useMemo(
-    () => buildTableGroupColCells(flatGroupColLayouts, groupColCnt, printRows.length),
-    [flatGroupColLayouts, groupColCnt, printRows.length],
+    () => buildTableGroupColCells(groupCols, printRows.length),
+    [groupCols, printRows.length],
   )
   const resourceColWidths = computeResourceColWidths(
     props.spreadsheetWidthConfig,
@@ -301,14 +290,15 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
           {printRows.map((printRow, rowIndex0) => { // index is 0-based
             const isNotLast = rowIndex0 < printRows.length - 1
 
-            if ('resourceFields' in printRow) {
+            if (isResourceRow(printRow)) {
               const resource = printRow.entity
 
               return (
                 <ResourcePrintRow
                   {...splitProps[resource.id]}
                   key={resource.id}
-                  layout={printRow}
+                  row={printRow}
+                  indent={printRow.depth + Number(hasNesting) /* in a tree, room for the expander */}
                   groupColCells={groupColCellRows[rowIndex0]}
                   rowIndex={rowIndex0}
                   rowCount={printRows.length}
@@ -332,11 +322,10 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
               )
             } else {
               const group = printRow.entity
-              const groupKey = createGroupId(group)
 
               return (
                 <tr
-                  key={groupKey}
+                  key={printRow.key}
                   className={classNames.breakInsideAvoid}
                 >
                   <ResourceGroupHeaderCell

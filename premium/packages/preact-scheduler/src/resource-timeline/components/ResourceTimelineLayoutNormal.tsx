@@ -24,8 +24,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
-import { memo, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
-import { createEntityId, createGroupId, isEntityGroup } from '../../resource/resource-hierarchy'
+import { memo, useRef, useState, type Ref, type RefObject } from 'react'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
 import { TimelineHeaderCellData, TimelineSlot, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
@@ -37,14 +36,15 @@ import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { computeTimelineHitData } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { DimConfig } from '../col-positioning'
-import { computeHeights, computeTopsFromHeights, findEntityByCoord } from '../row-positioning'
 import {
-  buildResourceLayouts,
-  GroupCellLayout,
-  GroupRowLayout,
-  ResourceRowLayout,
-  RowLayout,
-} from '../row-layout'
+  computeRowGeometry,
+  findRowAt,
+  isResourceRow,
+  type GroupCell,
+  type GroupRow,
+  type ResourceRow,
+  type Row,
+} from '../rows'
 import { GroupLane } from './lane/GroupLane'
 import { ResourceLane } from './lane/ResourceLane'
 import { ResizableTwoCol } from './ResizableTwoCol'
@@ -153,9 +153,9 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   // the latest render's geometry, for the handlers and the virtualizers. see ResourceTimelineGeometry
   const geometryRef = useRef<ResourceTimelineGeometry>({
     props,
-    bodyLayouts: [],
-    bodyTops: new Map(),
-    bodyHeights: new Map(),
+    rowModel: props.rowModel,
+    heights: [],
+    tops: [],
     maxVScroll: undefined,
     headerHeight: undefined,
   })
@@ -163,14 +163,12 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // virtualizers
   const [virtualizerKit] = useState(() => {
-    const getEntityTop = (key: string) => geometryRef.current.bodyTops.get(key)
-    const getEntityHeight = (key: string) => geometryRef.current.bodyHeights.get(key)
     const getSlotWidth = () => geometryRef.current.props.slotWidth ?? ESTIMATED_SLOT_WIDTH
     const virtualizers: ResourceTimelineVirtualizers = {
-      row: new Virtualizer<RowLayout>(
-        (rowLayout) => createEntityId(rowLayout.entity),
-        getEntityTop,
-        getEntityHeight,
+      row: new Virtualizer<Row>(
+        (row) => row.key,
+        (_key, index) => geometryRef.current.tops[index],
+        (_key, index) => geometryRef.current.heights[index],
         rerender,
       ),
       slot: new Virtualizer<TimelineSlot>(
@@ -190,9 +188,9 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         groupColVirtualizer.handleViewportSize(height)
       }
     }
-    return { virtualizers, getEntityTop, getEntityHeight, setVirtualizerViewportSize }
+    return { virtualizers, setVirtualizerViewportSize }
   })
-  const { virtualizers, getEntityTop, getEntityHeight, setVirtualizerViewportSize } = virtualizerKit
+  const { virtualizers, setVirtualizerViewportSize } = virtualizerKit
 
   // the three syncers, created first on each mount, so the scroll finds them
   const [syncers] = useState<ResourceTimelineSyncers>(() => ({ time: null, body: null, spreadsheet: null }))
@@ -355,45 +353,33 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   useHitTarget(bodyElRef, {
     prepareHits: scroll.prepareHits,
     queryHit(isRtl, positionLeft, positionTop): Hit | null {
-      const { bodyLayouts, bodyTops, bodyHeights } = geometryRef.current
+      const { rowModel, heights, tops } = geometryRef.current
       const { dateProfile, tDateProfile, timeCanvasWidth } = props
       const slotWidth = props.slotWidth ?? ESTIMATED_SLOT_WIDTH
       const { dateEnv } = context
+      const rowIndex = findRowAt(heights, tops, positionTop)
+      const row = rowModel.rows[rowIndex] // none when below every row
 
-      let coordRes = findEntityByCoord(
-        bodyLayouts,
-        bodyTops,
-        bodyHeights,
-        positionTop,
-        createEntityId,
-      )
+      if (row && isResourceRow(row)) { // not a group's header row
+        const top = tops[rowIndex]
+        const hitData = computeTimelineHitData(positionLeft, timeCanvasWidth, slotWidth, isRtl, tDateProfile, dateEnv)
 
-      if (coordRes) {
-        let [entityAtTop, top, height] = coordRes
+        if (!hitData) { // in the dead tail of a DST-truncated slot
+          return null
+        }
 
-        if (!isEntityGroup(entityAtTop)) {
-          let resource = entityAtTop
-          let bottom = top + height
-
-          const hitData = computeTimelineHitData(positionLeft, timeCanvasWidth, slotWidth, isRtl, tDateProfile, dateEnv)
-
-          if (!hitData) { // in the dead tail of a DST-truncated slot
-            return null
-          }
-
-          return {
-            dateProfile,
-            dateSpan: {
-              ...hitData.dateSpan,
-              resourceId: resource.id,
-            },
-            rect: {
-              ...hitData.rect,
-              top,
-              bottom,
-            },
-            getDayEl: () => getTimelineSlotEl(bodyElRef.current, hitData.slatIndex),
-          }
+        return {
+          dateProfile,
+          dateSpan: {
+            ...hitData.dateSpan,
+            resourceId: row.entity.id,
+          },
+          rect: {
+            ...hitData.rect,
+            top,
+            bottom: top + heights[rowIndex],
+          },
+          getDayEl: () => getTimelineSlotEl(bodyElRef.current, hitData.slatIndex),
         }
       }
 
@@ -401,7 +387,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     },
   })
 
-  let { dateProfile, hasNesting } = props
+  let { dateProfile, rowModel } = props
   let { options, viewSpec } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
 
@@ -420,40 +406,35 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   /* table hierarchy */
 
-  const { resourceHierarchy } = props
+  const { rows, groupCols, totalCnt, hasNesting } = rowModel
 
   const superHeaderRowSpan = superHeaderRendering ? 1 : 0
   const totalHeaderRowSpan = superHeaderRowSpan + 1
 
   /* table display */
 
-  let {
-    layouts: bodyLayouts,
-    flatRowLayouts,
-    flatGroupColLayouts,
-    totalCnt,
-  } = useMemo(
-    () => buildResourceLayouts(
-      resourceHierarchy,
-      hasNesting,
-      props.resourceEntityExpansions,
-      options.resourcesInitiallyExpanded,
-    ),
-    [resourceHierarchy, hasNesting, props.resourceEntityExpansions, options.resourcesInitiallyExpanded],
-  )
-
   // the virtualizer lists follow the group columns and header rows (render-time caches, like the
   // virtualizers themselves)
   virtualizers.groupCols = syncVirtualizerList(
     virtualizers.groupCols,
-    flatGroupColLayouts.length,
-    () => new Virtualizer<GroupCellLayout>(
-      (groupCellLayout) => createGroupId(groupCellLayout.entity),
-      getEntityTop,
-      getEntityHeight,
+    groupCols.length,
+    // a group column's cell is where its rows are
+    () => new Virtualizer<GroupCell>(
+      (cell) => cell.key,
+      (_key, _index, cell) => geometryRef.current.tops[cell.start],
+      (_key, _index, cell) => {
+        const { heights, tops } = geometryRef.current
+
+        return tops[cell.end - 1] + heights[cell.end - 1] - tops[cell.start]
+      },
       rerender,
     ),
     /* isTrimmed = */ true,
+    // a column that appears later starts where the rows are, without waiting for a resize or scroll
+    (groupColVirtualizer) => {
+      groupColVirtualizer.viewportSize = virtualizers.row.viewportSize
+      groupColVirtualizer.scroll = virtualizers.row.scroll
+    },
   )
   virtualizers.timeHeaders = syncVirtualizerList(
     virtualizers.timeHeaders,
@@ -475,7 +456,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // Expansion-filtered rows, including those outside the virtualized viewport.
   // `totalCnt` also includes collapsed descendants; `rowPositions` below is the mounted subset.
-  const displayedRowCnt = flatRowLayouts.length
+  const displayedRowCnt = rows.length
 
   /* table positions */
 
@@ -495,18 +476,16 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   scroll.updateEstimatedRowHeight()
 
   // totalBodyHeight is the height WITHIN the scrollers
-  let [bodyHeights, totalBodyHeight] = computeHeights( // TODO: memoize?
-    bodyLayouts,
-    createEntityId,
-    scroll.getRowHeight, // makes memoization impossible!
-    /* minHeight = */ (allowVerticalScrolling && options.expandRows)
+  const [heights, tops, totalBodyHeight] = computeRowGeometry(
+    rowModel,
+    scroll.getRowHeight,
+    /* minTotal = */ (allowVerticalScrolling && options.expandRows)
       ? timeClientHeight
       : undefined,
+    scroll.scrollSlack,
   )
-
-  let bodyTops = computeTopsFromHeights(bodyLayouts, createEntityId, bodyHeights, scroll.scrollSlack)
   const prevMaxVScroll = geometryRef.current.maxVScroll
-  geometryRef.current = { ...geometryRef.current, bodyLayouts, bodyTops, bodyHeights }
+  geometryRef.current = { ...geometryRef.current, rowModel, heights, tops }
 
   /* virtualize */
 
@@ -514,30 +493,30 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // ensure in-range items are computed with most recent scroll, even tho maybe not applied yet
   // (with the previous render's maxVScroll, as the class did)
-  const forcedEntityScroll = scroll.computeEntityScroll({ bodyTops, bodyHeights, maxVScroll: prevMaxVScroll })
+  const forcedEntityScroll = scroll.computeEntityScroll({ rowModel, heights, tops, maxVScroll: prevMaxVScroll })
 
-  const rowPositions = virtualizers.row.computePositions(flatRowLayouts, virtualizationDisabled, forcedEntityScroll)
+  const rowPositions = virtualizers.row.computePositions(rows, virtualizationDisabled, forcedEntityScroll)
 
   // Keep render loops component-type-specific for future row recycling.
-  const groupRowPositions: ItemPosition<GroupRowLayout>[] = []
-  const resourceRowPositions: ItemPosition<ResourceRowLayout>[] = []
+  const groupRowPositions: ItemPosition<GroupRow>[] = []
+  const resourceRowPositions: ItemPosition<ResourceRow>[] = []
 
   for (const rowPosition of rowPositions) {
-    if ('resourceFields' in rowPosition.item) {
-      resourceRowPositions.push(rowPosition as ItemPosition<ResourceRowLayout>)
+    if (isResourceRow(rowPosition.item)) {
+      resourceRowPositions.push(rowPosition as ItemPosition<ResourceRow>)
     } else {
-      groupRowPositions.push(rowPosition as ItemPosition<GroupRowLayout>)
+      groupRowPositions.push(rowPosition as ItemPosition<GroupRow>)
     }
   }
 
   const groupColPositions = groupColVirtualizers.map((groupColVirtualizer, i) => {
-    return groupColVirtualizer.computePositions(flatGroupColLayouts[i], virtualizationDisabled, forcedEntityScroll)
+    return groupColVirtualizer.computePositions(groupCols[i], virtualizationDisabled, forcedEntityScroll)
   })
 
   // Scope deterministic row/column cell IDs to this calendar instance.
   const cellIdPrefix = `${context.baseId}rt`
   const ariaBodyRows = buildAriaBodyRows(
-    flatRowLayouts,
+    rows,
     groupColPositions,
     rowPositions,
     groupColCnt,
@@ -750,7 +729,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                 resourceRowPositions={resourceRowPositions}
                 groupColPositions={groupColPositions}
                 displayedRowCnt={displayedRowCnt}
-                groupCellCnts={flatGroupColLayouts.map((flatGroupCellLayouts) => flatGroupCellLayouts.length)}
                 colWidths={spreadsheetColWidths}
                 colSpecs={colSpecs}
                 rowInnerHeightRefMap={dataGridEntityInnerHeightMap}
@@ -1028,8 +1006,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                   }}
                 >
                   {groupRowPositions.map((rowPosition) => {
-                    const rowLayout = rowPosition.item
-                    const group = rowLayout.entity
+                    const group = rowPosition.item.entity
                     const groupKey = rowPosition.key
 
                     return (
@@ -1047,10 +1024,10 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         <GroupLane
                           cellIdPrefix={cellIdPrefix}
                           inTreeGrid={hasNesting}
-                          cellRowIndex={1 + totalHeaderRowSpan + rowLayout.rowIndex}
+                          cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
                           cellColIndex={colSpecs.length}
                           group={group}
-                          borderBottom={rowLayout.visibleIndex < displayedRowCnt - 1}
+                          borderBottom={rowPosition.index < displayedRowCnt - 1}
                           innerHeightRef={timeEntityInnerHeightMap.createRef(groupKey)}
                           height={rowPosition.size}
                         />
@@ -1059,8 +1036,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                   })}
 
                   {resourceRowPositions.map((rowPosition) => {
-                    const resourceLayout = rowPosition.item
-                    const resource = resourceLayout.entity
+                    const resource = rowPosition.item.entity
 
                     return (
                       <ResourceLane
@@ -1069,7 +1045,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         role="presentation"
                         cellIdPrefix={cellIdPrefix}
                         inTreeGrid={hasNesting}
-                        cellRowIndex={1 + totalHeaderRowSpan + resourceLayout.rowIndex}
+                        cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
                         cellColIndex={colSpecs.length}
                         className={classNames.fillX}
                         resource={resource}
@@ -1078,7 +1054,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         nowMs={props.nowMs}
                         todayRange={props.todayRange}
                         businessHours={resource.businessHours || fallbackBusinessHours}
-                        borderBottom={resourceLayout.visibleIndex < displayedRowCnt - 1}
+                        borderBottom={rowPosition.index < displayedRowCnt - 1}
 
                         // ref
                         heightRef={timeEntityInnerHeightMap.createRef(resource.id)}

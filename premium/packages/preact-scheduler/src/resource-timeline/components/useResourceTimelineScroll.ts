@@ -11,11 +11,8 @@ import {
   useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import { type RefObject, useRef, useState } from 'react'
-import { findEntityByCoord } from '../row-positioning'
-import { createEntityId, type Group } from '../../resource/resource-hierarchy'
-import { type Resource } from '../../resource/resource'
+import { findRowAt, type RowModel } from '../rows'
 import { type TimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { type GenericLayout } from '../row-layout'
 import { computeTimelineScrollX } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { Virtualizer } from '../virtual/virtualizer'
@@ -33,9 +30,9 @@ kept it on the instance, because the virtualizers (render-time caches) read it w
 */
 export interface ResourceTimelineGeometry {
   props: TimeScrollGeometry
-  bodyLayouts: GenericLayout<Resource | Group>[]
-  bodyTops: Map<string, number> // keyed by createEntityId
-  bodyHeights: Map<string, number> // keyed by createEntityId
+  rowModel: RowModel
+  heights: number[] // by row
+  tops: number[] // by row
   maxVScroll: number | undefined
   headerHeight: number | undefined // the layout's, for skipping re-renders that wouldn't change it
 }
@@ -207,10 +204,12 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         if (ctrl.isScrolling) {
           const scrollSlackDelta = oldHeight - newHeight
           if (scrollSlackDelta) {
-            const topCoord = geometryRef.current.bodyTops.get(key)
+            const { rowModel, tops } = geometryRef.current
+            // a row's place, or for a group column's cell, its first row's. none if it isn't shown
+            const rowIndex = rowModel.indexByKey.get(key)
             // Live scroll position, because currentEntityScroll lags when the browser clamps the
             // scroll after content shrinks, and its scroll event hasn't fired yet
-            if (topCoord != null && topCoord < syncers.body.y) {
+            if (rowIndex != null && tops[rowIndex] < syncers.body.y) {
               if (getIsVerticalScrolling()) {
                 ctrl.scrollSlack += scrollSlackDelta
               }
@@ -287,7 +286,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         ctrl.isScrolling = false
 
         if (!windowTracker.isTracking) {
-          const { bodyLayouts, bodyTops, bodyHeights } = geometryRef.current
+          const { rowModel, heights, tops } = geometryRef.current
           const scroll = inputRef.current.entityScroll
           const y = syncers.body.y
 
@@ -300,19 +299,11 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
             scroll.entityId = undefined
             scroll.fromBottom = undefined
           } else {
-            const coordRes = findEntityByCoord(
-              bodyLayouts,
-              bodyTops,
-              bodyHeights,
-              y,
-              createEntityId,
-            )
+            const rowIndex = findRowAt(heights, tops, y)
 
-            if (coordRes) {
-              const [entity, elTop, elHeight] = coordRes
-
-              scroll.entityId = createEntityId(entity)
-              scroll.fromBottom = elTop + elHeight - y
+            if (rowIndex >= 0) {
+              scroll.entityId = rowModel.rows[rowIndex].key
+              scroll.fromBottom = tops[rowIndex] + heights[rowIndex] - y
             }
           }
 
@@ -353,7 +344,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
       // also used by render, for virtualization, with that render's geometry
       computeEntityScroll(
-        geometry: Pick<ResourceTimelineGeometry, 'bodyTops' | 'bodyHeights' | 'maxVScroll'>,
+        geometry: Pick<ResourceTimelineGeometry, 'rowModel' | 'heights' | 'tops' | 'maxVScroll'>,
       ): number | undefined {
         const requestedScrollTop = ctrl.computeRequestedEntityScroll(geometry)
 
@@ -364,22 +355,19 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
 
       // where the anchor wants the scroll, before clamping to maxVScroll
       computeRequestedEntityScroll(
-        geometry: Pick<ResourceTimelineGeometry, 'bodyTops' | 'bodyHeights'>,
+        geometry: Pick<ResourceTimelineGeometry, 'rowModel' | 'heights' | 'tops'>,
       ): number | undefined {
-        const { bodyTops, bodyHeights } = geometry
+        const { rowModel, heights, tops } = geometry
         const { entityId, fromBottom } = inputRef.current.entityScroll
+        const rowIndex = entityId ? rowModel.indexByKey.get(entityId) : undefined
 
-        if (entityId) {
-          const top = bodyTops.get(entityId)
-          const height = bodyHeights.get(entityId)
+        if (rowIndex != null) { // shown
+          const top = tops[rowIndex]
 
-          if (top != null) {
-            const bottom = top + height
-            return fromBottom != null ?
-              bottom - fromBottom : // pixels from bottom edge
-              top + // just use top edge
-                (top ? 1 : 0) // overcome top border
-          }
+          return fromBottom != null ?
+            top + heights[rowIndex] - fromBottom : // pixels from bottom edge
+            top + // just use top edge
+              (top ? 1 : 0) // overcome top border
         }
       },
 

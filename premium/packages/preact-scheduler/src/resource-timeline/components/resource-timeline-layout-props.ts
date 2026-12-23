@@ -1,9 +1,8 @@
 import { PlainMs, DateProfile, SlicedProps, SplittableProps, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
-import { GenericNode } from '../../resource/resource-hierarchy'
-import { ResourceEntityExpansions } from '../../resource/store/reducers/resource-entity-expansions'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { TimelineRange } from '../../timeline/TimelineLaneSlicer'
 import { ColSpec } from '../col-options'
+import { RowModel } from '../rows'
 
 /*
 What ResourceTimelineView gives both its layouts, screen (ResourceTimelineLayoutNormal) and print
@@ -14,9 +13,7 @@ export interface ResourceTimelineLayoutProps {
 
   tDateProfile: TimelineDateProfile
   dateProfile: DateProfile
-  resourceHierarchy: GenericNode[]
-  resourceEntityExpansions: ResourceEntityExpansions
-  hasNesting: boolean
+  rowModel: RowModel // with every row for print, collapsed ones too
 
   nowDate: PlainMs
   nowMs: ZonedMs // exact instant of nowDate

@@ -1,11 +1,10 @@
 import { RefMap } from '@fullcalendar/preact/protected-api'
 import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { ROW_BORDER_WIDTH } from '../../row-positioning'
+import { GroupCell, GroupRow, ResourceRow, ROW_BORDER_WIDTH } from '../../rows'
 import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'
-import { GroupCellLayout, GroupRowLayout, ResourceRowLayout } from '../../row-layout'
 import { ColSpec } from '../../col-options'
 import { ItemPosition } from '../../virtual/virtualizer'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
@@ -13,11 +12,10 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 export interface BodySectionProps {
   cellIdPrefix: string
   inTreeGrid: boolean
-  groupRowPositions: ItemPosition<GroupRowLayout>[]
-  resourceRowPositions: ItemPosition<ResourceRowLayout>[]
-  groupColPositions: ItemPosition<GroupCellLayout>[][]
-  displayedRowCnt: number
-  groupCellCnts: number[]
+  groupRowPositions: ItemPosition<GroupRow>[]
+  resourceRowPositions: ItemPosition<ResourceRow>[]
+  groupColPositions: ItemPosition<GroupCell>[][] // by group column
+  displayedRowCnt: number // every shown row, not only the rendered ones
   colWidths: number[] | undefined
   colSpecs: ColSpec[]
   rowInnerHeightRefMap: RefMap<string, number>
@@ -34,7 +32,7 @@ Caller is responsible for this.
 export const BodySection = memo(function BodySection(props: BodySectionProps) {
   const { rowInnerHeightRefMap, headerRowSpan } = props
 
-  const groupColCnt = props.groupCellCnts.length
+  const groupColCnt = props.groupColPositions.length
   const colWidths = props.colWidths || []
 
   return (
@@ -56,25 +54,25 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
             width: colWidths[colIndex],
           }}
         >
-          {groupCellPositions.map((groupCellPosition, groupIndex) => {
-            const groupCellLayout = groupCellPosition.item
-            const group = groupCellLayout.entity
+          {groupCellPositions.map((groupCellPosition) => {
+            const groupCell = groupCellPosition.item
+            const { group } = groupCell
             const groupKey = groupCellPosition.key
-            const isNotLast = groupIndex < groupCellPositions.length - 1
+            const isNotLast = groupCell.end < props.displayedRowCnt // rows follow it, rendered or not
             const rowHeight = groupCellPosition.size
 
             return (
               <ResourceGroupSubrow
                 key={groupKey}
                 colSpec={group.spec}
-                rowSpan={groupCellLayout.rowSpan}
+                rowSpan={groupCell.rowSpan}
                 fieldValue={group.value}
                 className={classNames.fillX}
                 borderStart={Boolean(colIndex)}
                 borderBottom={isNotLast}
                 role="presentation"
                 cellIdPrefix={props.cellIdPrefix}
-                cellRowIndex={1 + headerRowSpan + groupCellLayout.rowIndex}
+                cellRowIndex={1 + headerRowSpan + groupCell.index}
                 cellColIndex={colIndex}
                 innerHeightRef={rowInnerHeightRefMap.createRef(groupKey)}
                 top={groupCellPosition.start}
@@ -99,11 +97,11 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
         }}
       >
         {props.groupRowPositions.map((rowPosition) => {
-          const groupRowLayout = rowPosition.item
-          const group = groupRowLayout.entity
+          const groupRow = rowPosition.item
+          const group = groupRow.entity
           const groupKey = rowPosition.key
           // Compare against every expansion-filtered row, not only the virtualized subset.
-          const isNotLast = groupRowLayout.visibleIndex < props.displayedRowCnt - 1
+          const isNotLast = rowPosition.index < props.displayedRowCnt - 1
 
           return (
             <div
@@ -119,10 +117,10 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
             >
               <ResourceGroupHeaderCell
                 cellIdPrefix={props.cellIdPrefix}
-                cellRowIndex={1 + headerRowSpan + groupRowLayout.rowIndex}
+                cellRowIndex={1 + headerRowSpan + groupRow.index}
                 cellColIndex={0}
                 group={group}
-                isExpanded={groupRowLayout.isExpanded}
+                isExpanded={groupRow.isExpanded}
                 innerHeightRef={rowInnerHeightRefMap.createRef(groupKey)}
                 colSpan={props.colSpecs.length}
                 borderBottom={isNotLast}
@@ -134,20 +132,20 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
         })}
 
         {props.resourceRowPositions.map((rowPosition) => {
-          const resourceLayout = rowPosition.item
-          const resource = resourceLayout.entity
+          const resourceRow = rowPosition.item
+          const resource = resourceRow.entity
           const rowHeight = rowPosition.size
           // Compare against every expansion-filtered row, not only the virtualized subset.
-          const isNotLast = resourceLayout.visibleIndex < props.displayedRowCnt - 1
+          const isNotLast = rowPosition.index < props.displayedRowCnt - 1
 
           return (
             <ResourceSubrow
               key={resource.id /* TODO: use rowPosition.key? */}
               resource={resource}
-              resourceFields={resourceLayout.resourceFields}
-              indent={resourceLayout.indent}
-              hasChildren={resourceLayout.hasChildren}
-              isExpanded={resourceLayout.isExpanded}
+              resourceFields={resourceRow.resourceFields}
+              indent={resourceRow.depth + Number(props.inTreeGrid) /* in a tree, room for the expander */}
+              hasChildren={resourceRow.hasChildren}
+              isExpanded={resourceRow.isExpanded}
               colStartIndex={groupColCnt}
               colSpecs={props.colSpecs}
               colWidths={colWidths}
@@ -158,7 +156,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
               role="presentation"
               cellIdPrefix={props.cellIdPrefix}
               inTreeGrid={props.inTreeGrid}
-              cellRowIndex={1 + headerRowSpan + resourceLayout.rowIndex}
+              cellRowIndex={1 + headerRowSpan + resourceRow.index}
               top={rowPosition.start}
               height={
                 (rowHeight != null && isNotLast)

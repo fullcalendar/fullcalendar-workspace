@@ -16,7 +16,7 @@ import {
 } from '../../timeline/components/TimelinePrintFg'
 import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { ResourceRowLayout, TableGroupColCell } from '../row-layout'
+import { ResourceRow, TableGroupColCell } from '../rows'
 import { ColSpec, getResourceFieldValue } from '../col-options'
 import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
 import { ResourceLaneInfo } from '../info-types'
@@ -24,7 +24,8 @@ import { ResourceCell } from './spreadsheet/ResourceCell'
 import { ResourceGroupCell } from './spreadsheet/ResourceGroupCell'
 
 export interface ResourcePrintRowProps extends SplittableProps {
-  layout: ResourceRowLayout
+  row: ResourceRow
+  indent: number
   groupColCells: (TableGroupColCell | null)[] // this row's, by group column
   rowIndex: number
   rowCount: number
@@ -44,8 +45,8 @@ export interface ResourcePrintRowProps extends SplittableProps {
 
 /** Renders one logical resource row whose Timeline bands can fragment across print pages. */
 export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePrintRowProps) {
-  const { layout } = props
-  const { entity: resource } = layout
+  const { row } = props
+  const { entity: resource } = row
   const lane = useResourceLane(resource, props, props.dateProfile, props.tDateProfile)
   const { options, slicedProps, renderProps } = lane
   const resourceLaneClassName = generateClassName(options.resourceLaneClass, renderProps)
@@ -80,7 +81,7 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
       ))}
       {props.colSpecs.slice(props.groupColCnt).map((colSpec, colIndex0) => {
         const colIndex = props.groupColCnt + colIndex0
-        const fieldValue = getResourceFieldValue(colSpec, resource, layout.resourceFields)
+        const fieldValue = getResourceFieldValue(colSpec, resource, row.resourceFields)
 
         return (
           <ResourceCell
@@ -89,9 +90,9 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
             resource={resource}
             field={colSpec.field || 'title'}
             fieldValue={fieldValue}
-            indent={layout.indent}
-            hasChildren={layout.hasChildren}
-            isExpanded={layout.isExpanded}
+            indent={props.indent}
+            hasChildren={row.hasChildren}
+            isExpanded={row.isExpanded}
             width={undefined}
             indentWidth={props.indentWidth}
             borderStart={Boolean(colIndex)}

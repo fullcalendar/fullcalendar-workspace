@@ -88,6 +88,17 @@ describe('buildResourceHierarchy', () => {
       expect(summarize(hierarchy)).toEqual(['a', 'b', ['c', [['c1', ['c1a', 'c1b']], 'c2']]])
     })
 
+    it('orders children that come before their parent in the store, ties in store order', () => {
+      const hierarchy = buildResourceHierarchy(buildStore([
+        { id: 'z', parentId: 'p', rank: 1 },
+        { id: 'a', parentId: 'p', rank: 1 },
+        { id: 'b', parentId: 'p', rank: 0 },
+        { id: 'p' },
+      ]), parseFieldSpecs('rank'))
+
+      expect(summarize(hierarchy)).toEqual([['p', ['b', 'z', 'a']]])
+    })
+
     it('never compares resources of different parents', () => {
       const compared: string[] = []
       const order = (r0: any, r1: any) => {
@@ -143,6 +154,18 @@ describe('buildResourceHierarchy', () => {
       )
 
       expect(groups.map((group) => group[0].group)).toEqual([0, 1, null])
+    })
+
+    it('gives each group its spec, and each resource its fields', () => {
+      const groupSpec = { field: 'g' }
+      const [groupNode] = buildResourceHierarchy(
+        buildStore([{ id: 'a', title: 'Room', g: 'A' }]),
+        [],
+        [groupSpec],
+      ) as any[]
+
+      expect(groupNode.entity.spec).toBe(groupSpec)
+      expect(groupNode.children[0].resourceFields).toEqual({ id: 'a', parentId: '', title: 'Room', businessHours: null, g: 'A' })
     })
 
     it('nests a group per spec, with its ancestors in its id, and resources under the innermost', () => {
@@ -255,6 +278,8 @@ describe('buildResourceHierarchy', () => {
       const random = createRandom(20261223)
       const pick = (max: number) => Math.floor(random() * max)
 
+      let siblingLists = 0 // lists of two or more children, which the sort has to order
+
       for (let caseIndex = 0; caseIndex < 2000; caseIndex += 1) {
         const count = pick(40)
         const inputs: Fields[] = []
@@ -262,35 +287,55 @@ describe('buildResourceHierarchy', () => {
         for (let i = 0; i < count; i += 1) {
           inputs.push({
             // some integer-like, which the store enumerates first
-            id: random() < 0.3 ? String(pick(1000)) : 'r' + pick(1000),
-            // a parent anywhere in the store, sometimes one that doesn't exist
-            parentId: random() < 0.4 ? (random() < 0.1 ? 'nope' : 'r' + pick(1000)) : '',
+            id: (random() < 0.3 ? '' : 'r') + i,
+            // half have a parent: an earlier resource, so there are no cycles, or rarely a missing one
+            parentId: (i && random() < 0.5) ? (random() < 0.05 ? 'nope' : inputs[pick(i)].id) : '',
             title: 'T' + pick(4), // many ties
             n: pick(5), // numbers only, zero included
             s: 'ABC'.charAt(pick(3)), // strings only
           })
         }
 
+        // any store order, so children come before and after their parents
+        for (let i = count - 1; i > 0; i -= 1) {
+          const j = pick(i + 1)
+          const input = inputs[i]
+          inputs[i] = inputs[j]
+          inputs[j] = input
+        }
+
         const store = buildStore(inputs)
         const orderSpecs = parseFieldSpecs(ORDERS[caseIndex % ORDERS.length] as any)
         const groupSpecs = GROUPINGS[caseIndex % GROUPINGS.length]
 
-        expect(summarize(buildResourceHierarchy(store, orderSpecs, groupSpecs)))
-          .toEqual(summarize(buildByInserting(store, orderSpecs, groupSpecs)))
+        const hierarchy = buildResourceHierarchy(store, orderSpecs, groupSpecs)
+
+        expect(summarize(hierarchy)).toEqual(summarize(buildByInserting(store, orderSpecs, groupSpecs)))
+
+        for (const id in store) {
+          if (inputs.filter((input) => input.parentId === id).length > 1) {
+            siblingLists += 1
+          }
+        }
       }
+
+      expect(siblingLists).toBeGreaterThan(3000) // the stores do exercise it
     })
 
-    // With these, no order satisfies every comparison, and the two give different ones. Neither is
-    // right. They are here so that a change to them is noticed
+    // With these, each value is "before" the next and the last is before the first, so no order
+    // satisfies every comparison. Inserting gave c, a, b. A sort may give that or another order (V8
+    // gives a, b, c), and neither is right
     it.each([
-      ['numbers and strings in one field', [2, 10, '11'], ['a', 'b', 'c'], ['c', 'a', 'b']],
-      ['a missing value beside a zero', [null, 0, 1], ['a', 'b', 'c'], ['c', 'a', 'b']],
-    ])('can differ with %s', (_desc, values, expectedIds, insertedIds) => {
+      ['numbers and strings in one field', [2, 10, '11']],
+      ['a missing value beside a zero', [null, 0, 1]],
+    ])('gives every resource, in some order, with %s', (_desc, values) => {
       const store = buildStore(values.map((v, i) => ({ id: 'abc'.charAt(i), v })))
       const orderSpecs = parseFieldSpecs('v')
+      const compare = (i: number, j: number) => compareByFieldSpecs({ v: values[i] }, { v: values[j] }, orderSpecs)
 
-      expect(summarize(buildResourceHierarchy(store, orderSpecs))).toEqual(expectedIds)
-      expect(summarize(buildByInserting(store, orderSpecs, []))).toEqual(insertedIds)
+      expect([compare(0, 1) <= 0, compare(1, 2) < 0, compare(2, 0) < 0]).toEqual([true, true, true])
+      expect(summarize(buildByInserting(store, orderSpecs, []))).toEqual(['c', 'a', 'b'])
+      expect(summarize(buildResourceHierarchy(store, orderSpecs)).sort()).toEqual(['a', 'b', 'c'])
     })
   })
 })

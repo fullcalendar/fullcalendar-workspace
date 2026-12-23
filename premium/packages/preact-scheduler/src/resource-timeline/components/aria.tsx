@@ -1,9 +1,9 @@
 import { isEntityGroup } from '../../resource/resource-hierarchy'
-import { type GroupCellLayout, type RowLayout } from '../row-layout'
+import { type GroupCell, type Row } from '../rows'
 import { type ItemPosition } from '../virtual/virtualizer'
 
 export interface AriaBodyRow {
-  layout: RowLayout
+  row: Row
   colIndices: Set<number>
 }
 
@@ -92,17 +92,17 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
         />
       )}
       {bodyRows.map((ariaRow) => {
-        const rowLayout = ariaRow.layout
-        const rowIndex = 1 + totalHeaderRowSpan + rowLayout.rowIndex
+        const { row } = ariaRow
+        const rowIndex = 1 + totalHeaderRowSpan + row.index
 
         return (
           <div
             key={rowIndex}
             role='row'
             aria-rowindex={rowIndex}
-            aria-level={hasNesting ? 1 + rowLayout.rowDepth : undefined}
-            aria-expanded={isEntityGroup(rowLayout.entity) || rowLayout.hasChildren
-              ? rowLayout.isExpanded
+            aria-level={hasNesting ? 1 + row.depth : undefined}
+            aria-expanded={isEntityGroup(row.entity) || row.hasChildren
+              ? row.isExpanded
               : undefined}
             aria-owns={Array.from(ariaRow.colIndices)
               .sort((colIndex0, colIndex1) => colIndex0 - colIndex1)
@@ -118,24 +118,24 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
 // Builds proxy body-row ownership from the independently virtualized cell sources.
 // Only mounted cells are included, and cells from different panes accumulate on the same logical row.
 export function buildAriaBodyRows(
-  flatRowLayouts: RowLayout[],
-  groupColPositions: ItemPosition<GroupCellLayout>[][],
-  rowPositions: ItemPosition<RowLayout>[],
+  rows: Row[], // every shown row, rendered or not
+  groupColPositions: ItemPosition<GroupCell>[][],
+  rowPositions: ItemPosition<Row>[],
   groupColCnt: number,
   resourceColCnt: number,
 ): AriaBodyRow[] {
   const ariaBodyRowMap = new Map<number, AriaBodyRow>()
 
   // Merge a mounted cell into its logical owner row while avoiding duplicate column references.
-  const addCell = (rowLayout: RowLayout, colIndex: number) => {
-    let ariaRow = ariaBodyRowMap.get(rowLayout.visibleIndex)
+  const addCell = (row: Row, colIndex: number) => {
+    let ariaRow = ariaBodyRowMap.get(row.index)
 
     if (!ariaRow) {
       ariaRow = {
-        layout: rowLayout,
+        row,
         colIndices: new Set(),
       }
-      ariaBodyRowMap.set(rowLayout.visibleIndex, ariaRow)
+      ariaBodyRowMap.set(row.index, ariaRow)
     }
 
     ariaRow.colIndices.add(colIndex)
@@ -151,29 +151,29 @@ export function buildAriaBodyRows(
   // breaking the table structure for assistive technology.
   for (let colIndex = 0; colIndex < groupColPositions.length; colIndex += 1) {
     for (const groupCellPosition of groupColPositions[colIndex]) {
-      addCell(flatRowLayouts[groupCellPosition.item.visibleIndex], colIndex)
+      addCell(rows[groupCellPosition.item.start], colIndex)
     }
   }
 
   // Add cells rendered once per mounted logical row. Group rows have one spreadsheet cell spanning
   // the resource columns; resource rows have one cell per non-group spreadsheet column.
   for (const rowPosition of rowPositions) {
-    const rowLayout = rowPosition.item
+    const row = rowPosition.item
 
-    if (isEntityGroup(rowLayout.entity)) {
-      addCell(rowLayout, 0)
+    if (isEntityGroup(row.entity)) {
+      addCell(row, 0)
     } else {
       for (let colIndex = groupColCnt; colIndex < resourceColCnt; colIndex += 1) {
-        addCell(rowLayout, colIndex)
+        addCell(row, colIndex)
       }
     }
     // The timeline lane is the final column for both group and resource rows.
-    addCell(rowLayout, resourceColCnt)
+    addCell(row, resourceColCnt)
   }
 
   // Collection begins with column-group cells, so map insertion order is not necessarily visual order.
   // Proxy-row DOM order must match the visual vertical order.
   return Array.from(ariaBodyRowMap.values()).sort((row0, row1) => {
-    return row0.layout.visibleIndex - row1.layout.visibleIndex
+    return row0.row.index - row1.row.index
   })
 }

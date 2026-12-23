@@ -14,7 +14,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { useMemo, useRef, useState } from 'react'
-import { buildResourceHierarchy, GenericNode, GroupNode, ResourceNode } from '../../resource/resource-hierarchy'
+import { buildResourceHierarchy, GenericNode, ResourceNode } from '../../resource/resource-hierarchy'
 import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
 import { ResourceViewProps } from '../../resource/view-props'
@@ -27,6 +27,7 @@ import { EntityScroll, ResourceTimelineLayoutNormal } from './ResourceTimelineLa
 import { ResourceTimelineLayoutPrint } from './ResourceTimelineLayoutPrint'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { parseDimOption, processColOptions } from '../col-options'
+import { buildRows } from '../rows'
 import type { CssDimValue, Duration } from '@fullcalendar/preact/public-api'
 import { ResourceExpander } from './spreadsheet/ResourceExpander'
 
@@ -70,7 +71,6 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   const {
     groupSpecs,
-    groupRowDepth,
     orderSpecs,
     colSpecs,
     groupColCnt,
@@ -104,15 +104,20 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
   )
   const resourceHierarchy = useMemo(
-    () => buildResourceHierarchy(
-      resourceStore,
-      orderSpecs,
-      groupSpecs,
-      groupRowDepth,
-    ),
-    [resourceStore, orderSpecs, groupSpecs, groupRowDepth],
+    () => buildResourceHierarchy(resourceStore, orderSpecs, groupSpecs),
+    [resourceStore, orderSpecs, groupSpecs],
   )
-  const hasNesting = useMemo(() => computeHasNesting(resourceHierarchy), [resourceHierarchy])
+  // print shows every row, collapsed ones too
+  const rowModel = useMemo(
+    () => buildRows(
+      resourceHierarchy,
+      groupColCnt,
+      props.resourceEntityExpansions,
+      options.resourcesInitiallyExpanded,
+      props.forPrint,
+    ),
+    [resourceHierarchy, groupColCnt, props.resourceEntityExpansions, options.resourcesInitiallyExpanded, props.forPrint],
+  )
 
   /* table positions */
 
@@ -216,9 +221,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     className: props.className,
     tDateProfile,
     dateProfile,
-    resourceHierarchy,
-    resourceEntityExpansions: props.resourceEntityExpansions,
-    hasNesting,
+    rowModel,
     nowDate,
     nowMs,
     todayRange,
@@ -296,19 +299,6 @@ function computeHasResourceBusinessHours(resourceHierarchy: GenericNode[]): bool
     if (
       ((node as ResourceNode).resourceFields && (node as ResourceNode).entity.businessHours) ||
         computeHasResourceBusinessHours(node.children)
-    ) {
-      return true
-    }
-  }
-
-  return false
-}
-
-function computeHasNesting(resourceHierarchy: GenericNode[]): boolean {
-  for (const node of resourceHierarchy) {
-    if (
-      (node.children.length && !(node as GroupNode).pooledHeight) || // has children, but NOT a col-spanning group
-        computeHasNesting(node.children)
     ) {
       return true
     }

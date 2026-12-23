@@ -25,7 +25,6 @@ export interface GenericNode {
 
 export interface GroupNode extends GenericNode {
   entity: Group
-  pooledHeight: boolean // does the 'own' node share height with the children?
   children: (GroupNode | ResourceNode)[]
 }
 
@@ -42,19 +41,16 @@ export type ResourceNodeHash = {
 /*
 Resources under their parents, and top-level resources under their groups, one level of groups per
 group spec. Linked in store order, because a group's place, value and id come from its first member.
-Each list of sibling resources is then sorted once. Lists of groups aren't: ensureGroupNode places them
-
-TODO: move away from pooledHeight. simply create child-parent relationships w/ groups+resource
-The groups that are row-groups VS col-groups can be determined by colGroupDepth
+Each list of sibling resources is then sorted once. Lists of groups aren't: ensureGroupNode places them.
+Whether a group is shown as a row or a column is the view's business
 */
 export function buildResourceHierarchy(
   resourceStore: ResourceHash,
   orderSpecs: OrderSpec<ResourceApi>[],
   groupSpecs: GenericGroupSpec[] = [],
-  groupRowDepth: number = 0,
-): GenericNode[] {
+): (GroupNode | ResourceNode)[] {
   const nodeHash: ResourceNodeHash = {}
-  const topNodes: GenericNode[] = []
+  const topNodes: (GroupNode | ResourceNode)[] = []
 
   for (const resourceId in resourceStore) {
     const resource = resourceStore[resourceId]
@@ -77,10 +73,10 @@ export function buildResourceHierarchy(
       let siblings = topNodes
       let groupIdPath: GroupIdPath = []
 
-      groupSpecs.forEach((groupSpec, level) => {
+      for (const groupSpec of groupSpecs) {
         groupIdPath = buildGroupIdPath(groupIdPath, groupSpec.field, resourceNode.resourceFields[groupSpec.field])
-        siblings = ensureGroupNode(resourceNode, groupSpec, groupRowDepth <= level, siblings, groupIdPath).children
-      })
+        siblings = ensureGroupNode(resourceNode, groupSpec, siblings, groupIdPath).children
+      }
 
       siblings.push(resourceNode)
     }
@@ -110,10 +106,9 @@ function sortResourceNodes(nodes: GenericNode[], orderSpecs: OrderSpec<ResourceA
 function ensureGroupNode(
   resourceNode: ResourceNode,
   groupSpec: GenericGroupSpec,
-  pooledHeight: boolean,
   resNodes: GenericNode[],
   groupIdPath: GroupIdPath,
-): GenericNode {
+): GroupNode {
   let groupValue = resourceNode.resourceFields[groupSpec.field]
   let groupNode: GroupNode | undefined
   let newGroupIndex: number
@@ -151,7 +146,6 @@ function ensureGroupNode(
         value: groupValue,
         spec: groupSpec,
       },
-      pooledHeight,
       children: [],
     }
 
@@ -180,10 +174,9 @@ export function flattenResources(
   resourceStore: ResourceHash,
   orderSpecs: OrderSpec<ResourceApi>[],
 ): Resource[] {
-  const hierarchy = buildResourceHierarchy(resourceStore, orderSpecs)
   const resResources: Resource[] = []
 
-  flattenResourceHierarchy(hierarchy as ResourceNode[], resResources)
+  flattenResourceHierarchy(buildResourceHierarchy(resourceStore, orderSpecs) as ResourceNode[], resResources)
   return resResources
 }
 

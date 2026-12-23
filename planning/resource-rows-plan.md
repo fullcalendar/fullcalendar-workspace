@@ -1,7 +1,10 @@
 # ResourceTimeline's rows: a flat row list with group-column spans (2026-12-23)
 
-Status: reviewed once ([resource-rows-review-1.md](resource-rows-review-1.md)) and revised. See "What the
-review changed" at the end. Being built.
+Status: built, in three steps. The proposal was reviewed once
+([resource-rows-review-1.md](resource-rows-review-1.md)) and steps 1 and 2 once more
+([resource-rows-review-2.md](resource-rows-review-2.md)). What each review changed, and the results, are
+at the end. Everything above "What the review changed" is the plan as it was built, in the present
+tense of before the change: "today" there means 7.1.5.
 
 Scope: how ResourceTimeline turns resources into rows, and how it sizes and positions them. That is
 `resource/resource-hierarchy.ts`, `resource-timeline/row-layout.ts`,
@@ -255,12 +258,15 @@ the recursion adds up to.
 
 **The total stays exact.** A shared difference is a fraction (50 px over 3 rows), and adding the rows
 back up can give 125.00000000000001 for 125, which would turn on the body's scrollbar at an exact fit
-(`totalBodyHeight > timeClientHeight`). So the total isn't the rows' sum. A second array holds each
-row's own height, and a cell that grows its rows adds its whole difference there, at its first row.
-Those are sums of measured values only, as today's totals are. Rows' own tops are a running sum of
-fractions, as today.
+(`totalBodyHeight > timeClientHeight`). So the total isn't the rows' sum. A second array holds what
+each row counts for in the total: its own height, until a cell grows its rows, and then that cell's
+measured height stands in for all of its rows (at its first row, with zeros for the rest). Those are
+sums of measured values only, as today's totals are. Rows' own tops are a running sum of fractions, as
+today.
 
-A coordinate on the border under a row belongs to the next row, as today.
+A coordinate on the border under a row belongs to the next row, as today. The comparison allows a
+millionth of a pixel, so a row whose bottom is a rounding error past a whole pixel doesn't take the
+border's coordinate.
 
 A group cell has no stored geometry. Its top is `tops[start]` and its height is
 `tops[end - 1] + heights[end - 1] - tops[start]`. That is the fix for B1.
@@ -387,3 +393,57 @@ Left for later, as it asked (7), recorded in `follow-ups.md`: the scroll slack a
 estimate both count group cells; two groups can get the same key (a missing value and `null`, or a
 resource id equal to a group's key); a resource whose parent doesn't exist is never shown.
 
+## What the second review changed
+
+The second review is in [resource-rows-review-2.md](resource-rows-review-2.md). It read steps 1 and 2
+before the callers switched, and found no blocker.
+
+Taken:
+
+- **A hit on an exact group boundary** (its finding 1). A stretched row can end at 106.00000000000001,
+  and a click at 106 then got that row, not the next. `findRowAt` allows a millionth of a pixel.
+- **An exact total for any fraction** (2). The first version added a cell's difference to its first row,
+  which gave 165.00000000000003 for 165 with 16.02 px rows. Now the cell's measured height replaces its
+  rows in the sum.
+- **Telling a resource row from a group row** (3): one predicate, `isResourceRow`, used by both layouts
+  and the hit lookup, with a test on a header and its child.
+- **The random comparison barely had siblings** (4): one list of siblings in 2,000 stores. The generator
+  now gives unique ids and real parents, in shuffled store order (more than 3,000 lists), and there is
+  an explicit test for children that sit before their parent in the store.
+- **Tests that pinned one engine's sort** (5) now assert the comparison's cycle and the members only.
+- **Its notes for step 3:** the tree's node types carried through, a late group column seeded from the
+  row virtualizer itself, lookups that treat index 0 and a miss (-1) correctly, a group cell's aria row
+  found by `rows[cell.start]`.
+
+Not taken:
+
+- **A recursion limit** (6). A chain of 12,000 nested resources overflows the stack in the new sort.
+  Flattening already does on the same input, so no view worked there before.
+
+
+## Results
+
+Measured after step 3, against the commit before step 0.
+
+- **B1 and B2:** fixed. The four specs written as `it.fails` in step 0 are plain `it`, and pass in both
+  runtimes. A group cell is as tall as its rows under `expandRows` and under a tall outer cell, and a
+  click, a selection and a dropped event each report the resource under the pointer.
+- **B3:** fixed. Building the tree for 10,000 ungrouped resources takes 12 ms (1,878 ms before), and
+  for 50,000, 88 ms (86,841 ms before). With two group columns: 16 ms and 133 ms.
+- **Also fixed:** with more rows than are rendered, the last rendered group cell had no border under it.
+- **Same results as the old code,** run side by side before it was deleted:
+  - The tree: 20,000 random stores, identical.
+  - Rows, cells, counts and print cells: 20,000 random cases (344,039 shown rows, 81,915 collapsed),
+    identical. Row heights and tops equal bit for bit. Totals exactly equal, fractions included. Group
+    cells equal wherever the old cell wasn't stale.
+- **DOM snapshots:** 187 fixtures, 2 changed, in each runtime. Both are the group-column fixtures added
+  in step 0, and the only difference is the group cells' heights, which now match their rows.
+- **Render-hook counts:** none higher, none lower.
+- **Size, min+gzip:** scheduler 35,616 B, saved 381 B. Standard 94,563 B, unchanged.
+- **Lines** in `preact-scheduler/src`: 461 added, 774 removed.
+- **Suites:** standard 2,680 passed in Preact (13 skipped) and 2,693 in React; scheduler 1,125 passed
+  in Preact (14 skipped) and 1,138 in React (1 skipped); the React packages' own 56 and 3.
+
+One behaviour changes on purpose: `resourceOrder` with an order that isn't consistent (numbers and
+strings in one field, or a missing value beside `0` or `''`) can come out in a different order than
+before. Both orders are accidents of the comparison. It is a CHANGE line in the changelog.

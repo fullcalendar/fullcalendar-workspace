@@ -81,7 +81,6 @@ export function processColOptions(options: ViewOptionsRefined) {
   let resourceColSpecs: ColSpec[] = []
   let groupColSpecs: ColSpec[] = [] // part of the colSpecs, but filtered out in order to put first
   let groupSpecs: GroupSpec[] = []
-  let groupRowDepth = 0
   let foundMainColSpec = false
 
   for (let index = 0; index < allColSpecs.length; index++) {
@@ -115,7 +114,6 @@ export function processColOptions(options: ViewOptionsRefined) {
   if (groupColSpecs.length) {
     groupSpecs = groupColSpecs
   } else {
-    groupRowDepth = 1
     let hGroupField = options.resourceGroupField
     if (hGroupField) {
       groupSpecs.push({
@@ -172,7 +170,6 @@ export function processColOptions(options: ViewOptionsRefined) {
 
   return {
     groupSpecs,
-    groupRowDepth,
     orderSpecs: plainOrderSpecs,
     colSpecs,
     groupColCnt: groupColSpecs.length,
