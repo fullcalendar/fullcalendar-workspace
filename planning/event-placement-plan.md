@@ -1,7 +1,7 @@
 # Event placement: the plan for phase 1 (2026-12-23)
 
-Status: a plan, revised after its first review. Nothing here is started. It is reviewed again before
-any step begins.
+Status: a plan, revised after two reviews. The second found it ready with four changes, and they
+are in. Nothing here is started.
 
 Scope: `seg-placement/kernel.ts`, its three adapters (`daygrid/`, `timegrid/`,
 `premium/…/timeline/seg-placement-adapter.ts`), and the placement half of
@@ -23,18 +23,18 @@ changes no source.
 0. **Tests only.** 12 Node tests and 8 browser tests for what nothing checks. Eight different
    one-line changes to the algorithm leave all 73 Node placement tests passing (below).
 1. **TimeGrid's adapter** keeps its search for colliders and its grouping, and loses what it builds
-   and never uses: two chain passes, three maps and three types. 381 lines become 245. The first
+   and never uses: two chain passes, three maps and three types. 381 lines become 247. The first
    version of this plan replaced the grouping with a sweep. That changed a result a calendar can
    reach, so the sweep is out.
 2. **The kernel's more-link groups: held.** Building them once, at the end, changes link counts when
    an event has zero height. Copying today's result exactly costs more bytes than the step saves.
-   It waits on a decision about the bug that makes zero heights (next section but one).
+   It stays held until a grouper that keeps today's result exactly is also smaller.
 3. **A DayGrid row's placement** becomes one pure function over what the row has measured,
    `placeDayGridRow`, called on every render. The component keeps the refs, the scheduling, the
    capacity and the height reports. No lines saved; about 55 more.
 4. **The list view's day grouping: dropped.** It costs 1 ms per 1,000 events in a year-long list.
 
-Expect about 80 fewer lines of source, about 275 B less min+gzip in the standard bundle (an
+Expect about 80 fewer lines of source, about 265 B less min+gzip in the standard bundle (an
 estimate), and no change a user can see. The gain is the tests, and code that can be read.
 
 ## What the first review changed
@@ -44,7 +44,7 @@ part.
 
 | # | Finding | Verdict | Why, and what changed |
 | --- | --- | --- | --- |
-| 1 | A zero-height TimeGrid event is reachable (`slotMinTime: { days: 0.5 }`), and step 1's sweep then gives positive-height events other widths. | **Accepted.** | Reproduced through `createDuration`, `DateEnv.add`, `sliceRangeToCoords`, `buildSlatMetas` and `computeFgSegVerticals`: the spans are `[0,0) [0,180) [120,360) [0,60) [240,360) [240,360)`, today B and D get half each, the sweep gave B a third and D two thirds. Both strictnesses, and the first paint. Step 1 is redesigned to keep today's result exactly: it matches on 470,000 columns, 345,600 of them holding a zero height, where the sweep differs on 630. That costs 12 lines and about 60 B of the step's gain. The case goes in U7 and in the comparison. |
+| 1 | A zero-height TimeGrid event is reachable (`slotMinTime: { days: 0.5 }`), and step 1's sweep then gives positive-height events other widths. | **Accepted.** | Reproduced through `createDuration`, `DateEnv.add`, `sliceRangeToCoords`, `buildSlatMetas` and `computeFgSegVerticals`: the spans are `[0,0) [0,180) [120,360) [0,60) [240,360) [240,360)`, today B and D get half each, the sweep gave B a third and D two thirds. Both strictnesses, and the first paint. Step 1 is redesigned to keep today's result exactly: it matches on 470,000 columns, 345,600 of them holding a zero height, where the sweep differs on 630. That costs 14 lines and about 70 B of the step's gain. The case goes in U7 and in the comparison. |
 | 2 | Step 2's grouper changes link counts with an empty span: `eventMaxStack: 0`, A 12–15 then B 09–10, +1 becomes +2. | **Accepted in part.** | The finding is right: today gives two groups of one, the sweep one group of two. On 400,000 lists the sweep differs wherever an empty span meets or shares a start with another (145,695 lists). **Disputed:** the advice to land the coverage-only half now. Alone it is 4 more lines and 13 B more, for speed that shows only at about 1,000 events on one day. Step 2 is held whole. |
 | 3 | B1's fixture has no link on the day it checks. | **Accepted.** | Hidden events per day are none, none, c and then none, c, c: day 1 never has a link. With d over days 1 to 3 added from the start, day 1 has one hidden event both times and c still goes from two days to one. B1 is rewritten. U6 and U1 name the real keys. |
 | 4 | U2 survives delaying only the reservations. | **Accepted.** | Queueing the more-link work at the far end of the stack leaves U2 and U3 passing. U2 gains a second scenario that fails under it, and U10 is new: a trace of the reservation calls, which also fails when the fresh runs are pushed in the other order. |
@@ -64,6 +64,23 @@ Also taken from the review's answers:
   holds on 60,000 settled layouts today).
 - A zero-height event wrapper lifting a row's capacity is no longer called harmless.
 
+## What the second review changed
+
+Verdict: ready with four changes. The objection on step 2 held. All four changes are accepted as
+stated, each checked in Node first.
+
+| # | Finding | What was found here, and what changed |
+| --- | --- | --- |
+| 1 | Step 1's group lookup dropped path compression, and a tall stack then walks one long chain again and again. | 1,000 one-minute events in a row and 20 events over all of them: 5.9 ms today, 64 ms with the plain loop, 1.8 ms with the path halved at each hop. `findGroup` now halves the path. It gives today's result on the same 470,000 columns and passes the adapter's 10 tests. 245 lines become 247 and 866 B becomes 877 B. The stacked shape is in the comparison. |
+| 2 | Rounding alone can make an empty span, with whole-day slot bounds. | With bounds of −90,000,000 days and 24:00, one slat and 50 px, a day-long A projects to `[49.99999944444445, 50)` and both edges of a one-millisecond B to `49.99999944444446`. Today that is two links, the sweep makes one. So "the only route" was wrong, and step 2 no longer goes ahead when the bug below is fixed. It is held until a grouper keeps today's result with empty spans and is smaller. U11 stays for good. |
+| 3 | The hand-off to phase 2 was too narrow. | With `{ days: 0.5 }` the 24 slats carry the times 00:00 to 11:30. Only their count uses the rough reading. Their dates, labels and `data-time` come from `dateEnv.add`, and so does a hit's date (`TimeGridCols.tsx:75–80`). This plan said the slats agreed with the canvas. They don't. Phase 2 is asked for one reading across framing, column, slats, projection and hits, and the column-only fix is gone. |
+| 4 | U12's claim needs the link's height. | One event measured at 30 px, a 20 px canvas, the link not yet measured: the layout is settled, the event is mounted, has no coordinate and isn't hidden. U12 now runs only where both outside sizes are known and the layout is settled, in the fully measured fuzz loop, through the file's `auditCoverage`. |
+
+Also taken from its answers: B6's control passes an empty height map, which puts both prints on the
+20 px fallback. U12's control pushes the pruned slice twice (`kernel.ts:520`): 2,572 of 5,000
+settled layouts then fail. The argument for why a level equals the backward depth with empty spans
+in play is in Risks. The explicit Strict Mode run in step 3 is enough.
+
 ## A bug found: a fractional-day slot bound is read two ways
 
 This is where the zero heights come from. It is not placement's bug, and this plan doesn't fix it.
@@ -75,7 +92,10 @@ With `slotMinTime: { days: 0.5 }`:
   half day is dropped, so the column takes events from midnight.
 - **Where a time is drawn** uses `asRoughMs`, which counts the half day
   (`timegrid/components/time-geometry.ts:81–89`). The canvas starts at noon, and earlier times
-  clamp to its top edge. The slats agree with this reading: 24 half-hour slats, noon to midnight.
+  clamp to its top edge.
+- **The slats** are split between the two. Their count is the rough one, 24 half-hour slats. Their
+  dates use `dateEnv.add` (`timegrid/time-slat-meta.ts:39–52`), so they are labeled 00:00 to 11:30,
+  and a click in the first slat reports midnight (`TimeGridCols.tsx:75–80`).
 
 So an event at 09:00 to 10:00 is kept in the column and drawn at the top edge with no height. Once
 the slat height is measured, the default `eventMinHeight` of 15 makes it 15 px tall, at the noon
@@ -91,29 +111,33 @@ lands in B's column, and **today B and C are drawn over each other for an hour, 
 The same arithmetic is in 7.1.5 (read, not run: `headless-calendar/src/env.ts:161–168`,
 `duration.ts:165–170`).
 
-**It is the only route.** Checked by reading:
+**The other routes.** Three are closed and one is open:
 
 - A zero-length date range never becomes a seg: `intersectRanges` drops it (`date-range.ts:107`).
 - A slat is never 0 px: `computeSlatHeight` gives `undefined` until measured, then at least the
   inner height plus one (`time-geometry.ts:15–19`).
-- Inside the slot bounds the projection strictly increases. It clamps only outside them, and
-  nothing is outside them when the column's range and the canvas agree.
 - Timeline drops a seg with no width itself (`timeline-positioning.ts:173`). DayGrid's spans are
   whole columns.
+- **Open: rounding.** Inside the slot bounds the projection increases, but its two divisions and
+  multiplications can round two times to one pixel. With `slotMinTime: { days: -90000000 }`, the
+  default maximum, one slat and 50 px, a one-millisecond event has no height. Whole days, matching
+  readings, dates a `Date` can hold. Nobody configures that, but fixing the bug above makes an
+  empty span very rare and not impossible.
 
 A bound in months or years is read two ways in the same manner. `weeks: 0.5` is `days: 3.5`.
 
 **Where the fix belongs.** In the time-axis code, which is phase 2. As written,
 [time-axis-plan.md](time-axis-plan.md) keeps `asRoughMs` in `timeToSlat` and doesn't touch the
-column's range, so it doesn't close the route. The fix is small (read a slot bound one way: in
-milliseconds, where the options are refined, or build the column's range from the same number) and
-it changes what a calendar shows for that option value: morning events stop appearing at the noon
-line. That is Adam's call. Question 2.
+column's range, so it doesn't close the route. What phase 2 is asked for is one reading of a slot
+bound everywhere it is used: the framing (`event-segs/slicing.ts:161–164`), the column's range, the
+slats, the projection and the hits. Fixing the column alone would leave the labels and the clicks
+at midnight. It changes what a calendar shows for that option value, so it is Adam's call
+(question 2). If he chooses noon, the test is that a 09:00 event is gone and the first label, its
+`data-time`, a click in the first slat and a noon event all agree at 12:00.
 
-**What follows for the order of the phases.** Nothing in phase 1 has to move. Steps 0, 1 and 3 don't
-depend on the fix: step 1 now keeps today's result with or without zero heights. Only step 2 waits.
-If the fix lands with phase 2, step 2 follows it as written here, with the empty-span tests of U11
-removed in the same commit. If the bug is left alone, step 2 stays out.
+**What follows for the order of the phases.** Nothing in phase 1 waits on it. Steps 0, 1 and 3 keep
+today's result with or without zero heights. Step 2 is held for its own reason, and the fix doesn't
+release it.
 
 ## Checked for this plan
 
@@ -129,7 +153,8 @@ to hooks, so step 3 is compared against the branch.
 | --- | --- |
 | The Node placement tests pass | Yes: standard 7 files, 73 tests; premium 2 files, 19 tests. |
 | Constraint 12's example: A and B survive, C's cut is pruned | Yes: tops A 0, B 5. With the queue read from the end, or without the recompute, B is hidden. **Both of those changes pass all 73 standard tests.** |
-| TimeGrid: backward depth equals the level | Yes, on every placement compared: 3,870,162 in 450,000 columns, zero heights included. Measured, not proven for zero heights. |
+| TimeGrid: backward depth equals the level | Yes, on every placement compared: 3,870,162 in 450,000 columns, zero heights included. The second review gave the argument for zero heights (Risks). |
+| TimeGrid: a tall stack is no slower | Yes, with the path halved. 1,000 one-minute events and 20 over all of them: 5.9 ms today, 1.8 ms after. Without the halving, 64 ms. |
 | TimeGrid: step 1's adapter gives today's result | Yes. 20,000 columns with positive heights (181,924 placements, 65,724 hidden events) and 450,000 more, 345,600 of them holding at least one zero height, bit for bit. It passes the adapter's 10 tests. |
 | TimeGrid: a sweep gives today's result | **No.** It agrees on every column with positive heights and differs on 630 of the 345,600 with a zero height. |
 | The study's five named TimeGrid cases | All as it says. C gets two of four columns. |
@@ -209,7 +234,7 @@ was guarding turns out not to matter.
 | U9 | 23 | premium `event-render/seg-placement-timeline-adapter.unit.ts` | A lane whose link sits below its events: the content height is the link's top plus its height; the link's top alone while the link is unmeasured; and `isSettled` is true either way. | Leave links out of `calculateTimelineContentHeight`; or make `isSettled` wait for link heights. |
 | U10 | 8, the order of reservations | `seg-placement-kernel-correctness.unit.ts` | `placeExtraSlicesInLevels` with one occupied level `[0,5)`, no slicing, extras `[1,2)`, `[3,4)`, `[0,5)` and a `findMoreLinkLevel` that records its span and returns 1. The calls are `[1,2)`, `[3,4)`, `[0,1)`, `[2,3)`, `[4,5)`, in that order. | Push a hide's fresh runs first to last (`kernel.ts:692`): the last three calls reverse. That passes U1 to U3. U2(b)'s mutation fails it too. Checked. |
 | U11 | 9, and the caller's list | `seg-placement-kernel-correctness.unit.ts` and the TimeGrid file | `groupLaterallyIntersecting` on a frozen list returns its groups and the list is as it was. **And today's result with an empty span**, named as that: at `eventMaxStack: 0`, `[0,180)` then `[0,0)` gives two groups of one, the empty one first; `[0,0)` then `[0,180)` gives two, the empty one last; two `[0,0)` give two, the later first. | Sort the input in place: the frozen list throws. Group by a sweep (step 2 as designed): the first case is one group of two, and the link reads +2. The second checked. |
-| U12 | 13, nothing lost or doubled | `seg-placement-kernel-fuzz.unit.ts` | Where a layout is settled, each event's visible slices and hidden slices together cover its span exactly once. Today's audit only checks that the event appears somewhere. Holds on 60,000 settled layouts. | In `fireMoreLink`, hide a victim whole and still fire its flanks: a day is counted twice. Not run. |
+| U12 | 13 and 28, nothing lost or doubled | `seg-placement-kernel-fuzz.unit.ts` | In the fully measured fuzz loop, where every slice height, the canvas and the link height are known and the layout is settled: each event's visible slices and hidden slices together cover its span exactly once. It calls the file's `auditCoverage(sources, [visibleSlices(layout)], layout.hiddenSlices, label)`, where today's audit only checks that the event appears somewhere. Not claimed with the link unmeasured: an event over the canvas is then mounted, without a coordinate, and not hidden. Holds on 60,000 such layouts. | Push the pruned slice twice (`kernel.ts:520`): 2,572 of 5,000 settled layouts fail. Checked. Or, in `fireMoreLink`, hide a victim whole and still fire its flanks. |
 
 ### Browser tests
 
@@ -223,7 +248,7 @@ Each awaits `waitForSettle()` after every change, counts mounts with `getEventEl
 | B3 | 18, body heights in every mode | `more-link/daygrid.ts` | Month, `height: 900`, `dayMaxEvents: 2`, 12 events on one day. Switch to `true`. As the test's premise, every cell body in the row (the parent of each `dayCellInner`) has the width and height it had before, so no resize report can stand in for the missing ones. More than two events show, none past the row's bottom, and the link is in its cell. | Pass `mainHeightRef` to a cell only when the row is liquid: no report follows the switch, the row has no ceiling, and 8 events overflow it. |
 | B4 | 18, the root's height | `date-click/daygrid.ts` | Month, `dayMaxEvents: true`, a first row with more events than fit. **(a)** A click in the last row reports that day. **(b)** Before mounting, scoped CSS hides one first-row event's list-item wrapper (`display: none`, by a class on the event). The wrapper is mounted and has no client rects, so it never reports a height and the row's placement never completes. The calendar still settles. A click on an empty last-row date reports that day. Remove the CSS, settle, click again: the same day. | (a) Report the event budget through `heightRef` in place of the root's height. (b) Hold the root's report until every mounted wrapper has a height: the first row's height is missing from the sum and the click finds no date. The two are run separately. (b) shows the report doesn't wait for placement, not the frame it is made in. |
 | B5 | 23 | premium `more-link/timeline.ts` | `eventMaxStack: 1`, three overlapping events in resource a. The link's bottom is inside a's lane and above b's (`getResourceLane` for both). Then the link grows past the resource cell's minimum height (`moreLinkContent` with a CSS variable): a's lane grows to hold it and b's lane moves down. | Report a lane's height once only; or leave links out of the content height. Without the move, the lane could hold the link by its minimum height alone. |
-| B6 | 26, DayGrid's print branch | `event-render/print.ts` | `timeGridWeek` with no `dayMinWidth`, all-day events 40px tall by a CSS variable, stacked three deep. As the premise, the all-day row is the same node before, during and after print (`dayGridWeek` swaps the whole tree for print, so its row would unmount). `_beforeprint`, `_afterprint`, set the variable to 15px, `_beforeprint`. The second print's bands are shorter than the first's, and each is as tall as its wrapper, themed margins allowed. | First a control that has to fail: make the band calculation ignore new measurements. Then remove the effect that replaces the print map on leaving print. Wrappers delete their keys on unmount and fresh ones report, so this may pass. If it does, that is reported, the test is named a shrinkage test, and the effect stays. |
+| B6 | 26, DayGrid's print branch | `event-render/print.ts` | `timeGridWeek` with no `dayMinWidth`, all-day events 40px tall by a CSS variable, stacked three deep. As the premise, the all-day row is the same node before, during and after print (`dayGridWeek` swaps the whole tree for print, so its row would unmount). `_beforeprint`, `_afterprint`, set the variable to 15px, `_beforeprint`. The second print's bands are shorter than the first's, and each is as tall as its wrapper, themed margins allowed. | First a control that has to fail: pass `buildDayGridPrintColumns` an empty height map, so both prints fall back to 20 px bands and the second isn't shorter. Then remove the effect that replaces the print map on leaving print. Wrappers delete their keys on unmount and fresh ones report, so this may pass. If it does, that is reported, the test is named a shrinkage test, and the effect stays. |
 | B7 | 21, as drawn | `event-render/timegrid.ts` | Title order A 10–12, B 09–11, C 10–11, D 14–15, so DOM order (B, A, C, D) isn't depth order. With `slotEventOverlap` on: wrapper z-index by title is 1, 2, 3, 1; only A and B have the 20px inline-end margin; the insets are the doubled widths capped at the edge (A 0 to 2/3, B 1/3 to 1, C 2/3 to 1, D 0 to 1). Off: no margin, thirds, D full width. The same in RTL, mirrored. | Give every event the margin; or z-index from DOM order (B and A swap). Fixture checked in Node. |
 | B8 | 17 | `event-render/daygrid.ts` | Month, April 2026, Sunday first, `showNonCurrentDates: false` (so March 29 to 31 are disabled cells in the first row), April 2's header made taller with `dayCellTopContent`, a three-day event over April 1 to 3, and on April 4 a stack that is over the row's budget and under eight events, `dayMaxEvents: true`. The three-day event's top is below the tallest header, the first events of April 1 and 4 line up with it, April 4 has a visible link, and nothing passes the row's bottom. | Count disabled cells in `computeFgDims`: the ceiling is lost and the link goes. Or drop the per-cell offset: the tops don't line up. |
 
@@ -239,8 +264,8 @@ Each awaits `waitForSettle()` after every change, counts mounts with `getEventEl
 - B2 asserts how many invisible wrappers are mounted. That is the constraint itself, but it is a
   test of DOM that no user sees. Kept.
 - U7's and U11's zero-height cases pin a result that is wrong today. They are there so that no step
-  changes it by accident. Whoever fixes the bug, or takes up step 2 after it, changes or removes
-  them in that commit and says so.
+  changes it by accident, and they stay after the bug is fixed: rounding can still make an empty
+  span.
 
 ## Step 1. TimeGrid's adapter
 
@@ -333,6 +358,8 @@ function positionTimeGridSegs(
 
 function findGroup(group: TimeGridGroup): TimeGridGroup {
   while (group.mergedInto) {
+    // halve the path as it is walked, so a long chain is only long once
+    group.mergedInto = group.mergedInto.mergedInto ?? group.mergedInto
     group = group.mergedInto
   }
 
@@ -341,6 +368,10 @@ function findGroup(group: TimeGridGroup): TimeGridGroup {
 ```
 
 This is the code that was compared.
+
+The halving matters. Each new first-level event can take the last group in under it, so a column of
+many short events under a few long ones makes one chain as long as the column. Today's
+`findPlacementRoot` shortens it as it goes, and so does this.
 
 ### What stays, and why
 
@@ -374,6 +405,8 @@ through `buildTimeGridSegPlacements`. It needs a longer timeout than Vitest's 5 
 - **Compared, exactly:** the placements in order, and for each its event, `levelCoord`, `thickness`,
   `stackDepth`, the old `stackForward` as yes or no, and the identity of `segVertical` and
   `eventRange`. The hidden groups: key, start, end and members in order.
+- **A tall stack:** 1,000 one-minute events in a row and 20 events over all of them, compared like
+  the rest and timed against the old adapter.
 - **Also:** U7's named cases; the six-event case through the real date helpers and
   `computeFgSegVerticals`, measured, with the floor held back, and under both strictnesses; and a
   count of how many placements had a forward depth over 1, so the yes-or-no claim is seen to have
@@ -394,7 +427,7 @@ The run for this plan: every column agrees. 345,600 of the 450,000 held a zero h
 
 ## Step 2. More-link membership: held
 
-Not in this phase as it stands. The design is kept here for when it can go.
+Not in this phase. The design is kept here as a starting point.
 
 ### Why it is held
 
@@ -402,7 +435,8 @@ Not in this phase as it stands. The design is kept here for when it can go.
 they share length (`intersectSpans`), and puts a new or grown group in front of others with its
 start. With positive spans that is the same as one sweep in start order. With an empty span it
 isn't: the empty span is always alone, and groups with one start come out in the reverse of the
-order they were last added to. TimeGrid hands this function zero-height events (the bug above), and
+order they were last added to. TimeGrid hands this function zero-height events (the bug above, and
+rounding), and
 `TimeGridMoreLink.tsx:44–59` shows a group's members as the link's count and popover.
 
 The choices, with what each costs against the step's 42 lines and 20 B:
@@ -415,10 +449,11 @@ The choices, with what each costs against the step's 42 lines and 20 B:
 | Hold | none | none | Nothing changes. |
 
 Size comes first, and a speed gain counts only where the code reads better too. The copy is larger
-and reads worse. Coverage alone is larger, for speed nobody will see. So it is held. It goes ahead
-as designed if zero heights stop reaching placement (question 2), and is dropped if they don't.
+and reads worse. Coverage alone is larger, for speed nobody will see. So it is held, until someone
+finds a grouper that keeps today's result with empty spans and is smaller than today's. Fixing the
+slot-bound bug doesn't release it: rounding can still make an empty span.
 
-### The shape, when it goes
+### The shape that was designed
 
 Inside `placeExtraSlicesInLevels` and `prunePixelLimitedSliceLevels`, the list of groups becomes a
 list of covered spans, kept the way the groups' spans are kept (strict overlaps merge, spans that
@@ -493,7 +528,7 @@ The study's unsafe case stays safe: with `[1,2)` and `[3,4)` covered, hiding `[0
 `[0,1)`, `[2,3)` and `[4,5)` separately, in order (U10). `mergeAdjacentSlices` and the key rule are
 the same code. DayGrid's per-day popover never used the groups and still doesn't.
 
-### The comparison, when it goes
+### The comparison a replacement has to pass
 
 Old and new kernels, side by side, on 30,000 cases.
 
@@ -507,15 +542,15 @@ Old and new kernels, side by side, on 30,000 cases.
   `sliceCoords` and `isSettled`. From `groupLaterallyIntersecting` on those hidden slices, and on
   the whole rejected events as TimeGrid passes them: each group's key, start, end, and each member's
   key, span and flags. And that the caller's hidden list is in the order it was.
-- **And a proof that no empty span arrives:** the generator for whole rejected events is fed through
-  the TimeGrid projection with the fix in, not with hand-made spans.
+- **With empty spans:** lists of whole rejected events with none, a tenth and a third of them
+  empty, in event order and shuffled, and U11's three named cases. The sweep above fails these.
 
 ### Constraints
 
 | # | How it's kept |
 | --- | --- |
 | 8 | `subtractCoveredSpans` runs before the span is added, as now. The work stack, its order and `fireMoreLink` are untouched. Pinned by U2, U3 and U10 first. |
-| 9 | With positive spans: the same strict-overlap components, members in event order, same-source runs merged to their hull, key from the first. Touching groups stay apart (`slice.start < group.end`). |
+| 9 | With positive spans: the same strict-overlap components, members in event order, same-source runs merged to their hull, key from the first. Touching groups stay apart (`slice.start < group.end`). With an empty span the sweep differs, which is why it is held. |
 | 11 | `findMoreLinkLevel` gets the same spans and the same levels. |
 | 12 | The queue, the recompute and the order of enqueueing are untouched. Only the type of the coverage list changes. Pinned by U1 first. |
 | 13, 28 | `hiddenSlices` and `renderSlices` are built by the same lines. Pinned by U12. |
@@ -733,13 +768,13 @@ permanent tests.
 | | Lines | min+gzip, standard | Speed |
 | --- | --- | --- | --- |
 | Step 0 | about 750 of tests | none | none |
-| Step 1 | 136 fewer | about 275 B saved | none worth naming |
+| Step 1 | 134 fewer | about 265 B saved | a tall stack: 5.9 ms to 1.8 ms. Nothing at usual sizes |
 | Step 2, held | none (42 fewer if it goes) | none (about 20 B saved if it goes) | none (8 ms to 0.1 ms, twice over, for 1,001 stacked events if it goes) |
 | Step 3 | about 55 more | about level | none |
 
 The byte figures are each file minified and gzipped alone, before and after, so the bundle will
-differ. TimeGrid's adapter goes from 1,142 B to 866 B. The sweep would have reached 809 B, and 233
-lines against 245: that is what keeping today's result exactly costs. Against 94,563 B, this phase
+differ. TimeGrid's adapter goes from 1,142 B to 877 B. The sweep would have reached 809 B, and 233
+lines against 247: that is what keeping today's result exactly costs. Against 94,563 B, this phase
 is about 0.3 percent. Scheduler: no change expected.
 
 ## Success
@@ -757,11 +792,15 @@ is about 0.3 percent. Scheduler: no change expected.
 - **A stale placement in step 3.** The one way to break a row is to keep a result across renders.
   The function has no state and the call has no memo. B1 and the existing height-change test fail if
   one is added.
-- **Zero heights in step 1 are matched by measurement, not by argument.** With positive spans there
-  is a reason the level equals the backward depth (every level above the first has a collider one
-  level up). With an empty span in a level the lookups can miss, and nothing but the 345,600
-  columns says the two still agree. The comparison in the step runs them again, and U7 holds the
-  named case.
+- **Zero heights in step 1.** The step relies on a level being the backward depth even where a
+  lookup misses a collider. The second review supplied the argument. An event X above the first
+  level was put there by a collider on the level below, which is still there. Take the
+  earliest-starting one, P. If P starts no later than X, its forward scan reaches X. Otherwise X has
+  length, nothing on X's level can sit between the two starts without one of them having seen the
+  other when it arrived, and so P's one-entry look-back lands on X. By induction the depth is the
+  level, and an event has a forward chain exactly when a deeper collider was found. The counts agree
+  with it: 470,000 columns here and 650,000 in the review. The step's comparison runs them again,
+  and U7 holds the named case.
 - **One event twice in a column.** The old code indexes by instance id and the new one by object.
   They could differ only if a column held two segs of one event. Slicing gives one seg per column
   per event (`day-table/slice-ranges.ts:208–219`).
@@ -781,23 +820,22 @@ is about 0.3 percent. Scheduler: no change expected.
 
 ## Questions for the reviewer
 
-1. Is there an input, zero heights included, where step 1's function and today's differ? And is
-   there an argument for the zero-height case, where this plan has only a count?
-2. Is there another route to a zero-height TimeGrid event than a slot bound whose rough length
-   isn't its calendar length? Four were ruled out above.
-3. Is holding step 2 whole right? Or is the coverage-only half worth 4 lines and 13 B by itself?
-4. B4(b) and B6 are designs that can't be run here. Does a `display: none` wrapper leave the row
-   otherwise as it would be, and is "ignore new measurements" the right control for B6?
-5. U12's mutation wasn't run. Is there a likelier way to lose or double a slice?
-6. Is the explicit Strict Mode run in step 3 enough, or should it be a fixture that stays?
+None open. The second review answered the last round's six: no difference found in step 1, with an
+argument for zero heights (Risks); one more route to a zero height, rounding; hold step 2 whole;
+B4(b) is sound if it clicks an empty last-row date, and B6 has a better control; a sharper mutation
+for U12; and the Strict Mode run is enough. What it couldn't check is what this plan can't either:
+the browser tests and their mutations, the DOM snapshots, the bundle sizes and a run of 7.1.5. Step
+0 and each step's verification do those.
 
 ## Questions for Adam
 
 1. **Dropping step 4** (the list view): agreed? The review agrees.
-2. **`slotMinTime: { days: 0.5 }` is read two ways, and that is a bug today.** Events before noon are
-   kept and drawn at the noon line, and with no height two later events can be drawn over each
-   other. Fix it, in phase 2, so the column takes events from noon? Then step 2 here can follow. Or
-   leave it, and step 2 stays out. Either way steps 0, 1 and 3 go ahead and keep today's result.
+2. **`slotMinTime: { days: 0.5 }` is read two ways, and that is a bug today.** The labels and clicks
+   start at midnight and the canvas at noon. Events before noon are kept and drawn at the noon line,
+   and with no height two later events can be drawn over each other. Fix it in phase 2, with one
+   reading for framing, column, slats, projection and hits? The review says yes. Step 2 here no
+   longer follows from the fix: rounding can still make an empty span, so it stays held until a
+   grouper that keeps today's result is also smaller. Steps 0, 1 and 3 go ahead either way.
 3. **U2 pins a result that may look wrong.** With two rows and a link row, A `[1,2)`, B `[1,3)`,
    C `[1,3)`, D `[1,3)`: on day 2, C shows and B, which comes before it, is hidden. That is what
    7.1.5 does, order isn't strict there, and the test keeps it. The review sees no ticket in it. Say
