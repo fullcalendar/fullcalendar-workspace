@@ -1,21 +1,21 @@
 {
   "name": "@fullcalendar/preact",
-  "version": "7.1.5",
+  "version": "7.2.0",
   "title": "FullCalendar Preact",
   "description": "FullCalendar Preact package for rendering a calendar",
   "dependencies": {
-    "@fullcalendar/core": "workspace:7.1.5"
+    "@fullcalendar/core": "workspace:7.2.0"
   },
   "peerDependencies": {
-    "preact": "^10.29.0",
+    "preact": "^10.29.0 || ^11.0.0",
     "temporal-polyfill": "^1.0.7"
   },
   "devDependencies": {
     "@fullcalendar-scripts/standard": "workspace:*",
     "globby": "^13.1.2",
     "handlebars": "^4.1.2",
-    "preact": "^10.29.8",
-    "temporal-polyfill": "^1.0.7"
+    "preact": "^11.3.0",
+    "temporal-polyfill": "^1.0.9"
   },
   "scripts": {
     "build": "standard-scripts pkg:build",

@@ -73,9 +73,9 @@ async function createEventCalendarConfig(theme: string, themeTitle: string) {
     "title": `EventCalendar (${themeTitle})`,
     "description": `A standard event calendar in the ${themeTitle} theme-flavor`,
     "dependencies": [
-      "@fullcalendar/react@^7.1.5",
+      "@fullcalendar/react@^7.2.0",
       "lucide-react",
-      "temporal-polyfill@^1.0.7"
+      "temporal-polyfill@^1.0.9"
     ],
     "registryDependencies": [
       "button",
@@ -145,10 +145,10 @@ async function createSchedulerConfig(theme: string, themeTitle: string) {
     "title": `Scheduler (${themeTitle})`,
     "description": `A premium event scheduler in the ${themeTitle} theme-flavor`,
     "dependencies": [
-      "@fullcalendar/react@^7.1.5",
-      "@fullcalendar/react-scheduler@^7.1.5",
+      "@fullcalendar/react@^7.2.0",
+      "@fullcalendar/react-scheduler@^7.2.0",
       "lucide-react",
-      "temporal-polyfill@^1.0.7"
+      "temporal-polyfill@^1.0.9"
     ],
     "registryDependencies": [
       `@fullcalendar/${theme}-event-calendar`

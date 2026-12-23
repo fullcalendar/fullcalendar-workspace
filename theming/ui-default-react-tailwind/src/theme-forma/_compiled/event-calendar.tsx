@@ -164,6 +164,7 @@ export function EventCalendar({
   availableViews = eventCalendarAvailableViews,
   addButton,
   plugins: userPlugins = [],
+  className: userClassName,
   buttons: userButtons,
   views: userViews,
   ...restOptions
@@ -175,6 +176,7 @@ export function EventCalendar({
       className={(info) => joinClassNames(
         'text-(--fc-forma-foreground)',
         !(info.borderlessTop || info.borderlessBottom || info.borderlessX) && 'rounded-sm shadow-xs',
+        typeof userClassName === 'function' ? userClassName(info) : userClassName,
       )}
       viewClass={(info) => {
         const hasBorderTop = !info.options.headerToolbar && !info.borderlessTop

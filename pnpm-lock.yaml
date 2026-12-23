@@ -52,26 +52,23 @@ importers:
         specifier: ^16.0.0
         version: 16.2.12(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12)(@angular/platform-browser@16.2.12(@angular/animations@16.2.12(@angular/core@16.2.12))(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12)(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12)(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
       zone.js:
         specifier: ~0.13.0
         version: 0.13.3
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular-devkit/build-angular':
         specifier: ^16.0.2
@@ -106,6 +103,9 @@ importers:
       typescript:
         specifier: ~5.0.2
         version: 5.0.4
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular17:
     dependencies:
@@ -134,26 +134,23 @@ importers:
         specifier: ^17.0.0
         version: 17.3.12(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(@angular/platform-browser@17.3.12(@angular/animations@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10)))(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
       zone.js:
         specifier: ~0.14.2
         version: 0.14.10
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular-devkit/build-angular':
         specifier: ^17.0.3
@@ -188,6 +185,9 @@ importers:
       typescript:
         specifier: ~5.2.2
         version: 5.2.2
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular18:
     dependencies:
@@ -216,26 +216,23 @@ importers:
         specifier: ^18.0.0
         version: 18.2.14(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(@angular/platform-browser@18.2.14(@angular/animations@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10)))(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
       zone.js:
         specifier: ~0.14.3
         version: 0.14.10
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular-devkit/build-angular':
         specifier: ^18.0.2
@@ -270,6 +267,9 @@ importers:
       typescript:
         specifier: ~5.4.2
         version: 5.4.5
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular19:
     dependencies:
@@ -298,26 +298,23 @@ importers:
         specifier: ^19.0.0
         version: 19.2.18(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@19.2.18(@angular/animations@19.2.18(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1)))(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
       zone.js:
         specifier: ~0.15.0
         version: 0.15.1
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular-devkit/build-angular':
         specifier: ^19.0.2
@@ -352,6 +349,9 @@ importers:
       typescript:
         specifier: ~5.6.2
         version: 5.6.3
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular20:
     dependencies:
@@ -374,26 +374,23 @@ importers:
         specifier: ^20.0.0
         version: 20.3.16(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@20.3.16(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
       zone.js:
         specifier: ~0.15.0
         version: 0.15.1
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular/build':
         specifier: ^20.0.4
@@ -428,6 +425,9 @@ importers:
       typescript:
         specifier: ~5.8.2
         version: 5.8.3
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular21:
     dependencies:
@@ -450,23 +450,20 @@ importers:
         specifier: ^21.0.0
         version: 21.1.2(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.1.2(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular/build':
         specifier: ^21.0.4
@@ -486,6 +483,9 @@ importers:
       vitest:
         specifier: ^4.0.8
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular21-scheduler:
     dependencies:
@@ -508,29 +508,26 @@ importers:
         specifier: ^21.0.0
         version: 21.1.2(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.1.2(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       '@fullcalendar/angular-scheduler':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../premium/packages/angular-scheduler/dist
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../premium/packages/vanilla-scheduler/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular/build':
         specifier: ^21.0.4
@@ -550,6 +547,9 @@ importers:
       vitest:
         specifier: ^4.0.8
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/angular22:
     dependencies:
@@ -572,23 +572,20 @@ importers:
         specifier: ^22.0.2
         version: 22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@22.0.2(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1)))(rxjs@7.8.2)
       '@fullcalendar/angular':
-        specifier: ^7.1.5
-        version: file:standard/packages/angular/dist/lib(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/angular/dist/lib(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
-    dependenciesMeta:
-      '@fullcalendar/angular':
-        injected: true
     devDependencies:
       '@angular/build':
         specifier: ^22.0.2
@@ -608,6 +605,9 @@ importers:
       vitest:
         specifier: ^4.0.8
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/angular':
+        injected: true
 
   examples/mui-event-calendar:
     dependencies:
@@ -618,11 +618,11 @@ importers:
         specifier: ^11.13.5
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.2.4))(@types/react@19.2.14)(react@19.2.4)
       '@fullcalendar/mui':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../theming/ui-mui/dist
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.9)
       '@mui/material':
         specifier: ^7.3.8
         version: 7.3.8(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.2.4))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.2.4))(@types/react@19.2.14)(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -633,11 +633,8 @@ importers:
         specifier: ^19.0.4
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -645,6 +642,9 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/mui-scheduler:
     dependencies:
@@ -655,13 +655,13 @@ importers:
         specifier: ^11.13.5
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.2.4))(@types/react@19.2.14)(react@19.2.4)
       '@fullcalendar/mui':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../theming/ui-mui/dist
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../premium/packages/react-scheduler/dist
       '@mui/material':
         specifier: ^7.3.8
@@ -673,11 +673,8 @@ importers:
         specifier: ^19.0.4
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -685,15 +682,18 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/next13:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@next/font':
         specifier: 13.2.3
         version: 13.2.3
@@ -707,8 +707,8 @@ importers:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     dependenciesMeta:
       '@fullcalendar/react':
         injected: true
@@ -718,11 +718,11 @@ importers:
   examples/next13-scheduler:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       next:
         specifier: 13.5.6
         version: 13.5.6(@opentelemetry/api@1.9.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.99.0)
@@ -733,8 +733,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     dependenciesMeta:
       '@fullcalendar/react':
         injected: true
@@ -744,11 +744,11 @@ importers:
   examples/next14:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@next/font':
         specifier: 14.2.15
         version: 14.2.15(next@14.2.22(@opentelemetry/api@1.9.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.99.0))
@@ -762,8 +762,8 @@ importers:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     dependenciesMeta:
       '@fullcalendar/react':
         injected: true
@@ -773,75 +773,75 @@ importers:
   examples/nuxt3:
     dependencies:
       '@fullcalendar/vue3':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vue3/dist
       nuxt:
         specifier: ^3.3.1
         version: 3.21.0(@parcel/watcher@2.5.6)(@types/node@24.10.9)(@vue/compiler-sfc@3.5.27)(cac@6.7.14)(db0@0.3.4)(encoding@0.1.13)(eslint@9.39.2(jiti@2.6.1))(ioredis@5.9.2)(less@4.5.1)(lightningcss@1.32.0)(magicast@0.5.1)(optionator@0.9.4)(rolldown@1.0.0-beta.58)(rollup@4.60.2)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(typescript@6.0.3)(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vue-tsc@3.2.4(typescript@6.0.3))(xml2js@0.6.2)(yaml@2.8.3)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
 
   examples/preact:
     dependencies:
       '@fullcalendar/preact':
-        specifier: ^7.1.5
-        version: file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9)
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/preact':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@preact/preset-vite':
         specifier: ^2.8.0
-        version: 2.10.5(@babel/core@7.29.0)(preact@10.29.8)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
+        version: 2.10.5(@babel/core@7.29.0)(preact@11.3.0)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
       typescript:
         specifier: ^5.5.0
         version: 5.9.3
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/preact':
+        injected: true
 
   examples/preact-scheduler:
     dependencies:
       '@fullcalendar/preact':
-        specifier: ^7.1.5
-        version: file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9)
       '@fullcalendar/preact-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/preact-scheduler/dist(@fullcalendar/preact@file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7))(preact@10.29.8)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/preact-scheduler/dist(@fullcalendar/preact@file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9))(preact@11.3.0)(temporal-polyfill@1.0.9)
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/preact':
-        injected: true
-      '@fullcalendar/preact-scheduler':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@preact/preset-vite':
         specifier: ^2.8.0
-        version: 2.10.5(@babel/core@7.29.0)(preact@10.29.8)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
+        version: 2.10.5(@babel/core@7.29.0)(preact@11.3.0)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
       typescript:
         specifier: ^5.5.0
         version: 5.9.3
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/preact':
+        injected: true
+      '@fullcalendar/preact-scheduler':
+        injected: true
 
   examples/react17:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(temporal-polyfill@1.0.9)
       react:
         specifier: ^17.0.2
         version: 17.0.2
@@ -849,11 +849,8 @@ importers:
         specifier: ^17.0.2
         version: 17.0.2(react@17.0.2)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -861,12 +858,15 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react18:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -874,11 +874,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@types/react':
         specifier: ^18.3.3
@@ -895,12 +892,15 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react18-debug:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -908,11 +908,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -920,18 +917,21 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react18-issue-7619:
     dependencies:
       '@fullcalendar/format-moment':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/format-moment/dist
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       date-fns:
         specifier: ^2.14.0
         version: 2.30.0
@@ -942,13 +942,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
-      '@fullcalendar/react-scheduler':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -956,12 +951,17 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
+      '@fullcalendar/react-scheduler':
+        injected: true
 
   examples/react18-lazy:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -969,11 +969,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -981,12 +978,15 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react18-mobx-typescript:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       mobx:
         specifier: ^6.0.3
         version: 6.15.0
@@ -1000,11 +1000,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@types/react':
         specifier: ^18.3.3
@@ -1021,12 +1018,15 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react18-redux:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -1046,11 +1046,8 @@ importers:
         specifier: ^4.0.0
         version: 4.1.8
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@vitejs/plugin-react':
         specifier: ^4.3.4
@@ -1058,12 +1055,15 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react19:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)
       react:
         specifier: ^19.2.5
         version: 19.2.5
@@ -1071,11 +1071,8 @@ importers:
         specifier: ^19.2.5
         version: 19.2.5(react@19.2.5)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@types/react':
         specifier: ^19.2.14
@@ -1092,15 +1089,18 @@ importers:
       vite:
         specifier: ^5.2.0
         version: 5.4.21(@types/node@24.10.9)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/react19-scheduler:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)
       react:
         specifier: ^19.2.5
         version: 19.2.5
@@ -1108,13 +1108,8 @@ importers:
         specifier: ^19.2.5
         version: 19.2.5(react@19.2.5)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
-      '@fullcalendar/react-scheduler':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@types/react':
         specifier: ^19.2.14
@@ -1131,12 +1126,17 @@ importers:
       vite:
         specifier: ^5.2.0
         version: 5.4.21(@types/node@24.10.9)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
+      '@fullcalendar/react-scheduler':
+        injected: true
 
   examples/remix:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@remix-run/node':
         specifier: ^2.17.4
         version: 2.17.4(typescript@5.9.3)
@@ -1156,11 +1156,8 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@remix-run/dev':
         specifier: ^2.17.4
@@ -1177,15 +1174,18 @@ importers:
       vite:
         specifier: ^6.0.0
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
 
   examples/rollup:
     dependencies:
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^14.0.1
@@ -1200,14 +1200,14 @@ importers:
   examples/rollup-scheduler:
     dependencies:
       fullcalendar:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../premium/packages/vanilla-scheduler/dist
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^14.0.1
@@ -1222,7 +1222,7 @@ importers:
   examples/shadcn-event-calendar:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/react/dist
       '@tailwindcss/vite':
         specifier: ^4.2.2
@@ -1252,8 +1252,8 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.1
@@ -1298,10 +1298,10 @@ importers:
   examples/shadcn-scheduler:
     dependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../standard/packages/react/dist
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
+        specifier: ^7.2.0
         version: link:../../premium/packages/react-scheduler/dist
       '@tailwindcss/vite':
         specifier: ^4.2.2
@@ -1331,8 +1331,8 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.1
@@ -1389,23 +1389,18 @@ importers:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       zod:
         specifier: ^3.21.4
         version: 3.25.76
-    dependenciesMeta:
-      '@fullcalendar/react':
-        injected: true
-      '@fullcalendar/react-scheduler':
-        injected: true
     devDependencies:
       '@fullcalendar/react':
-        specifier: ^7.1.5
-        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@fullcalendar/react-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       '@types/eslint':
         specifier: ^8.21.3
         version: 8.56.12
@@ -1433,18 +1428,20 @@ importers:
       typescript:
         specifier: ^5.0.2
         version: 5.9.3
+    dependenciesMeta:
+      '@fullcalendar/react':
+        injected: true
+      '@fullcalendar/react-scheduler':
+        injected: true
 
   examples/typescript:
     dependencies:
       fullcalendar:
-        specifier: ^7.1.5
-        version: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      fullcalendar:
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       typescript:
         specifier: ^5.5.0
@@ -1452,23 +1449,21 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      fullcalendar:
+        injected: true
 
   examples/typescript-scheduler:
     dependencies:
       fullcalendar:
-        specifier: ^7.1.5
-        version: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9)
       fullcalendar-scheduler:
-        specifier: ^7.1.5
-        version: file:premium/packages/vanilla-scheduler/dist(fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7))(temporal-polyfill@1.0.7)
+        specifier: ^7.2.0
+        version: file:premium/packages/vanilla-scheduler/dist(fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
-    dependenciesMeta:
-      fullcalendar:
-        injected: true
-      fullcalendar-scheduler:
-        injected: true
+        specifier: ^1.0.9
+        version: 1.0.9
     devDependencies:
       typescript:
         specifier: ^5.5.0
@@ -1476,26 +1471,26 @@ importers:
       vite:
         specifier: ^6.0.11
         version: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
+    dependenciesMeta:
+      fullcalendar:
+        injected: true
+      fullcalendar-scheduler:
+        injected: true
 
   examples/vue3:
     dependencies:
       '@fullcalendar/vue3':
-        specifier: ^7.1.5
-        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
+        specifier: ^7.2.0
+        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))
       '@fullcalendar/vue3-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
+        specifier: ^7.2.0
+        version: file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       vue:
         specifier: ^3.2.45
         version: 3.5.27(typescript@4.9.5)
-    dependenciesMeta:
-      '@fullcalendar/vue3':
-        injected: true
-      '@fullcalendar/vue3-scheduler':
-        injected: true
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: ^4.0.0
@@ -1509,12 +1504,17 @@ importers:
       vue-tsc:
         specifier: ^1.0.11
         version: 1.8.27(typescript@4.9.5)
+    dependenciesMeta:
+      '@fullcalendar/vue3':
+        injected: true
+      '@fullcalendar/vue3-scheduler':
+        injected: true
 
   examples/vue3-primevue:
     dependencies:
       '@fullcalendar/vue3':
-        specifier: ^7.1.5
-        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@5.9.3))
+        specifier: ^7.2.0
+        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@5.9.3))
       '@primeuix/themes':
         specifier: ^2.0.2
         version: 2.0.3
@@ -1525,14 +1525,11 @@ importers:
         specifier: ^4.5.4
         version: 4.5.4(vue@3.5.27(typescript@5.9.3))
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       vue:
         specifier: ^3.5.24
         version: 3.5.27(typescript@5.9.3)
-    dependenciesMeta:
-      '@fullcalendar/vue3':
-        injected: true
     devDependencies:
       '@types/node':
         specifier: ^24.10.1
@@ -1552,26 +1549,24 @@ importers:
       vue-tsc:
         specifier: ^3.1.4
         version: 3.2.4(typescript@5.9.3)
+    dependenciesMeta:
+      '@fullcalendar/vue3':
+        injected: true
 
   examples/vue3-scheduler:
     dependencies:
       '@fullcalendar/vue3':
-        specifier: ^7.1.5
-        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
+        specifier: ^7.2.0
+        version: file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))
       '@fullcalendar/vue3-scheduler':
-        specifier: ^7.1.5
-        version: file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
+        specifier: ^7.2.0
+        version: file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       vue:
         specifier: ^3.2.45
         version: 3.5.27(typescript@4.9.5)
-    dependenciesMeta:
-      '@fullcalendar/vue3':
-        injected: true
-      '@fullcalendar/vue3-scheduler':
-        injected: true
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: ^4.0.0
@@ -1585,6 +1580,11 @@ importers:
       vue-tsc:
         specifier: ^1.0.11
         version: 1.8.27(typescript@4.9.5)
+    dependenciesMeta:
+      '@fullcalendar/vue3':
+        injected: true
+      '@fullcalendar/vue3-scheduler':
+        injected: true
 
   premium/packages/angular-scheduler:
     devDependencies:
@@ -1613,16 +1613,16 @@ importers:
         specifier: ^16.2.0
         version: 16.2.12(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/compiler@16.2.12)(@angular/core@16.2.12)(@angular/platform-browser@16.2.12(@angular/animations@16.2.12(@angular/core@16.2.12))(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12))
       '@fullcalendar/angular':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/angular/dist/lib
       '@types/jasmine':
         specifier: ~4.3.0
         version: 4.3.6
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla-scheduler/dist
       jasmine-core:
         specifier: ~4.6.0
@@ -1646,8 +1646,8 @@ importers:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.1.3
         version: 5.1.6
@@ -1659,13 +1659,13 @@ importers:
   premium/packages/lwc-scheduler:
     dependencies:
       '@fullcalendar/lwc':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/lwc-calendar
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla-scheduler/dist
     devDependencies:
       '@salesforce/cli':
@@ -1702,34 +1702,34 @@ importers:
   premium/packages/preact-scheduler:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../../standard/scripts
       '@fullcalendar/preact':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/preact/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   premium/packages/react-scheduler:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../../standard/scripts
       '@fullcalendar/react':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/react/dist
       '@testing-library/react':
         specifier: ^16.3.2
@@ -1750,8 +1750,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       vitest:
         specifier: ^4.0.16
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
@@ -1760,20 +1760,20 @@ importers:
   premium/packages/vanilla-scheduler:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar/preact':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/preact/dist
       '@fullcalendar/preact-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../preact-scheduler/dist
       '@types/archiver':
         specifier: ^5.3.4
@@ -1785,8 +1785,8 @@ importers:
         specifier: ^13.1.2
         version: 13.2.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   premium/packages/vanilla-scheduler-tests:
@@ -1829,10 +1829,10 @@ importers:
   premium/packages/vanilla-scheduler-w-react:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
       fullcalendar-w-react:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla-w-react/dist
       react:
         specifier: ^19.2.3
@@ -1842,10 +1842,10 @@ importers:
         version: 19.2.4(react@19.2.4)
     devDependencies:
       '@fullcalendar/react':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/react/dist
       '@fullcalendar/react-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../react-scheduler/dist
       '@types/react':
         specifier: ^19.2.9
@@ -1854,31 +1854,31 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.10)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   premium/packages/vue3-scheduler:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar/vue3':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vue3/dist
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla-scheduler/dist
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       vue:
         specifier: ^3.2.41
         version: 3.5.27(typescript@6.0.3)
@@ -1887,24 +1887,24 @@ importers:
   premium/packages/web-component-scheduler:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/core-types/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar/web-component':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/web-component/dist
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../standard/packages/vanilla/dist
       fullcalendar-scheduler:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla-scheduler/dist
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   scripts:
@@ -1977,7 +1977,7 @@ importers:
         specifier: ~4.3.0
         version: 4.3.6
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla/dist
       jasmine-core:
         specifier: ~4.6.0
@@ -2004,8 +2004,8 @@ importers:
         specifier: ~7.8.0
         version: 7.8.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.1.3
         version: 5.1.6
@@ -2020,7 +2020,7 @@ importers:
         specifier: workspace:*
         version: link:../../scripts
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
       bootstrap:
         specifier: ^5.3.8
@@ -2036,14 +2036,14 @@ importers:
         specifier: workspace:*
         version: link:../../scripts
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/format-luxon3:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2056,14 +2056,14 @@ importers:
         specifier: ^3.0.0
         version: 3.7.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/format-moment:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2073,28 +2073,28 @@ importers:
         specifier: ^2.29.1
         version: 2.30.1
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/google-calendar:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/icalendar:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2104,14 +2104,14 @@ importers:
         specifier: ^2.0.0
         version: 2.2.1
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/lwc-calendar:
     dependencies:
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla/dist
     devDependencies:
       '@lwc/eslint-plugin-lwc':
@@ -2136,7 +2136,7 @@ importers:
   standard/packages/preact:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2149,17 +2149,17 @@ importers:
         specifier: ^4.1.2
         version: 4.7.8
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/react:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2190,8 +2190,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -2216,7 +2216,7 @@ importers:
         version: 17.0.2(react@17.0.2)
       temporal-polyfill:
         specifier: ^1.0.1
-        version: 1.0.7
+        version: 1.0.9
       vitest:
         specifier: ^4.0.16
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
@@ -2237,7 +2237,7 @@ importers:
         version: 18.3.1(react@18.3.1)
       temporal-polyfill:
         specifier: ^1.0.1
-        version: 1.0.7
+        version: 1.0.9
       vitest:
         specifier: ^4.0.16
         version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
@@ -2245,7 +2245,7 @@ importers:
   standard/packages/rrule:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
     devDependencies:
       '@fullcalendar-scripts/standard':
@@ -2255,8 +2255,8 @@ importers:
         specifier: ^2.6.0
         version: 2.8.1
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/theme-fork:
@@ -2280,28 +2280,28 @@ importers:
         specifier: ^7.29.0
         version: 7.29.0
       '@fullcalendar/angular':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../angular/dist/lib
       '@fullcalendar/angular-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../premium/packages/angular-scheduler/dist
       '@fullcalendar/preact':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../preact/dist
       '@fullcalendar/preact-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../premium/packages/preact-scheduler/dist
       '@fullcalendar/react':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../react/dist
       '@fullcalendar/react-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../premium/packages/react-scheduler/dist
       '@fullcalendar/vue3':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vue3/dist
       '@fullcalendar/vue3-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../premium/packages/vue3-scheduler/dist
       '@tailwindcss/node':
         specifier: 4.2.2
@@ -2328,17 +2328,20 @@ importers:
         specifier: ^0.25.12
         version: 0.25.12
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla/dist
       fullcalendar-scheduler:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../../premium/packages/vanilla-scheduler/dist
       playwright:
         specifier: ^1.58.1
         version: 1.58.1
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
+      preact10:
+        specifier: npm:preact@^10.29.0
+        version: preact@10.29.8
       react:
         specifier: ^19.2.3
         version: 19.2.5
@@ -2371,17 +2374,17 @@ importers:
   standard/packages/vanilla:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
       '@fullcalendar/preact':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../preact/dist
       '@types/archiver':
         specifier: ^5.3.4
@@ -2396,8 +2399,8 @@ importers:
         specifier: ^4.1.2
         version: 4.7.8
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/vanilla-tests:
@@ -2412,8 +2415,8 @@ importers:
         specifier: ^0.5.40
         version: 0.5.48
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
@@ -2470,7 +2473,7 @@ importers:
   standard/packages/vanilla-w-react:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
       react:
         specifier: ^19.2.3
@@ -2483,7 +2486,7 @@ importers:
         specifier: workspace:*
         version: link:../../scripts
       '@fullcalendar/react':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../react/dist
       '@types/react':
         specifier: ^19.2.9
@@ -2498,18 +2501,18 @@ importers:
         specifier: ^4.1.2
         version: 4.7.8
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/packages/vue3:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
@@ -2524,7 +2527,7 @@ importers:
         specifier: ^2.4.6
         version: 2.4.6
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla/dist
       globby:
         specifier: ^13.1.2
@@ -2536,8 +2539,8 @@ importers:
         specifier: ^1.58.1
         version: 1.58.1
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -2555,17 +2558,17 @@ importers:
   standard/packages/web-component:
     dependencies:
       '@fullcalendar/core':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../core-types/dist
       preact:
-        specifier: ^10.29.8
-        version: 10.29.8
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@fullcalendar-scripts/standard':
         specifier: workspace:*
         version: link:../../scripts
       fullcalendar:
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../vanilla/dist
       globby:
         specifier: ^13.1.2
@@ -2574,8 +2577,8 @@ importers:
         specifier: ^4.1.2
         version: 4.7.8
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   standard/scripts:
@@ -2819,8 +2822,8 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       tw-animate-css:
         specifier: ^1.3.4
         version: 1.4.0
@@ -2858,8 +2861,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -2888,8 +2891,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -2903,8 +2906,8 @@ importers:
         specifier: workspace:*
         version: link:../../premium/packages/react-scheduler/dist
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -2933,8 +2936,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -2963,8 +2966,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -2993,8 +2996,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -3038,8 +3041,8 @@ importers:
         specifier: ^19.1.0
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -3047,10 +3050,10 @@ importers:
   theming/ui-mui:
     devDependencies:
       '@fullcalendar/react':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../standard/packages/react/dist
       '@fullcalendar/react-scheduler':
-        specifier: workspace:7.1.5
+        specifier: workspace:7.2.0
         version: link:../../premium/packages/react-scheduler/dist
       '@mui/icons-material':
         specifier: ^7.1.2
@@ -3071,8 +3074,8 @@ importers:
         specifier: ^19.1.0
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
     publishDirectory: ./dist
 
   theming/ui-mui-tailwind:
@@ -3120,8 +3123,8 @@ importers:
         specifier: ^19.1.0
         version: 19.2.4(react@19.2.4)
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -3189,8 +3192,8 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       temporal-polyfill:
-        specifier: ^1.0.7
-        version: 1.0.7
+        specifier: ^1.0.9
+        version: 1.0.9
       typescript:
         specifier: ~5.7.2
         version: 5.7.3
@@ -7490,27 +7493,27 @@ packages:
     peerDependencies:
       '@angular/common': 16 - 22
       '@angular/core': 16 - 22
-      fullcalendar: workspace:7.1.5
+      fullcalendar: workspace:7.2.0
       temporal-polyfill: ^1.0.7
 
   '@fullcalendar/preact-scheduler@file:premium/packages/preact-scheduler/dist':
     resolution: {directory: premium/packages/preact-scheduler/dist, type: directory}
     peerDependencies:
-      '@fullcalendar/preact': workspace:7.1.5
-      preact: ^10.29.0
+      '@fullcalendar/preact': workspace:7.2.0
+      preact: ^10.29.0 || ^11.0.0
       temporal-polyfill: ^1.0.7
 
   '@fullcalendar/preact@file:standard/packages/preact/dist':
     resolution: {directory: standard/packages/preact/dist, type: directory}
     hasBin: true
     peerDependencies:
-      preact: ^10.29.0
+      preact: ^10.29.0 || ^11.0.0
       temporal-polyfill: ^1.0.7
 
   '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist':
     resolution: {directory: premium/packages/react-scheduler/dist, type: directory}
     peerDependencies:
-      '@fullcalendar/react': workspace:7.1.5
+      '@fullcalendar/react': workspace:7.2.0
       react: ^17 || ^18 || ^19
       react-dom: ^17 || ^18 || ^19
       temporal-polyfill: ^1.0.7
@@ -7526,7 +7529,7 @@ packages:
   '@fullcalendar/vue3-scheduler@file:premium/packages/vue3-scheduler/dist':
     resolution: {directory: premium/packages/vue3-scheduler/dist, type: directory}
     peerDependencies:
-      '@fullcalendar/vue3': workspace:7.1.5
+      '@fullcalendar/vue3': workspace:7.2.0
       temporal-polyfill: ^1.0.7
       vue: ^3.0.11
 
@@ -15825,7 +15828,7 @@ packages:
   fullcalendar-scheduler@file:premium/packages/vanilla-scheduler/dist:
     resolution: {directory: premium/packages/vanilla-scheduler/dist, type: directory}
     peerDependencies:
-      fullcalendar: workspace:7.1.5
+      fullcalendar: workspace:7.2.0
       temporal-polyfill: ^1.0.7
 
   fullcalendar@file:standard/packages/vanilla/dist:
@@ -20035,6 +20038,14 @@ packages:
       preact-render-to-string:
         optional: true
 
+  preact@11.3.0:
+    resolution: {integrity: sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==}
+    peerDependencies:
+      preact-render-to-string: '>=6.7.0'
+    peerDependenciesMeta:
+      preact-render-to-string:
+        optional: true
+
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
@@ -21725,14 +21736,14 @@ packages:
     engines: {node: '>=18'}
     deprecated: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-  temporal-polyfill@1.0.7:
-    resolution: {integrity: sha512-/qHG5yJUCFRAYrlo/4zgFsV7p+cSnGJjtpd3c3sKB3ayuIln3U0nthfKa9MoMl0nY7NAjrru5/w0BMjcAxg9MA==}
+  temporal-polyfill@1.0.9:
+    resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
 
   temporal-spec@1.0.1:
     resolution: {integrity: sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==}
 
-  temporal-utils@1.0.4:
-    resolution: {integrity: sha512-4mAcgbWlaxe+gn23gk8g0iHxCVGVOhKzSCfF5HM3lfvH8BdT+/pBmH/R/E4CrIse+koUgs8ThkPzCLnui6Fi8w==}
+  temporal-utils@1.0.5:
+    resolution: {integrity: sha512-8gRTzLbYDO3e4riWZ+wbKQ70Q8A5j8EI7fpSPgni151f/dDg26mPwfin1d/xk0TssDGuPE3hNfUwWsZf9DZi3A==}
 
   term-size@2.2.1:
     resolution: {integrity: sha512-wK0Ri4fOGjv/XPy8SBHZChl8CM7uMc5VML7SqiQ0zG7+J5Vr+RMQDoHa2CNT6KHUnTGIXH34UDMkPzAUyapBZg==}
@@ -28610,143 +28621,143 @@ snapshots:
 
   '@fontsource-variable/roboto@5.2.9': {}
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12)(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@16.2.12(@angular/core@16.2.12)(rxjs@7.8.2))(@angular/core@16.2.12)(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 16.2.12(@angular/core@16.2.12)(rxjs@7.8.2)
       '@angular/core': 16.2.12(@angular/compiler@16.2.12)(rxjs@7.8.2)(zone.js@0.13.3)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 17.3.12(@angular/core@17.3.12(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2)
       '@angular/core': 17.3.12(rxjs@7.8.2)(zone.js@0.14.10)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2))(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 18.2.14(@angular/core@18.2.14(rxjs@7.8.2)(zone.js@0.14.10))(rxjs@7.8.2)
       '@angular/core': 18.2.14(rxjs@7.8.2)(zone.js@0.14.10)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 19.2.18(@angular/core@19.2.18(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 19.2.18(rxjs@7.8.2)(zone.js@0.15.1)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 20.3.16(@angular/core@20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 20.3.16(@angular/compiler@20.3.16)(rxjs@7.8.2)(zone.js@0.15.1)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 21.1.2(@angular/core@21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 21.1.2(@angular/compiler@21.1.2)(rxjs@7.8.2)(zone.js@0.15.1)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/angular@file:standard/packages/angular/dist/lib(@angular/common@22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(fullcalendar@standard+packages+vanilla+dist)(temporal-polyfill@1.0.9)':
     dependencies:
       '@angular/common': 22.0.2(@angular/core@22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2)
       '@angular/core': 22.0.2(@angular/compiler@22.0.2)(rxjs@7.8.2)(zone.js@0.15.1)
       fullcalendar: link:standard/packages/vanilla/dist
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
       tslib: 2.8.1
 
-  '@fullcalendar/preact-scheduler@file:premium/packages/preact-scheduler/dist(@fullcalendar/preact@file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7))(preact@10.29.8)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/preact-scheduler@file:premium/packages/preact-scheduler/dist(@fullcalendar/preact@file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9))(preact@11.3.0)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      '@fullcalendar/preact': file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      '@fullcalendar/preact': file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9)
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/preact@file:standard/packages/preact/dist(preact@10.29.8)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/preact@file:standard/packages/preact/dist(preact@11.3.0)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      '@fullcalendar/react': file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)
+      '@fullcalendar/react': file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react-scheduler@file:premium/packages/react-scheduler/dist(@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9))(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      '@fullcalendar/react': file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)
+      '@fullcalendar/react': file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.7)':
+  '@fullcalendar/react@file:standard/packages/react/dist(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(temporal-polyfill@1.0.9)':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
       react: 19.2.5
       react-dom: 19.2.5(react@19.2.5)
-      temporal-polyfill: 1.0.7
+      temporal-polyfill: 1.0.9
 
-  '@fullcalendar/vue3-scheduler@file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))':
+  '@fullcalendar/vue3-scheduler@file:premium/packages/vue3-scheduler/dist(@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5)))(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      '@fullcalendar/vue3': file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      '@fullcalendar/vue3': file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
       vue: 3.5.27(typescript@4.9.5)
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@4.9.5))':
+  '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@4.9.5))':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
       vue: 3.5.27(typescript@4.9.5)
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.7)(vue@3.5.27(typescript@5.9.3))':
+  '@fullcalendar/vue3@file:standard/packages/vue3/dist(temporal-polyfill@1.0.9)(vue@3.5.27(typescript@5.9.3))':
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
       vue: 3.5.27(typescript@5.9.3)
     transitivePeerDependencies:
       - preact-render-to-string
@@ -29385,49 +29396,25 @@ snapshots:
     dependencies:
       tslib: 2.6.3
 
-  '@jsonjoy.com/base64@1.1.2(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
-
   '@jsonjoy.com/base64@17.65.0(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
-
-  '@jsonjoy.com/base64@17.65.0(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
 
   '@jsonjoy.com/buffers@1.2.1(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
 
-  '@jsonjoy.com/buffers@1.2.1(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
-
   '@jsonjoy.com/buffers@17.65.0(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
-
-  '@jsonjoy.com/buffers@17.65.0(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
 
   '@jsonjoy.com/codegen@1.0.0(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
 
-  '@jsonjoy.com/codegen@1.0.0(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
-
   '@jsonjoy.com/codegen@17.65.0(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
-
-  '@jsonjoy.com/codegen@17.65.0(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
 
   '@jsonjoy.com/fs-core@4.56.10(tslib@2.6.3)':
     dependencies:
@@ -29435,13 +29422,6 @@ snapshots:
       '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.6.3)
       thingies: 2.5.0(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/fs-core@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      thingies: 2.5.0(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jsonjoy.com/fs-fsa@4.56.10(tslib@2.6.3)':
     dependencies:
@@ -29451,21 +29431,9 @@ snapshots:
       thingies: 2.5.0(tslib@2.6.3)
       tslib: 2.6.3
 
-  '@jsonjoy.com/fs-fsa@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-core': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      thingies: 2.5.0(tslib@2.8.1)
-      tslib: 2.8.1
-
   '@jsonjoy.com/fs-node-builtins@4.56.10(tslib@2.6.3)':
     dependencies:
       tslib: 2.6.3
-
-  '@jsonjoy.com/fs-node-builtins@4.56.10(tslib@2.8.1)':
-    dependencies:
-      tslib: 2.8.1
 
   '@jsonjoy.com/fs-node-to-fsa@4.56.10(tslib@2.6.3)':
     dependencies:
@@ -29474,22 +29442,10 @@ snapshots:
       '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.6.3)
       tslib: 2.6.3
 
-  '@jsonjoy.com/fs-node-to-fsa@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-fsa': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      tslib: 2.8.1
-
   '@jsonjoy.com/fs-node-utils@4.56.10(tslib@2.6.3)':
     dependencies:
       '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/fs-node-utils@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jsonjoy.com/fs-node@4.56.10(tslib@2.6.3)':
     dependencies:
@@ -29502,28 +29458,11 @@ snapshots:
       thingies: 2.5.0(tslib@2.6.3)
       tslib: 2.6.3
 
-  '@jsonjoy.com/fs-node@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-core': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-print': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-snapshot': 4.56.10(tslib@2.8.1)
-      glob-to-regex.js: 1.2.0(tslib@2.8.1)
-      thingies: 2.5.0(tslib@2.8.1)
-      tslib: 2.8.1
-
   '@jsonjoy.com/fs-print@4.56.10(tslib@2.6.3)':
     dependencies:
       '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.6.3)
       tree-dump: 1.1.0(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/fs-print@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      tree-dump: 1.1.0(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jsonjoy.com/fs-snapshot@4.56.10(tslib@2.6.3)':
     dependencies:
@@ -29532,14 +29471,6 @@ snapshots:
       '@jsonjoy.com/json-pack': 17.65.0(tslib@2.6.3)
       '@jsonjoy.com/util': 17.65.0(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/fs-snapshot@4.56.10(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/buffers': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/json-pack': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/util': 17.65.0(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jsonjoy.com/json-pack@1.21.0(tslib@2.6.3)':
     dependencies:
@@ -29555,14 +29486,14 @@ snapshots:
 
   '@jsonjoy.com/json-pack@1.21.0(tslib@2.8.1)':
     dependencies:
-      '@jsonjoy.com/base64': 1.1.2(tslib@2.8.1)
-      '@jsonjoy.com/buffers': 1.2.1(tslib@2.8.1)
-      '@jsonjoy.com/codegen': 1.0.0(tslib@2.8.1)
-      '@jsonjoy.com/json-pointer': 1.0.2(tslib@2.8.1)
-      '@jsonjoy.com/util': 1.9.0(tslib@2.8.1)
+      '@jsonjoy.com/base64': 1.1.2(tslib@2.6.3)
+      '@jsonjoy.com/buffers': 1.2.1(tslib@2.6.3)
+      '@jsonjoy.com/codegen': 1.0.0(tslib@2.6.3)
+      '@jsonjoy.com/json-pointer': 1.0.2(tslib@2.6.3)
+      '@jsonjoy.com/util': 1.9.0(tslib@2.6.3)
       hyperdyperid: 1.2.0
-      thingies: 2.5.0(tslib@2.8.1)
-      tree-dump: 1.1.0(tslib@2.8.1)
+      thingies: 2.5.0(tslib@2.6.3)
+      tree-dump: 1.1.0(tslib@2.6.3)
       tslib: 2.8.1
 
   '@jsonjoy.com/json-pack@17.65.0(tslib@2.6.3)':
@@ -29577,39 +29508,16 @@ snapshots:
       tree-dump: 1.1.0(tslib@2.6.3)
       tslib: 2.6.3
 
-  '@jsonjoy.com/json-pack@17.65.0(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/base64': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/buffers': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/codegen': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/json-pointer': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/util': 17.65.0(tslib@2.8.1)
-      hyperdyperid: 1.2.0
-      thingies: 2.5.0(tslib@2.8.1)
-      tree-dump: 1.1.0(tslib@2.8.1)
-      tslib: 2.8.1
-
   '@jsonjoy.com/json-pointer@1.0.2(tslib@2.6.3)':
     dependencies:
       '@jsonjoy.com/codegen': 1.0.0(tslib@2.6.3)
       '@jsonjoy.com/util': 1.9.0(tslib@2.6.3)
       tslib: 2.6.3
 
-  '@jsonjoy.com/json-pointer@1.0.2(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/codegen': 1.0.0(tslib@2.8.1)
-      '@jsonjoy.com/util': 1.9.0(tslib@2.8.1)
-      tslib: 2.8.1
-
   '@jsonjoy.com/json-pointer@17.65.0(tslib@2.6.3)':
     dependencies:
       '@jsonjoy.com/util': 17.65.0(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/json-pointer@17.65.0(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/util': 17.65.0(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jsonjoy.com/util@1.9.0(tslib@2.6.3)':
     dependencies:
@@ -29619,8 +29527,8 @@ snapshots:
 
   '@jsonjoy.com/util@1.9.0(tslib@2.8.1)':
     dependencies:
-      '@jsonjoy.com/buffers': 1.2.1(tslib@2.8.1)
-      '@jsonjoy.com/codegen': 1.0.0(tslib@2.8.1)
+      '@jsonjoy.com/buffers': 1.2.1(tslib@2.6.3)
+      '@jsonjoy.com/codegen': 1.0.0(tslib@2.6.3)
       tslib: 2.8.1
 
   '@jsonjoy.com/util@17.65.0(tslib@2.6.3)':
@@ -29628,12 +29536,6 @@ snapshots:
       '@jsonjoy.com/buffers': 17.65.0(tslib@2.6.3)
       '@jsonjoy.com/codegen': 17.65.0(tslib@2.6.3)
       tslib: 2.6.3
-
-  '@jsonjoy.com/util@17.65.0(tslib@2.8.1)':
-    dependencies:
-      '@jsonjoy.com/buffers': 17.65.0(tslib@2.8.1)
-      '@jsonjoy.com/codegen': 17.65.0(tslib@2.8.1)
-      tslib: 2.8.1
 
   '@jspm/core@2.1.0': {}
 
@@ -31598,12 +31500,12 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@preact/preset-vite@2.10.5(@babel/core@7.29.0)(preact@10.29.8)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
+  '@preact/preset-vite@2.10.5(@babel/core@7.29.0)(preact@11.3.0)(rollup@4.60.2)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/plugin-transform-react-jsx': 7.28.6(@babel/core@7.29.0)
       '@babel/plugin-transform-react-jsx-development': 7.27.1(@babel/core@7.29.0)
-      '@prefresh/vite': 2.4.12(preact@10.29.8)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
+      '@prefresh/vite': 2.4.12(preact@11.3.0)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
       '@rollup/pluginutils': 5.3.0(rollup@4.60.2)
       babel-plugin-transform-hook-names: 1.0.2(@babel/core@7.29.0)
       debug: 4.4.3(supports-color@8.1.1)
@@ -31619,20 +31521,20 @@ snapshots:
 
   '@prefresh/babel-plugin@0.5.3': {}
 
-  '@prefresh/core@1.5.9(preact@10.29.8)':
+  '@prefresh/core@1.5.9(preact@11.3.0)':
     dependencies:
-      preact: 10.29.8
+      preact: 11.3.0
 
   '@prefresh/utils@1.2.1': {}
 
-  '@prefresh/vite@2.4.12(preact@10.29.8)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
+  '@prefresh/vite@2.4.12(preact@11.3.0)(vite@6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
     dependencies:
       '@babel/core': 7.29.0
       '@prefresh/babel-plugin': 0.5.3
-      '@prefresh/core': 1.5.9(preact@10.29.8)
+      '@prefresh/core': 1.5.9(preact@11.3.0)
       '@prefresh/utils': 1.2.1
       '@rollup/pluginutils': 4.2.1
-      preact: 10.29.8
+      preact: 11.3.0
       vite: 6.4.1(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
     transitivePeerDependencies:
       - supports-color
@@ -34960,10 +34862,10 @@ snapshots:
       vite: 7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
       vue: 3.5.27(typescript@6.0.3)
 
-  '@vitest/browser-playwright@4.0.18(playwright@1.58.1)(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)':
+  '@vitest/browser-playwright@4.0.18(playwright@1.58.1)(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)':
     dependencies:
-      '@vitest/browser': 4.0.18(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)
-      '@vitest/mocker': 4.0.18(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
+      '@vitest/browser': 4.0.18(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)
+      '@vitest/mocker': 4.0.18(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
       playwright: 1.58.1
       tinyrainbow: 3.0.3
       vitest: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
@@ -34987,9 +34889,9 @@ snapshots:
       - utf-8-validate
       - vite
 
-  '@vitest/browser@4.0.18(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)':
+  '@vitest/browser@4.0.18(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)':
     dependencies:
-      '@vitest/mocker': 4.0.18(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
+      '@vitest/mocker': 4.0.18(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))
       '@vitest/utils': 4.0.18
       magic-string: 0.30.21
       pixelmatch: 7.1.0
@@ -35030,15 +34932,6 @@ snapshots:
       '@vitest/utils': 4.0.18
       chai: 6.2.2
       tinyrainbow: 3.0.3
-
-  '@vitest/mocker@4.0.18(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
-    dependencies:
-      '@vitest/spy': 4.0.18
-      estree-walker: 3.0.3
-      magic-string: 0.30.21
-    optionalDependencies:
-      vite: 7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)
-    optional: true
 
   '@vitest/mocker@4.0.18(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))':
     dependencies:
@@ -39189,20 +39082,20 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  fullcalendar-scheduler@file:premium/packages/vanilla-scheduler/dist(fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7))(temporal-polyfill@1.0.7):
+  fullcalendar-scheduler@file:premium/packages/vanilla-scheduler/dist(fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9):
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      fullcalendar: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7)
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      fullcalendar: file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9)
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
     transitivePeerDependencies:
       - preact-render-to-string
 
-  fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.7):
+  fullcalendar@file:standard/packages/vanilla/dist(temporal-polyfill@1.0.9):
     dependencies:
       '@fullcalendar/core': link:standard/packages/core-types/dist
-      preact: 10.29.8
-      temporal-polyfill: 1.0.7
+      preact: 11.3.0
+      temporal-polyfill: 1.0.9
     transitivePeerDependencies:
       - preact-render-to-string
 
@@ -41791,19 +41684,19 @@ snapshots:
 
   memfs@4.56.10(tslib@2.8.1):
     dependencies:
-      '@jsonjoy.com/fs-core': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-fsa': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-to-fsa': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-print': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/fs-snapshot': 4.56.10(tslib@2.8.1)
-      '@jsonjoy.com/json-pack': 1.21.0(tslib@2.8.1)
-      '@jsonjoy.com/util': 1.9.0(tslib@2.8.1)
-      glob-to-regex.js: 1.2.0(tslib@2.8.1)
-      thingies: 2.5.0(tslib@2.8.1)
-      tree-dump: 1.1.0(tslib@2.8.1)
+      '@jsonjoy.com/fs-core': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-fsa': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-node': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-node-builtins': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-node-to-fsa': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-node-utils': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-print': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/fs-snapshot': 4.56.10(tslib@2.6.3)
+      '@jsonjoy.com/json-pack': 1.21.0(tslib@2.6.3)
+      '@jsonjoy.com/util': 1.9.0(tslib@2.6.3)
+      glob-to-regex.js: 1.2.0(tslib@2.6.3)
+      thingies: 2.5.0(tslib@2.6.3)
+      tree-dump: 1.1.0(tslib@2.6.3)
       tslib: 2.8.1
 
   merge-descriptors@1.0.3: {}
@@ -44744,6 +44637,8 @@ snapshots:
 
   preact@10.29.8: {}
 
+  preact@11.3.0: {}
+
   prelude-ls@1.2.1: {}
 
   prettier@2.8.8: {}
@@ -46848,14 +46743,14 @@ snapshots:
       minizlib: 3.1.0
       yallist: 5.0.0
 
-  temporal-polyfill@1.0.7:
+  temporal-polyfill@1.0.9:
     dependencies:
       temporal-spec: 1.0.1
-      temporal-utils: 1.0.4
+      temporal-utils: 1.0.5
 
   temporal-spec@1.0.1: {}
 
-  temporal-utils@1.0.4: {}
+  temporal-utils@1.0.5: {}
 
   term-size@2.2.1: {}
 
@@ -48117,7 +48012,7 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@types/node': 24.10.9
-      '@vitest/browser-playwright': 4.0.18(playwright@1.58.1)(vite@7.3.0(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)
+      '@vitest/browser-playwright': 4.0.18(playwright@1.58.1)(vite@7.3.2(@types/node@24.10.9)(jiti@2.6.1)(less@4.5.1)(lightningcss@1.32.0)(sass@1.97.1)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3))(vitest@4.0.18)
       jsdom: 27.4.0
     transitivePeerDependencies:
       - jiti

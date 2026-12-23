@@ -1,12 +1,16 @@
 import React from 'react'
-import { mergeViewOptionsMap } from '@fullcalendar/react/protected-api'
+import { joinFuncishClassNames, mergeViewOptionsMap } from '@fullcalendar/react/protected-api'
 import FullCalendar from '@fullcalendar/react'
 import { defaultUiEventCalendarOptions, params } from '@fullcalendar/theme-forma-tailwind/ui-default-options-event-calendar'
 import { createSlots } from '@fullcalendar/theme-forma-tailwind/slots'
 import { eventCalendarAvailableViews, eventCalendarPlugins } from '@fullcalendar/theme-common/event-calendar'
 import { EventCalendarProps } from '../lib/event-calendar-props'
 
-const { buttons: defaultButtons, ...restOptionDefaults } = defaultUiEventCalendarOptions.optionDefaults
+const {
+  className: defaultClassName,
+  buttons: defaultButtons,
+  ...restOptionDefaults
+} = defaultUiEventCalendarOptions.optionDefaults
 
 const slots = createSlots(params)
 
@@ -14,6 +18,7 @@ export function EventCalendar({
   availableViews = eventCalendarAvailableViews,
   addButton,
   plugins: userPlugins = [],
+  className: userClassName,
   buttons: userButtons,
   views: userViews,
   ...restOptions
@@ -21,6 +26,7 @@ export function EventCalendar({
   return (
     <FullCalendar
       initialView={availableViews[0]}
+      className={joinFuncishClassNames(defaultClassName, userClassName, 'className')}
       plugins={[...eventCalendarPlugins, ...userPlugins]}
 
       /* Toolbar

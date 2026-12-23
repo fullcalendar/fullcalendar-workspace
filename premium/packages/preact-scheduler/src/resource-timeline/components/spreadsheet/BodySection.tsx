@@ -5,7 +5,7 @@ import { GroupCell, GroupRow, ResourceRow, ROW_BORDER_WIDTH } from '../../rows'
 import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'
-import { ColSpec } from '../../col-options'
+import type { ProcessedColSpec } from '../../col-options'
 import { ItemPosition } from '../../virtual/virtualizer'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 
@@ -17,7 +17,7 @@ export interface BodySectionProps {
   groupColPositions: ItemPosition<GroupCell>[][] // by group column
   displayedRowCnt: number // every shown row, not only the rendered ones
   colWidths: number[] | undefined
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   rowInnerHeightRefMap: RefMap<string, number>
   headerRowSpan: number
   indentWidth: number | undefined
@@ -64,7 +64,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
             return (
               <ResourceGroupSubrow
                 key={groupKey}
-                colSpec={group.spec}
+                colSpec={props.colSpecs[colIndex]}
                 rowSpan={groupCell.rowSpan}
                 fieldValue={group.value}
                 className={classNames.fillX}

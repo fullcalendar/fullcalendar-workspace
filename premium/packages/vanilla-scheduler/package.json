@@ -1,23 +1,23 @@
 {
   "name": "fullcalendar-scheduler",
-  "version": "7.1.5",
+  "version": "7.2.0",
   "title": "FullCalendar Scheduler (Vanilla JS)",
   "description": "FullCalendar Vanilla JS Scheduler package",
   "dependencies": {
-    "@fullcalendar/core": "workspace:7.1.5",
-    "preact": "^10.29.8"
+    "@fullcalendar/core": "workspace:7.2.0",
+    "preact": "^11.3.0"
   },
   "peerDependencies": {
-    "fullcalendar": "workspace:7.1.5",
+    "fullcalendar": "workspace:7.2.0",
     "temporal-polyfill": "^1.0.7"
   },
   "devDependencies": {
     "@types/archiver": "^5.3.4",
-    "@fullcalendar/preact": "workspace:7.1.5",
-    "@fullcalendar/preact-scheduler": "workspace:7.1.5",
+    "@fullcalendar/preact": "workspace:7.2.0",
+    "@fullcalendar/preact-scheduler": "workspace:7.2.0",
     "archiver": "^7.0.1",
     "globby": "^13.1.2",
-    "temporal-polyfill": "^1.0.7"
+    "temporal-polyfill": "^1.0.9"
   },
   "scripts": {
     "build": "standard-scripts pkg:build",

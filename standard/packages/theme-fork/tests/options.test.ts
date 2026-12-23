@@ -47,23 +47,25 @@ describe('options', () => {
     return 'ok'
   }
 
-  it('fails with section 7\'s codes', () => {
+  it('distinguishes missing and invalid inputs from unsupported variants', () => {
     expect(codeOf({ theme: 'bootstrap5' as any })).toBe('UNSUPPORTED_VARIANT')
-    expect(codeOf({ theme: 'nope' as any })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ theme: 'nope' as any })).toBe('INVALID_INPUT')
     expect(codeOf({ theme: undefined })).toBe('INPUT_MISSING')
     expect(codeOf({ palette: 'purple' })).toBe('UNSUPPORTED_VARIANT') // Classic has one palette
-    expect(codeOf({ theme: 'monarch', palette: 'nope' })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ theme: 'monarch', palette: 'nope' })).toBe('INVALID_INPUT')
     expect(codeOf({ theme: 'monarch', palette: 'red' })).toBe('ok')
     expect(codeOf({ styling: undefined })).toBe('INPUT_MISSING')
-    expect(codeOf({ styling: 'sass' as any })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ styling: 'sass' as any })).toBe('INVALID_INPUT')
+    expect(codeOf({ colorScheme: 'auto' as any })).toBe('INVALID_INPUT')
+    expect(codeOf({ outDir: 'a\nb' })).toBe('INVALID_INPUT')
     expect(codeOf({ colorScheme: undefined })).toBe('INPUT_MISSING')
     expect(codeOf({ colorScheme: 'class' })).toBe('INPUT_MISSING')
-    expect(codeOf({ colorScheme: 'class', darkClass: '.dark' })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ colorScheme: 'class', darkClass: '.dark' })).toBe('INVALID_INPUT')
     expect(codeOf({ colorScheme: 'attr' })).toBe('INPUT_MISSING')
-    expect(codeOf({ colorScheme: 'attr', darkAttr: 'data.theme' })).toBe('UNSUPPORTED_VARIANT')
-    expect(codeOf({ theme: 'monarch', palette: 'constructor' })).toBe('UNSUPPORTED_VARIANT')
-    expect(codeOf({ prefix: 'fc-' })).toBe('UNSUPPORTED_VARIANT')
-    expect(codeOf({ prefix: '1x-' })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ colorScheme: 'attr', darkAttr: 'data.theme' })).toBe('INVALID_INPUT')
+    expect(codeOf({ theme: 'monarch', palette: 'constructor' })).toBe('INVALID_INPUT')
+    expect(codeOf({ prefix: 'fc-' })).toBe('INVALID_INPUT')
+    expect(codeOf({ prefix: '1x-' })).toBe('INVALID_INPUT')
     expect(codeOf({ prefix: 'cal-' })).toBe('ok')
     expect(codeOf({ colorScheme: 'class', darkClass: 'fc-classic-flex' })).toBe('UNSUPPORTED_VARIANT')
     expect(codeOf({ colorScheme: 'class', darkClass: 'cal-hidden', prefix: 'cal-' })).toBe('UNSUPPORTED_VARIANT')
@@ -74,9 +76,13 @@ describe('options', () => {
     expect(codeOf({ colorScheme: 'class', darkClass: 'fc-classic-size-4', scheduler: false })).toBe('ok')
   })
 
-  it('warns about a prefix it doesn\'t use', () => {
-    const result = forkReact({ ...base, styling: 'tailwind', prefix: 'cal-' })
-    expect(result.warnings).toEqual(['The prefix is only for the css styling, so "cal-" isn\'t used'])
+  it('rejects a prefix outside a full plain CSS fork', () => {
+    expect(codeOf({ styling: 'tailwind', prefix: 'cal-' })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ styling: 'css-modules', prefix: 'cal-' })).toBe('UNSUPPORTED_VARIANT')
+    expect(codeOf({ paletteOnly: true, prefix: 'cal-' })).toBe('UNSUPPORTED_VARIANT')
+    // @ts-expect-error A palette-only fork has no class prefix.
+    expect(() => forkWebComponent({ theme: 'classic', paletteOnly: true, prefix: 'cal-' }))
+      .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VARIANT' }))
   })
 
   it('lists the themes', () => {
@@ -146,29 +152,25 @@ describe('Vue, Angular and the Web Component', () => {
     ])
   })
 
-  it('tell a Vue or Angular app to move its own content into the fork, after the render step', () => {
+  it('explain Vue slots and Angular templates after the render step', () => {
     const steps = (fork: typeof forkAngular, scheduler: boolean) => (
       fork({ theme: 'classic', styling: 'css', colorScheme: 'prop', outDir: 'src/theme', scheduler }).instructions.steps
     )
     const vue = steps(forkVue, true)
+    const slotStep = 'Keep your slots on <EventCalendar>, which forwards them to <FullCalendar>'
     expect(vue[vue.findIndex((step) => step.startsWith('Render <Scheduler>')) + 1]).toBe(
-      'Move any slots you passed to <FullCalendar> into the template of src/theme/EventCalendar.vue (or of ' +
-      'src/theme/Scheduler.vue, for the resource views\' content): a fork\'s content is edited in its own files',
+      slotStep + '. To pass slots to <Scheduler>, copy the $slots loop from src/theme/EventCalendar.vue into ' +
+      'src/theme/Scheduler.vue, after the existing slots inside <EventCalendar>',
     )
     expect(vue.join('\n')).not.toContain('and slots')
-    expect(steps(forkVue, false)).toContain(
-      'Move any slots you passed to <FullCalendar> into the template of src/theme/EventCalendar.vue: a fork\'s ' +
-      'content is edited in its own files',
-    )
+    expect(steps(forkVue, false)).toContain(slotStep)
     const angular = steps(forkAngular, true)
+    const templateTarget = 'inside <full-calendar> in src/theme/event-calendar.component.html. ' +
+      'To keep a template in your app, return its TemplateRef from the matching content callback'
     expect(angular[angular.findIndex((step) => step.startsWith('Render <scheduler>')) + 1]).toBe(
-      'Move any <ng-template>s you had inside <full-calendar> into src/theme/event-calendar.component.html (or ' +
-      'src/theme/scheduler.component.html, for the resource views\' content): the fork\'s components take none',
+      'Move any <ng-template>s (including resource templates) ' + templateTarget,
     )
-    expect(steps(forkAngular, false)).toContain(
-      'Move any <ng-template>s you had inside <full-calendar> into src/theme/event-calendar.component.html: the ' +
-      'fork\'s component takes none',
-    )
+    expect(steps(forkAngular, false)).toContain('Move any <ng-template>s ' + templateTarget)
     for (const fork of [forkReact, forkVanilla]) {
       expect(steps(fork, true).join('\n')).not.toContain('Move any')
     }
@@ -211,7 +213,8 @@ describe('Vue, Angular and the Web Component', () => {
   })
 
   it('give the Web Component palettes only', () => {
-    expect(() => forkWebComponent({ theme: 'classic', styling: 'css', colorScheme: 'prop' }))
+    // @ts-expect-error The Web Component requires paletteOnly: true.
+    expect(() => forkWebComponent({ theme: 'classic' }))
       .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VARIANT' }))
     const result = forkWebComponent({ theme: 'monarch', palette: 'red', paletteOnly: true, colorScheme: 'class', darkClass: 'dark' })
     expect(Object.keys(result.files)).toEqual(['palette.css'])
@@ -222,6 +225,31 @@ describe('Vue, Angular and the Web Component', () => {
       '@fullcalendar/web-component/themes/monarch',
       '@fullcalendar/web-component/themes/monarch/theme.styles',
     ])
+    expect(result.instructions.steps.join(' ')).toContain('class on <full-calendar> or an ancestor')
     expect(listWebComponentThemes().stylings).toEqual([])
+  })
+
+  it('defaults Web Component palettes to an app-controlled attribute', () => {
+    const options = { theme: 'classic', paletteOnly: true } as const
+    const result = forkWebComponent(options)
+    expect(listWebComponentThemes().colorSchemes).toEqual(['attr', 'class', 'media'])
+    expect(result.files['palette.css']).toContain('[data-color-scheme=dark]')
+    expect(result.command).toContain('--color-scheme attr --dark-attr data-color-scheme')
+    expect(result.instructions.steps.join(' ')).toContain('attribute on <full-calendar> or an ancestor')
+    expect(forkWebComponent({ ...options, darkAttr: 'data-theme' }).files['palette.css']).toContain('[data-theme=dark]')
+    expect(forkWebComponent({ ...options, colorScheme: 'media' }).files['palette.css']).toContain('prefers-color-scheme')
+  })
+
+  it('rejects Web Component palette triggers the page would ignore', () => {
+    const options = { theme: 'classic', paletteOnly: true } as const
+    // @ts-expect-error The default mode uses an attribute.
+    expect(() => forkWebComponent({ ...options, darkClass: 'night' }))
+      .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VARIANT', message: expect.stringContaining('darkClass') }))
+    // @ts-expect-error A media query cannot use a custom attribute.
+    expect(() => forkWebComponent({ ...options, colorScheme: 'media', darkAttr: 'data-mode' }))
+      .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VARIANT', message: expect.stringContaining('darkAttr') }))
+    // @ts-expect-error The Web Component rejects prop at compile time and at runtime.
+    expect(() => forkWebComponent({ ...options, colorScheme: 'prop' }))
+      .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VARIANT', message: expect.stringContaining('attr') }))
   })
 })

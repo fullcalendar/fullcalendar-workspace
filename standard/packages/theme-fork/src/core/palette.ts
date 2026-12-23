@@ -30,20 +30,25 @@ export function transformPalette(
       // `(prefers-color-scheme: dark) and (not print)` is invalid, so it never matches
       return css.replace(STOCK_DARK_BLOCK, '@media screen and (prefers-color-scheme: dark) {$1:root {')
   }
-  throw new ThemeForkError('UNSUPPORTED_VARIANT', `Unknown color scheme: ${colorScheme}`)
+  throw new ThemeForkError('INVALID_INPUT', `Unknown color scheme: ${colorScheme}`)
 }
 
 /*
 The selector the dark block gets, for the wiring steps
 */
-export function describeDarkSelector(colorScheme: ColorScheme, darkClass?: string, darkAttr?: string): string {
+export function describeDarkSelector(
+  colorScheme: ColorScheme,
+  darkClass?: string,
+  darkAttr?: string,
+  target = 'an ancestor, such as <html>',
+): string {
   switch (colorScheme) {
     case 'prop':
       return 'the `colorScheme` option, which sets `data-color-scheme="dark"`'
     case 'class':
-      return `a \`${darkClass}\` class on an ancestor, such as <html>`
+      return `a \`${darkClass}\` class on ${target}`
     case 'attr':
-      return `a \`${darkAttr}="dark"\` attribute on an ancestor, such as <html>`
+      return `a \`${darkAttr}="dark"\` attribute on ${target}`
     case 'media':
       return 'the operating system\'s setting (`prefers-color-scheme`)'
   }

@@ -12,7 +12,7 @@ All themes start out as configuration files and tailwind classnames and are manu
   - theming/ui-default-react-tailwind/src/theme-*/_compiled/{event-calendar,scheduler}(-simple)?.tsx?
   - For Classic only, theming/ui-default-react-tailwind/src/theme-classic/_compiled/{event-calendar,scheduler}-simple-tailwind.tsx (see [Classic's Size Variables](#classics-size-variables))
 
-The `-simple` compiled files are copy-paste fork templates for end-users. All three reset classnames (see [Reset Classnames](#reset-classnames-root-reset--button-reset--link-reset) below) are obligatory in every `event-calendar-simple` file. The `scheduler-simple` files build on it, so they need none of their own. **Stripping for Tailwind users:** the demo generator strips all three from generated code when the user picks Tailwind (`needsThemeCss === false`) via regex in `theming/demo-react/src/lib/demo-generator-code.ts`.
+The `-simple` compiled files are copy-paste fork templates for end-users. All three reset classnames (see [Reset Classnames](#reset-classnames-root-reset--button-reset--link-reset) below) are obligatory in every `event-calendar-simple` file. The `scheduler-simple` files build on it, so they need none of their own. When the user picks Tailwind (`needsThemeCss === false`), [the demo generator](demo-react/src/lib/demo-generator-code.ts) replaces the exact expression `joinClassNames('root-reset', scopeClass)` with `scopeClass` and removes `button-reset` and `link-reset` by regex. In development, the generator reports an error if the template still contains `root-reset` after the replacement.
 
 ### Classic's Size Variables
 
@@ -143,7 +143,7 @@ The theme fork CLI's API, `@fullcalendar/theme-fork` (standard/packages/theme-fo
 
 MUI forks (`npx @fullcalendar/mui theme-fork`) are made the same way from `theming/ui-mui/src/<theme>/`: the NoPlugins components and the files they import (see [MUI's layers](#muis-layers)), with their `theme.css`. A change there reaches them without a step of its own too, and that package's `tests/mui.test.ts` and `tests-render/mui.test.tsx` check it.
 
-Vue and Angular forks can't take JSX, so each theme also has its content markup written by hand beside its `index.tsx`: `content.vue` (slots) and `content.angular.html` (`<ng-template>`s), whose markup also reads the helpers in `content.vue`'s `<script>`. When you change a theme's `*Content` options or its SVG icons, make the same change in both, and run that package's `pnpm test:render:full`, which renders every theme's forks (Vue's and Angular's among them) next to the stock theme and fails on any difference. The classes in those files need rules in `theme.css` like any other; the package's tests check that too. The format is in `standard/packages/theme-fork/src/prepare/fragment.ts`.
+Vue and Angular forks can't take JSX, so each theme also has its content markup written by hand beside its `index.tsx`: `content.vue` (slots) and `content.angular.html` (`<ng-template>`s), whose markup also reads the helpers in `content.vue`'s `<script>`. When you change a theme's `*Content` options or its SVG icons, make the same change in both. Run `pnpm test:render:verify` in `standard/packages/theme-fork`. It rebuilds the required packages for production and compares every theme's forks with the stock theme in Chromium. The classes in those files need rules in `theme.css` like any other; the package's tests check that too. The format is in `standard/packages/theme-fork/src/prepare/fragment.ts`.
 
 ### What a theme must keep for forks
 
@@ -159,6 +159,7 @@ The build reads each theme's files by their shape, not by running them, so a the
 - Types: only the syntax the TypeScript strip knows (annotations, `as`, `!`, `?`, interfaces, type aliases, `import type`). *(build)*
 - `*Content` callbacks: one plain parameter, `(info) =>`, of a type in `CONTENT_INFO_TYPES` (`src/prepare/content-types.ts`); a new content option is added there. Content options go in `optionDefaults`, never in a view. *(build)*
 - A button with an icon in `optionDefaults.buttons` has nothing but its `iconContent`. *(build)*
+- Keep the root `className` as a single-quoted string or a multiline `(info) => joinClassNames(…)` with a trailing comma. Component forks append the app's classes to it and to `scopeClass`. *(build)*
 - The Tailwind transform drops a whole option when it contains only a reset class, such as `scopeClass: "root-reset"`.
 
 `theme.css`:
@@ -169,7 +170,7 @@ The build reads each theme's files by their shape, not by running them, so a the
 `content.vue` and `content.angular.html`:
 
 - A block for each `*Content` option and, when the theme has any icon buttons, one for the button icons, and nothing else; each block starts and ends at the first column. Vue's blocks are in a `<template>`; Angular's are named `#theme…`, and read `content.vue`'s `<script>`, so they declare no script of their own, and that script declares only `const`s. A bound class's strings are single-quoted, with no escapes. *(build)*
-- **Unchecked in CI:** the markup must draw what `index.tsx`'s JSX draws. Only `pnpm test:render:full` compares every theme. CI's `test:render` compares Classic alone.
+- The markup must draw what `index.tsx`'s JSX draws. Run `pnpm test:render:verify` in `standard/packages/theme-fork` and commit the resulting `render-verification.json` when the [render inputs](../standard/packages/theme-fork/README.md#development) change. CI checks the fingerprint and renders a small sample against the current calendar builds.
 
 Across themes:
 

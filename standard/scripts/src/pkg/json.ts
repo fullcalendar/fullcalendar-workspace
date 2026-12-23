@@ -120,8 +120,8 @@ export async function writeDistPkgJson(
     ...basePkgJson,
     ...pkgJson, // overrides base
     keywords: (basePkgJson.keywords || []).concat(pkgJson.keywords || []),
-    types: `${typesRoot}/index.d.ts`,
-    main: './index' + esmExtension,
+    types: exportsMap['.']?.types,
+    main: exportsMap['.']?.default,
     ...(primaryStylePath ? { style: primaryStylePath } : {}),
     ...(
       primaryGlobalPath

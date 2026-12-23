@@ -13,11 +13,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fullcalendar/react": "^7.1.5",
-    "@fullcalendar/react-scheduler": "^7.1.5",
+    "@fullcalendar/react": "^7.2.0",
+    "@fullcalendar/react-scheduler": "^7.2.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "temporal-polyfill": "^1.0.7"
+    "temporal-polyfill": "^1.0.9"
   },
   "dependenciesMeta": {
     "@fullcalendar/react": {

@@ -132,6 +132,7 @@ export function EventCalendar({
   availableViews = eventCalendarAvailableViews,
   addButton,
   plugins: userPlugins = [],
+  className: userClassName,
   buttons: userButtons,
   views: userViews,
   ...restOptions
@@ -140,7 +141,10 @@ export function EventCalendar({
     <FullCalendar
       plugins={[...eventCalendarPlugins, ...userPlugins]}
       initialView={availableViews[0]}
-      className="gap-5"
+      className={(info) => joinClassNames(
+        'gap-5',
+        typeof userClassName === 'function' ? userClassName(info) : userClassName,
+      )}
       viewClass={(info) => {
         const hasBorderTop = info.options.headerToolbar || !info.borderlessTop
         const hasBorderBottom = info.options.footerToolbar || !info.borderlessBottom

@@ -10,15 +10,14 @@ of switching to dark mode. The Web Component's only kind of fork, and any framew
 `paletteOnly` (generate.ts)
 */
 export function generatePaletteFork(templates: ForkTemplates, input: AnyForkOptions): ForkResult {
-  const { options, theme, warnings } = normalizeOptions(templates, input)
-  return forkPalette(templates, theme, options, warnings)
+  const { options, theme } = normalizeOptions(templates, input)
+  return forkPalette(templates, theme, options)
 }
 
 export function forkPalette(
   templates: ForkTemplates,
   theme: ThemeTemplate,
   options: NormalizedOptions,
-  warnings: string[],
 ): ForkResult {
   const { framework } = templates
   const stock = getStockImports(framework, options.theme, Object.keys(theme.palettes))
@@ -33,7 +32,8 @@ export function forkPalette(
     steps.push(`Remove the import of the stock palette: ${stock.palettes.join(' or ')}`)
     steps.push(`Import ${out}/palette.css in its place`)
   }
-  steps.push(`Dark mode now follows ${describeDarkSelector(options.colorScheme!, options.darkClass, options.darkAttr)}`)
+  const target = framework.name === 'web-component' ? '<full-calendar> or an ancestor' : undefined
+  steps.push(`Dark mode now follows ${describeDarkSelector(options.colorScheme!, options.darkClass, options.darkAttr, target)}`)
 
   const { command, header } = getProvenance(templates, theme, options)
   return {
@@ -46,7 +46,7 @@ export function forkPalette(
       components: [],
       steps,
     },
-    warnings,
+    warnings: [],
   }
 }
 

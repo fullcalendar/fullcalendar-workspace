@@ -10,6 +10,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": [
+        "./README.md",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -46,6 +47,9 @@
     "@fullcalendar/react#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -59,6 +63,9 @@
     "@fullcalendar/preact#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -72,6 +79,7 @@
     "@fullcalendar/mui#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -84,6 +92,9 @@
     "@fullcalendar/vue3#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -97,6 +108,9 @@
     "@fullcalendar/angular#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{lib,src,scripts,config}/**"
       ],
@@ -110,6 +124,9 @@
     "fullcalendar#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],
@@ -123,6 +140,9 @@
     "@fullcalendar/web-component#build": {
       "dependsOn": ["^build", "@fullcalendar/theme-fork#build"],
       "inputs": [
+        "./README.md",
+        "../../skills/**",
+        "../../scripts/src/pkg/skills.ts",
         "./*.{ts,js,cjs,json}",
         "./{src,scripts,config}/**"
       ],

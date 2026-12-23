@@ -1,7 +1,7 @@
 import { PlainMs, DateProfile, SlicedProps, SplittableProps, DayRange, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { TimelineRange } from '../../timeline/TimelineLaneSlicer'
-import { ColSpec } from '../col-options'
+import type { ProcessedColSpec } from '../col-options'
 import { RowModel } from '../rows'
 
 /*
@@ -19,7 +19,7 @@ export interface ResourceTimelineLayoutProps {
   nowMs: ZonedMs // exact instant of nowDate
   todayRange: DayRange
 
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   groupColCnt: number
   superHeaderRendering: any
 

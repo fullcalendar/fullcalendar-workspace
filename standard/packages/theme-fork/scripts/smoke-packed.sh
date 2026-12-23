@@ -2,8 +2,8 @@
 #
 # Packs the six framework packages (and what they depend on from this workspace, and this package),
 # installs them into scratch projects outside the workspace, and runs each one's fork CLI the ways an
-# app would: npx, npm exec, pnpm exec and pnpm dlx. Then a React + Classic fork is type-checked in its
-# scratch project.
+# app would: npx, npm exec, pnpm exec and pnpm dlx. Type-checks the Angular root and locale
+# exports, a React + Classic fork, and the theme-fork API in the scratch projects.
 #
 #   scripts/smoke-packed.sh <work-dir>
 #
@@ -37,10 +37,15 @@ touch "$WORK/.smoke-packed"
 mkdir -p "$PACKS"
 
 # 1. Pack, each from its publish directory
-for dir in react preact vue3 angular vanilla web-component core-types headless-calendar theme-fork; do
-  pkg_dir="$ROOT/standard/packages/$dir"
+pack_package() {
+  local pkg_dir="$1" publish_dir
   publish_dir="$(node -e "console.log(require('$pkg_dir/package.json').publishConfig.directory)")"
   (cd "$pkg_dir/$publish_dir" && "$PNPM" pack --pack-destination "$PACKS" > /dev/null)
+}
+
+frameworks=(react preact vue3 angular vanilla web-component)
+for dir in "${frameworks[@]}" core-types headless-calendar theme-fork; do
+  pack_package "$ROOT/standard/packages/$dir"
 done
 ls "$PACKS"
 
@@ -77,6 +82,25 @@ tarball() { # the tarball of a package name, ex: @fullcalendar/react -> .../full
 }
 
 # 2. A scratch project per package, with the workspace's packages from their tarballs
+# Scheduler points agents to the base package and ships no skills of its own.
+if [ -d "$ROOT/premium/packages" ]; then
+  for dir in "${frameworks[@]}"; do
+    base_pkg="$(node -p "require('$ROOT/standard/packages/$dir/package.json').name")"
+    pack_package "$ROOT/premium/packages/$dir-scheduler"
+    archive="$(tarball "$base_pkg-scheduler")"
+    files="$(tar -tzf "$archive")"
+    if grep -q '^package/skills/' <<< "$files"; then
+      echo "FAIL: $base_pkg-scheduler packed duplicate skills"
+      exit 1
+    fi
+    readme="$(tar -xOf "$archive" package/README.md)"
+    for skill in theming upgrade-to-v7; do
+      grep -Fq "node_modules/$base_pkg/skills/fullcalendar-$dir-$skill/SKILL.md" <<< "$readme"
+    done
+    echo "ok: $base_pkg-scheduler points to the base skills"
+  done
+fi
+
 make_app() { # <dir> <package> <other dependencies as JSON>, besides temporal-polyfill
   local dir="$1" pkg="$2" deps="$3"
   mkdir -p "$dir"
@@ -93,6 +117,38 @@ make_app() { # <dir> <package> <other dependencies as JSON>, besides temporal-po
     cat "$dir/install.log"
     exit 1
   }
+
+  # Check the installed skill paths, including Angular's separately built package.
+  local base="$dir/node_modules/$pkg" source="$ROOT/standard/skills"
+  local framework="${pkg#@fullcalendar/}"
+  if [ "$pkg" = fullcalendar ]; then
+    framework=vanilla
+  fi
+  local prefix="fullcalendar-$framework"
+  local upgrade="$source/upgrade-to-v7"
+  if [ "$framework" != react ]; then
+    upgrade="$upgrade/$framework"
+  fi
+  for skill in theming upgrade-to-v7; do
+    local name="$prefix-$skill"
+    local entry="$base/skills/$name/SKILL.md"
+    grep -Fxq "name: $name" "$entry"
+    grep -Fq "node_modules/$pkg/skills/$name/SKILL.md" "$base/README.md"
+  done
+  # Only frontmatter and the link between the skills change at build time.
+  cmp <(sed '1,/^---$/d' "$source/theming/SKILL.md") <(sed '1,/^---$/d' "$base/skills/$prefix-theming/SKILL.md")
+  cmp <(sed '1,/^---$/d' "$upgrade/SKILL.md") <(sed '1,/^---$/d' "$base/skills/$prefix-upgrade-to-v7/SKILL.md")
+  for file in views.md dates-and-locales.md; do
+    cmp "$source/theming/$file" "$base/skills/$prefix-theming/$file"
+  done
+  local reference="$base/skills/$prefix-upgrade-to-v7/theming.md"
+  grep -Fq "../$prefix-theming/SKILL.md" "$reference"
+  cmp "$upgrade/theming.md" <(sed "s|$prefix-theming/SKILL.md|theming/SKILL.md|g" "$reference")
+  if [ "$(find "$base/skills" -type f | wc -l)" -ne 5 ]; then
+    echo "FAIL: unexpected files in $pkg/skills"
+    exit 1
+  fi
+  echo "ok: $pkg installed both skills and their README paths"
 }
 
 VERSION="$(node -p "require('$ROOT/standard/packages/theme-fork/package.json').version")"
@@ -152,12 +208,46 @@ run_all @fullcalendar/react fullcalendar-react "$(installed "$TOOLS" react react
   classic css EventCalendar.jsx theme.css palette.css
 run_all @fullcalendar/preact fullcalendar-preact "$(installed "$TOOLS" preact)" \
   pulse tailwind EventCalendar.jsx palette.css
-# Vue and Angular themselves aren't installed: the CLI doesn't need them, and offline their trees
-# resolve past what the store has
+# The CLIs work without installing Vue or Angular. The type check below uses the workspace's Angular.
 run_all @fullcalendar/vue3 fullcalendar-vue3 '{}' \
   breezy css-modules EventCalendar.vue theme.module.css palette.css
-run_all @fullcalendar/angular fullcalendar-angular '{}' \
+run_all @fullcalendar/angular fullcalendar-angular "$(installed "$TOOLS" fullcalendar typescript)" \
   monarch css event-calendar.component.ts event-calendar.component.html theme.css palette.css
+
+# Test Angular's root and locale subpaths against the packed Vanilla peer.
+(
+  cd "$WORK/app-fullcalendar-angular"
+  # Resolve the Angular declarations from the workspace without an offline peer install.
+  for peer in core common; do
+    if [ ! -d "$TOOLS/node_modules/@angular/$peer" ]; then
+      echo "Missing @angular/$peer in $TOOLS/node_modules for the packed Angular type check" >&2
+      exit 1
+    fi
+  done
+  ln -s "$TOOLS/node_modules/@angular" node_modules/@angular
+  node --input-type=module <<'EOF'
+import assert from 'node:assert/strict'
+import { readdirSync, writeFileSync } from 'node:fs'
+import allLocales from '@fullcalendar/angular/locales-all'
+
+const codes = readdirSync('node_modules/fullcalendar/locales')
+assert.ok(codes.includes('es'))
+assert.equal(codes.length, allLocales.length)
+const imports = ["export { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular'"]
+for (const [i, code] of codes.entries()) {
+  const angular = await import(`@fullcalendar/angular/locales/${code}`)
+  const vanilla = await import(`fullcalendar/locales/${code}`)
+  assert.equal(angular.default, vanilla.default, code)
+  imports.push(`export { default as locale${i} } from '@fullcalendar/angular/locales/${code}'`)
+}
+writeFileSync('angular.mts', imports.join('\n'))
+console.log(`ok: ${codes.length} Angular locale modules match Vanilla`)
+EOF
+  ./node_modules/.bin/tsc --noEmit --strict --module nodenext --target es2022 angular.mts
+  ./node_modules/.bin/tsc --noEmit --strict --module esnext --moduleResolution bundler --target es2022 angular.mts
+  echo "ok: Angular root and locale types resolve with NodeNext and bundler"
+)
+
 run_all fullcalendar fullcalendar '{}' \
   forma css event-calendar.js theme.css palette.css
 
@@ -253,7 +343,7 @@ import { type ForkOptions, generateThemeFork, THEME_NAMES } from '@fullcalendar/
 
 const options: ForkOptions = { theme: 'classic', styling: 'css', colorScheme: 'class', darkClass: 'dark', scheduler: false }
 const counts = [react, preact, vanilla, vue3, angular].map((fork) => Object.keys(fork(options).files).length)
-counts.push(Object.keys(webComponent({ ...options, paletteOnly: true }).files).length)
+counts.push(Object.keys(webComponent({ theme: 'classic', paletteOnly: true }).files).length)
 console.log(listThemes().themes.length === THEME_NAMES.length && typeof generateThemeFork === 'function' ? counts.join(',') : 'FAIL')
 EOF
 result="$(node forks.mts)"

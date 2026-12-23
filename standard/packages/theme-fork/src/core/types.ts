@@ -60,18 +60,18 @@ export interface ForkTemplates<Adapter extends FrameworkAdapter = FrameworkAdapt
 export interface ForkOptions {
   theme: ThemeName
 
-  // How the app switches to dark mode. Required: the API has no default (FORK-CLI.md, "Decided")
+  // Required for standard forks. Web Component and MUI have their own options below.
   colorScheme: ColorScheme
   darkClass?: string // required with colorScheme 'class', ex: 'dark'
   darkAttr?: string // required with colorScheme 'attr', ex: 'data-theme'
 
   palette?: string // defaults to the theme's default palette. Not allowed for Classic
-  paletteOnly?: boolean // write palette.css alone. The options below are then ignored
+  paletteOnly?: boolean // write palette.css alone. Ignores styling, typescript and scheduler
 
   styling?: Styling // required unless paletteOnly
   typescript?: boolean // default true
   scheduler?: boolean // default true: also write the Scheduler component
-  prefix?: string // the class prefix of a css fork. Default `fc-<theme>-`
+  prefix?: string // only for a full css fork. Default `fc-<theme>-`
 
   // Where the CLI writes the fork, as the user typed it. Only for the provenance header and the
   // printed wiring steps. Default '.'
@@ -84,8 +84,17 @@ since an MUI fork's colors come from the app's MUI theme
 */
 export type MuiForkOptions = Omit<ForkOptions, 'colorScheme' | 'darkClass' | 'darkAttr' | 'palette' | 'paletteOnly'>
 
+// The page palette sees the Web Component's host. It defaults to [data-color-scheme=dark].
+export type WebComponentForkOptions = Pick<ForkOptions, 'theme' | 'palette' | 'outDir'> & {
+  paletteOnly: true
+} & (
+  | { colorScheme?: 'attr', darkAttr?: string, darkClass?: never }
+  | { colorScheme: 'class', darkClass: string, darkAttr?: never }
+  | { colorScheme: 'media', darkClass?: never, darkAttr?: never }
+)
+
 // what the generator takes, for any framework
-export type AnyForkOptions = ForkOptions | MuiForkOptions
+export type AnyForkOptions = ForkOptions | MuiForkOptions | WebComponentForkOptions
 
 export interface ForkResult {
   // file name, relative to the fork's directory, to file contents
@@ -99,7 +108,7 @@ export interface ForkResult {
 }
 
 /*
-How to wire the fork into the app (FORK-CLI.md, section 7's `wiring`). Every path in `addImports` and
+How to wire the fork into the app. Every path in `addImports` and
 `components` is relative to the fork's directory, since only the caller knows where the app's files
 are. `steps` says the same in sentences, for printing.
 */
@@ -126,11 +135,11 @@ export interface ForkComponent {
 }
 
 /*
-The codes are section 7's. UNSUPPORTED_VARIANT covers every value the fork can't take (an unknown
-theme or palette, a bad prefix, a framework that can't do the styling), INPUT_MISSING a required
-option left out
+INPUT_MISSING means a required option was omitted. INVALID_INPUT means a value is unknown or
+malformed. UNSUPPORTED_VARIANT means the requested combination isn't available.
 */
 export type ThemeForkErrorCode =
+  | 'INVALID_INPUT'
   | 'UNSUPPORTED_VARIANT'
   | 'INPUT_MISSING'
 

@@ -16,11 +16,11 @@ import { Resource } from '../../../resource/resource'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
 import { ResourceCellInfo } from '../../info-types'
-import { ColSpec } from '../../col-options'
+import type { ProcessedColSpec } from '../../col-options'
 import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
 
 export interface ResourceCellProps extends AriaCellInput {
-  colSpec: ColSpec
+  colSpec: ProcessedColSpec
   resource: Resource
   field: string
   fieldValue: any
@@ -45,7 +45,7 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     resource: props.resource,
     field: props.field,
     fieldValue: props.fieldValue,
-    index: colSpec.index!, // set by processColOptions
+    index: colSpec.index,
     context,
   }), [props.resource, props.field, props.fieldValue, colSpec.index, context])
   let renderHookEl = useRenderHookEl({

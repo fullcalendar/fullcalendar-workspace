@@ -5,6 +5,7 @@ import {
   FunctionComponent,
   forwardRef,
   useState,
+  useMemo,
   useImperativeHandle,
 } from 'react'
 import { flushSync } from 'react-dom'
@@ -75,7 +76,16 @@ export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef
     getApi: () => calendarApi
   }), [])
 
-  const data = store.update(props, /* isRendering = */ true)
+  // `id` is a prop, not an option. keeps the store's options cache when React reuses the props object
+  const optionOverrides = useMemo(() => {
+    if (!('id' in props)) {
+      return props
+    }
+    const { id: _id, ...options } = props
+    return options
+  }, [props])
+
+  const data = store.update(optionOverrides, /* isRendering = */ true)
 
   return (
     <CalendarMediaRoot emitter={data.emitter}>

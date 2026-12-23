@@ -17,7 +17,7 @@ import {
 import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { ResourceRow, TableGroupColCell } from '../rows'
-import { ColSpec, getResourceFieldValue } from '../col-options'
+import { ProcessedColSpec, getResourceFieldValue } from '../col-options'
 import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
 import { ResourceLaneInfo } from '../info-types'
 import { ResourceCell } from './spreadsheet/ResourceCell'
@@ -36,7 +36,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
   nowMs: ZonedMs
   todayRange: DayRange
 
-  colSpecs: ColSpec[]
+  colSpecs: ProcessedColSpec[]
   groupColCnt: number
   timeCanvasClipStart: number
   slotWidth: number | undefined
@@ -71,7 +71,7 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
       {props.groupColCells.map((cell, colIndex) => cell && (
         <ResourceGroupCell
           key={colIndex}
-          colSpec={cell.group.spec}
+          colSpec={props.colSpecs[colIndex]}
           fieldValue={cell.group.value}
           rowSpan={cell.rowSpan}
           borderStart={Boolean(colIndex)}

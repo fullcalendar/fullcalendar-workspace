@@ -1,3 +1,4 @@
+import type { FrameworkAdapter } from './framework.ts'
 import {
   type AnyForkOptions,
   type ColorScheme,
@@ -29,6 +30,14 @@ export interface NormalizedOptions {
 const CLASS_NAME_RE = /^[_a-zA-Z][-\w]*$/ // no leading dash, which a command line reads as a flag
 const ATTR_NAME_RE = /^[_a-zA-Z][-\w]*$/
 
+// The first scheme is the CLI default. Page CSS can't see the Web Component's inner root.
+export function getColorSchemes(framework: FrameworkAdapter): ColorScheme[] {
+  if (framework.noPalettes) {
+    return []
+  }
+  return framework.name === 'web-component' ? ['attr', 'class', 'media'] : [...COLOR_SCHEMES]
+}
+
 /*
 Checks the options against the templates, and fills in the defaults. Throws a ThemeForkError with
 section 7's codes.
@@ -36,11 +45,9 @@ section 7's codes.
 export function normalizeOptions(templates: ForkTemplates, input: AnyForkOptions): {
   options: NormalizedOptions
   theme: ThemeTemplate
-  warnings: string[]
 } {
   // MUI's options lack the palette and dark-mode ones, so they read as not given
   const options: Partial<ForkOptions> & { theme: ThemeName } = input
-  const warnings: string[] = []
   const { framework } = templates
 
   if (!options.theme) {
@@ -52,7 +59,7 @@ export function normalizeOptions(templates: ForkTemplates, input: AnyForkOptions
   const theme = templates.themes[options.theme]
   if (!THEME_NAMES.includes(options.theme) || !theme) {
     throw new ThemeForkError(
-      'UNSUPPORTED_VARIANT',
+      'INVALID_INPUT',
       `Unknown theme "${options.theme}". Themes: ${Object.keys(templates.themes).join(', ')}`,
     )
   }
@@ -81,42 +88,60 @@ export function normalizeOptions(templates: ForkTemplates, input: AnyForkOptions
     }
     if (!Object.hasOwn(theme.palettes, options.palette)) {
       throw new ThemeForkError(
-        'UNSUPPORTED_VARIANT',
+        'INVALID_INPUT',
         `The ${options.theme} theme has no "${options.palette}" palette. Palettes: ${paletteNames.join(', ')}`,
       )
     }
     palette = options.palette
   }
 
-  if (!options.colorScheme && !framework.noPalettes) {
-    throw new ThemeForkError('INPUT_MISSING', 'No color scheme given. Color schemes: ' + COLOR_SCHEMES.join(', '))
+  const schemes = getColorSchemes(framework)
+  const webComponent = framework.name === 'web-component'
+  const {
+    colorScheme = webComponent ? 'attr' : undefined,
+    darkAttr = webComponent ? 'data-color-scheme' : undefined,
+  } = options
+  if (!colorScheme && !framework.noPalettes) {
+    throw new ThemeForkError('INPUT_MISSING', 'No color scheme given. Color schemes: ' + schemes.join(', '))
   }
-  if (options.colorScheme && !COLOR_SCHEMES.includes(options.colorScheme)) {
+  if (webComponent && colorScheme === 'prop') {
     throw new ThemeForkError(
       'UNSUPPORTED_VARIANT',
-      `Unknown color scheme "${options.colorScheme}". Color schemes: ${COLOR_SCHEMES.join(', ')}`,
+      'The Web Component palette cannot see the colorScheme option. Use attr and set data-color-scheme="dark" on <full-calendar> or an ancestor.',
     )
   }
-  if (options.colorScheme === 'class') {
+  if (colorScheme && !schemes.includes(colorScheme)) {
+    throw new ThemeForkError(
+      'INVALID_INPUT',
+      `Unknown color scheme "${colorScheme}". Color schemes: ${schemes.join(', ')}`,
+    )
+  }
+  if (webComponent && options.darkClass !== undefined && colorScheme !== 'class') {
+    throw new ThemeForkError('UNSUPPORTED_VARIANT', 'darkClass requires colorScheme: "class"')
+  }
+  if (webComponent && options.darkAttr !== undefined && colorScheme !== 'attr') {
+    throw new ThemeForkError('UNSUPPORTED_VARIANT', 'darkAttr requires colorScheme: "attr"')
+  }
+  if (colorScheme === 'class') {
     if (!options.darkClass) {
       throw new ThemeForkError('INPUT_MISSING', 'The class color scheme needs a dark class name, ex: dark')
     }
     if (!CLASS_NAME_RE.test(options.darkClass)) {
-      throw new ThemeForkError('UNSUPPORTED_VARIANT', `"${options.darkClass}" isn't a valid class name. Give it without the dot`)
+      throw new ThemeForkError('INVALID_INPUT', `"${options.darkClass}" isn't a valid class name. Give it without the dot`)
     }
   }
-  if (options.colorScheme === 'attr') {
-    if (!options.darkAttr) {
+  if (colorScheme === 'attr') {
+    if (!darkAttr) {
       throw new ThemeForkError('INPUT_MISSING', 'The attr color scheme needs an attribute name, ex: data-theme')
     }
-    if (!ATTR_NAME_RE.test(options.darkAttr)) {
-      throw new ThemeForkError('UNSUPPORTED_VARIANT', `"${options.darkAttr}" isn't a valid attribute name`)
+    if (!ATTR_NAME_RE.test(darkAttr)) {
+      throw new ThemeForkError('INVALID_INPUT', `"${darkAttr}" isn't a valid attribute name`)
     }
   }
 
   // it goes in the header's comment, which a line break would end (U+2028 and U+2029 too, in JavaScript)
   if (options.outDir && /[\x00-\x1f\x7f\u2028\u2029]/.test(options.outDir)) {
-    throw new ThemeForkError('UNSUPPORTED_VARIANT', 'The fork\'s directory has a control character, such as a line break, in its name')
+    throw new ThemeForkError('INVALID_INPUT', 'The fork\'s directory has a control character, such as a line break, in its name')
   }
 
   const paletteOnly = Boolean(options.paletteOnly)
@@ -136,7 +161,7 @@ export function normalizeOptions(templates: ForkTemplates, input: AnyForkOptions
     }
     if (!STYLINGS.includes(options.styling)) {
       throw new ThemeForkError(
-        'UNSUPPORTED_VARIANT',
+        'INVALID_INPUT',
         `Unknown styling "${options.styling}". Styling methods: ${framework.stylings.join(', ')}`,
       )
     }
@@ -151,30 +176,30 @@ export function normalizeOptions(templates: ForkTemplates, input: AnyForkOptions
     if (framework.typescriptOnly && options.typescript === false) {
       throw new ThemeForkError('UNSUPPORTED_VARIANT', `${framework.packageName} forks are always TypeScript`)
     }
-    if (options.prefix !== undefined && styling !== 'css') {
-      warnings.push(`The prefix is only for the css styling, so "${options.prefix}" isn't used`)
-    }
     if (styling === 'css') {
       prefix = options.prefix ?? `fc-${options.theme}-`
       if (prefix === 'fc-') {
-        throw new ThemeForkError('UNSUPPORTED_VARIANT', 'The prefix can\'t be a bare "fc-", which is FullCalendar\'s own')
+        throw new ThemeForkError('INVALID_INPUT', 'The prefix can\'t be a bare "fc-", which is FullCalendar\'s own')
       }
       if (!CLASS_NAME_RE.test(prefix)) {
-        throw new ThemeForkError('UNSUPPORTED_VARIANT', `"${prefix}" can't start a class name`)
+        throw new ThemeForkError('INVALID_INPUT', `"${prefix}" can't start a class name`)
       }
     }
   }
 
+  if (options.prefix !== undefined && styling !== 'css') {
+    throw new ThemeForkError('UNSUPPORTED_VARIANT', 'A prefix requires a full fork with css styling')
+  }
+
   return {
     theme,
-    warnings,
     options: {
       theme: options.theme,
       palette,
       paletteOnly,
-      colorScheme: options.colorScheme ?? null,
-      darkClass: options.colorScheme === 'class' ? options.darkClass : undefined,
-      darkAttr: options.colorScheme === 'attr' ? options.darkAttr : undefined,
+      colorScheme: colorScheme ?? null,
+      darkClass: colorScheme === 'class' ? options.darkClass : undefined,
+      darkAttr: colorScheme === 'attr' ? darkAttr : undefined,
       styling,
       typescript: options.typescript ?? true,
       scheduler: options.scheduler ?? true,
