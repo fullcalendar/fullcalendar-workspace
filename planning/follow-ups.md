@@ -64,8 +64,8 @@ sanctioned yet.
    are all by that key. Same source.
 7. **A resource whose `parentId` matches no resource is never shown,** nor are its children, in any
    resource view, even when `filterResourcesWithEvents` keeps it for its events. Removing a parent
-   promotes its children (`resource-store.ts`), so it's inconsistent. A question for Adam: show them at
-   the top level? Locked as-is by `resource-hierarchy.unit.ts`.
+   promotes its children (`resource-store.ts`), so it's inconsistent. Adam, 2026-12-23: fine as it is.
+   Locked as-is by `resource-hierarchy.unit.ts`.
 
 Behavior locked as-is by the step-0 specs of phase 7b, odd but not clearly bugs (see
 `questions-for-adam.md`, "Phase 7b"): selecting an event needs a touch long-press; drags into DayGrid

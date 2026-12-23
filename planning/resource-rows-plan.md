@@ -479,4 +479,5 @@ Measured after step 3, against the commit before step 0.
 
 One behaviour changes on purpose: `resourceOrder` with an order that isn't consistent (numbers and
 strings in one field, or a missing value beside `0` or `''`) can come out in a different order than
-before. Both orders are accidents of the comparison. It is a CHANGE line in the changelog.
+before. Both orders are accidents of the comparison. It is a CHANGE line in the changelog. Adam,
+2026-12-23: fine.
