@@ -1,6 +1,6 @@
 # Editing events: `setProp` through parsing, validation by scope, and one calendar identity (2026-12-23)
 
-Status: proposal, revised after its second review. Not built. "Today" means 7.1.5.
+Status: proposal, revised after its third review. Not built. "Today" means 7.1.5.
 
 Scope: phase 3 of [refactor-phasing.md](refactor-phasing.md), which is items 4, 3 and 7 of the second
 architecture pass:
@@ -33,9 +33,11 @@ are new. All six are in 7.1.5's code as well.
 
 **One more, which is the branch's and not 7.1.5's.** The second review found that the branch already
 asks `eventOverlap` and `selectOverlap` about other events in a different order than 7.1.5, before
-any step here. A function that keeps state can then decide differently. It comes from the stable
-occurrence ids of an earlier phase. It's written up as R1 below, with what 7.1.5's order is, what
-keeping it would take, and a recommendation. It's question 1.
+any step here. The third found the same for `eventAllow` and the events of a group, and after a
+refetch that gives events in another order. A function that keeps state can then decide differently.
+It comes from the stable event and occurrence ids of an earlier phase. It's written up as R1 below,
+with what 7.1.5's order is, what each of three choices keeps of it, and a recommendation. It's
+question 1.
 
 **The first proposal was too big, and the first review showed it.** It had a field table that parsing
 and `setProp` would both read, a scope list for validation, and a rewrite of the drag classes. Compared
@@ -54,9 +56,9 @@ fix and drops what wasn't needed for it:
 3. **A calendar is recognized by its `CalendarApi`,** in all six places `EventDragging` compares
    calendars. The drag classes are not restructured.
 
-**Size.** By isolated snippets (not builds): `setProp` 61 B more in standard; missing values about
-26 B more in standard and 11 B in the scheduler; the API's date methods saved 50 B; validation by
-scope with B6's fix saved 42 B in standard and 10 B in the scheduler; the two validation fixes and
+**Size.** By isolated snippets (not builds): `setProp` 70 B more in standard; missing values about
+28 B more in standard and 12 B in the scheduler; the API's date methods saved 50 B; validation by
+scope with B6's fix saved 42 B in standard and 1 B in the scheduler; the two validation fixes and
 the calendar identity are not measured yet, with limits of 80 B and 60 B. Each step has a limit, and
 is measured on its own.
 
@@ -78,8 +80,16 @@ through `createCalendarStore`. The same options and events went into both, and v
 as a drag and a selection call it. R1, B6, findings 4 and 5 of the second review, `setProp` and the
 resource rows of B2 were all run this way. Still no DOM and no pointer.
 
+**After the third review,** each of its four corrections was run the same way before it was taken:
+on 7.1.5's modules, on the branch's, and on two copies of the branch's source with parts 1 and 2
+written in, one as the round before had them and one as they are now.
+
 Sizes are min+gzip of a snippet holding only the code that changes, before and after. They show
-direction. A build decides.
+direction. A build decides. Since the third review they're taken with `gzip -cn`, which leaves the
+file's name and time out of the header, so two snippets differ only by their code. The rounds before
+had the name in, which made every figure 15 to 20 B larger and moved some differences by a byte or
+two. Every figure for a step is measured again here. The figures for the alternatives that were
+turned down are the earlier ones.
 
 The scripts were scratch files and aren't in the repo. Each step writes its comparison again as a
 unit test.
@@ -327,21 +337,28 @@ store is a plain object too (`premium/resource/resource-entries.ts:110`). Seen o
   `businessHours`, `ui`, `extendedProps`. `getResources()` throws.
 - `getResourceById('constructor')` throws when no such resource is loaded, where it should give
   `null`. So does `event.getResources()` for an event that names one.
+- **A loaded `constructor` resource with children shows them when `resourcesInitiallyExpanded` is
+  off.** The timeline's rows look a row's expansion up in a plain object too
+  (`premium/resource-timeline/rows.ts:94`), find the function every object has, and read it as
+  "expanded". Found in the third review, which also checked the rest of what the scheduler keys by
+  resource id: linking parents and children worked, and row heights are kept by index.
 
-That's the resource data and its API, not editing. It's listed under "Smaller things" for the phase
-that owns the resource store, and no step here depends on it.
+That's the resource data, its API and the timeline's rows, not editing. It's listed under "Smaller
+things" for the phase that owns the resource store, tracked apart from this plan, and no step here
+depends on it.
 
 Rare, but a crash.
 
-### R1. The branch asks about other events in another order than 7.1.5
+### R1. The branch asks about events in another order than 7.1.5
 
 Not a bug of 7.1.5. A difference the branch has from it, before any step here. Found in the second
-review, and reproduced with 7.1.5's own modules beside the branch's.
+review and widened in the third. Reproduced with 7.1.5's own modules beside the branch's.
 
-One resource, a. `m` is a single event on Monday, in a. `r` and `b` are on Tuesday: `r` in a, `b` a
-background event in no resource. `eventOverlap` and `selectOverlap` log which event they're asked
-about, and refuse only if the first one they're ever asked about is `b`. Then `m` is dragged onto
-Tuesday, and, in a fresh calendar, Tuesday is selected in a. Both gave the same answer every time:
+**The first twelve fixtures.** One resource, a. `m` is a single event on Monday, in a. `r` and `b`
+are on Tuesday: `r` in a, `b` a background event in no resource. `eventOverlap` and `selectOverlap`
+log which event they're asked about, and refuse only if the first one they're ever asked about is
+`b`. Then `m` is dragged onto Tuesday, and, in a fresh calendar, Tuesday is selected in a. Both gave
+the same answer every time:
 
 | | Events, in the order given | 7.1.5 | Branch | Branch, with option B below |
 |---|---|---|---|---|
@@ -358,50 +375,108 @@ Tuesday, and, in a fresh calendar, Tuesday is selected in a. Both gave the same 
 | 11 | nothing in a resource: `r` weekly. Then `addEvent(b)`, single | `r`, `b`: allowed | **`b`: refused** | **`b`: refused** |
 | 12 | as 11, then `next()` and `prev()` | `b`: refused | `b`: refused | `b`: refused |
 
-**Cause.** Validation asks about the other events in the key order of one object, `instances`. A key
-that looks like a whole number comes first, in number order. Any other key follows, in the order it
-was added.
+**Refetches,** from the third review, with the same `m`, `r`, `b` and the same functions. In rows 13
+to 16 one function source gives `m, r, b` the first time and `m, b, r` when `refetchEvents()` is
+called, each event with an `id`. In rows 17 to 20 there are two sources, `m` and `r` in the first and
+`b` in the second, both weekly, none in a resource:
+
+| | Fixture | 7.1.5 | Branch | Branch, with option B |
+|---|---|---|---|---|
+| 13 | `r` and `b` single, `r` in a. After the refetch | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
+| 14 | as 13, nothing in a resource | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
+| 15 | as 13, `r` and `b` weekly | `b`: refused | `b`: refused, but by row 1's difference | **`r`, `b`: allowed** |
+| 16 | as 14, `r` and `b` weekly | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
+| 17 | two sources, at first | `r`, `b`: allowed | `r`, `b`: allowed | `r`, `b`: allowed |
+| 18 | as 17, after the first source alone is refetched | `b`: refused | `b`: refused | `b`: refused |
+| 19 | as 18, then `next()` and `prev()`. Function sources | `r`, `b`: allowed | `r`, `b`: allowed | `r`, `b`: allowed |
+| 20 | as 19, with array sources | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
+
+**A group and `eventAllow`,** from the third review. `r` is weekly on Monday and `b` is a single
+event on Tuesday, in one group and in no resource. `r` is dragged a day, so both move. `eventAllow`
+logs the moving event it's asked about, and refuses only if the first one is `b`:
+
+| | Fixture | 7.1.5 | Branch | Branch, with option B |
+|---|---|---|---|---|
+| 21 | `r` given. Then `addEvent(b)` | `r`, `b`: allowed | **`b`: refused** | **`b`: refused** |
+| 22 | `r`, then `b`, both given | `b`: refused | `b`: refused | `b`: refused |
+| 23 | as 21, then `next()` and `prev()` | `b`: refused | `b`: refused | `b`: refused |
+
+**Cause.** Validation walks two lists in the key order of an object, `instances`: the events being
+moved (`validation/validation.ts:104`), whose `allow` functions are called in that loop (`150` to
+`170`), and for each of them the other events (`120`). A key that looks like a whole number comes
+first, in number order. Any other key follows, in the order it was added.
 
 - **7.1.5:** every instance id is a counter (`createEventInstance`, `structs/event-instance.ts` at the
   tag). So the order is the order the instances were made: single events as they were given, then
-  each recurring event's occurrences, **which are made again, with new ids, on every navigation.**
-  Premium merges "the events in no resource, then the resource's" into one object, and the numbers
-  sort back into that same order.
-- **The branch:** an occurrence's id is its event's id and its start (`events/recurring-event.ts:159`),
-  so that it survives a refetch. That isn't a number. So single events come first, then occurrences
-  in the order they were added. After premium's merge, that's the occurrences in no resource, then
-  the resource's.
+  each recurring event's occurrences. **Occurrences are made again, with new ids, on every
+  navigation. Every event of a source is made again, with new ids, when the source is fetched**
+  (`reducers/eventStore.ts:104` to `141` at the tag). A new `events` array keeps the ids of the
+  objects it had before. Premium merges "the events in no resource, then the resource's" into one
+  object, and the numbers sort back into that same order.
+- **The branch:** an event keeps its internal id when a refetch gives it again
+  (`data-sources/reconcile.ts:37` to `57`), and an occurrence's id is its event's id and its start
+  (`events/recurring-event.ts:159`). The second isn't a number. So single events come first, in the
+  order they were first made, then occurrences in the order they were last put in the store. After
+  premium's merge, that's the occurrences in no resource, then the resource's.
 
-Two differences come out of that:
+Three differences come out of that:
 
 1. **In a resource, an occurrence in no resource is asked about before the resource's own,** whatever
-   order the events were given in. Rows 1 and 8. Scheduler only.
-2. **A single event added after the recurring ones were expanded is asked about before them.** Rows 6
-   and 11. With or without the scheduler. 7.1.5 doesn't keep its own answer here: at the next
-   navigation it makes the occurrences again and gives the branch's (rows 7 and 12).
+   order the events were given in. Rows 1, 8 and 15. Scheduler only.
+2. **A single event added after the recurring ones were expanded comes before them.** Rows 6, 11 and
+   21. With or without the scheduler. 7.1.5 doesn't keep its own answer here: at the next navigation
+   it makes the occurrences again and gives the branch's (rows 7, 12 and 23).
+3. **A fetch makes a source's events again on 7.1.5, in the feed's order and after everything made
+   before. The branch keeps each event where it first was.** Rows 13 to 16: the feed changes its
+   order. Row 20: one of two array sources is refetched, and the next navigation expands by event.
+   With or without the scheduler. Row 18 agrees only because the branch, too, puts a refetched
+   source's occurrences last until the next navigation.
 
-**Who sees it:** only an `eventOverlap` or `selectOverlap` function that keeps something between
-calls, or a log of its calls. `eventAllow` and `selectAllow` aren't affected: they're called per
-event of the change, not per other event. On 800,000 random cases, the branch's validation run with
-its own ids and with 7.1.5's id rule gave the same decision every time, with functions that only log.
-The calls differed in 140 to 155 cases per 100,000 from difference 1 alone, and in 704 to 805 when
-single events were also added after the expansion.
+**Who sees it:** a function that keeps something between calls, or a log of its calls. That's
+`eventOverlap` and `selectOverlap` for the other events, and `eventAllow` for the events of a group
+that move together (row 21). The round before said `eventAllow` wasn't affected. It is: the moving
+events are walked in the same key order. `selectAllow` is called once and isn't. On 800,000 random
+cases, the branch's validation run with its own ids and with 7.1.5's id rule gave the same decision
+every time, with functions that only log. Those cases have one expansion and no refetch, so they
+show differences 1 and 2 and can't show 3.
 
-**What keeping 7.1.5's order would take:**
+**The choices:**
 
 | | What | Result | Size |
 |---|---|---|---|
-| A | Nothing. Pin the branch's order | both differences stay | none |
-| B | A resource's events in the calendar's own order. Step 4b builds each scope's events in one pass over the calendar's events, in place of the merge | difference 1 gone: 0 different decisions and 0 different traces in 400,000 cases against 7.1.5's id rule. Difference 2 stays | saved 6 B by snippet against the merge. Done alone, as a patch of today's function: about 20 B more |
-| C | 7.1.5's order exactly | both gone | not measured. It needs a creation number on every instance, kept across refetches, a new one for every occurrence at every navigation, and a sort of the other events on every validation |
+| A | Nothing. Pin the branch's order | all three differences stay | none |
+| B | A resource's events in the store's own order. Step 4b builds each scope's events in one pass over the calendar's events, in place of the merge | difference 1 gone: 0 different decisions and 0 different traces in 400,000 cases against 7.1.5's id rule. Differences 2 and 3 stay, for the other events and for a group's. Row 15 moves away from 7.1.5's answer: the branch matched it there only because difference 1 hid difference 3 | 1 B more than A by snippet, inside step 4b. The round before said 6 B smaller. That was before B6's whole fix and before explicit empty resource ids were handled (part 4) |
+| C | 7.1.5's order exactly, for the moving events and for the others | all three gone | not estimated. Its own step, with its own estimate and limit, if chosen |
 
-**Recommended: B.** It costs nothing inside step 4b, and it gives the order a rule that can be
-written down: **the calendar's own order, which is single events first, then occurrences, each in
-the order their events were made.** That's also the order a calendar without the scheduler already
-uses on the branch. Difference 2 is not restored: 7.1.5 held that order only until the next
-navigation, and C would bring back the per-navigation ids the stable ones replaced.
+**What B promises, and only this: the store's own order as it is at that moment.** Single events
+first, by internal id, which is the order they were first made in and survives a refetch. Then
+occurrences, in the order they were last put in the store. Run on whole calendars: refetching one of
+two weekly sources moves its occurrences last (row 18), and the next navigation puts every occurrence
+back in the order of its event (rows 19 and 20, `store/reducers/event-store.ts:61`, `104` to
+`115`). A new `events` array with one more event at its front keeps the old events' places, on
+7.1.5 too. That's also the order a calendar without the scheduler already uses on the branch.
 
-Whatever is chosen, step 0 pins all twelve rows, and the changelog says what the order is. Question 1.
+**What C would need.** A creation number on every instance, apart from its id, so ids stay stable:
+
+- given when a single event is first made, and again to every event of a source each time that
+  source is fetched, in the feed's order;
+- given again to every occurrence at every navigation, after the single events;
+- kept when a new `events` array holds the same objects;
+- and a sort by it, of the moving events and of the other events, on every validation.
+
+Each of the four needs its own fixtures, since 7.1.5's order changes at a fetch, at a navigation and
+at an array reset by different rules (rows 7, 12, 19, 20 and 23).
+
+**Recommended: B.** It gives the scheduler the order a calendar without it already has, for 1 B, and
+removes the one difference the scheduler adds. Difference 2 is an order 7.1.5 itself drops at the
+next navigation. Difference 3 is 7.1.5 following the feed's latest order, which the branch gave up
+when it began matching events across fetches so their ids and `EventApi` objects survive. C would
+bring back a number that's renewed at every fetch and navigation, beside those ids. **Against B:** it
+leaves two differences an app can see, and an app whose feed changes its order between fetches, with
+an overlap or `eventAllow` function that depends on who's asked first, would need C.
+
+Whatever is chosen, step 0 pins all twenty-three rows, and the changelog says what the order is.
+Question 1.
 
 ### Smaller things
 
@@ -426,8 +501,13 @@ Whatever is chosen, step 0 pins all twelve rows, and the changelog says what the
   review, not run. The validation call was run here: no `selectAllow` call, and allowed. Not changed
   in this plan: the span `selectAllow` would get has `resource: null`, which no `selectAllow` gets
   today. Pinned.
-- **The resource store's own trouble with ids like `constructor` and `__proto__`:** see B6. Not here.
-  It belongs with the resource store.
+- **The resource store's own trouble with ids like `constructor` and `__proto__`,** and the
+  timeline's expansion lookup: see B6. Not here. They belong with the resource store.
+- **An event created with an `allow` that isn't a function throws at its first drag:** "subjectAllow
+  is not a function". `allow: false`, `0`, `''`, `'x'`, `1` and `true` were run, on the branch. The
+  value is stored as given (`events/event-ui.ts:84`) and called (`validation/validation.ts:167`).
+  TypeScript refuses all of them in an event's input. Not changed: parsing isn't touched. `setProp`
+  doesn't follow parsing for the falsy ones: part 1.
 - **`extendedProps` is frozen after parsing and not after `setExtendedProp`.** After it,
   `Object.isFrozen(event.extendedProps)` is false, so `event.extendedProps.x = 1` edits the stored
   event without `eventChange`. It stays unfrozen through later `setProp` calls and their reverts, and
@@ -601,8 +681,12 @@ setProp(name: string, val: any): void {
       standardProps: { [name === 'id' ? 'publicId' : name]: EVENT_NON_DATE_REFINERS[name](val) },
     })
   } else if (name in EVENT_UI_REFINERS) {
-    // what an event given only this field has. Null or undefined: what one never given it has
-    let source = createEventUi(val == null ? {} : { [name]: EVENT_UI_REFINERS[name](val, name) }, this._context)
+    // what an event given only this field has. Null or undefined: what one never given it has.
+    // A falsy `allow` too, where parsing would store a value that validation then calls
+    let source = createEventUi(
+      val == null || (name === 'allow' && !val) ? {} : { [name]: EVENT_UI_REFINERS[name](val, name) },
+      this._context,
+    )
     let ui: Partial<EventUi> = {}
 
     for (let member of EVENT_UI_MEMBERS[name] || [name]) {
@@ -635,7 +719,7 @@ other 100 are all in this table:
 | Call | Today | After |
 |---|---|---|
 | `setProp('constraint', value)` | nothing | stored as parsing stores it (B1): a string or number as a group id, an object or an array of objects as events. An array of anything else throws, as creating an event with it does |
-| `setProp('allow', value)` | nothing | stored as given (B1). A falsy value clears it |
+| `setProp('allow', value)` | nothing | a function is stored (B1). `null`, `undefined`, `false`, `0` and `''` clear it: see below |
 | `setProp('class', value)` | nothing | a string is stored (B1). Anything else gives `''`, with a warning if it's truthy |
 | `setProp('className', value)`, not a string: `false`, `0`, `true`, `1`, an array, an object, a function | `event.className` is that value | `''`, with a warning if it's truthy, as parsing |
 | `setProp('editable' \| 'startEditable' \| 'durationEditable', value)`, not a boolean | the getters give the value back: `'false'`, `''`, `0`, `1`, an array | a boolean, as parsing: `'false'` and `1` give `true`, `''` and `0` give `false`. What the event may do is the same, since today's value was read as truthy or not |
@@ -648,7 +732,20 @@ other 100 are all in this table:
 
 For every value that isn't `null` or `undefined`, the def after `setProp(name, value)` equals, in the
 members the field decides, the def of an event created with that value. By construction: it's the
-same function.
+same function. **With one exception, `allow` given `false`, `0` or `''`.**
+
+**A falsy `allow` clears it, which is not what parsing does.** An event created with `allow: false`
+stores `false`, reads back `null` from `event.allow`, and throws "subjectAllow is not a function" at
+its next drag (see "Smaller things"). The round before had `setProp` do the same, while its table
+said a falsy value clears. Found in the third review, and run on a copy of the source with the
+round's code: after `setProp('allow', false)`, `0` or `''`, the getter gave `null` and the next drag
+threw. With the condition above, on a second copy: nothing is stored, the getter gives `null`, and
+the drag is validated and allowed, from an event that had no `allow` and from one whose `allow`
+refused everything. Step 1's test validates a drag after each of the five clearing values.
+
+A value that's truthy and not a function (`'x'`, `1`, `true`) is still stored as parsing stores it,
+and still throws at the next drag, as an event created with it does. Refusing those too would be
+8 B more by snippet and a second exception. Not proposed.
 
 **`null` and `undefined`, per field,** read back after the call:
 
@@ -682,16 +779,18 @@ the second. Its tests stay too: `setProp('resourceEditable', …)` works (#5166)
 `setProp('resourceId' | 'resourceIds', …)` is refused with no `eventChange`. The warning's advice for
 those two stays wrong unless Adam wants it fixed (question 6).
 
-**Size:** 61 B more by snippet (710 B to 771 B). The fix has to add the member list and the call.
+**Size:** 70 B more by snippet (695 B to 765 B). The fix has to add the member list and the call.
+The falsy `allow` is 11 B of it.
 
 ### 2. Missing values, if Adam agrees
 
-One condition, where the bug is. The value is read once:
+One condition, where the bug is. The value is read once, and today's `in` stays:
 
 ```ts
 // options/refine.ts
 for (let propName in refiners) {
-  let val = input[propName]
+  // `in`, as today: an input that isn't an object still throws here
+  let val = propName in input ? input[propName] : null
 
   if (val != null) { // given as null or undefined is not given
     refined[propName] = refiners[propName](val, propName)
@@ -705,7 +804,17 @@ calendar doesn't know is kept with its value, as today, so `custom: undefined` s
 
 **Read once,** because an input may have getters. The plan's earlier wording tested `input[propName]`
 and then read it again. Run with a `title` getter that gives "A" and then "B": today stores "A" from
-one read, the earlier wording stored "B" from two, and this stores "A" from one.
+one read, the earlier wording stored "B" from two, and this stores "A" from one. That's through
+`refineProps` and through `addEvent`. An `events` array reads an input twice today, once for the copy
+it keeps to match later arrays (`data-sources/reconcile.ts:57`) and once to parse, so there the
+title is "B" before and after. The specs use `addEvent`.
+
+**`in` stays, because an input may not be an object.** `constraint: ['a']` is parsed as an event
+whose input is the string "a", and `'display' in 'a'` throws. The round before read `input[propName]`
+with no `in`, which doesn't throw for a string. Found in the third review, and run on the two
+copies: with the round's line, an event created with `constraint: ['a']` got a constraint with no
+start and no end, which any drop passes. With `in` kept, it throws at creation and in `setProp`, as
+creation does today. `[1]` and `[null]` the same.
 
 It covers all six callers: events, event sources, resources, resource sources, `select()`'s input and
 the data of an element dragged in. That's every row of B2's two tables but one. Whether sources and
@@ -717,15 +826,22 @@ nothing":
 
 ```ts
 // interactions/drag-meta.ts, in parseDragMeta
-create: 'create' in raw ? Boolean(raw.create) : true, // only a missing key means yes
+create: refined.create ?? !('create' in raw), // only a missing key means yes
 ```
 
-That's today's reading, written out: with the key there, `Boolean` of the value, and `true` without
-it. Run for `{}`, `false`, `true`, `null`, `undefined`, `0` and `''`: the same as today for each.
-Without this line, `create: null` and `create: undefined` would start adding an event and firing
-`eventReceive` after `drop`, and the drag would be validated as an event where today it's validated
-as a selection. If Adam wants `create` in as well, it's that, in the changelog, with both traces
-pinned first.
+That's today's reading: with the key there, `Boolean` of the value, and `true` without it. The
+value was already read and refined once, and this line doesn't read it again. Run through
+`parseDragMeta` for `{}`, `false`, `true`, `null`, `undefined`, `0`, `''` and `'no'`: the same as
+today for each. Without this line, `create: null` and `create: undefined` would start adding an
+event and firing `eventReceive` after `drop`, and the drag would be validated as an event where
+today it's validated as a selection. If Adam wants `create` in as well (question 2, (c)), the line
+is `refined.create ?? true`, step 2's two expectations for `null` and `undefined` turn to "creates",
+and it's in the changelog, with both traces pinned first.
+
+The round before had `'create' in raw ? Boolean(raw.create) : true`, which reads the value a second
+time. Found in the third review, and run through `parseDragMeta` with a `create` getter that gives
+`false` and then `true`: today, one read and no event; the round's line, two reads and an event;
+this line, one read and no event. A getter that gives `null` and then `true`: the same three.
 
 **A plugin's refiner stops getting `null` and `undefined`.** One that turned `null` into a value gets
 nothing to turn, as for a missing key today. Seen: a `room` refiner that gives "none" for `null`
@@ -749,8 +865,11 @@ does.
 and premium's `setProp('resourceEditable', null)` stores `undefined`. The third column of part 1's
 table is this, run.
 
-**Size,** by snippet: `refineProps` and `create`, 10 B more (260 B to 270 B). `setProp`'s part, 16 B
-more (771 B to 787 B). Premium's, 11 B more (284 B to 295 B).
+**Size,** by snippet: `refineProps` and `create`, 14 B more (242 B to 256 B), 4 B of it for the two
+corrections of the third review. `setProp`'s part, 14 B more (765 B to 779 B). Premium's, 12 B more
+(268 B to 280 B). So 28 B in standard against a limit of 30 B. If a build puts it over, `setProp`'s
+part waits for a later step, the five fields together, and step 1's expectations and docs stay as
+they are.
 
 ### 3. The API asks no permission, if Adam agrees
 
@@ -778,7 +897,7 @@ and `hasEnd` changes, `forceEventDuration` on and off):
   `allDay`, `hasEnd` and `zonelessInput`, in all 20,000.
 - Against today's API path, 6,214 results differ. Every one has an event with its own lock.
 
-**Size:** saved 50 B by snippet (277 B to 227 B).
+**Size:** saved 50 B by snippet (263 B to 213 B).
 
 ### 4. Validation: scopes
 
@@ -865,9 +984,12 @@ Three things about the hook stay as they are with `isPropsValid`, and step 4a's 
 - **The calendar's data is read once, at the start, and that's what gets split.** An `allow` or
   overlap function that changes the calendar in the middle doesn't change which events the later
   scopes hold.
-- **Inside a scope, the two reads that are live today stay live:** the selection's settings, and the
-  calendar's events when looking up the event to hand an `allow` function
-  (`validation/validation.ts:80`, `148`, `188`).
+- **Inside a scope, the reads that are live today stay live, and stay inside the loops:** the
+  selection's settings; the calendar's events when looking up the event to hand an `allow` function
+  (`validation/validation.ts:80`, `148`, `188`); and the `EventApi` an overlap function gets for
+  another event, which is the calendar's live one (`validation/validation.ts:138`,
+  `api/live-api.ts:44`). Seen in the third review: renaming event y inside the call about x, and the
+  call about y gets the new title. None of these lookups is hoisted out of its loop.
 - **The last plugin that sets the hook wins** (`plugins/plugin-system.ts:130`).
 
 **Premium, `premium/resource/validation.ts`,** as it is with option B of R1:
@@ -894,7 +1016,8 @@ export function isChangeValidInResources(
     }
   }
 
-  // split once, for those resources only. An event in no resource is in each of them
+  // split once, for those resources only. An event in no resource is in each of them, and so is
+  // one whose resource ids include ''
   let eventStores = splitEventStoreByResource(data.eventStore, keys, true)
   let mutatedStores = interaction && splitEventStoreByResource(interaction.mutatedEvents)
   let affectedStores = interaction && splitEventStoreByResource(interaction.affectedEvents) // step 5 removes this
@@ -902,7 +1025,7 @@ export function isChangeValidInResources(
   function isValidIn(key: string, resource: Resource | undefined): boolean {
     return isValidInScope({
       scope: {
-        // in the calendar's order, which is the order overlap functions are asked in
+        // in the store's order, which is the order overlap functions are asked in
         eventStore: eventStores[key] || EMPTY_EVENT_STORE,
         eventUiBases: buildSectionEventUiBases(data.eventUiBases, resource && resource.ui),
         businessHours: (resource && resource.businessHours) || data.businessHours,
@@ -936,9 +1059,28 @@ A scope's check runs when it's reached, so a refusal in one resource still stops
 resource is checked, as today.
 
 **The order of resources** is today's, and 7.1.5's. **The order of events inside a resource** is the
-calendar's own (R1, option B). With option A the one line differs: the split leaves unassigned events
+store's own (R1, option B). With option A the one line differs: the split leaves unassigned events
 in their own store, and a scope's events are
 `mergeEventStores(unassigned, eventStores[key] || EMPTY_EVENT_STORE)`, as in today's function.
+
+**An event whose resource ids include `''` blocks in every resource, as today.** `resourceIds: ['']`
+and `['', 'z']` are kept as given by parsing (`premium/resource/event-resource-parse.ts:11`). Today's
+splitter files such an event under the key `''`, and the merge puts everything under `''` into every
+resource's events (`premium/resource/ResourceSplitter.ts:65`, `premium/resource/validation.ts:16`).
+The round before sent an event to every resource only if it had no resource ids at all, so these
+two were skipped. Found in the third review, and run on whole calendars, with a blocker on Tuesday,
+`eventOverlap: false` and `selectOverlap: false`, a selection of Tuesday in a and a drag of
+Monday's event there:
+
+| The blocker's `resourceIds` | 7.1.5 | Branch | Option B, the round before | Option B, now |
+|---|---|---|---|---|
+| `['']` | refused | refused | **allowed** | refused |
+| `['', 'z']` | refused | refused | **allowed** | refused |
+| `[]` | refused | refused | refused | refused |
+| `['z']` | allowed | allowed | allowed | allowed |
+
+The same for the drag and the selection in every cell. The condition is on the event's keys, in
+`splitEventStoreByResource` below. Option A doesn't need it: it still merges the `''` store in.
 
 **Compared with today's function,** on random cases. Every case has three resources with random
 settings, up to eight events in none, one, two or three resources or an unloaded one, with groups,
@@ -946,22 +1088,32 @@ second occurrences, constraints of every kind, `overlap`, and `allow`, `eventOve
 `selectOverlap` functions that log each call with its arguments (the span's dates and `allDay`,
 whether it has a `resource`, the event's title, its occurrence and its dates). The change is a
 selection, a drag with or without a resource change, or a drop from outside. Resource ids are
-`a, b, c`; `1, 2, 3`; `2, 1, a`; or `b, 10, 9`.
+`a, b, c`; `1, 2, 3`; `2, 1, a`; or `b, 10, 9`. Since the third review an event's resources are also
+drawn from `['']`, `['', 'zz']`, `['', a]` and `[b, '']`, and the table is from a run with those in:
 
 | Today's function, run with | Against | Cases | Different decisions | Different traces |
 |---|---|---|---|---|
-| the branch's ids | the merge (option A) | 1,600,000 | 0 | 0 |
-| the branch's ids | the calendar's order (option B) | 800,000 | 0 | 131 to 155 per 100,000: R1's difference 1, removed |
-| 7.1.5's id rule, single events all made before the expansion | the calendar's order (option B) | 400,000 | 0 | **0** |
-| 7.1.5's id rule, some single events made after it | the calendar's order (option B) | 400,000 | 0 | 591 to 675 per 100,000, every one in a case with such an event: R1's difference 2, which stays |
+| the branch's ids | the merge (option A) | 800,000 | 0 | 0 |
+| the branch's ids | the store's order (option B) | 800,000 | 0 | 203 to 258 per 100,000: R1's difference 1, removed |
+| 7.1.5's id rule, single events all made before the expansion | the store's order (option B) | 400,000 | 0 | **0** |
+| 7.1.5's id rule, some single events made after it | the store's order (option B) | 400,000 | 0 | 786 to 866 per 100,000, every one in a case with such an event: R1's difference 2, which stays |
+| 7.1.5's id rule | option B as the round before had it, without the `''` condition | 160,000 | **855 to 980 per 100,000** | more |
+
+Before those four arrays were in, the first row was also run on 1,600,000 cases, with 0 and 0.
 
 "7.1.5's id rule" is the same stores with every instance id replaced by a counter, in the order 7.1.5
-makes them. That the rule is 7.1.5's was checked on whole calendars: R1's table is 7.1.5's own
-modules, and its third column is this prototype on the branch's.
+makes them. That the rule is 7.1.5's was checked on whole calendars: R1's tables are 7.1.5's own
+modules, and their last column is this prototype on the branch's.
+
+**What this comparison can't show:** R1's difference 3. The cases have one expansion and no fetch,
+so nothing in them is ever made a second time. Rows 13 to 20 of R1 are what covers a refetch, on
+whole calendars.
 
 **Step 4b's committed comparison** runs today's function with the instance ids replaced by counters
-in the calendar's order, against the new one with the branch's ids, and requires the same decision
-and the same trace in every case. With option A it runs both on the branch's ids.
+in the store's order, against the new one with the branch's ids, and requires the same decision
+and the same trace in every case. With option A it runs both on the branch's ids. Renumbering in the
+store's order checks the split and the scopes. It can't show a refetch difference either, and
+doesn't need to: R1's rows are specs of their own.
 
 - The first proposal's prototype, run on the first table row's cases, had the same results and 385 to
   1,888 different traces per 200,000. With ids `a, b, c` only overlap calls moved. With the other id
@@ -991,9 +1143,41 @@ given. A resource with no events has no entry. The result has no prototype: reso
 export function splitEventStoreByResource(
   eventStore: EventStore,
   keys?: Set<string>,
-  isUnassignedInAll?: boolean, // an event in no resource goes in every one of `keys`. For validation
-): { [key: string]: EventStore }
+  // an event whose keys include '' goes in every one of `keys`. For validation's other events only
+  isUnassignedInAll?: boolean,
+): { [key: string]: EventStore } {
+  let stores: { [key: string]: EventStore } = Object.create(null)
+  let { defs, instances } = eventStore
+  let getKeys = (def: EventDef): Iterable<string> => (
+    isUnassignedInAll && getDefResourceKeys(def).includes('') ? keys : getDefResourceKeys(def)
+  )
+
+  for (let defId in defs) {
+    for (let key of getKeys(defs[defId])) {
+      if (!keys || keys.has(key)) {
+        (stores[key] || (stores[key] = createEmptyEventStore())).defs[defId] = defs[defId]
+      }
+    }
+  }
+
+  for (let instanceId in instances) {
+    let instance = instances[instanceId]
+
+    for (let key of getKeys(defs[instance.defId])) {
+      if (stores[key]) {
+        stores[key].instances[instanceId] = instance
+      }
+    }
+  }
+
+  return stores
+}
 ```
+
+`getDefResourceKeys` gives `['']` for an event with no resource ids, so "its keys include `''`"
+covers both an event in no resource and one that names `''`. The moving events and the affected ones
+are split without the flag, as today: an event in `['', 'z']` that's dragged is checked in `''` and
+in `z`.
 
 Used by validation, by `ResourceSplitter.ts` (its three copies go) and by
 `resource-day-table/slicing.ts` (its `getDefKeys` and `splitEventStore` go; it keeps giving every
@@ -1043,10 +1227,11 @@ Checked on a copy, on whole calendars: B6's table, all fine. Step 4a's test has 
 loaded, removed and added again, so the kept builders are exercised; and an event that names
 `__proto__`. A loaded `__proto__` resource is not in it: see B6.
 
-**Size,** by snippet, for 4a and 4b together with all of B6's fix: premium saved 10 B (1,117 B to
-1,107 B) and core saved 42 B (296 B to 254 B). B6's fix alone, on today's code, is 2 B smaller than
-today (1,115 B), so 4a and 4b come out 8 B smaller in premium and 42 B smaller in core than fixing B6
-and stopping there. Option B is 6 B smaller than option A.
+**Size,** by snippet, for 4a and 4b together with all of B6's fix: premium saved 1 B (1,098 B to
+1,097 B) and core saved 42 B (277 B to 235 B). B6's fix alone, on today's code, is 2 B smaller than
+today (1,096 B), so 4a and 4b come out 1 B larger in premium and 42 B smaller in core than fixing B6
+and stopping there. **Option B no longer saves bytes against option A:** A is 1,096 B and B is
+1,097 B. Before the `''` condition B was 1,088 B. The third review measured the same three figures.
 
 ### 5. The two validation fixes
 
@@ -1094,16 +1279,18 @@ events only, no call and allowed, as today. B4 stays an event fix. The selection
   `eventDragStart`). Run on a whole calendar: refused today and with step 4b, allowed with this.
 
 **Compared, on 200,000 random cases,** made as above, but with each moving event's resources at the
-press and in the calendar now drawn separately, so they can differ:
+press and in the calendar now drawn separately, so they can differ. Run again after the third
+review, with the explicit `''` arrays in:
 
-- 3,991 to 4,015 decisions change per 100,000, and another 1,875 to 1,968 keep their decision with a
-  different trace.
+- 3,110 to 3,129 decisions change per 100,000, and another 2,080 to 2,231 keep their decision with a
+  different trace. (Without those arrays: 3,991 to 4,015 and 1,875 to 1,968, which the third review
+  ran again and got.)
 - **Every one** is in one of two families: an event of the change is in an unloaded resource, or an
   affected occurrence is among a scope's other events today, because it isn't in that scope's part of
-  the affected events. The second family is the two cases above, and 377 to 461 cases per 100,000. No
+  the affected events. The second family is the two cases above, and 550 to 682 cases per 100,000. No
   case changes outside the two.
 - No selection changes, in decision or in trace.
-- With the loop for everything, 3,638 more cases per 100,000 changed, every one a selection in an
+- With the loop for everything, 3,777 more cases per 100,000 changed, every one a selection in an
   unloaded resource.
 
 Step 5's committed comparison allows exactly those two families and nothing else.
@@ -1218,12 +1405,14 @@ it. `applyMutationToEventStore` takes `null` for its settings.
   - B6's fix: the splitter's maps without a prototype, as in part 4;
   - in premium's loop, skip the resources the change isn't in;
   - R1's option B, if chosen: a resource's events filtered from the calendar's in its order, in place
-    of the merge;
+    of the merge. The filter keeps an event that's in the resource or whose keys include `''`, the
+    same condition as part 4's;
   - for step 5: the whole affected set taken out, and the splitter given the unloaded keys of the
-    change, so the loop reaches them.
+    change, so the loop reaches them: each missing id its own scope, after the loaded ones, in the
+    order the change first names them.
 
-  By snippet the first three are 21 B more than today in premium, against 10 B saved for 4a and 4b.
-  The made-up props and the per-call splitter stay.
+  By snippet the first three are 26 B more than today in premium (1,098 B to 1,124 B), against 1 B
+  saved for 4a and 4b. The made-up props and the per-call splitter stay.
 - **`setProp` parses the event again from its input.** A def doesn't keep its input.
 - **One helper for the loop all four interactions repeat.** They differ in what they show and
   remember, and the shared part is about ten lines each.
@@ -1272,20 +1461,24 @@ step that saves bytes doesn't make room for another.
 
 | Step | Expected, by snippet | Limit. Over it, the step stops and is discussed |
 |---|---|---|
-| 1 | standard 61 B more | 100 B |
-| 2 | standard 26 B more (10 B for `refineProps` and `create`, 16 B for `setProp`), scheduler 11 B more | standard 30 B, scheduler 15 B |
+| 1 | standard 70 B more | 100 B |
+| 2 | standard 28 B more (14 B for `refineProps` and `create`, 14 B for `setProp`), scheduler 12 B more | standard 30 B, scheduler 15 B. Over it in standard: `setProp`'s part waits |
 | 3 | standard saved 50 B | not larger |
-| 4a and 4b together, with B6's fix | standard saved 42 B, scheduler saved 10 B | measured against a build with B6's fix alone: the two packages' gzip sizes added together not larger, and standard on its own not larger. Over it: the patch-only fallback |
+| 4a and 4b together, with B6's fix | standard saved 42 B, scheduler saved 1 B. Against B6's fix alone: standard saved 42 B, scheduler 1 B more | measured against a build with B6's fix alone: the two packages' gzip sizes added together not larger, and standard on its own not larger. Over it: the patch-only fallback |
 | 5 | scheduler about 40 B more (not measured) | 80 B |
 | 6 | standard about 30 B more (not measured) | 60 B |
-| The `setResources` warning (question 6), its own commit | scheduler 62 B more | 70 B, and not counted in any step above |
+| The `setResources` warning (question 6), its own commit | scheduler 60 B more | 70 B, and not counted in any step above |
 
 The limits for steps 1, 2, 3, 5 and 6 are where to stop and talk, not targets. Step 4's is a rule.
 "B6's fix alone" is built first, on its own branch commit, so there's a number to compare with: by
 snippet it's 2 B smaller than today.
 
 0. **Specs only.** No source change. Ordinary `it` for what works today. `it.fails` only for what a
-   later step changes, each confirmed in Chromium on 7.1.5's bundle first.
+   later step changes, each confirmed in Chromium on 7.1.5's bundle first. The browser specs use
+   what the suites already have: `pointForEmptyDate` and `pointForEventOnDate` for where to press,
+   `pointer.press` with moves of one step, and `waitForSettle()`. What a browser can't see is
+   checked in Node: the store actions a drag sends in passing, and the mirror's flag to animate
+   back.
    - B1: `it.fails` for `constraint`, `allow` and `class`, read back and enforced on a drag. Ordinary
      specs for every field and value that agrees today, getters included. Ordinary specs for what
      `setProp` refuses: the date fields, `extendedProps`, an unknown field, `daysOfWeek`, and
@@ -1299,7 +1492,10 @@ snippet it's 2 B smaller than today.
      resource id "undefined" today. `parentId: undefined` gets an ordinary spec, since the branch
      already reads it as no parent. For dragged-in data, ordinary specs with the whole trace of
      `drop`, the store change and `eventReceive`, for `create` given as `false`, `null`, `undefined`
-     and left out. An ordinary spec for an input whose `title` is a getter: read once.
+     and left out. An ordinary spec for an input whose `title` is a getter, added with `addEvent`:
+     read once. Not through an `events` array, which reads every input twice today. A Node spec
+     through `parseDragMeta` for a `create` getter that gives `false` and then `true`: read once, no
+     event.
    - B3: `it.fails` for the bold cells of B3's table and for the locked group mate. Ordinary specs for
      the other cells. `allDay` is given in each, so the dates are what's tested. One more for an
      event moved by the API and then read in another time zone.
@@ -1308,7 +1504,9 @@ snippet it's 2 B smaller than today.
      in a resource view, asserting the calls, their order, and that `'resource' in info` is false in
      the last two. One for the group with a mate in no resource. One for `setResources` in
      `eventDragStart`. An ordinary spec for a selection in a removed resource: no `selectAllow` call,
-     and allowed.
+     and allowed. It counts the calls for the destination hit only, after zz is removed, since the
+     hits before it are validated with zz still there. Ordinary specs for a blocker whose
+     `resourceIds` is `['']` and `['', 'z']`: a selection and a drop in a are refused.
    - B5: `it.fails` for resting, for one more cell, for leaving, and for leaving and coming back,
      each with `setOption` during the drag. Ordinary specs for a real transfer, on another date and on
      the same date, with and without an option change in either calendar, and for going to another
@@ -1318,10 +1516,12 @@ snippet it's 2 B smaller than today.
    - B6: `it.fails` for a resource called `constructor`, loaded with no event, with a selection and a
      drag in dayGrid; for an event in it, rendered in a resource timeline; and for an event that
      names `toString` or `__proto__` with no such resource loaded.
-   - R1: the twelve rows of R1's table, each as a drag and as a selection, asserting the events the
-     overlap function was asked about, in order, and the decision. First run on 7.1.5's bundle, to
-     confirm the 7.1.5 column in a browser. Rows 1 and 8 are `it.fails` if question 1's answer is B
-     or C, and rows 6 and 11 too if it's C. The rest are ordinary, with the branch's answer.
+   - R1: the twenty-three rows of R1's three tables. Rows 1 to 20 each as a drag and as a selection,
+     asserting the events the overlap function was asked about, in order, and the decision. Rows 21
+     to 23 as a drag of the group, asserting the events `eventAllow` was asked about. First run on
+     7.1.5's bundle, to confirm the 7.1.5 column in a browser. Rows 1 and 8 are `it.fails` if
+     question 1's answer is B or C, and row 15 if it's B. Rows 6, 11, 13, 14, 16, 20 and 21 too if
+     it's C. The rest are ordinary, with the branch's answer.
    - Pinned as today's, where no spec does yet, in both runtimes:
      - the callback orders in the table above. Values are recorded **inside** each callback: the
        event's dates, the store's events, and whether the `EventApi` is the same object as before;
@@ -1345,15 +1545,20 @@ snippet it's 2 B smaller than today.
 1. **`setProp` stores what parsing stores** (B1). The `extendedProps` object a change makes is frozen.
    The unit test is the strict table: every field and value, today's `setProp` against the new one,
    warnings, throws, `eventChange` count, def and getters, with part 1's table as the only
-   differences allowed; the new one against an event created with the value; the class warning's
-   text; the event in "room B" given an object constraint; and random sequences of calls. B1's specs
-   and the freeze specs become `it`.
+   differences allowed; the new one against an event created with the value, with the falsy `allow`
+   as the one exception; a drag validated after `setProp('allow', …)` with each of `null`,
+   `undefined`, `false`, `0` and `''`, on an event whose `allow` refused; the class warning's text;
+   the event in "room B" given an object constraint; and random sequences of calls. B1's specs and
+   the freeze specs become `it`.
 2. **Missing values** (B2), if Adam agrees, for the objects he names, with `create` as he answers.
    Before the condition changes, every refiner table is run on random inputs with and without `null`
    and `undefined`: an input without them must give the same refined result, and one with them must
    give what the same input gives with those keys deleted. Inputs with getters are in it, and each
-   getter must be read once. B2's specs become `it`. A CHANGE line in the changelog names every field
-   whose result changes.
+   getter must be read once, `create` through `parseDragMeta` included. An input that isn't an
+   object must still throw: `constraint: ['a']`, at creation and in `setProp`. B2's specs become
+   `it`. With answer (c) to question 2, the two expectations for `create: null` and
+   `create: undefined` are "creates". A CHANGE line in the changelog names every field whose result
+   changes.
 3. **The API doesn't ask permission** (B3), if Adam agrees. The comparison above, as a unit test,
    before the made-up settings are deleted. B3's specs become `it`.
 4. **Validation by scope,** in two commits.
@@ -1364,9 +1569,10 @@ snippet it's 2 B smaller than today.
    - **4b. Scopes,** with today's results and traces: unloaded resources still skipped, affected
      events still split by resource. Before `isPropsValidWithResources` is deleted, both run on the
      random cases of part 4 and must give the same decision and the same trace, with the ids as part
-     4 says for the option chosen in question 1. R1's rows 1 and 8 become `it` with option B. Unit
-     tests for each rule in one scope, for which scopes a change gets and in which order, and for the
-     three things about the hook that stay.
+     4 says for the option chosen in question 1. The cases include events whose resource ids hold
+     `''`. R1's rows 1, 8 and 15 become `it` with option B. Unit tests for each rule in one scope,
+     for which scopes a change gets and in which order, and for the three things about the hook that
+     stay.
 5. **The two validation fixes:** an event in an unloaded resource is checked (B4), and the affected
    events are passed whole. B4's specs, the group's and the `setResources` one become `it`. The
    selection spec stays as it is. The comparison runs once more, with the resources at the press and
@@ -1386,22 +1592,27 @@ snippet it's 2 B smaller than today.
 - **The order `eventAllow` and the overlap functions are called in** now has a test, where it was an
   accident of key order. The order of resources is kept exactly, so a resource with id `10` is still
   checked before `''` and before `b`. Odd, but observable, and not ours to change here.
-- **The order of the other events differs from 7.1.5's in one case whatever is chosen,** short of
-  option C: a single event added after the recurring ones were expanded, until the next navigation
-  (R1). Only an overlap function that keeps state can tell. It gets a changelog line.
+- **The order events are asked about differs from 7.1.5's in two cases whatever is chosen,** short
+  of option C: a single event added after the recurring ones were expanded, until the next
+  navigation, and a source fetched again with its events in another order (R1). Both reach
+  `eventOverlap` and `selectOverlap` for the other events and `eventAllow` for a group's. Only a
+  function that keeps state can tell. It gets a changelog line.
 - **More calls after step 5.** `eventAllow` for each unloaded resource, with no `info.resource`, and
   overlap functions for events in it. An app with events in resources that never load gets calls it
   never got, and a drag it used to get may now be refused.
 - **`setProp` reads a value as parsing does.** `setProp('editable', 'false')` reads back `true` where
   it read back the text, and `setProp('color', 0)` reads back "0". What the event does is the same.
-  An invalid constraint, an array of things that aren't objects, throws where it was ignored.
+  An invalid constraint, an array of things that aren't objects, throws where it was ignored. An
+  `allow` that's truthy and not a function is stored, and the next drag throws, as for an event
+  created with one.
 - **B2 changes what an input means.** `title: null` is an empty title, not "null". `allDay: null` is
   guessed from the dates, not `false`. `editable: null` inherits, not `false`. An array of events with
   `url: undefined` is an array source, not a feed. Someone may rely on one. A plugin's refiner no
   longer sees `null`.
 - **B6 is fixed for splitting, not for the resource store.** A resource called `constructor` works in
   validation and in the timeline's split after step 4a. `getResourceById('constructor')` with no
-  such resource still throws, and a resource called `__proto__` still isn't stored. Step 4a's specs
+  such resource still throws, a resource called `__proto__` still isn't stored, and a `constructor`
+  resource with children still shows them with `resourcesInitiallyExpanded` off. Step 4a's specs
   must not suggest otherwise.
 - **B3 moves events that a call used to leave alone,** locked group mates too. An app that calls
   `moveDates` on every event and counted on `editable: false` to hold some still would see them move.
@@ -1417,7 +1628,7 @@ snippet it's 2 B smaller than today.
 
 - B1, B4, B5 and B6 fixed, and B2 and B3 if agreed, each with a spec that failed before and was
   confirmed on 7.1.5. B6 within the bounds its section gives.
-- R1 answered, with all twelve rows pinned and the order written in the changelog.
+- R1 answered, with all twenty-three rows pinned and the order written in the changelog.
 - Every comparison of old against new passes, strictly, before the old code is deleted.
 - No stored value, getter, callback, callback argument or callback order changes outside the lists in
   parts 1 to 6. No DOM snapshot changes. No render-hook count higher.
@@ -1429,8 +1640,8 @@ snippet it's 2 B smaller than today.
 For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, when each step lands:
 
 - `Event::setProp`: `constraint`, `allow` and `class` take effect; a value is read as in the event's
-  input, so a flag becomes a boolean and a colour a string; `null` clears a field.
-  (`docs/event-object`, `docs/Event-setProp`)
+  input, so a flag becomes a boolean and a colour a string; `null` clears a field, and any falsy
+  value clears `allow`. (`docs/event-object`, `docs/Event-setProp`)
 - `event.extendedProps` can't be edited in place. Use `setExtendedProp`. (`docs/event-object`,
   `docs/Event-setExtendedProp`)
 - A field given as `null` or `undefined` is the same as not given, for each kind of object that's
@@ -1441,8 +1652,9 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, when each step lan
 - `eventAllow`, `eventConstraint` and `eventOverlap` with the scheduler: an event whose resource
   isn't loaded is checked, and `info.resource` is absent in that call. (`docs/eventAllow`,
   `docs/resources-and-events`)
-- `eventOverlap` and `selectOverlap`: the order the function is asked about other events, as
-  question 1 settles it. (`docs/eventOverlap`, `docs/selectOverlap`)
+- `eventOverlap` and `selectOverlap`: the order the function is asked about other events, and
+  `eventAllow`: the order it's asked about a group's events, as question 1 settles it.
+  (`docs/eventOverlap`, `docs/selectOverlap`, `docs/eventAllow`)
 - Nothing for step 6: its visible change is a fix.
 
 `standard/CHANGELOG.md`, under "unreleased": a FIX line each for B1, B4, B5 and B6, with step
@@ -1455,18 +1667,21 @@ in `queues/ticket-updates.md`.
 
 ## Questions for Adam
 
-Each has a proposed answer. "Reviewed" is what the second review said.
+Each has a proposed answer. "Reviewed" is what the third review said.
 
-1. **R1: the branch asks overlap functions about other events in another order than 7.1.5.** Which?
-   - **A.** Leave the branch's order, and pin it. No code.
-   - **B.** A resource's events in the calendar's own order: single events first, then occurrences,
-     each in the order their events were made. Matches 7.1.5 except for a single event added after
-     the recurring ones were expanded, where 7.1.5's own answer changes at the next navigation.
-     Inside step 4b, 6 B smaller than A.
-   - **C.** 7.1.5's order exactly. A creation number on every instance and a sort on every
-     validation. Not measured.
+1. **R1: the order `eventOverlap` and `selectOverlap` are asked about other events, and `eventAllow`
+   about a group's events.** The branch differs from 7.1.5 in three cases. Only a function that
+   keeps state between calls, or logs them, can tell. Which?
+   - **A.** Leave the branch's order, and pin it. No code. All three stay.
+   - **B.** A resource's events in the store's own order. Removes the one the scheduler adds (an
+     occurrence in no resource asked about before the resource's own). Two stay: a single event
+     added after the recurring ones were expanded, where 7.1.5's own answer changes at the next
+     navigation, and a source fetched again with its events in another order, where 7.1.5 follows
+     the new order and the branch keeps the first. 1 B more than A.
+   - **C.** 7.1.5's order exactly. A creation number on every instance, renewed at every fetch and
+     navigation, and a sort on every validation. Removes all three. Its own step, not estimated.
 
-   Proposed: **B.**
+   Proposed: **B.** Reviewed: B, with the two that stay said.
 2. **B2: is a known field given as `null` or `undefined` the same as not given?** For which objects:
    - **(a)** events only;
    - **(b)** everything an app passes (events, event sources, resources, resource sources, `select()`,
@@ -1474,41 +1689,25 @@ Each has a proposed answer. "Reviewed" is what the second review said.
    - **(c)** everything, `create` too: `create: null` or `undefined` then adds an event and fires
      `eventReceive`, where today it adds nothing.
 
-   Proposed: **(b).** Reviewed: all six, and `create` only if creating there is meant.
+   Proposed: **(b).** Reviewed: (b), keeping "drop only" for a `create` given as `null` or
+   `undefined`.
 3. **B3: should the API's date methods move an event with `editable: false`,** and a locked event in
-   its group? Proposed: yes. Reviewed: yes, as a documented change.
+   its group? Proposed: yes. Reviewed: yes, locked group members too.
 4. **B4: for an event in a resource that isn't loaded, call `eventAllow` with no `info.resource`?**
-   Proposed: yes. Reviewed: yes. The other choice is to check it as if it had no resource, with no
-   extra call. Selections in a removed resource stay unvalidated either way.
+   Proposed: yes. Reviewed: yes, with the property left out. The other choice is to check it as if
+   it had no resource, with no extra call. Selections in a removed resource stay unvalidated either
+   way.
 5. **In a view without resources, with the scheduler plugin,** a selection isn't blocked by events
    that are in a resource, and an event in no resource isn't blocked by one in a resource. Leave it,
    and pin it? Proposed: yes. Reviewed: yes.
 6. **The warning for `setProp('resourceId' | 'resourceIds')`** says to use `setExtendedProp`. Name
-   `setResources` in it, once per refused call, for 62 B more in the scheduler? Proposed: yes.
+   `setResources` in it, once per refused call, for 60 B more in the scheduler? Proposed: yes.
    Reviewed: yes.
 7. **Drag and resize are not restructured.** Say so if you want that step back. Reviewed: leave the
    classes alone.
 
 Not a question any more: premium's patch of `setProp` stays. Replacing it with a plugin hook measured
 about 90 B more, and the second review agreed to keep it.
-
-## Questions for the third review
-
-Nothing is disputed. These are where a mistake would cost most:
-
-1. R1's table was run on 7.1.5's and the branch's modules in Node. Is any row different in a browser,
-   on 7.1.5's published bundle?
-2. Is "the calendar's own order" stable enough to write in the changelog? On the branch it's the key
-   order of the store's `instances`: single events by def id, then occurrences as the last expansion
-   added them. One case was run: a new `events` array with one more event at its front. Both 7.1.5
-   and the branch keep the old events' ids and ask about the new one after them. Is there a refetch
-   or a reconcile that reorders them?
-3. Part 4's hook reads the calendar's data once and splits that. Is there a path where today's
-   per-scope code sees newer events than the split, beyond the two live reads listed?
-4. B6 is bounded to splitting. Is a loaded `constructor` resource fine everywhere else the scheduler
-   keys something by resource id (row heights, expansion state, the hierarchy)? Not checked here.
-5. Step 2 is expected at 26 B against a limit of 30 B. If it's over, `setProp`'s part (16 B) is what
-   would be left to a later step. Agreed?
 
 ## What the first review changed
 
@@ -1531,7 +1730,7 @@ The review's verdict was "not ready". Each finding was run again in Node before 
    is parsed as events, and adders run on those: part 1.) The opt-in setter keyed by field was written and
    measured at about 90 B more than the fix alone, so premium's patch stays (upheld in the second
    review). One `setResources` warning for both id fields, with no change event: question 6, now
-   62 B.
+   60 B.
 4. **Step 7 misses resize's "away and back", the release states, the order of the drop's work, and
    what Node can't prove. Accepted.** Read against the source, and each holds. Step 7 is now "Not
    doing", with the list. Kept from it for step 0: values recorded inside callbacks, `revert()` inside
@@ -1614,7 +1813,7 @@ The review's answers to the plan's questions:
   from a run.
 - **4, unloaded scopes.** One per missing id, after the loaded ones, in the order first named. Run.
 - **5, limits.** 100, 30, 0, 80 and 60 B kept as places to stop and talk. The warning is its own
-  commit and its own 62 B: 7 B more than the round before said, because it now names the two fields
+  commit and its own 60 B: 6 B more than the round before said, because it now names the two fields
   exactly, where `name in EVENT_REFINERS` would also have caught `constructor`. Steps 4a and 4b are
   measured against B6's fix alone, both packages added together, with standard not larger on its
   own. What the fallback must keep is under "Alternatives considered".
@@ -1632,3 +1831,98 @@ Found while checking, not in the review:
 - Two resources given `id: undefined`: 7.1.5 keeps the first, the branch the last.
 - `getResourceById('constructor')` and `event.getResources()` throw for a resource that isn't loaded.
 
+## What the third review changed
+
+The review's verdict was "ready with the changes listed". The steps and the scope hook stand. Of the
+second review's findings, 2 to 5 are settled, and 1 and 6 in part. It had four blockers, each with
+an exact correction, and this was the last full review. Each blocker was run in Node before it was
+taken: on 7.1.5's modules, on the branch's, and for parts 1 and 2 on two copies of the branch's
+source, one with the round's code and one with the correction.
+
+1. **R1 understated the difference. Applied as stated.**
+   - Reproduced the refetch: a function source that gives `m, r, b` and then `m, b, r`. 7.1.5 asked
+     about `b` first and refused in all four fixtures. The branch asked `r`, then `b`, and allowed
+     in three. Option B allowed in all four. That's rows 13 to 16. One cell isn't as the review has
+     it: with `r` weekly in a and `b` weekly in none (row 15), the branch refuses too, by difference
+     1. The review's "weekly did the same" holds with nothing in a resource (row 16).
+   - Reproduced the group: `r` weekly and `b` single added later, in one group, `r` moved a day.
+     7.1.5 asked `eventAllow` about `r`, then `b`, and allowed. The branch and option B asked about
+     `b` first and refused. Rows 21 to 23.
+   - Both fixtures are in step 0. R1 says A and B both keep the refetch and group differences. B is
+     defined as the store's own order at that moment: single events by internal id, then occurrences
+     in the order they were last put in the store, with what a partial refetch and a navigation do
+     to it. C is defined as 7.1.5's order for the moving events and the others, renewed at a fetch
+     and at a navigation and kept at an array reset, on a number apart from the stable ids, as its
+     own step with its own estimate if chosen. The sentence that `eventAllow` isn't affected is
+     corrected. Question 1 is rewritten.
+   - Added, to check the review's answer 2: rows 17 to 20, two weekly sources with the first
+     refetched alone. Refetching moves its occurrences last on both sides, and the next navigation
+     puts them back. With array sources 7.1.5 doesn't put them back and the branch does: row 20, one
+     more case of difference 3.
+2. **Option B skipped a blocker with an explicit empty resource id. Applied as stated.** Reproduced
+   on whole calendars for `resourceIds: ['']` and `['', 'z']`: refused on 7.1.5 and the branch,
+   allowed by the round's option B, as a selection and as a drag. The split of the other events now
+   sends an event to every resource of the change when `getDefResourceKeys(def).includes('')`, and
+   the fallback's filter has the same condition. All four refusals are back. The generator has both
+   arrays, and `['', a]` and `[b, '']` too: 800,000 cases with 0 different decisions, and 0
+   different traces against 7.1.5's id rule where every single event is made before the expansion.
+   The round's version on the same cases: 855 to 980 different decisions per 100,000. Sizes with
+   `gzip -cn`: A 1,096 B, B 1,097 B, the review's figures. **B no longer saves bytes,** and the plan
+   says so in R1, part 4, the limits and question 1.
+3. **`create` was read twice, and refinement lost its presence check. Applied as stated.** Both
+   lines are the review's: `create: refined.create ?? !('create' in raw)`, and
+   `let val = propName in input ? input[propName] : null`. Reproduced through `parseDragMeta` with a
+   getter that gives `false` and then `true`: one read and no event today, two reads and an event
+   with the round's line, one read and no event now. Reproduced `constraint: ['a']`: a throw today,
+   a constraint any drop passes with the round's line, a throw now. Size: 14 B more for
+   `refineProps` and `create`, the review's figure. With `setProp`'s part, 28 B, where the review
+   estimated 30 B: that part measures 14 B, not 16 B, with the gzip headers alike.
+4. **`setProp('allow', false | 0 | '')` left a value that throws at the next drag. Applied as
+   stated.** Reproduced on a copy with the round's code: `false`, `0` and `''` each stored, the
+   getter `null`, and "subjectAllow is not a function" at the drag. The setter now reads a falsy
+   `allow` as omitted. It's listed as the one exception to "what parsing stores", parsing isn't
+   changed, and step 1's test validates a drag after each clearing value. 11 B, so step 1 is 70 B
+   by snippet.
+
+The review's implementation notes, all taken:
+
+- **Step 0's helpers,** the count of the destination hit only after zz is removed, and Node for the
+  passing store actions and the animate-back flag: in step 0.
+- **`addEvent` for the title getter.** Confirmed: through `addEvent` the getter is read once, and
+  through an `events` array twice, today and after, so the title there is "B" both ways.
+- **Sizes with identical gzip headers.** Every step's figure is measured again with `gzip -cn`.
+  Step 1: 70 B (61 B before, which is 59 B by this measure, and 11 B for the falsy `allow`). Step 2:
+  28 B and 12 B (26 B and 11 B before). Step 3: saved 50 B, unchanged. Step 4: core saved 42 B,
+  unchanged, and premium saved 1 B (10 B before). The warning: 60 B (62 B before). The fallback:
+  26 B more (21 B before).
+- **The fallback still visits each missing id as its own scope, in the order first named.** Under
+  "Alternatives considered".
+- **With answer (c) to question 2,** step 2's two expectations for a nullish `create` turn. In
+  step 2.
+
+The review's answers to the plan's questions:
+
+- **1, a browser.** Every Node row matched. 7.1.5's published bundle is step 0's.
+- **2, is the order stable enough to write down.** Only as "the store's order at that moment". R1
+  says what moves it, and rows 17 to 20 pin that.
+- **3, newer events than the split.** The split stays fixed. One more live read was found, the
+  `EventApi` an overlap function gets for another event. Part 4 lists it and keeps each lookup in
+  its loop.
+- **4, a loaded `constructor` resource elsewhere.** Not fine in one place: with children and
+  `resourcesInitiallyExpanded` off, the children show (`premium/resource-timeline/rows.ts:94`).
+  Named under B6 as not fixed here, and tracked apart. Linking parents and children worked, and
+  heights are kept by index.
+- **5, step 2 over its limit.** Agreed: `setProp`'s part waits, the five fields together, and step
+  1's expectations and docs stay. In the limits table.
+
+**Departed from: nothing.** All four blockers are applied as the review states them.
+
+Found while checking, not in the review:
+
+- Row 20 of R1, above.
+- **An `allow` that's truthy and not a function,** given to `setProp`, is stored, and the next drag
+  throws, as for an event created with one. Today `setProp('allow', …)` stores nothing, so it's a
+  new way to reach an old throw. Left as it is: the review's correction is for falsy values, and
+  refusing every value that isn't a function would be 8 B more and a second exception to parsing.
+  It's in part 1 and under "Risks".
+- Step 5's counts, run again with the explicit `''` arrays: part 5.
