@@ -129,6 +129,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 ### Resource Views
 
 - FIX: Resource TimeGrid views spanning more than one day: a selection or event resize in the all-day row could span two resources, unlike in the time slots
+- CHANGE: Resources can come out in a different order when their `resourceOrder` values don't order consistently: a field that has both numbers and strings, or a missing value along with a `0` or an empty string and other values. Their order was, and still is, an accident of the order the resources were given in. To get a dependable order, give the field one type, and a value in every resource
 
 ### Options Given Again
 
@@ -175,6 +176,7 @@ React, Vue and the web component give all the options again on each re-render, a
 - PERF: Fetching events again (`refetchEvents()`, or navigating with a function or JSON feed source) replaced every event's element, calling `eventWillUnmount` and `eventDidMount` for each. Now an event with an `id` that didn't change keeps its element, so its mount hooks aren't called again and its focus or hover state stays, and only changed events re-render. In a 400-event resource timeline, a refetch with the same events takes about 6 ms in React instead of 27
 - PERF: A new `events` array with one event changed re-rendered every event (#5594), calling `eventContent` and the other event hooks for each. Now only the changed event re-renders, as with `setProp`. The same goes for a new `resources` array: only the changed resource and its events re-render. In React, changing one event or resource in a 400-event resource timeline went from about 160 ms to 7–22 ms
 - PERF: A new `events` array only has its changed events parsed. Changing one event of 5,000, most of them out of view, takes about 7 ms instead of 20. The same goes for a new `resources` array, including resources in `children`
+- PERF: Resource views put their resources in order one at a time, each compared against the ones before it, which took about 1.9 seconds for 10,000 resources (55 ms for 1,000). It ran again whenever a resource was added, and with `filterResourcesWithEvents`, on every event change and navigation. They're now sorted, in about 12 ms for 10,000
 
 ## v7.1.6
 

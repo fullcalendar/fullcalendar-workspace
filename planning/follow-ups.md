@@ -52,6 +52,20 @@ sanctioned yet.
 4. **Premium lint fails: 40 errors**, all style (`comma-dangle`, `jsx-quotes`, an extra semicolon) except
    one: the license warning's `target="_blank"` link has no `rel="noreferrer"`. `eslint --fix` would fix
    them all, but adding `rel` changes the warning's DOM, so it's left for a deliberate change.
+5. **ResourceTimeline's scroll slack and row-height estimate both count group column cells.** A group
+   cell that's measured, above the viewport, during a scroll, changes the slack by its own change in
+   height, though no row may have moved (`handleBodyRowHeightChange` in `useResourceTimelineScroll.ts`).
+   And each newly measured group cell is sampled as a "row" for the estimate
+   (`handleSpreadsheetCellHeightChange`). The fix is to use the anchored row's actual movement, and to
+   sample rows only. Seen in the review of `resource-rows-plan.md`.
+6. **Two resource groups can get the same key.** A group's key is its path of field values as JSON, so
+   a missing value and `null` both give `[["g",null]]`, as two groups when the groups are unordered.
+   A resource's id can also equal a group's key. Measured heights, expansion state and element keys
+   are all by that key. Same source.
+7. **A resource whose `parentId` matches no resource is never shown,** nor are its children, in any
+   resource view, even when `filterResourcesWithEvents` keeps it for its events. Removing a parent
+   promotes its children (`resource-store.ts`), so it's inconsistent. A question for Adam: show them at
+   the top level? Locked as-is by `resource-hierarchy.unit.ts`.
 
 Behavior locked as-is by the step-0 specs of phase 7b, odd but not clearly bugs (see
 `questions-for-adam.md`, "Phase 7b"): selecting an event needs a touch long-press; drags into DayGrid

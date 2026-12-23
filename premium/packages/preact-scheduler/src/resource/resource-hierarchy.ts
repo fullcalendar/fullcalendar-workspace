@@ -40,41 +40,24 @@ export type ResourceNodeHash = {
 }
 
 /*
+Resources under their parents, and top-level resources under their groups, one level of groups per
+group spec. Linked in store order, because a group's place, value and id come from its first member.
+Each list of sibling resources is then sorted once. Lists of groups aren't: ensureGroupNode places them
+
 TODO: move away from pooledHeight. simply create child-parent relationships w/ groups+resource
 The groups that are row-groups VS col-groups can be determined by colGroupDepth
 */
 export function buildResourceHierarchy(
   resourceStore: ResourceHash,
-  orderSpecs: OrderSpec<ResourceApi>[], // why accepted when resourceNodeHash already ordered?
+  orderSpecs: OrderSpec<ResourceApi>[],
   groupSpecs: GenericGroupSpec[] = [],
   groupRowDepth: number = 0,
 ): GenericNode[] {
-  const resourceNodeHash = buildResourceNodeHash(resourceStore, orderSpecs)
-  const resNodes: GenericNode[] = []
+  const nodeHash: ResourceNodeHash = {}
+  const topNodes: GenericNode[] = []
 
-  for (let resourceId in resourceNodeHash) {
-    let resourceNode = resourceNodeHash[resourceId]
-
-    if (!resourceNode.entity.parentId) {
-      insertResourceNode(resourceNode, orderSpecs, groupSpecs, groupRowDepth, resNodes)
-    }
-  }
-
-  return resNodes
-}
-
-/*
-Builds a hash-by-id that contains ALL resources,
-but .children[] array is wired up as well
-*/
-function buildResourceNodeHash(
-  resourceStore: ResourceHash,
-  orderSpecs: OrderSpec<ResourceApi>[], // why is this needed if buildResourceHierarchy does order???
-): ResourceNodeHash {
-  let nodeHash: ResourceNodeHash = {}
-
-  for (let resourceId in resourceStore) {
-    let resource = resourceStore[resourceId]
+  for (const resourceId in resourceStore) {
+    const resource = resourceStore[resourceId]
 
     nodeHash[resourceId] = {
       entity: resource,
@@ -83,45 +66,48 @@ function buildResourceNodeHash(
     }
   }
 
-  for (let resourceId in resourceStore) {
-    let resource = resourceStore[resourceId]
+  for (const resourceId in nodeHash) {
+    const resourceNode = nodeHash[resourceId]
+    const { parentId } = resourceNode.entity
 
-    if (resource.parentId) {
-      let parentNode = nodeHash[resource.parentId]
+    if (parentId) {
+      // a resource whose parent doesn't exist isn't shown
+      nodeHash[parentId]?.children.push(resourceNode)
+    } else {
+      let siblings = topNodes
+      let groupIdPath: GroupIdPath = []
 
-      if (parentNode) {
-        insertResourceNodeInSiblings(nodeHash[resourceId], orderSpecs, parentNode.children)
-      }
+      groupSpecs.forEach((groupSpec, level) => {
+        groupIdPath = buildGroupIdPath(groupIdPath, groupSpec.field, resourceNode.resourceFields[groupSpec.field])
+        siblings = ensureGroupNode(resourceNode, groupSpec, groupRowDepth <= level, siblings, groupIdPath).children
+      })
+
+      siblings.push(resourceNode)
     }
   }
 
-  return nodeHash
+  sortResourceNodes(topNodes, orderSpecs)
+  return topNodes
 }
 
-function insertResourceNode(
-  resourceNode: ResourceNode,
-  orderSpecs: OrderSpec<ResourceApi>[],
-  groupSpecs: GenericGroupSpec[],
-  groupRowDepth: number,
-  resNodes: GenericNode[],
-  groupIdPath: GroupIdPath = [],
-) {
-  if (groupSpecs.length) {
-    const groupSpec = groupSpecs[0]
-    const nextGroupIdPath = buildGroupIdPath(
-      groupIdPath,
-      groupSpec.field,
-      resourceNode.resourceFields[groupSpec.field],
-    )
-    let groupNode = ensureGroupNodes(resourceNode, groupSpec, groupRowDepth <= 0, resNodes, nextGroupIdPath)
+/*
+Array.sort is stable, so resources that tie keep their store order
+*/
+function sortResourceNodes(nodes: GenericNode[], orderSpecs: OrderSpec<ResourceApi>[]): void {
+  if (nodes.length && (nodes[0] as ResourceNode).resourceFields) {
+    (nodes as ResourceNode[]).sort((node0, node1) => compareByFieldSpecs( // TODO: pass in ResourceApi?
+      node0.resourceFields,
+      node1.resourceFields,
+      orderSpecs,
+    ))
+  }
 
-    insertResourceNode(resourceNode, orderSpecs, groupSpecs.slice(1), groupRowDepth - 1, groupNode.children, nextGroupIdPath)
-  } else {
-    insertResourceNodeInSiblings(resourceNode, orderSpecs, resNodes as ResourceNode[])
+  for (const node of nodes) {
+    sortResourceNodes(node.children, orderSpecs)
   }
 }
 
-function ensureGroupNodes(
+function ensureGroupNode(
   resourceNode: ResourceNode,
   groupSpec: GenericGroupSpec,
   pooledHeight: boolean,
@@ -173,28 +159,6 @@ function ensureGroupNodes(
   }
 
   return groupNode
-}
-
-function insertResourceNodeInSiblings(
-  resourceNode: ResourceNode,
-  orderSpecs: OrderSpec<ResourceApi>[],
-  siblings: ResourceNode[], // like resNodes
-) {
-  let i: number
-
-  for (i = 0; i < siblings.length; i += 1) {
-    let cmp = compareByFieldSpecs( // TODO: pass in ResourceApi?
-      siblings[i].resourceFields,
-      resourceNode.resourceFields,
-      orderSpecs,
-    )
-
-    if (cmp > 0) { // went 1 past. insert at i
-      break
-    }
-  }
-
-  siblings.splice(i, 0, resourceNode)
 }
 
 function buildResourceFields(resource: Resource): any {

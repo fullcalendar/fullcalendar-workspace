@@ -1,6 +1,7 @@
 # ResourceTimeline's rows: a flat row list with group-column spans (2026-12-23)
 
-Status: proposal, for review. Nothing here is built yet.
+Status: reviewed once ([resource-rows-review-1.md](resource-rows-review-1.md)) and revised. See "What the
+review changed" at the end. Being built.
 
 Scope: how ResourceTimeline turns resources into rows, and how it sizes and positions them. That is
 `resource/resource-hierarchy.ts`, `resource-timeline/row-layout.ts`,
@@ -140,33 +141,56 @@ What makes it hard to work with:
 
 ## The proposed shape
 
-### 1. The tree: sorted once, with no display flags
+### 1. The tree: each list of siblings sorted once, with no display flags
 
 `resource-hierarchy.ts` keeps `ResourceNode` and `GroupNode`, without `pooledHeight`, and
 `buildResourceHierarchy(store, orderSpecs, groupSpecs)` loses `groupRowDepth`.
 
-It sorts once: make a node per resource, sort the whole list with `resourceOrder` (`Array.sort`, which
-is stable), then link children to parents and top-level resources into groups by pushing, in that
-order. Every sibling list is then a subsequence of one sorted list, which is what the insertion
-gives today, including ties (store order). `insertResourceNodeInSiblings` goes. Finding or creating a
-group (`ensureGroupNodes`) stays as it is: it scans the groups at one level, which are few, and its
-equality rules (`flexibleCompare` when ordered, `===` when not) must not change.
+It links in store order, as today, and sorts afterwards: make a node per resource; push each child
+onto its parent, and each top-level resource onto its group (found or made as today), in store order;
+then sort each list of sibling resources once with `resourceOrder` (`Array.sort`, which is stable).
+`insertResourceNodeInSiblings` goes. Finding or creating a group (`ensureGroupNodes`) stays as it is:
+it scans the groups at one level, which are few, and a group's place, value and id come from its first
+member in store order, which must not change. Lists of groups are never sorted.
+
+A sort of the whole store before grouping (the first draft) would change which member a group is made
+from, so it's out.
+
+**What stays the same, and what can't.** For a `resourceOrder` that is a consistent ordering of the
+siblings it compares, the result is identical to today's, ties included (store order). When it isn't
+one, today's order is already an accident of store order, and a sort gives a different accident. That
+happens with the built-in comparison (`flexibleCompare`) when one field mixes numbers with strings
+(`2`, `10`, `"11"`), or has a missing value beside a `0` or `''` and other values (`null`, `0`, `1`:
+null ties with 0, 0 is before 1, and 1 is before null), and with a custom function that isn't
+consistent. The default order (`id`, then `title`) compares strings only, so it's unaffected. Keeping
+the old insertion for those cases would keep the quadratic path for every custom order, so it isn't
+kept. This is a behaviour change, called out in the changelog.
 
 ### 2. The rows: `resource-timeline/rows.ts`
 
 Replaces `row-layout.ts` and `row-positioning.ts`.
 
 ```ts
-// a row of the body: a resource's, or a resource group's header row
-export interface Row {
-  entity: Resource | Group
+interface RowBase {
   key: string // createEntityId(entity)
-  resourceFields?: any // a resource row's
   depth: number // rows it's nested under: the indent and aria-level
   index: number // among all rows, collapsed ones too: the aria row
   isExpanded: boolean
-  hasChildren: boolean
+  hasChildren: boolean // collapsed ones too
 }
+
+export interface ResourceRow extends RowBase {
+  entity: Resource
+  resourceFields: any
+}
+
+// a resource group's header row
+export interface GroupRow extends RowBase {
+  entity: Group
+  resourceFields?: undefined // so `row.resourceFields` tells the two apart
+}
+
+export type Row = ResourceRow | GroupRow
 
 // a group column's cell, beside the rows of its group
 export interface GroupCell {
@@ -174,19 +198,21 @@ export interface GroupCell {
   key: string
   start: number // its first row, in `rows`
   end: number // after its last
+  index: number // its first row's `index`
+  rowSpan: number // among all rows, collapsed ones too: the aria row span
 }
 
 export interface RowModel {
   rows: Row[] // shown rows, in visual order
-  groupCols: GroupCell[][] // by group column, each in row order
-  indexByKey: Map<string, number> // a row's index, or a group cell's first row's
+  groupCols: GroupCell[][] // by group column, each in row order. none when there are no rows
+  indexByKey: Map<string, number> // a shown row's place in `rows`, or a group cell's first row's
   totalCnt: number // all rows, collapsed ones too
-  hasNesting: boolean
+  hasNesting: boolean // some row has rows under it, shown or not
 }
 
 export function buildRows(
   hierarchy: (GroupNode | ResourceNode)[],
-  groupColCnt: number, // a group this many levels deep, or deeper, is a row
+  groupColCnt: number, // groups this many levels deep are columns. deeper ones are rows
   expansions: ResourceEntityExpansions,
   expansionDefault: boolean,
   keepCollapsed?: boolean, // print shows every row
@@ -194,12 +220,15 @@ export function buildRows(
 ```
 
 One walk, with one branch per node kind only where they differ: a column group adds a cell and no
-row; a row (group or resource) adds a row, and descends if expanded. `hasNesting` (today a second walk
-in the view, reading `pooledHeight`) falls out of the same walk. A cell's aria row span is
-`(rows[end]?.index ?? totalCnt) - rows[start].index`.
+row; a row (group or resource) adds a row. **The walk visits every node, shown or not,** carrying a
+"shown" flag: a row under a collapsed one still counts in `index`, `totalCnt`, `rowSpan` and
+`hasNesting`, and is only left out of `rows` and `indexByKey`. `hasNesting` (today a second walk in
+the view, reading `pooledHeight`) falls out of the same walk.
 
 The view calls `buildRows` once, with `keepCollapsed: props.forPrint`, and passes the model to
-whichever layout is mounted, in place of `resourceHierarchy` and `hasNesting`.
+whichever layout is mounted, in place of `resourceHierarchy`, `resourceEntityExpansions` and
+`hasNesting`. The view still scans the whole tree for per-resource business hours, collapsed rows
+included.
 
 ### 3. Heights and tops: two arrays
 
@@ -215,12 +244,23 @@ export function computeRowGeometry(
 1. `heights[i]` is the row's own height.
 2. Group columns, innermost first: where a cell's own height is more than its rows have, with their
    borders, the difference is shared equally among its resource rows.
-3. If `minTotal` is more than the total, the difference is shared equally among all resource rows.
+3. If `minTotal` is more than the total, the difference is shared equally among all resource rows, and
+   the total is `minTotal` itself, not a sum. With no resource row to grow (no rows, or only collapsed
+   group rows), nothing grows and the total is still `minTotal`, as today.
 4. `tops[i]` is a running sum, with a border between rows.
 
 These are today's rules (`computeTightHeights`, `expandHeights`, `computeTopsStartingAt`), without
 the tree: in the flat order there is exactly one border between any two adjacent rows, which is what
 the recursion adds up to.
+
+**The total stays exact.** A shared difference is a fraction (50 px over 3 rows), and adding the rows
+back up can give 125.00000000000001 for 125, which would turn on the body's scrollbar at an exact fit
+(`totalBodyHeight > timeClientHeight`). So the total isn't the rows' sum. A second array holds each
+row's own height, and a cell that grows its rows adds its whole difference there, at its first row.
+Those are sums of measured values only, as today's totals are. Rows' own tops are a running sum of
+fractions, as today.
+
+A coordinate on the border under a row belongs to the next row, as today.
 
 A group cell has no stored geometry. Its top is `tops[start]` and its height is
 `tops[end - 1] + heights[end - 1] - tops[start]`. That is the fix for B1.
@@ -239,13 +279,19 @@ That is the fix for B2: there is no group cell to skip.
   `heights[index]`; a group column's read its cell's span. `queryHit` uses `findRowAt`.
 - **`useResourceTimelineScroll`:** three lookups change from `map.get(key)` to
   `indexByKey.get(key)` and an array read (the slack on a height change, the anchor recorded at scroll
-  end, the anchor applied). No change to its rules.
-- **`BodySection`, `aria.tsx`:** `visibleIndex` is the position's `index`; `rowIndex` is `row.index`;
-  `rowDepth` and `indent` come from `row.depth`. A group cell is the column's last when
+  end, the anchor applied). No change to its rules: a group cell's key still resolves to its first
+  row's top, so the slack treats cells as it does today.
+- **`BodySection`:** borders compare the position's `index` with `rows.length`; ids and aria rows use
+  `row.index`; the indent is `row.depth`, plus one in a tree. A group cell is the column's last when
   `cell.end === rows.length` (the first "smaller thing" above).
-- **`ResourceTimelineLayoutPrint`, `ResourcePrintRow`:** the same `rows`; `buildTableGroupColCells`
-  reads `start` and `end`. Printed DOM is unchanged.
+- **`aria.tsx`:** a group cell's proxy row is `rows[cell.start]`, mounted or not. Proxy rows are keyed
+  and sorted by `row.index`.
+- **`ResourceTimelineLayoutPrint`, `ResourcePrintRow`:** the same `rows`; a cell is printed in its first
+  row if that row made the cut, spanning `min(end, printed rows) - start`. The row gets its indent as a
+  prop. Printed DOM is unchanged.
 - **`processColOptions`:** no `groupRowDepth` in its result.
+- **A group column's virtualizer** starts with the row virtualizer's viewport and scroll, so a column
+  that appears later (resources loaded late, or a column added) doesn't wait for a resize to render.
 
 ## What stays
 
@@ -276,9 +322,10 @@ tests, the DOM snapshots against the step before, and min+gzip size.
 0. **Specs for the bugs,** as `it.fails`: a group cell is as tall as its rows, and a click reports the
    clicked resource, under `expandRows` and under a tall outer group cell. Record the DOM-snapshot
    baseline. Add two snapshot fixtures: nested group columns, and group columns with `expandRows`.
-1. **The tree sorts once** (B3). Before the old insertion is deleted, both versions run on random
-   stores (parents, groups, ordered and not, ties, mixed field types) and must agree. Unit tests for
-   order, ties and groups. Timings recorded.
+1. **The tree sorts each list of siblings once** (B3). Before the old insertion is deleted, both versions
+   run on random stores (parents, groups, ordered and not, ties) and must give the same tree: order,
+   group values and group ids. Unit tests for order, ties, groups found in store order, and the
+   inconsistent orders that are allowed to differ. Timings recorded.
 2. **`rows.ts`,** with unit tests in Node: collapsed and kept-collapsed rows, row groups, nested group
    columns, `index` and `depth`, each height rule, B1's two cases, `findRowAt`. Before the old
    functions are deleted, both versions run on random trees and heights: rows must agree exactly, and a
@@ -286,16 +333,15 @@ tests, the DOM snapshots against the step before, and min+gzip size.
 3. **Callers switch;** `row-layout.ts` and `row-positioning.ts` go, and `pooledHeight` and
    `groupRowDepth` with them. The `it.fails` specs become `it`. Expected DOM changes: the fixed cells'
    heights and borders, nothing else.
-4. **`buildRows` moves to the view,** called once. Kept only if size is neutral or better.
+   `buildRows` is called once, in the view (the first draft made this its own step).
 
 Success: B1, B2, B3 fixed; no other DOM change; no render-hook count higher; min+gzip not larger
 than before step 0 (today: scheduler 35,997 B, standard 94,563 B); fewer lines.
 
 ## Risks
 
-- **`Array.sort` with an inconsistent `resourceOrder` function.** Today's scan gives some order for any
-  comparator; a sort can give a different one when the comparator isn't a consistent ordering. The
-  result is the same for every consistent comparator. Stable sort is ES2019; the build targets es2020.
+- **`Array.sort` with an order that isn't consistent.** See "What stays the same, and what can't" above.
+  Stable sort is ES2019; the build targets es2020.
 - **The scroll anchor and slack** read geometry from inside size callbacks, mid-commit. The geometry ref
   is still written during render, before any of them run.
 - **Fractional heights.** Sharing a difference equally gives fractions, as today. Unchanged.
@@ -310,3 +356,34 @@ than before step 0 (today: scheduler 35,997 B, standard 94,563 B); fewer lines.
 3. Is sorting once equivalent to the insertion, ties included, for nested resources and for groups?
 4. Is anything else wrong in this code that should be fixed in the same pass, or explicitly left out?
 5. Is `buildRows` in the view (step 4) worth it, or should each layout keep calling it?
+
+## What the review changed
+
+The review is in [resource-rows-review-1.md](resource-rows-review-1.md). It agreed with the flat rows
+and the spans, and confirmed B1, B2 and B3 from the code.
+
+Taken:
+
+- **No sort before grouping** (its finding 1). Groups are found in store order, then each list of
+  sibling resources is sorted.
+- **A sort can't match the insertion for an inconsistent order** (2). Decided: identical for consistent
+  orders, different where today's order is already an accident. Its failing inputs are unit tests.
+- **The walk visits collapsed rows** (3).
+- **Heights:** no division by zero, `minTotal` as a floor, an exact total (4).
+- **Renderers:** a `ResourceRow | GroupRow` union, the owner of a group cell's aria row, print's span
+  cut, the border constant's new home (5).
+- **Late group columns** start from the row virtualizer's viewport (6).
+- **The extra tests it lists,** where they are about this change.
+
+Not taken:
+
+- **A check that an anchor's key is a row's, not a group cell's** (6). An anchor is only ever recorded
+  from a row. The one way to get a cell's key there is to scroll to a group's header row and then turn
+  that group into a column; the anchor then lands on the group's first row, which is fine.
+- **A guard for `Math.min(undefined, target)`** in the first render's forced scroll (6). It's there
+  today, the virtualizer has no viewport yet in that render, and it isn't part of this change.
+
+Left for later, as it asked (7), recorded in `follow-ups.md`: the scroll slack and the row-height
+estimate both count group cells; two groups can get the same key (a missing value and `null`, or a
+resource id equal to a group's key); a resource whose parent doesn't exist is never shown.
+
