@@ -1,8 +1,10 @@
 # The time axes, in slot units (2026-12-23)
 
-Status: a proposal, revised twice after review
+Status: a proposal, revised three times after review
 ([time-axis-plan-review-1.md](time-axis-plan-review-1.md),
-[time-axis-plan-review-2.md](time-axis-plan-review-2.md)). Nothing here is built. It is phase 2 of
+[time-axis-plan-review-2.md](time-axis-plan-review-2.md),
+[time-axis-plan-review-3.md](time-axis-plan-review-3.md)). The third review's verdict is "ready with
+the changes listed", and they are applied below. Nothing here is built. It is phase 2 of
 [refactor-phasing.md](refactor-phasing.md).
 
 Scope: how Timeline and TimeGrid turn options into slots, where a date falls on them, which date a
@@ -32,8 +34,8 @@ is wrong and a bug below says so.**
   the slots and the table are built from: a slot is there if *any* of its days is shown, not only its
   first, and the axis's end rounds up. On every axis where that gives the same slots and the same
   table as today, nothing downstream can differ, because nothing downstream is edited.
-- **One new path:** a slot written in days or weeks with a hidden day inside is shared by its shown
-  days. That is #6925.
+- **One new path:** a slot written in whole days or weeks with a hidden day inside is shared by its
+  shown days. That is #6925.
 - **TimeGrid keeps its projection, with one number changed:** the denominator is the slats' real
   span. Where the slot divides the hours that is the same integer as today's. Where it doesn't, the
   result is exactly what today's code gives on the axis whose maximum is the last slat's end.
@@ -45,17 +47,74 @@ Left out, and why (details below):
 - **B6** (a date inside a month or year slot is placed by 30-day months) is **not fixed here.** Its
   fix is inside the one function every day-axis coordinate passes through. Only the now indicator
   with snapping off, and the first scroll, see it.
-- **Mixed-unit slots** (`{ months: 1, days: 15 }`) and **snaps of part of a day** get no new rules.
-  The first keep today's rough arithmetic. The second fall back to the slot.
+- **Mixed-unit slots** (`{ months: 1, days: 15 }`), **slots of part days** (`{ days: 2.5 }`) and
+  **snaps of part of a day** get no new rules. The first two keep today's rough arithmetic. The
+  third fall back to the slot.
 - **#7930 comes last,** after phase 4's fix for an option that moves the dates.
 
 This fixes the two bugs the second pass reported, three that lose events (B3, B4, and B9's
 `slotMaxTime` form), and four smaller ones.
 
+The third review kept this model and upheld the one dispute (TimeGrid's minimum-height floor: one
+floor, no new placement rule). It asked for five local changes. All five are applied as it stated
+them: see the next section.
+
 **Size.** Earlier versions counted on deleting the table and one of the two projections. This one
 keeps both, so expect the scheduler bundle to grow a little: the shared-slot path, the hit's cut, and
 #7930's guards. Each step measures it. This phase is for correctness and for handing FullGrid what it
 will ask for, not for bytes.
+
+## What the third review changed
+
+Verdict: ready with the changes listed. Each of the five blockers was reproduced in Node before it
+was applied. **All five are applied as stated. There is no departure.** Where applying one needed a
+choice the review left open, the choice is in the last column.
+
+| # | Blocker | Reproduced | Applied |
+| --- | --- | --- | --- |
+| 1 | A custom view's `content(info)` reads the converted bound off `info.dateProfile`. | `slotMinTime: { days: -1 }`: `info.dateProfile.slotMinTime` is `{ days: -1 }` today and `{ milliseconds: -86400000 }` after step 1. | **As stated.** The conversion stays internal. The content profile is built with both refined bounds, in the memo's dependencies, put back after the spread. The profile behind it (the one `toMarkerDateProfile` returns) keeps the converted bounds. The refined options are the objects the profile holds today, so the callback gets the same object it gets today. Step 1 pins the callback values beside both getters. Part 1. |
+| 2 | `slotDuration: { days: 2.5 }` with a hidden day loses a visible event. | Five days from Jan 5, Thursday hidden: the Jan 9 event is at [160, 200) px today and had no width in the last version (the Wednesday slot got `shownBefore` `[0, 1, 1]`). | **As stated.** A slot is shared only if `slotDuration.days` is a whole number above zero, with no years or months. With the guard: [160, 200), and every position on that axis is today's. The fallback for a snap of part of a day stays. Part 2, step 4. |
+| 3 | The recovered last week draws next month's event. | March 2026, week slots, `slotMaxTime: '26:00'`: an April 1 noon event has no bar today and got a whole March 29 to April 5 bar. An April 1 01:00 event too. | **As stated.** On a day axis whose end was extended, the event framing stops at the render range's end, before rounding. With it: March 31 noon is drawn, both April 1 events are not, and an event from March 31 20:00 to April 1 01:00 is drawn without an end. Public ranges, the fetch range and timed framing are not touched. *Choice:* the cut is taken only where the axis's end was extended, which is how the review words it. Taken on every day axis it changes what is drawn on mixed-unit slots, where today's result has to stay (run: 60 of 32,000 timed events around the ends. With slots of `{ months: 1, days: 15 }`, an event from 23:00 on July 31 to 01:00 on August 1 is drawn today and wasn't). Part 4, step 6. |
+| 4 | A snap of a month or year that the range cut can't be reached. | 2026, month slots, `validRange.start: '2026-01-31'`: no pointer in January gets a hit, in either direction. The same for August 31 and December 31. | **As stated.** For a cut snap of months or years only, the cut is placed inside the snap's nominal cell by its own days. January 31 is the last 1/31 of the slot: a pointer at 99 of 100 px gets January 31, rect [96.77, 100). Uncut cells and where events are drawn don't change. The comparison now fails on any snap that can be picked and can't be reached. Part 3, step 6. |
+| 5 | An old answer can be accepted in the same drain that loses the dates. | Through the real resource reducer: after an option makes the range null, the source is untouched, the old answer is accepted and records January as fetched, and when January comes back the source isn't asked. Voided first: the answer is refused and the source is asked. | **As stated.** Both source reducers void a source that needs dates at the top of any reduction that has no active range, before the action is looked at, so before either reducer can take a reply. Creation, a reset and an explicit refetch don't ask such a source while there are no dates. A source that doesn't need dates is left alone. Specs for that queue order and for A, empty, A in one drain, by option and by props. Part 8, step 8. |
+
+Its implementation notes, all taken:
+
+- **Step 4 compares losses only for events with a shown day,** and keeps the control of a hidden-only
+  event on rounded slots. B4's recovery and B5's reachability are checked in step 6, where they land.
+- **Step 6's last comparison** is against step 5's code, for the end change alone.
+- **TimeGrid's maximum.** The fraction is compared with the rest of the slat as a quotient, not a
+  product. Run: `00:00` to `03:05`, 120-minute slats of 24 px, y = 37 is on the maximum line.
+  `13 / 24 * 7200000` is `3899999.9999999995`, under the 3,900,000 left, so the product let the
+  pointer through. `13 / 24 >= 3900000 / 7200000` is true. Over 15,177 maximum lines that fall on a
+  whole pixel, the product gives a hit on the line in 310 and the quotient in none, and neither
+  refuses a pointer one pixel above. The whole-millisecond start guard stays. Step 2 tests the line
+  itself.
+- **The scroll projection keeps `scrollTime.milliseconds`** as its operand.
+- **The name.** `TimeGridAxis` is taken (`timegrid/components/useTimeGridAxis.ts:8`, the axis
+  column's measurements). The new object is `TimeSlatAxis`.
+- **B10's reason.** The claim that a fix would change what a custom view's `sliceEvents` is handed
+  is removed: the public `sliceEvents` slices to the active range it is given.
+- **What counts as unchanged geometry** now includes that no slot is shared, the snap in effect and
+  the snaps per slot, not only the slots, table, counts and range.
+
+Its rulings on the second round stand: findings 1, 2, 4 and 6 settled, 3, 5 and 7 settled by the
+blockers above.
+
+Found while checking these, and not in the review. Neither changes a step:
+
+- **The start has the same shape as blocker 3, and it is today's behaviour.** April 2026, week
+  slots, `slotMinTime: '-02:00'`: an event at noon on March 31 is drawn as a bar in the first week
+  slot, today. The active range starts at 22:00 on March 31, the event's day touches it, and the
+  rounding does the rest. Nothing is cut at the start, so today's result stays. A first slot that B3
+  or B4 recovers gets it too. Run on 2,000 axes with hours past midnight at one end or both, 32,000
+  timed events around the ends: 55 such events are drawn today and after, and 67 more are drawn after,
+  each in a first slot that today doesn't have. It is B10's family and is listed there, under one
+  question for Adam.
+- **Slots of part days are rough today and stay rough.** With `{ days: 1.5 }` or `{ days: 2.5 }`
+  slots, addition steps whole days and the coverage divides by the fraction. Run on 1,500 such axes:
+  today loses 943 of 30,570 events that have a shown day, and 165 are still lost. No event today
+  draws is lost. Listed in "Seen, and left alone".
 
 ## What the second review changed
 
@@ -67,7 +126,7 @@ today's behaviour, or the slot.
 | --- | --- | --- | --- |
 | 1 | A slot hidden whole changes admission: step 4's own stop condition fires. | **Accepted.** | Run through the real Timeline adapter: nine days from Jan 5, 3-day slots, Thursday to Saturday hidden, 60 px slots, `eventMinWidth: 20`, `eventMaxStack: 1`, all-day events on Jan 12 and Jan 13. Today: `80.00000000000001` to `100.00000000000001` and `99.99999999999999` to `120`, so 1 bar and 1 more link. The last version: 80 to 100 and 100 to 120, 2 bars. **Changed:** the table and `computeDateSnapCoverage` stay. On that axis the new builder makes the same table, `[0, 0.5, 1]`, so the numbers are today's and so is the result: 1 bar and 1 more link. The pair is pinned in step 4. |
 | 2 | B2's fix can hide an adjacent event on an axis that doesn't divide, and `slatToSnap` can return an empty range at the maximum. | **Accepted in part.** | Both reproduce. The empty range is accepted: `00:00` to `00:50`, 30 px half-hours, 10-minute snaps, y = 50 gave 00:50 to 00:50. **Changed:** the snap's start is compared with the maximum as whole milliseconds, and the fraction with the rest of the slat. Run: 23,980 pointers on and beside the maximum line, none empty, none past it. The hidden event: `00:00` to `01:15`, events 00:11 to 00:26 and 00:26 to 00:41, gives edges 11 to 26 and `25.999999999999996` to 41, 1 placement and 1 hidden. **But today's code gives the same edges and the same 1 and 1 on `00:00` to `01:30`, an axis that divides.** It is how the minimum-height floor behaves at exactly the minimum, on every axis: of 1,411 back-to-back pairs of 15-minute events on a 24-hour axis with 30 px slats, today hides one of the pair in 147. So the fix doesn't add it. It makes an odd axis behave as the same scale does everywhere else. **Disputed:** a second floor rule for odd axes only. The floor is event placement's, under the rule that what shows may not change, and two axes at the same scale would then lay the same events out differently. **Changed:** step 2's gate now compares admission on odd axes too, exactly, against today's code on the axis whose maximum is the last slat's end. The floor is reported to phase 1 in "Seen, and left alone". |
-| 3 | B9's fix at the refiner undoes `validRange` clipping and changes a public value. | **Accepted in part.** | Both reproduce. `slotMinTime: { days: -1 }`, `validRange.start` Jan 5, an event at 23:00 on Jan 4: no seg today, one after the conversion. And `view.getOption('slotMinTime')` would return the converted value. **Changed:** the conversion moves to where the date profile generator's props are built, behind a memo, so the option's value is untouched. A bound with only hours comes back as the same object, so nothing changes for the documented forms by construction. **Not changed:** after the conversion `{ days: -1 }` behaves as `'-24:00'` does today, and `'-24:00'` draws that event today. So does the documented form: `slotMaxTime: '26:00'` with `validRange.end` on Jan 6 draws a 01:00 event on Jan 6. That is a bug of its own (B10: the bound is added twice), in the hour form, and bounding the framing would change what custom views are handed. Listed, given an `it.fails` spec, and left to question 4. |
+| 3 | B9's fix at the refiner undoes `validRange` clipping and changes a public value. | **Accepted in part.** | Both reproduce. `slotMinTime: { days: -1 }`, `validRange.start` Jan 5, an event at 23:00 on Jan 4: no seg today, one after the conversion. And `view.getOption('slotMinTime')` would return the converted value. **Changed:** the conversion moves to where the date profile generator's props are built, behind a memo, so the option's value is untouched. A bound with only hours comes back as the same object, so nothing changes for the documented forms by construction. **Not changed:** after the conversion `{ days: -1 }` behaves as `'-24:00'` does today, and `'-24:00'` draws that event today. So does the documented form: `slotMaxTime: '26:00'` with `validRange.end` on Jan 6 draws a 01:00 event on Jan 6. That is a bug of its own (B10: the bound is added twice), in the hour form. Listed, given an `it.fails` spec, and left to question 1. |
 | 4 | A snap need not hold an equal number of units. | **Accepted.** | Run: slots of `{ months: 2, days: 2 }` with snaps of `{ months: 1, days: 1 }`. The last version picked Feb 2 to Mar 3 in a 61-day view and Jan 1 to Feb 2 in a 120-day view, for the same pointer. **Changed:** the unit model is gone. A slot of mixed units is never on the new path, so its hits are today's in both views (Feb 2 to Mar 3). A snap of part of a day (1.5 days in a 3-day slot) is refused, as a snap that doesn't divide the slot already is: the slot is the snap. Today that snap steps a day at a time and counts 13.5 slots for 9. No rule for unequal subdivisions was added. |
 | 5 | Day hits need a civil limit and an explicit rule for a missing unit. | **Accepted.** | Run: January, 7-day slots, `slotMaxTime: '26:00'`: the last version's hit ended Feb 1 02:00. **Changed:** a day hit is cut to the active range *and* the render range, so it ends Feb 1 00:00. The nominal cell is kept only for a whole slot whose snap nothing cut. And the family the last version missed is now named: in a slot with a hidden day inside, a pointer picks what is drawn under it, so a hit that is valid today can change (eight days from Jan 5, 4-day slots, 2-day snaps, Tuesday hidden, x = 40 of 100: Monday today, Wednesday now, because Wednesday is drawn there now). Hits are compared with today's only on slots whose geometry didn't change. |
 | 6 | B8's rule on rounded axes, and which day a nav link goes to. | **Accepted.** | Run: Jan to Mar 2026 in one quarter slot, an event on Feb 1: rounded to Feb 1 to May 1, cut at Apr 1, `isEnd: false`, today and in the last version. The review offered two ways. **Taken: the smaller one.** B8 now only drops the hidden-day test. The comparison of the rounded range with the axis stays, so that event keeps `isEnd: false`, as today, and is pinned. The promise in the docs is narrowed to match. The nav link goes to the slot's first shown day *in the active range*, and a slot with none is disabled. |
@@ -137,7 +196,7 @@ Three more forms of the same miscount:
 - **With no `snapDuration`, the count is right and the hidden day keeps an empty share.** Two weeks
   from a Monday in 2-day slots with weekends hidden: Friday is drawn in the first half of its slot
   and the second half, Saturday's, is empty. Nothing breaks. It is the same "7 where there are 5"
-  that #6925 describes, and the fix changes it. Question 2 for Adam.
+  that #6925 describes, and the fix changes it. Question 3 for Adam.
 
 ### B2. TimeGrid: a slot that doesn't divide the visible hours
 
@@ -191,7 +250,7 @@ Same on 7.1.5. With slots of a week, month or year, the axis's end is rounded *d
 
 A test already records half of this as a known bug (`it.fails.each`, "makes the active range the
 slots' range", in premium's `visible-range/timeline.ts:44`). It expects a different fix from the one
-proposed here. See question 1 for Adam.
+proposed here. See question 2 for Adam.
 
 ### B5. Timeline: nothing in a slot that sticks out of the range can be clicked
 
@@ -220,7 +279,7 @@ Why it is left: the fix is a second way of counting inside `computeDateSnapCover
 day-axis event edge passes through. Two versions of this plan tried to change that function and both
 moved edges that are right. The month and year case is a line a few pixels off with a non-default
 option. The mixed-unit case loses events, on a `slotDuration` nobody is known to use. Step 0 writes
-both as `it.fails` specs, so they are on record. Question 3 for Adam.
+both as `it.fails` specs, so they are on record. Question 4 for Adam.
 
 ### B7. A view with no valid date throws (#7930)
 
@@ -266,7 +325,7 @@ don't for a bound with a `days` part, which a Duration may have.
 Fixing this does **not** release phase 1's step 2. That step stays held for its own reason: rounding
 alone can leave an empty span.
 
-### B10. With hours past midnight, events past `validRange` are drawn
+### B10. Hours past midnight let in events from outside the view
 
 **Not fixed in this phase.** Found by the second review's finding 3.
 
@@ -281,9 +340,21 @@ January 5:
 | `slotMaxTime: '26:00'`, `validRange.end: '2026-01-06'` | Jan 6, 01:00 to 02:00 | **one seg,** in a slot that is disabled |
 | `slotMinTime: '-02:00'`, `validRange.start: '2026-01-05'` | Jan 4, 23:00 to 24:00 | **one seg** |
 
-Whether the hours past midnight of a valid day are themselves valid is a product call, and the fix (a
-framing bounded by the active range) changes what a custom view's `sliceEvents` is handed when it
-doesn't use `slotMinTime`. Step 0 writes the second row as an `it.fails` spec. Question 4 for Adam.
+The same widening has a second form, on a day axis of week, month or year slots. The active range
+starts at 22:00 the day before, an event anywhere on that day touches it, and the event is then rounded
+to its slot:
+
+| Options | An event at | Sliced today |
+|---|---|---|
+| April 2026, `slotDuration: { weeks: 1 }`, `slotMinTime: '-02:00'` | March 31, noon to 13:00 | **one seg,** March 29 to April 5: a bar in April's first week slot |
+
+Whether the hours past midnight of a valid day are themselves valid, and whether they pull the day
+before into a view of weeks, is a product call. Step 0 writes the second row of the first table and
+the row above as `it.fails` specs. Question 1 for Adam.
+
+At the far end the second form doesn't happen today, because today's axis never runs past the view's
+last day. Step 6 extends the axis (B4) and stops the event framing at the render range's end, so that
+it still doesn't (part 4).
 
 ### Seen, and left alone
 
@@ -294,6 +365,13 @@ doesn't use `slotMinTime`. Step 0 writes the second row as an `it.fails` spec. Q
   drawn side by side at half width. With `eventMaxStack: 1` one is hidden. 147 of 1,411 such pairs, at
   one-minute steps through the day. Run on the branch. 7.1.5 has the same floor (read). Timeline's
   floor has the same shape: the pair in the second review's finding 1 is one.
+- **A slot of part days is rough.** `slotDuration: { days: 2.5 }` steps two days at a time (adding a
+  duration drops the half day) while positions divide by 2.5, so slots and positions drift apart. Run
+  on 1,500 axes with slots of 1.5 to 6.5 days: today loses 943 of 30,570 events that have a shown
+  day in the view. Such a slot is never shared out and keeps today's arithmetic. B3 still recovers
+  one whose first day is hidden, which brings 778 of those events back and leaves 165 lost. In a
+  recovered one a hidden day has width, as it has in every such slot today, so an event only on that
+  day is drawn (48 of the 30,570).
 - **A hit in a timed slot whose real length isn't `slotDuration` is not the reverse of where dates are
   drawn.** With 2-hour slots on New York's fall-back day, the first slot holds 3 real hours. Its third
   hour is drawn in the last third of the slot, but no hit can reach it. **This is pinned on purpose:**
@@ -402,21 +480,22 @@ the old profile staying (`visible-range/date-profile-locks.ts:289`).
 |---|---|---|
 | Timeline, timed (slots shorter than a day) | **Today's. No function is edited:** `buildTimeAxis`, `computeMsSlotCoverage`, `msToCoord`, `sliceMoments`, `slot.range`. A hit's dates are today's lines, moved. | none |
 | Timeline, day axis: the same slots and the same table as today | **Today's.** `computeDateSnapCoverage`, `dateToCoord` and `computeSegHorizontals` are not edited, and they are given the same numbers. | none |
-| A slot written in days or weeks, with a hidden day inside | **New:** its shown days share it. | B1, #6925 |
+| A slot written in whole days or weeks, with a hidden day inside | **New:** its shown days share it. | B1, #6925 |
 | A slot whose first day is hidden and another isn't | The slot exists. Arithmetic today's. | B3 |
 | A snap of months that starts on a hidden day | The snap counts. Arithmetic today's. | B1 |
 | The slot count | `slots.length`. | B1 |
 | The range ends inside a week, month or year | One more slot. Arithmetic today's. | B4 |
-| A slot that sticks out of the range, or that `validRange` cuts | Drawn as today. Its hit is cut to what can be picked. | B5 |
+| A slot that sticks out of the range, or that `validRange` cuts | Drawn as today. Its hit is cut to what can be picked. A cut snap of months or years is placed in its cell by its own days. | B5 |
 | Week, month and year slots: an event's flags | Today's, without the hidden-day test. | B8 |
-| A slot of mixed units; a slot of months or years in any calendar system | **Today's,** rough where today is rough. No new rule. | B6, left |
+| A slot of mixed units; a slot of part days; a slot of months or years in any calendar system | **Today's,** rough where today is rough. No new rule. | B6, left |
 | A snap of part of a day | Falls back to the slot, as a snap that doesn't divide it does today. | B1 |
 | TimeGrid, a slot that divides the hours | **Today's** statements and the same numbers. | none |
 | TimeGrid, a slot that doesn't | Today's statements, with the slats' span as the denominator. | B2 |
 
 "The same slots and the same table" is the test of unchanged geometry, and step 4 runs it: the old
-builder and the new one, side by side, on random options. Where the two profiles are equal, nothing
-after them is edited, so nothing after them can differ. Where they aren't, the step names which bug
+builder and the new one, side by side, on random options. Equal means all of: the slots, the table,
+both counts, the range, the snap in effect, the snaps per slot, and no slot with `shownBefore`. Where
+the two profiles are equal, nothing after them is edited, so nothing after them can differ. Where they aren't, the step names which bug
 above made the difference, and a difference with no bug stops it.
 
 ### 1. A slot bound has one reading
@@ -464,12 +543,44 @@ What `asRoughMs` makes of the parts, for the docs: half a day is 12 hours, minus
 12 hours, a week is seven days, a month is 30 days and a year 365. The last two make no sense as a
 time of day and are not refused.
 
-Two things this does not do:
+**A custom view still reads the bounds as given.** `content(info)` gets a copy of the date profile,
+and `info.dateProfile.slotMinTime` is public. The copy is built with the two options put back:
 
-- It does not change what a bound past midnight draws next to `validRange` (B10). `{ days: -1 }`
-  becomes what `'-24:00'` is today, that included.
-- A custom view reads `slotMinTime` and `slotMaxTime` off the profile it is handed. For a bound with a
-  `days` part, those become milliseconds only.
+```ts
+// views/view-props.ts
+export function buildViewContentDateProfile(
+  dateProfile: DateProfile,
+  slotMinTime: Duration, // as the options give them
+  slotMaxTime: Duration,
+): ViewContentDateProfile {
+  const contentDateProfile: ViewContentDateProfile = {
+    ...dateProfile,
+    currentDate: markerToUtcDate(dateProfile.currentDate),
+    // …the ranges, as today
+    slotMinTime,
+    slotMaxTime,
+  }
+  markerDateProfiles.set(contentDateProfile, dateProfile)
+  return contentDateProfile
+}
+```
+
+```ts
+// views/view-config.tsx, in ViewHookComponent
+const { headerToolbar, footerToolbar, slotMinTime, slotMaxTime } = options
+const contentDateProfile = useMemo(
+  () => buildViewContentDateProfile(viewProps.dateProfile, slotMinTime, slotMaxTime),
+  [viewProps.dateProfile, slotMinTime, slotMaxTime],
+)
+```
+
+`options` there is the view's refined options, the same objects the profile holds today, so the
+callback is handed the object it is handed today. The profile behind the copy, which
+`toMarkerDateProfile` returns to a view using the protected API, keeps the converted bounds. Run:
+`{ days: -1 }` reads back as `days: -1` from the copy and as milliseconds from the profile behind it.
+
+This does not change what a bound past midnight draws next to `validRange` (B10). `{ days: -1 }`
+becomes what `'-24:00'` is today, that included.
 
 ### 2. Timeline's day axis: what the slots and the table are built from
 
@@ -482,7 +593,7 @@ export interface TimelineSlot {
   date: PlainMs
   range?: ZonedRange // a timed slot's moments, as today
   isMajor: boolean
-  // Only on a slot written in days with a hidden day inside: how many of its days are shown before
+  // Only on a slot of whole days with a hidden day inside: how many of its days are shown before
   // each of its days, and, last, how many it holds
   shownBefore?: number[]
 }
@@ -493,7 +604,8 @@ asks whether the day it stands on is hidden. One loop replaces them, and asks ab
 
 ```ts
 // in buildTimelineDateProfile, for a day axis
-const isDaySlots = !slotDuration.years && !slotDuration.months
+// whole days only: a slot of 2.5 days steps two days and divides by 2.5, and keeps today's arithmetic
+const isDaySlots = !slotDuration.years && !slotDuration.months && isInt(slotDuration.days) && slotDuration.days > 0
 let normalizedEnd = normalizeDate(dateProfile.renderRange.end, tDateProfile, dateEnv)
 let snapCnt = 0
 
@@ -544,6 +656,10 @@ What it changes, and nothing else:
 - **The end rounds up** to the week, month or year (B4).
 - **A snap of part of a day is refused** where the snaps are worked out: `snapsPerSlot` is `null`, so
   the slot is the snap, as for a snap that doesn't divide the slot.
+- **Only a slot of whole days is shared.** Run: five days from January 5 in slots of 2.5 days with
+  Thursday hidden. The slots are January 5, 7 and 9, and the table is `[0, 1, 2]`, today and here. No
+  slot gets `shownBefore`, so the January 9 event is at 160 to 200 px, as today, and every position on
+  the axis has today's bits.
 
 On an axis with nothing hidden inside a slot, no first day hidden, and a range that ends on a slot,
 this builds what today's two loops build: the same slots, the same table, the same counts. In B1's
@@ -708,6 +824,7 @@ export function slotToSnap(
     start = dateEnv.add(slot.date, multiplyDuration(snapDuration, localSnapIndex))
   }
 
+  const snapStart = start
   const end = dateEnv.add(start, snapDuration)
 
   while (start < end && dateProfileGenerator.isHiddenDay(start)) { // it starts on its first shown day
@@ -731,10 +848,19 @@ export function slotToSnap(
     if (pointed < cell.start || pointed >= cell.end) { // over days that can't be picked
       return null
     }
-  } else if (cutStart !== start || cutEnd !== end) { // the range cut it: its cell is where its dates are drawn
+  } else if (cutStart !== start || cutEnd !== end) { // the range cut it
+    const isCalendarSnap = Boolean(snapDuration.years || snapDuration.months)
+    const placeCut = (date: PlainMs) => (
+      isCalendarSnap
+        // a month isn't 30 days: by the snap's own days, inside its own cell
+        ? (localSnapIndex + (date - snapStart) / (end - snapStart)) / snapsPerSlot
+        // days: where the date is drawn
+        : computeDateSlotCoverage(date, tDateProfile, dateEnv) - slatIndex
+    )
+
     cell = {
-      start: cutStart !== start ? computeDateSlotCoverage(cutStart, tDateProfile, dateEnv) - slatIndex : cell.start / snapsPerSlot,
-      end: cutEnd !== end ? computeDateSlotCoverage(cutEnd, tDateProfile, dateEnv) - slatIndex : cell.end / snapsPerSlot,
+      start: cutStart !== start ? placeCut(cutStart) : cell.start / snapsPerSlot,
+      end: cutEnd !== end ? placeCut(cutEnd) : cell.end / snapsPerSlot,
       of: 1,
     }
 
@@ -755,8 +881,14 @@ Read by case:
   over hidden days: with week slots and Saturdays hidden, a hit is Sunday to Sunday today, and that is
   a fine week. Its cell doesn't shrink for this.
 - **A snap the range cut** (B5) is cut to the active range and to the render range, the second so that
-  a day hit never ends at 02:00 with `slotMaxTime: '26:00'`. Its cell is where its remaining dates are
-  drawn. A pointer over the part that was cut off gets no hit.
+  a day hit never ends at 02:00 with `slotMaxTime: '26:00'`. A pointer over the part that was cut off
+  gets no hit. Its cell is what is left of it:
+  - **a snap of days:** where its remaining dates are drawn, which is exact;
+  - **a snap of months or years:** its nominal cell, divided by the snap's own days. Where a date is
+    drawn inside a month is rough (B6): January 31 is drawn at the very end of January's slot, so by
+    the drawing it would have no cell and couldn't be picked. With `validRange.start` on January 31
+    in a year of month slots, the cell is the last 1/31 of the slot, and a pointer at 99 of 100 px
+    gets January 31. The same for August 31 and December 31, in both directions.
 - **A shared slot:** the pointer picks the shown day drawn under it, then the snap that day is in. So
   where the drawing changed, hits follow it. This is the one place a hit that is valid today can
   change: eight days from Monday January 5, 4-day slots, 2-day snaps, Tuesday hidden, 40% into the
@@ -794,12 +926,15 @@ Examples, run:
 | | first slot, half in | the same, thrown away | Jan 3 to Jan 8, from 2/7 on |
 | | last slot, 10% in | thrown away | Jan 29 to Jan 31 |
 | January, week slots, day snaps | first slot (from Dec 28), 65% in | Jan 1 | Jan 1, the same cell |
-| Ten weeks from Jan 11, month slots | January, 60% in | Jan 1 to Feb 1, thrown away | Jan 11 to Feb 1, from a third on |
+| Ten weeks from Jan 11, month slots | January, 60% in | Jan 1 to Feb 1, thrown away | Jan 11 to Feb 1, from 10/31 on |
+| 2026, month slots, `validRange.start` Jan 31 | January, 99% in | Jan 1 to Feb 1, thrown away | Jan 31, the last 1/31 |
+| | January, half in | the same, thrown away | none |
+| 2026, month slots, `validRange.end` Feb 2 | February, 1% in | Feb 1 to Mar 1, thrown away | Feb 1, the first 1/28 |
 
 ### 4. Timeline: slicing and flags
 
 - **The timed slicer (`sliceMoments`) is not edited.**
-- **The day slicer** is today's, with two changes. Its guard compares `computeDateSlotCoverage`. And
+- **The day slicer** is today's, with two changes, and one more to what it is given (below). Its guard compares `computeDateSlotCoverage`. And
   on week, month and year slots the hidden-day test is dropped (B8's fix):
 
 ```ts
@@ -825,6 +960,46 @@ segs.push({
 - Day slots keep today's rule entire. Timed ends are not touched.
 - The event range's own `isStart` and `isEnd` are still ANDed in by `sliceEventRangesToSegs`.
 - `normalizeRange`, and so how an event is rounded, is not edited.
+
+**Where the axis runs past the view's last day, events stop at that day.** Step 6 extends the axis to
+the end of the week, month or year (B4). An event is cut to the framing and then rounded out to its
+slot, and with `slotMaxTime: '26:00'` the framing reaches 02:00 on the day after the view. So an event
+on that day would touch the framing, be rounded back to the last slot, and be drawn as a bar across
+it. The framing of a day axis that was extended stops at the render range's end:
+
+```ts
+// timeline/TimelineLaneSlicer.ts
+function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateValueRange {
+  const [dateProfile, , tDateProfile, dateEnv] = axis
+  const framing = buildFraming(dateProfile, Boolean(nextDayThreshold), tDateProfile.isTimeScale ? dateEnv.zone : undefined)
+  const renderEnd = dateProfile.renderRange.end
+
+  // the axis was extended to the end of its last week, month or year: an event after the view's last
+  // day is not in the view
+  if (framing && !tDateProfile.isTimeScale && tDateProfile.normalizedRange.end > renderEnd) {
+    return { kind: 'plain', range: { start: framing.range.start, end: Math.min(framing.range.end, renderEnd) as PlainMs } }
+  }
+
+  return framing
+}
+```
+
+Run, March 2026 in week slots with `slotMaxTime: '26:00'`:
+
+| Event | Today | Axis extended, no cut | With the cut |
+|---|---|---|---|
+| March 31, noon | not drawn (B4) | March 29 to April 5 | March 29 to April 5 |
+| April 1, noon | not drawn | **March 29 to April 5** | not drawn |
+| April 1, 01:00 | not drawn | **March 29 to April 5** | not drawn |
+| March 31 20:00 to April 1 01:00 | not drawn (B4) | March 29 to April 5, no end | the same |
+
+- Only an extended axis takes the branch. Every other axis gets the framing it gets today, the same
+  object.
+- The active range, the fetch range, `datesSet` and the timed framing are not touched.
+- Without hours past midnight the framing already ends at the render range's end, and the `Math.min`
+  changes nothing.
+- The start is not cut. There the axis already runs before the view today, and today draws the day
+  before's event (B10's second form).
 
 ### 5. Header cells and slot hooks
 
@@ -861,7 +1036,8 @@ that they edit one short loop and not a 150-line function.
 ```ts
 // timegrid/time-slat-meta.ts
 
-export interface TimeGridAxis {
+// `TimeGridAxis` is taken: the axis column's measurements, in useTimeGridAxis.ts
+export interface TimeSlatAxis {
   minMs: number // asRoughMs of slotMinTime and slotMaxTime, as today
   maxMs: number
   slotMs: number
@@ -870,17 +1046,17 @@ export interface TimeGridAxis {
   slats: TimeSlatMeta[]
 }
 
-export function buildTimeGridAxis(
+export function buildTimeSlatAxis(
   slats: TimeSlatMeta[], // from buildSlatMetas, memoized on its own as today
   slotMinTime: Duration,
   slotMaxTime: Duration,
   slotDuration: Duration,
   snapDuration: Duration | null,
-): TimeGridAxis
+): TimeSlatAxis
 
 // The share of the slats' height that comes before a time of day.
 // computeTimeTopFrac, with the slats' span where it has max - min
-export function timeToShare(axis: TimeGridAxis, timeMs: number): number {
+export function timeToShare(axis: TimeSlatAxis, timeMs: number): number {
   let frac = (timeMs - axis.minMs) / (axis.slats.length * axis.slotMs)
 
   frac = Math.max(0, frac)
@@ -895,14 +1071,14 @@ export interface TimeGridSnap {
   index: number // which snap of its slat
 }
 
-export function slatToSnap(axis: TimeGridAxis, slatIndex: number, fraction: number): TimeGridSnap | null {
+export function slatToSnap(axis: TimeSlatAxis, slatIndex: number, fraction: number): TimeGridSnap | null {
   const { minMs, maxMs, slotMs, snapMs, snapsPerSlot } = axis
   const index = Math.floor(fraction * snapsPerSlot) // from the fraction alone, as today
   const startMs = minMs + (slatIndex * snapsPerSlot + index) * snapMs
 
   // nothing to pick above the first slat, in a snap that starts at or past slotMaxTime,
   // or in the unused part of a last slat
-  if (slatIndex < 0 || startMs >= maxMs || fraction * slotMs >= maxMs - (minMs + slatIndex * slotMs)) {
+  if (slatIndex < 0 || startMs >= maxMs || fraction >= (maxMs - (minMs + slatIndex * slotMs)) / slotMs) {
     return null
   }
 
@@ -921,9 +1097,11 @@ multiply it by `slatHeight * slats.length`, as today.
   about it is new: it is the scale every other calendar with 30-minute slots already has.
 
 **`slatToSnap`** never joins the index and the fraction. A snap's start is whole milliseconds, compared
-with the maximum as such, so no range is ever empty. The fraction is compared with the rest of the
-slat. Both tests can only be true in the last slat of an axis that doesn't divide, so on one that does
-the result is today's. In B2's calendar: slat 2, fraction 0.1 gives 10:00 to 10:15, and fraction 0.6
+with the maximum as such, so no range is ever empty. The fraction is compared with the share of the
+slat that is left, as a quotient: multiplying the fraction by the slot's milliseconds can land a bit
+under a whole number and let a pointer on the line through (`13 / 24 * 7200000` is
+`3899999.9999999995`). Both tests can only be true in the last slat of an axis that doesn't divide, so
+on one that does the result is today's. In B2's calendar: slat 2, fraction 0.1 gives 10:00 to 10:15, and fraction 0.6
 gives none. On `00:00` to `00:50` with 10-minute snaps, at the 50-minute line itself: none. One bit
 above it: 00:40 to 00:50.
 
@@ -936,8 +1114,10 @@ down. Making that slat shorter is a track size, which is FullGrid's.
 `TimeGridLayout` builds the axis beside `slatMetas`, in a second memo, so a change to `snapDuration`
 alone makes a new axis and the same slats: no slat or label hook runs again. The axis goes down in
 place of `slatCnt` to `computeFgSegVerticals` (through `TimeGridCol`'s `computeSegVerticals`), the two
-now indicators and the scroll projection. `computeFgSegVerticals` keeps every line below the two
-projections, the minimum-height branch included. `TimeGridCols`'s hit handler keeps the column lookup
+now indicators and the scroll projection. The scroll projection passes `scrollTime.milliseconds`, the
+operand `computeTimeTopFrac` reads today, and not the whole duration in milliseconds.
+`computeFgSegVerticals` keeps every line below the two projections, the minimum-height branch
+included. `TimeGridCols`'s hit handler keeps the column lookup
 and the pixel division, and calls `slatToSnap`. `processSlotOptions`, `computeDateTopFrac` and
 `computeTimeTopFrac` go.
 
@@ -974,7 +1154,7 @@ The toolbar's three probes (`toolbar/toolbar-props.ts:17`) go through the same l
 | `api/ViewImpl.ts` `activeStart`, `activeEnd`; `date-profile/dates-set.ts` | both are the current range's start, as Dates and as strings (question 6 for Adam) |
 | `store/CalendarStore.ts:535`, `:743`; `store/reducers/event-store.ts` | nothing to expand; `currentDate` becomes the current range's start |
 | `store/reducers/event-store.ts:134`, `MERGE_EVENTS` turning a recurring all-day event into a timed one | nothing to expand |
-| `store/reducers/event-sources.ts`; premium's `resource-source.ts` | a source that needs dates isn't asked. `addSources` already works this way. |
+| `store/reducers/event-sources.ts`; premium's `resource-source.ts` | a source that needs dates is voided and isn't asked (below). `addSources` already doesn't ask. |
 | `timeline/TimelineLaneSlicer.ts:128` | no framing: no segs of any kind, interactions included. Timeline and ResourceTimeline |
 | `day-table/now-indicator.ts:23` | no now indicator. Both TimeGrids |
 | `views/view-props.ts:113` (a custom view's `sliceEvents`) | no ranges, before slicing. Inverse backgrounds too |
@@ -995,19 +1175,54 @@ nothing and expands nothing), and its fix covers a move from dates to none and f
 this step lands after that fix, and the work splits:
 
 - **Phase 4 says when the dates moved.** By any option, in either direction.
-- **This plan says what the reducers do with no dates,** on both paths, navigation and phase 4's
-  catch-up after an option:
+- **This plan says what the reducers do with no dates,** whatever took the dates away:
   - Nothing is expanded.
-  - A source that needs dates isn't asked. Its record is cleared: not fetching, no latest request, no
-    dates asked. Then `loading` ends, the dates' return asks it afresh, and an answer to a request
-    sent before (in the old time zone, say) can't land while the view is empty or after it fills.
-  - An answer that arrives for such a source while there are no dates is set aside.
+  - **A source that needs dates is voided in the very reduction that has no dates,** not in a
+    catch-up after it. Its record is cleared: not fetching, no latest request, no dates asked. Both
+    source reducers do it first, before they look at the action:
+
+    ```ts
+    // store/reducers/event-sources.ts, at the top of reduceEventSources.
+    // The resource source reducer does the same for a source that refetches on navigation
+    if (!activeRange) { // no dates: nothing that needs them is pending, or counts as fetched
+      eventSources = voidDatedSources(eventSources, context)
+    }
+    ```
+
+    ```ts
+    function voidDatedSources(eventSources: EventSourceHash, context: CalendarContext): EventSourceHash {
+      let voided: EventSourceHash | undefined
+
+      for (const sourceId in eventSources) {
+        const eventSource = eventSources[sourceId]
+
+        if (doesSourceNeedRange(eventSource, context) && (eventSource.latestFetchId || eventSource.fetchRange)) {
+          voided = voided || { ...eventSources }
+          voided[sourceId] = { ...eventSource, isFetching: false, latestFetchId: '', fetchRange: null }
+        }
+      }
+
+      return voided || eventSources
+    }
+    ```
+
+    The reducers run on every action with the profile that action leaves. So the option that empties
+    the view voids the source in its own reduction, and a reply queued behind it in the same drain
+    finds no matching request, in the source reducer and in the store reducer after it. `loading`
+    ends, and the dates' return asks afresh. Run through the real resource reducer: today the source
+    is untouched by the option, the old answer is accepted and records its range as fetched, and
+    when the same range comes back the source isn't asked. Voided first: refused, and asked.
+  - Creation, a reset of a source and an explicit refetch don't ask a source that needs dates while
+    there are none. (`addSources` already works this way. The resource reducer's three entry points
+    ask with a null range today.)
   - A source that doesn't need dates is left alone: a time-zone change rereads it, and resources
     without `refetchResourcesOnNavigate` load once, as today.
 - **Specs,** by whichever of the two lands second, since before this step no view can be empty: load a
   range, make it empty, change the zone or call `refetchEvents`, bring the range back. One fresh
   request, and nothing from the old answer. With an old answer still pending across both moves. By
-  option, by a reset of the options, and by navigation.
+  option, by a reset of the options, by props and by navigation. And in one drain: the option that
+  empties the view with the old reply queued right behind it, and range A, empty, A again, for events
+  and for resources.
 
 If phase 4's fix changes shape, the requirement on it is the same: whatever tells the reducers the
 dates moved must fire when they go from none to some under an option.
@@ -1064,8 +1279,11 @@ model gives no hit.
 A second run with another seed, 3,017 axes, 1,666 of them the same: 5,918,775 positions, 44,755
 segs, 784,656 pixel ranges, 180,648 placement results and 1,477,418 hits. No difference.
 
-Hits that today are thrown away for reaching outside the active range: 25,946 now give the part
-inside it, and 62,573 are over days that can't be picked and give none.
+Both runs were repeated after the third review's changes, with the same axes. Every number above
+came out the same.
+
+Hits that today are thrown away for reaching outside the active range: 26,918 now give the part
+inside it, and 61,601 are over days that can't be picked and give none.
 
 Why each of the 2,669 changed (an axis can have more than one reason, and none has none):
 
@@ -1085,15 +1303,43 @@ On all 6,017 axes:
 - **Edges.** A slot's start is its index and its end the next, exactly, on every axis but the
   mixed-unit ones. 209,927 days inside shared slots: each shown one has width, no hidden one has.
 - **No event is lost.** 132,407 events with a shown day in the view, on axes that aren't mixed-unit:
-  every one is drawn. Today loses 17,004 of them. And no event that today draws is lost, on any
-  axis. On mixed-unit axes, 15,653 events: today loses 1,587, and 118 are still lost (B6).
+  every one is drawn. Today loses 17,004 of them. And no event with a shown day that today draws is
+  lost, on any axis. On mixed-unit axes, 15,653 events: today loses 1,587, and 118 are still lost
+  (B6).
+- **An event only on a hidden day.** 552 such events are drawn today, in the hidden day's empty share
+  of a slot of several days, and aren't drawn after: the slot is shared and the day has no width, as
+  on day slots today. On week, month and year slots such an event is rounded to its slot and drawn,
+  before and after.
+- **Through the framing.** 96,272 timed events around both ends of the range, taken the way the lane
+  slicer takes them: turned into days, cut to the framing, rounded, cut to the axis. On the axes that
+  are the same, the segs and flags are today's. 1,211 axes have their end extended, 53 of them with
+  hours past midnight. There, 89 events that start after the view's last day would be drawn without
+  the framing's cut, and none is with it. No event with a shown day in the view that today draws is
+  lost.
 - **Every day can be picked.** On day slots, 429,342 pointers over the middle of where a shown, active
   day is drawn, in both directions: each gets a hit, and the hit holds that day, starts on a shown
   day, stays in the active and render ranges, and its rect holds the pointer. On month and year
-  slots, 64,805 pointers inside a snap's cell: each gets that snap, cut to what can be picked. No
-  pointer is let off for getting no hit.
+  slots, 74,598 pointers, six across each snap's cell, the cell worked out apart from the model:
+  each gets that snap, cut to what can be picked. 1,145 of those snaps are cut by the range. A snap
+  that can be picked and has no cell fails the run, and none does. A pointer over the part of a cell
+  that was cut off gets nothing. No pointer is let off for getting no hit.
 - **A whole slot on a changed axis keeps its hits.** 71,680 hits that are valid today, on slots today
   has too and that hold all their days: the same dates and the same cell.
+
+**Two more sets of day axes,** for the third review's shapes, through the same comparison:
+
+- **Slots of part days.** 1,500 axes with slots of 1.5 to 6.5 days, most with hidden days. 797 are
+  the same as today: 183,905 positions, 471,780 valid hits, 12,926 segs, 190,920 pixel ranges and
+  71,730 placement results, no difference. The other 703 all change for one reason, a slot that
+  starts on a hidden day (B3). No slot is shared. Their lost events are in "Seen, and left alone".
+- **Hours past midnight at both ends.** 2,000 axes with `slotMinTime: '-02:00'`, `slotMaxTime:
+  '26:00'` or both. 1,107 are the same as today: 3,754,326 positions, 30,084 segs, 523,584
+  pixel ranges and 120,114 placement results with no difference, and 4 hits that differ, all the
+  right-to-left edge case. (1,107 counts the 35 that differ only in the slot count.) 32,000 timed events through the framing: 394 axes have their end
+  extended, 246 of them with hours past it. 487 events from after the view would be drawn without
+  the cut, none with it, and none of them is drawn today. At the start, 55 events from the day
+  before the view are drawn today and after (B10's second form), and 67 more in a first slot that
+  today doesn't have.
 
 **Timeline's timed axis.** Not edited, so positions and segs are not compared. Hits go through the new
 `slotToSnap` and pixel half: 90 New York axes (spring forward, fall back and January; six slot and
@@ -1118,7 +1364,10 @@ Hits, on 3,000 more sets: 4,117,036 on 1,801 axes that divide, all the same, rec
 1,199 that don't, of 2,993,264 hits, 2,951,127 are today's, 13,021 are today's cut at the maximum, and
 29,116, all at or below the maximum line, give none. Every one of 593,988 snaps that start before the
 maximum is reached from the middle of its part above the line. 23,980 pointers on the line and to
-1e-12 and 1e-9 px either side: none empty, none past the maximum.
+1e-12 and 1e-9 px either side: none empty, none past the maximum. Those numbers are the same with the
+fraction compared as a quotient. And on the line itself: of 15,177 axes whose maximum line falls on a
+whole pixel, a pointer exactly on it gets nothing in every one, and a pointer one pixel above gets a
+hit in every one. Compared as a product, 310 of them let the pointer on the line through.
 
 ## What FullGrid is handed
 
@@ -1153,15 +1402,17 @@ Two things to know for that adapter:
 | File | Changes now (the calendar's half) | Held for FullGrid (untouched) |
 |---|---|---|
 | `datelib/duration.ts`, `store/CalendarStore.ts` | `toTimeOfDay` and its two memos | |
+| `views/view-props.ts`, `views/view-config.tsx` | the content date profile takes the two bounds as the options give them | |
 | `timeline/timeline-date-profile.ts` | split in three; the day axis's slot and table loop; the end's rounding; a snap of part of a day | |
 | `timeline/slot-coverage.ts` | gains `computeDateSlotCoverage`. `computeDateSnapCoverage` and `computeMsSlotCoverage` are not edited. | |
 | `timeline/timeline-time-axis.ts` | nothing | |
 | `timeline/timeline-positioning.ts` | `computeSnapRange` becomes `slotToSnap`. `dateToCoord`'s day half calls `computeDateSlotCoverage`. `dateToSlot` is added. `computeTimelineHitData` takes the snap's cell. `msToCoord` and `computeSegHorizontals` are not edited. | `computeSlotWidth`, `timeToCoord`, `timeToScrollX`, `computeTimelineScrollX`, `clampScrollX` |
-| `timeline/TimelineLaneSlicer.ts` | the day path's guard and flags. `sliceMoments` is not edited. | |
+| `timeline/TimelineLaneSlicer.ts` | the day path's guard and flags, and the framing's end on an extended day axis. `sliceMoments` is not edited. | |
 | `timeline/slot-meta.ts`, `components/TimelineHeaderCell.tsx` | the day `isDisabled` and the nav link read | the rest: widths, sticky labels, measuring |
 | `timeline/slot-estimate.ts`, `timegrid/slat-estimate.ts`, `TimelineSlats.tsx`, `TimelineSlatCell.tsx`, `virtual/` | | all |
 | the Timeline and ResourceTimeline layouts | their hit handlers pass the date profile and its generator | the rest |
-| `timegrid/time-slat-meta.ts` | gains the axis, `timeToShare`, `slatToSnap` | |
+| `timegrid/time-slat-meta.ts` | gains `TimeSlatAxis`, `timeToShare`, `slatToSnap` | |
+| `store/reducers/event-sources.ts`, `event-store.ts`, premium's `resource-source.ts` | step 8: no dates, so nothing expanded, and a source that needs dates voided and not asked | |
 | `timegrid/components/time-geometry.ts` | `computeDateTopFrac` and `computeTimeTopFrac` go | `computeSlatHeight`. `computeNowIndicatorDayDate` stays too: it's a date question. |
 | `timegrid/components/TimeGridCols.tsx` | the hit's dates come from `slatToSnap`; `processSlotOptions` goes | the column lookup and pixel division |
 | `timegrid/components/TimeGridCol.tsx`, the two now-indicator components | take the axis in place of `slatCnt` and the profile | the rest |
@@ -1210,6 +1461,13 @@ Two things to know for that adapter:
   replaces.
 - **Return slats from TimeGrid's projection.** It reads better and reorders the arithmetic.
 - **Convert a slot bound in the option's refiner.** It changes what `view.getOption` returns.
+- **Stop the event framing at the render range's end on every day axis,** not only an extended one.
+  One line shorter. On mixed-unit slots it loses an event that today draws.
+- **Stop it at the start too.** That would end B10's second form, and it changes what today draws.
+  It waits for question 1.
+- **Place every cut snap by its own days,** not only one of months or years. For a snap of days the
+  drawing is exact already, and it is the number the rect has to match.
+- **Void a source in phase 4's catch-up.** A reply queued in the same drain gets there first.
 - **Fix a bound's reading in each reader.** Three readers today, and the next one would have to know.
 - **Judge a rounded event's ends by the framing's flags alone** (for B8). It would give the February
   event in a quarter slot an end. It is right, and it changes flags where nothing is hidden. Not
@@ -1248,7 +1506,8 @@ Every comparison named in a step is exact, on every number, and runs through the
        event on its line. Timeline with the same: 12 slots. TimeGrid day with
        `slotMaxTime: { days: 1, hours: 2 }`: a 09:00 event is drawn.
      - B10: `slotMaxTime: '26:00'` with `validRange.end` the next day: no event at 01:00 past it.
-       **Stays `it.fails`** unless question 4 says otherwise.
+       And April in week slots with `slotMinTime: '-02:00'`: no bar for an event at noon on March 31.
+       **Both stay `it.fails`** unless question 1 says otherwise.
    - A bug that doesn't show in a browser is taken off the list, and the plan says so.
    - Passing specs, in Node and in a browser, of what must not change and has no spec:
      - day-axis positions and hits with slots of several days, months and years, and smaller snaps:
@@ -1259,6 +1518,9 @@ Every comparison named in a step is exact, on every number, and runs through the
      - how an event is rounded on a quarter slot: February 1 ends on May 1, is cut at April 1 and has
        no end; and one that does run past the view;
      - a mixed-unit slot's hits, the same in a 61-day and a 120-day view;
+     - a slot of 2.5 days with Thursday hidden, five days from January 5: the January 9 event at
+       160 to 200 of 200 px;
+     - March in week slots with `slotMaxTime: '26:00'`: no bar for an event at noon on April 1;
      - header spans with hidden days; hours past midnight (`slotMaxTime: '26:00'`);
      - slot and header hook dates, `isPast` and `isFuture` and header text in New York, with the last
        local evening, on a day axis and a timed one;
@@ -1267,23 +1529,34 @@ Every comparison named in a step is exact, on every number, and runs through the
      - disabled slots outside `validRange` (premium's `visible-range/scheduler-views.ts:97`, already
        there);
      - TimeGrid positions, `scrollTime`, the now indicator and hits where the slot divides the hours;
-     - `view.getOption('slotMinTime')` for `{ days: -1 }`, a Duration with `days: -1`.
+     - `view.getOption('slotMinTime')` and `view.getOption('slotMaxTime')` for a bound with a `days`
+       part, and what a custom view's `content(info)` reads at `info.dateProfile.slotMinTime` and
+       `.slotMaxTime`: for `{ days: -1 }`, a Duration with `days: -1`, in all four.
    - Snapshot fixtures for: a timeline of week slots, one of month slots, one of quarter slots with
      month snaps, one with `weekends: false` and 2-day slots, and a TimeGrid with
      `slotMinTime: '07:30'` and hour slots. Record the baseline and the sizes.
 1. **A slot bound has one reading** (part 1). Fixes B9. A Node spec that the profile's bounds are
    milliseconds only for `{ days: 0.5 }`, `{ days: 1, hours: 2 }` and `'1.02:00'`, the same object for
    `'09:00'`, `'26:00'` and `'-02:00'`, and that the generator is not rebuilt when an unrelated option
-   changes. Both ends, in both views, with an event array, a recurring event and a fetched one. No
-   DOM change in any snapshot: none uses a bound with a `days` part.
+   changes. Both ends, in both views, with an event array, a recurring event and a fetched one. The
+   content date profile is built with the two bounds as the options give them, and step 0's four pins
+   (both getters, both callback values) pass unchanged, with the custom view's content not built
+   again when an unrelated option changes. No DOM change in any snapshot: none uses a bound with a
+   `days` part.
 2. **TimeGrid's axis** (part 7). Fixes B2. Before the old functions go, both run on random options,
    as in "Checked with a prototype", through the real `computeFgSegVerticals` and
    `buildTimeGridSegPlacements`. Where the slot divides the hours: verticals, admission, hidden groups
    and `isShort` equal, with the height measured and assumed, and hits give the same times and rects.
-   Where it doesn't: the same things equal to the old functions given the last slat's end as the
-   maximum, every time on its line, and at the maximum line and both sides no empty hit and none past
-   it. Render-hook counts the same after a change to `snapDuration` alone. Expected DOM changes: event
-   tops and heights in B2's calendars only.
+   Where it doesn't: events are cut to the column at the real maximum, as today, and then the same
+   things are equal to the old functions given the last slat's end as the denominator. Every time is
+   on its line. Hits are compared against the real maximum, apart from placement: at the maximum line
+   and both sides no empty hit and none past it, a pointer exactly on the line gets nothing (the probe:
+   `00:00` to `03:05`, 120-minute slats of 24 px, y = 37), and one a pixel above gets a hit. The
+   fraction is compared with the rest of the slat over the slot's milliseconds, and the
+   whole-millisecond start guard stays. The scroll projection is given `scrollTime.milliseconds`, as
+   today, and `scrollTime` lands where it does today on an axis that divides. The new object is
+   `TimeSlatAxis`: `TimeGridAxis` is taken. Render-hook counts the same after a change to
+   `snapDuration` alone. Expected DOM changes: event tops and heights in B2's calendars only.
 3. **Timeline's builder in three parts** (part 6). No behaviour change, bugs included. The old builder
    is kept beside the new one until both give equal profiles for random options (durations, slot and
    header options given and not, invalid ones, hidden days, hours, formats and user formatters, the
@@ -1291,16 +1564,22 @@ Every comparison named in a step is exact, on every number, and runs through the
    rows and their text, and the warnings each printed, not formatter identities. No DOM change.
 4. **Timeline's day axis: slots and the table, built by the slot** (parts 2 and 4). Fixes B1's drawing
    and count, B3 and B8. The end still rounds down. Hits still use `computeSnapRange`, so B1's click
-   stays `it.fails`. The old slot and table loops are kept beside the new one until the comparison
-   passes:
-   - on random options, each axis is either **equal** (slots, table, counts and range) or differs,
-     and each difference is put down to B1, B3 or a snap of part of a day by a test written
-     independently of the builder. A difference with no reason stops the step;
+   stays `it.fails`. Only a slot of whole days is shared: `slotDuration.days` a whole number above
+   zero, no years, no months. The old slot and table loops are kept beside the new one until the
+   comparison passes:
+   - on random options, slots of part days and mixed units among them, each axis is either
+     **equal** or differs. Equal is all of: slots, table, both counts, range, the snap in effect, the
+     snaps per slot, and no slot with `shownBefore`. Each difference is put down to B1, B3 or a snap
+     of part of a day by a test written independently of the builder. A difference with no reason
+     stops the step;
    - on the equal axes: positions, segs, pixel ranges and placement results, as in the table above.
      With today's flag rule the segs are equal. With B8's, only flags on week, month and year slots
      with a hidden day at a rounded edge change, each from false to true;
-   - on the others: the order, edge and lost-event checks above. No event that the old code draws
-     may be lost.
+   - on the others: the order and edge checks above, and losses, compared only for events with a
+     shown day in the view: none that the old code draws may be lost. An event only on a hidden day
+     is the control: still drawn on week, month and year slots, not drawn in a shared slot;
+   - not checked here, because they land in step 6: that the last days of a range that ends inside a
+     week, month or year are drawn (B4), and that every shown day can be picked (B5).
 
    Timed axes are not edited, and the DST specs must pass unchanged. Expected DOM changes: calendars
    with a hidden day inside a slot of several days; the canvas width where slots were miscounted
@@ -1314,17 +1593,37 @@ Every comparison named in a step is exact, on every number, and runs through the
      exception: the right-to-left edge hit that reports a hidden day today;
    - on a shared slot, hits are not compared with today's. Every shown day is reached from the
      middle of where it is drawn, and the hit holds it.
-6. **The ends of the range** (B4, B5; parts 2, 3 and 5). The axis's end rounds up, hits are cut to the
-   active and render ranges, and a slot's `isDisabled` and nav link follow its first shown, active
-   day. The two `it.fails.each` cases in `visible-range/timeline.ts:44` expect the other fix and are
+6. **The ends of the range** (B4, B5; parts 2, 3, 4 and 5). Four changes, together:
+   - the axis's end rounds up;
+   - on an axis extended that way, the event framing stops at the render range's end, before events
+     are rounded. The active range, the fetch range and the timed framing are not touched;
+   - hits are cut to the active and render ranges. A cut snap of months or years is placed in its
+     nominal cell by its own days; a cut snap of days, where its dates are drawn;
+   - a slot's `isDisabled` and nav link follow its first shown, active day.
+
+   The two `it.fails.each` cases in `visible-range/timeline.ts:44` expect the other fix and are
    replaced: the active range is unchanged, the last days of the range have a slot and an event there
    is drawn, and an event before the active range isn't, with `slotDuration` in weeks and with only
-   `slotHeaderInterval` in weeks. Specs for the nav link's date with `validRange`, and for `isPast`
-   and `isFuture` on a slot this enables. Then the whole of step 4's and step 5's comparison once
-   more, against the code before step 4: on axes whose end didn't move, nothing differs; a hit that
-   was thrown away is now cut or none; no pointer over a shown, active day gets none. Its own step
-   because Adam may choose the other fix (question 1), which is a change to the date profile and not
-   to the axis.
+   `slotHeaderInterval` in weeks. Specs:
+   - March in week slots with `slotMaxTime: '26:00'`, array events at noon on March 31 and on April
+     1: only March 31's is drawn;
+   - month slots with `validRange.start` on the last day of January, of August and of December: that
+     day can be picked, left-to-right and right-to-left, and a pointer in the first half of the slot
+     picks nothing;
+   - the nav link's date with `validRange`, and `isPast` and `isFuture` on a slot this enables.
+
+   Then the comparison once more, against step 5's code, for the end change alone:
+   - on an axis whose end didn't move, positions, segs through the framing, pixel ranges and
+     placement results are equal, and so is every hit that is valid at step 5;
+   - on an axis whose end moved, no event from after the view's last day is drawn, and no event with
+     a shown day that step 5 draws is lost;
+   - a hit that was thrown away is now cut or none, and no pointer over a shown, active day gets
+     none;
+   - every snap with a day that can be picked is reached by a pointer inside its cell, the cell
+     worked out apart from the code. A snap that can be picked and can't be reached fails the step.
+
+   Its own step because Adam may choose the other fix (question 2), which is a change to the date
+   profile and not to the axis.
 7. **MultiMonth's month profiles** (part 9). Both versions run on random profiles (months, hidden days,
    `fixedWeekCount`, `showNonCurrentDates`, `validRange`) and on generators that override
    `skipHiddenDays` and ones that override `trimHiddenDays`, and must be equal. No DOM change.
@@ -1333,7 +1632,12 @@ Every comparison named in a step is exact, on every number, and runs through the
    going to none and back. And for coming back: at creation, through `setOption`, through a reset of
    the options, by navigation, at midnight, with `refetchEvents` and through a time-zone change, each
    with an event array, a recurring event, a function source, and resources with
-   `refetchResourcesOnNavigate` on and off. And the old-answer specs in part 8.
+   `refetchResourcesOnNavigate` on and off. A source that needs dates is voided (not fetching, no
+   latest request, no dates asked) at the top of both source reducers, in any reduction with no active
+   range, and isn't asked by creation, a reset or an explicit refetch while there is none. A source
+   that doesn't need dates is untouched. And the old-answer specs in part 8, the two one-drain orders
+   among them: the emptying option with the old reply queued behind it, and A, empty, A, each by
+   option and by props, for events and for resources.
 
 Steps 1 and 7 depend on nothing else here. Step 2 depends on nothing else either. Steps 3 to 6 are in
 order. Step 8 depends on phase 4, not on the others.
@@ -1358,16 +1662,20 @@ order. Step 8 depends on phase 4, not on the others.
 - **Walking a slot's days.** The builder now looks at every day of every slot, once, where today it
   looks at one. A year of month slots is 365 checks.
 - **B1's fix changes what some calendars look like,** more than the count: a slot with a hidden day
-  inside is drawn differently, with snaps or without. See question 2.
+  inside is drawn differently, with snaps or without. See question 3.
 - **B8 changes event classes and resizers** on week, month and year slots with hidden days. Anyone who
   styled around the missing end will see it.
 - **B9 changes what a bound with a `days` part shows.** It becomes what the same bound written in
-  hours shows today, B10 included.
+  hours shows today, B10 included. The two option getters and what a custom view reads are pinned.
+- **Recovered slots show B10's second form.** With a negative `slotMinTime`, a first week, month or
+  year slot that B3 or B4 brings back draws the day before's event, as every first slot that exists
+  does today. Question 1 settles both.
 - **B7 touches the store and fetching.** Each reader's change is a guard of a line or two, but there are
   about fifteen, and TypeScript runs without `strictNullChecks` here, so it won't find one that's
   missed. The first review found three that a search for `activeRange` missed, because they read it
   through `computeActiveRange` and `buildFraming`. Step 8's specs cover each row, in each view.
-- **Step 8 depends on a plan that is itself under review.**
+- **Step 8 depends on another plan's fix,** for when the dates come back. What it does when they go
+  doesn't: the voiding is in this plan's reducers and needs no signal.
 - **The fixes change what some calendars look like.** Anyone who worked around B1 or B2 (a CSS nudge, an
   adjusted `slotMaxTime`) will see the workaround show. The changelog says which options are affected.
 
@@ -1378,8 +1686,10 @@ order. Step 8 depends on phase 4, not on the others.
 - No other DOM change in the snapshots, and no render-hook count higher outside the fixed calendars.
 - Every event coordinate, and every placement result, equal to the bit on the axes today gets right,
   in the comparisons against the real code.
-- No pointer over a shown, active day without a hit, and no event with a shown day in the view left
-  undrawn, outside mixed-unit slots.
+- No pointer over a shown, active day without a hit, no snap that can be picked and can't be
+  reached, and no event with a shown day in the view left undrawn, outside slots of mixed units or
+  part days.
+- No event from after the view's last day drawn in a slot that sticks out past it.
 - No file in the "held" column changes beyond the lines listed.
 - min+gzip measured at every step against step 0. Expect a small rise in the scheduler bundle, and in
   the standard one by step 1's function and step 8's guards.
@@ -1390,8 +1700,8 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 - **The release's changelog:** B1 (#6925), B2, B3, B4, B5, B8, B9 and #7930 as fixes, naming the
   options that show them.
-- **`date-display/slotDuration.md`:** on a timeline, a slot of several days is shared equally by its
-  shown days. In a time grid, a slot that doesn't divide the visible hours leaves the last one partly
+- **`date-display/slotDuration.md`:** on a timeline, a slot of several whole days is shared equally by
+  its shown days. In a time grid, a slot that doesn't divide the visible hours leaves the last one partly
   unused.
 - **`date-display/slotMaxTime.md`, `slotMinTime.md`:** the same note for the time grid, that a
   selection never ends past `slotMaxTime`, and that a bound is a time of day however the Duration is
@@ -1407,54 +1717,57 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 ## Questions for Adam
 
-The first four are open. The review gave a view on the rest, and each is proposed as it said.
+### Open
 
-1. **B4 and B5: a slot that sticks out of the view.** Proposed: the view's dates don't change. The
+1. **B10: hours past midnight, at the edge of what the view shows.** Two forms, both today's
+   behaviour, both left alone here with `it.fails` specs:
+   - `slotMaxTime: '26:00'` and a `validRange` that ends that day: an event at 01:00 the next morning
+     is drawn, in a disabled slot;
+   - a month in week slots with `slotMinTime: '-02:00'`: an event at any time on the day before the
+     month is drawn as a bar in the first week slot. First slots that this phase brings back (B3, B4)
+     get it too.
+
+   Leave both (proposed), or should hours outside the valid range, and the day before the view, be
+   empty? The review would leave B10 out of this phase too, and favours empty. If empty, it is a
+   step of its own after step 6: the event framing stops at the valid range and at the view's first
+   day.
+
+### Both sides agree. Say if you don't
+
+The plan proposes each of these and the review agrees.
+
+2. **B4 and B5: a slot that sticks out of the view is cut, and the view's dates don't change.** The
    slot is drawn whole, as the first week slot of a month is today, and only its days inside the view
    can be picked. So March's last week slot is March 29 to April 4 with three days that work, and
    `datesSet`, the fetch range, the title and navigation don't move. The existing `it.fails` specs
-   expect the other fix: the active range grows to the slots (March 1 to April 5), which changes all
-   four and makes neighboring pages overlap. Cut, or grow? The review says cut.
-2. **A slot of several days with a hidden day inside, and no `snapDuration`.** Today nothing breaks:
-   Friday is drawn in half of its Friday-and-Saturday slot and the other half is empty. Proposed: the
-   shown days share the slot, with snaps or without, so Friday fills it. That is what #6925 asks for
-   with snaps, and one rule is simpler than two. It changes how those calendars look. OK?
-3. **B6 is left alone.** A now indicator a few pixels off inside a month slot with snapping off, and
-   events lost on mixed-unit slots such as `{ months: 1, days: 15 }`. Both get `it.fails` specs.
-   Leave them (proposed), fix them later in a step of their own, or refuse a mixed-unit
-   `slotDuration` with a warning?
-4. **B10: with `slotMaxTime: '26:00'` and a `validRange` that ends that day,** an event at 01:00 the
-   next morning is drawn, in a disabled slot. Today's behaviour. Leave it (proposed, with an
-   `it.fails` spec), or should those hours be empty?
+   expect the other fix, where the active range grows to the slots (March 1 to April 5). That
+   changes all four and makes neighboring pages overlap, and those two specs are replaced.
+3. **A slot of several days with a hidden day inside is shared by its shown days, with a
+   `snapDuration` or without.** Today, without one, Friday is drawn in half of its
+   Friday-and-Saturday slot and the other half is empty. After, Friday fills it. That is what #6925
+   asks for with snaps, and one rule is simpler than two. It changes how those calendars look, and
+   an event only on the hidden day is no longer drawn in the empty half.
+4. **B6 is left alone, with `it.fails` specs.** A now indicator a few pixels off inside a month slot
+   with snapping off, and events lost on slots of mixed units (`{ months: 1, days: 15 }`) or part
+   days (`{ days: 2.5 }`). What is fixed here is the hit: a month the range cut can be picked.
 5. **TimeGrid, `slotMaxTime: '10:15'` with 30-minute slots:** a click on 10:00 selects 10:00 to 10:15,
-   and a click below the 10:15 line does nothing. The review agrees.
+   and a click on or below the 10:15 line does nothing.
 6. **With no valid date, `view.activeStart`, `view.activeEnd` and `datesSet`** both report the current
    range's start, so the types don't change and an app that loads data for the range loads nothing.
-   The review agrees.
-7. **A `visibleRange` of only hidden days stays an error,** with a message that says so. The review
-   agrees.
-8. **B9: a bound with a `days` part is a time of day,** so `slotMinTime: { days: 0.5 }` is noon.
-   Phase 1's plan asks the same (its question 2). The review agrees.
+7. **A `visibleRange` of only hidden days stays an error,** with a message that says so.
+8. **B9: a bound with a `days` part is a time of day,** so `slotMinTime: { days: 0.5 }` is noon. The
+   option getters and a custom view's `info.dateProfile` still return the bound as written. Phase 1's
+   plan asks the same (its question 2).
 9. **#7930 waits for phase 4.** Fixed here alone, a calendar that gets a valid date back through
-   `setOption` would show no events until the next navigation. The review agrees.
+   `setOption` would show no events until the next navigation.
 
-## Questions for the reviewer
+## For a last look
 
-1. Is "the same slots, table, counts and range" enough to say an axis's geometry is unchanged? Look
-   for something downstream that reads anything else the new builder sets differently.
-2. The new loop marks every snap of a shown slot as shown. Find an axis today gets right where that
-   makes a different table from today's two loops.
-3. A shared slot: its start and its end are exact whole numbers. Is there an event edge inside one
-   that has to meet a neighbor's edge and gets a different number? (The same date always goes through
-   the same function.)
-4. Finding 2's dispute: today's code gives the same overlap on an axis that divides. Is there a reason
-   an odd axis should get its own floor?
-5. `slotToSnap` on a slot the range cut: is there a pointer over a shown, active day that gets no hit,
-   or a hit that holds a day the pointer isn't over?
-6. B8 as narrowed: does dropping only the hidden-day test leave a flag wrong that B3's recovered slots
-   make visible?
-7. Is where the generator's props are built the right place for B9, and is there a reader of the two
-   bounds that doesn't go through the date profile or those props?
-8. B10 and B6 are listed and left. Is either worse than described?
-9. Is the split with phase 4 in part 8 complete: is there a path where a source that needs dates is
-   asked, or an old answer lands, while the view has none?
+The third review was the last full one. Its five blockers are applied as stated, so by its own terms
+nothing here needs another pass. Two things in this revision it has not seen, both described under
+"What the third review changed":
+
+1. The framing's cut is taken only on an axis whose end was extended, with the mixed-unit case that
+   an unconditional cut gets wrong.
+2. B10's second form at the start of a week, month or year axis, which is today's behaviour, is left
+   alone, and shows on first slots that B3 and B4 bring back.
