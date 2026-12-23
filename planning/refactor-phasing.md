@@ -66,17 +66,52 @@ The second pass reproduced its bugs by calling functions, not in a browser. Befo
 `seg-placement/kernel.ts` and its three adapters. All calendar-side: FullGrid only wants a height per
 lane, which the adapters already report.
 
-1. TimeGrid's adapter: drop the collision graph, the union-find and the two longest-path passes, if
-   the claim holds that one depth is the level already assigned and the other is only used as a
-   yes/no. Run old against new on random layouts before deleting, as with the rows.
-2. The kernel's more-link groups: stop keeping sorted membership while placing; build the groups once
-   at the end.
-3. The placement half of `DayGridRow.tsx` (item 6): sorting, screen and print placement and the
-   per-column data move to a pure function. The measuring half stays where it is.
+**Adam, 2026-12-23: the algorithm stays as it is.** It was tuned at great cost: events of different
+heights packed tight, heights that depend on width, and a layout that settles as measurements arrive.
+Code may be improved; behaviour may not change.
+
+The constraints are written down in [event-placement-study.md](event-placement-study.md): 29 of them,
+each with where the code keeps it and which test pins it. What it means for this phase:
+
+- **What "monotonic" is, in today's code.** One thing only moves one way across renders: a DayGrid
+  row's candidate capacity, the number of levels of whole events mounted so they can be measured. It
+  only grows while the row is mounted. Measured heights are live and can go down; no largest or
+  smallest height is kept (earlier designs kept them, and stale ones hid events). The rest is one-way
+  inside a single solve: hidden coverage only grows, each new stretch of it reserves link space once,
+  and pixel pruning only removes.
+- **The rule underneath.** A slice's own measured height can never decide whether it is mounted. A
+  slice that proves too tall stays mounted and invisible, so the proof isn't lost and the same slice
+  isn't tried again. Removing invisible wrappers, or caching a height by key for good, breaks this.
+- **Six constraints have no test,** and four have a part without one. The untested ones are the
+  likeliest to be broken by a tidy-up: which events survive pixel pruning (first in, first out, with
+  positions recomputed after each removal), a re-cut slice measuring again under its reused key, how
+  long the capacity lives, the two ways a row reports height, late link heights in Timeline, and print's
+  measurement maps across mode changes. The fuzz tests never combine strict order with a link that
+  takes a level.
+
+So the steps change:
+
+0. **Tests only: pin the untested constraints.** No source change. Worth doing whether or not anything
+   below follows.
+1. **TimeGrid's adapter.** Shown equal on 56,756 random placements, and by argument: the backward depth
+   is the level already assigned, in both ordering modes; the forward depth is only read as a yes/no;
+   connected groups can be found by a sweep in time order. What must stay is each event's nearest
+   deeper collider, which is where its widening stops. About 40 lines.
+2. **The kernel's more-link groups.** While placing and pruning, only the covered spans are read, never
+   the members. Members can be built once at the end, by a sweep and one sort per group. Removes a
+   million sorted entries for 1,001 stacked events. Fresh stretches must still be charged one by one,
+   in order, not as a hull.
+3. **The placement half of `DayGridRow.tsx` (item 6):** a pure function over an explicit snapshot of the
+   measurements, run on every measured render. It can't be memoized on the height maps, which are
+   updated in place. Refs, scheduling, the capacity and the height reports stay in the component.
 4. List view: build each day's group directly, not every event against every day.
 
-Why first: it has unit and fuzz tests, and it should delete code. If Adam's browser check of the
-placement rewrite is still owed, it is better done once, after this.
+Steps 1 to 3 change how results are represented, not what they are. Each is run old against new on
+random inputs before the old code goes, as with the rows. Left alone: the packing rule, the slice-plan
+scoring and its constants, the two work orders (last in first out when reserving, first in first out
+when pruning), the key scheme, the mounted donors, the capacity and the link probe.
+
+Expect little code to go: this phase is for readability and for the tests, not for size.
 
 ### Phase 2. The time axis, in slot units (item 2, the calendar's half)
 
