@@ -141,8 +141,9 @@ Two of 7.2.0's fixes are in this area. Neither takes a bug off this list.
   `setOption('buttons', undefined)` is the `buttons` merge and still throws on 7.2.0 (B9).
 - **An equal `locales` array reuses the previous one (#7701).** `setOption('locales', …)` with a new
   array of the same locale objects rebuilt the date env and the date profile on 7.1.5. On 7.2.0 both
-  are kept. On the branch, new props with such an array keep both, and the setter rebuilds the date
-  env and keeps the date profile. In none of these do the dates move, so nothing below that says
+  are kept. On the branch, new props with such an array kept both, and the setter rebuilt the date
+  env and fired `datesSet`, until `5a584afc7` ported the rest of the fix: the branch now keeps both
+  on either path, with a spec. In none of these do the dates move, so nothing below that says
   "an option that moves the dates" is touched: no fetch on either release or the branch, and no
   catch-up on the prototype (counted: 0).
 
@@ -358,9 +359,6 @@ With step 9 as it was drafted, the first row got worse: B stayed, so the catch-u
   and 7.2.0 puts it through the option's refiner, so `weekends` and `weekNumbers` become `false`,
   `eventDisplay` the string `"undefined"`, and `firstDay` throws (then B7). Either way the value
   given before is gone, the view's too.
-- `setOption('locales', …)` with a new array of the same locale objects rebuilds the date env on the
-  branch, where 7.2.0 now reuses it (#7701). By props the branch reuses it. The dates and the date
-  profile are the same object in both, so nothing is fetched.
 - A refetch replaces a source's events, an occurrence the user moved included
   (`event-store.ts:84`). So an option that widens a function source's dates keeps a moved occurrence
   only until the new answer arrives, as after any refetch.
@@ -2457,9 +2455,9 @@ that says what the release does was run again on the published 7.2.0 packages, i
   sequences. No bug leaves the list.
 - **Two of 7.2.0's fixes are nearby, and are described under "Bugs found":** options removed by new
   props, which the branch already handled, and an equal `locales` array, which moves no dates.
-- **Two differences between the branch and 7.2.0 came out of the run,** both older than this plan
-  and both now under "Seen, and left alone": what `setOption(name, undefined)` leaves for a scalar,
-  and the date env after `setOption('locales', …)` with an equal array.
+- **Two differences between the branch and 7.2.0 came out of the run,** both older than this plan.
+  What `setOption(name, undefined)` leaves for a scalar is under "Seen, and left alone". The date
+  env after `setOption('locales', …)` with an equal array was fixed on the branch (`5a584afc7`).
 - **Copied themes (section 1).** The plan described one shape, `mergeViewOptionsMap(theme.views,
   userViews)`. The components the fork CLI writes as of 7.2.0 don't use it: they join `className`
   and `scopeClass` and replace the rest per option. Both shapes are now shown. The argument for
