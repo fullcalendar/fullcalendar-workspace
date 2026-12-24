@@ -4,19 +4,25 @@ Status: proposal, not built. Revised after its three reviews
 ([data-lifecycle-plan-review-1.md](data-lifecycle-plan-review-1.md),
 [data-lifecycle-plan-review-2.md](data-lifecycle-plan-review-2.md),
 [data-lifecycle-plan-review-3.md](data-lifecycle-plan-review-3.md)); what each changed is at the end.
-The third's verdict was "ready with the changes listed", and they are in. A narrow check of the two
-places that departed from it followed ([data-lifecycle-plan-check-4.md](data-lifecycle-plan-check-4.md)):
-one holds, and the other didn't on a return to dates seen before, which section 9 now covers.
+The third's verdict was "ready with the changes listed", and they are in. Two narrow checks followed.
+The first ([data-lifecycle-plan-check-4.md](data-lifecycle-plan-check-4.md)) looked at the two places
+that departed from the third review: one holds, and the other didn't on a return to dates seen
+before. The second ([data-lifecycle-plan-check-5.md](data-lifecycle-plan-check-5.md)) looked at the
+limit written to cover that return, and it doesn't hold: it hides occurrences the release draws. The
+limit is out of the plan, and the difference it was for is question 5.
 Phase 4 of [refactor-phasing.md](refactor-phasing.md) (items 5, 10, 9 and 11 of the second
-architecture pass), plus the two small wins from its phase 0. "Today" means 7.1.5. "Branch" is
-`54876c9e7`.
+architecture pass), plus the two small wins from its phase 0.
+
+"Today" means 7.2.0, the latest release. Every claim here about the release was first measured on
+7.1.5 and run again on the published 7.2.0 packages; all of them came out the same, and what 7.2.0
+changed nearby is said under "Bugs found". "Branch" is the source at `98604c43b`, which has main's
+7.2.0 merged in.
 
 Scope, all under `standard/packages/preact/src/` unless a path says otherwise:
 
 - `options/refiner.ts`, `options/merge.ts` (what `setOption` does to the value given at creation);
 - `data-sources/source.ts`, `store/reducers/event-sources.ts`, `store/reducers/event-store.ts`,
-  premium `resource/store/reducers/resource-source.ts`, and one test moved out of a function in
-  `events/recurring-event.ts`;
+  premium `resource/store/reducers/resource-source.ts`;
 - `plugins/plugin-system.ts`, premium `adaptive/print-listeners.ts`;
 - `store/CalendarStore.ts` (the dates stage, the drain, the order of the last stages),
   `store/actions.ts` and premium's `resource/store/actions.ts` (three optional fields between
@@ -28,9 +34,9 @@ Not in scope: `Scroller.tsx` and anything else held for FullGrid; the store's sh
 
 ## Summary
 
-Eleven bugs, and one tidy-up whose saving covers most of their fixes: the two bundles end 62 B and
-84 B larger, or 8 B and 32 B smaller without the one commit that question 5 is about. Fourteen
-commits after the one that adds the specs.
+Eleven bugs, and one tidy-up whose saving covers their fixes: the two bundles end 8 B and 32 B
+smaller than they began. With step 8, 4 B larger and 12 B smaller. Thirteen commits after the one
+that adds the specs.
 
 1. **Props replace props; explicit setters stay on top.** `setOption` replaces what the developer
    gave for that option. Today it joins: `eventClass: 'a'`, then `setOption('eventClass', 'b')`, gives
@@ -41,7 +47,7 @@ commits after the one that adds the specs.
 3. **The adaptive plugin removes its own `_unmount` listener.** It adds one on every mount and never
    removes one. No change to the plugin contract.
 4. **A throw no longer freezes the calendar.** After an `events` function throws once, or
-   `changeView('bogus')`, no later API call does anything, on 7.1.5 too. An action whose reduction
+   `changeView('bogus')`, no later API call does anything, on 7.2.0 too. An action whose reduction
    throws is dropped, the options go back to what they were, and the rest of the queue runs. A
    source whose fetch throws has failed: it stays, the action that asked it goes on, and the error
    is thrown once the queue has run.
@@ -54,55 +60,59 @@ commits after the one that adds the specs.
 9. **An option that moves the dates fetches and expands for them.** Today nothing does:
    `changeView('timeGrid', { start, end })` shows dates nothing was fetched for. When the drain's
    queue has run dry, the sources that are left are asked for dates they weren't asked for. No new
-   action type. With it, each in a commit of its own: two changes of `events` or `resources` queued
-   together no longer leave the first one's sources in place; and while a request is out, the view
-   draws what it would after navigation to the same dates (Adam's call, question 5).
+   action type. With it, in a commit of its own: two changes of `events` or `resources` queued
+   together no longer leave the first one's sources in place. One difference from navigation is
+   left in and named: on a return to dates the view has shown, with a request out and progressive
+   rendering off, an option's move draws the recurring events at once, where navigation draws them
+   when the answer comes (Adam's call, question 5).
 10. **A late answer is expanded over the dates in view,** not the dates it was asked for.
 11. **`setOption('views', …)` works.** It is ignored today.
 12. **`CalendarInner` becomes a plain function component,** if that comes out smaller.
 
 Measured on minified bundles of the source (not the release build), min+gzip, standard / with the
-resource plugin. The parts were measured before main was merged into the branch, when the source
-came to 88,449 B / 88,380 B, and are left as measured. The row for what is drawn while a request is
-out, and the two totals, were measured after it, against 88,468 B / 88,415 B:
+resource plugin. One recipe for every row: the source as it is after the merge of main, which comes
+to 88,468 B / 88,415 B, with that row's files swapped in and nothing else.
 
 | Prototype | Standard | With the resource plugin |
 |---|---|---|
-| The options change (1, 11) | 63 B more | 55 B more |
-| A throw (4) | 229 B more | 277 B more |
-| `loading`, the range, the dates, late answers (5, 7, 9, 10), without the next row | 234 B more | 223 B more |
-| What is drawn while a request is out (9's third commit) | 70 B more | 116 B more |
-| A failed fetch (8) | 14 B more | 20 B more |
-| The hook table (6) | saved 542 B | saved 554 B |
-| All of the above together, without 8 | 62 B more | 84 B more |
-| The same with 8 | 76 B more | 105 B more |
+| The options change (1, 11) | 62 B more | 56 B more |
+| A throw (4) | 230 B more | 273 B more |
+| `loading`, the range, the dates, late answers (5, 7, 9, 10) | 247 B more | 234 B more |
+| A failed fetch (8) | 12 B more | 20 B more |
+| The hook table (6) | saved 539 B | saved 573 B |
+| All of the above together, without 8 | saved 8 B | saved 32 B |
+| The same with 8 | 4 B more | saved 12 B |
 
-Without the fourth row the totals are: saved 8 B / saved 32 B, and with 8, 4 B more / saved 12 B.
-(Before the merge the same two measured saved 28 B / 5 B more, and saved 14 B / 25 B more. None of
-these files changed in the merge; the difference is what gzip finds in the code around them.)
+The rows don't add up to the totals exactly: measured alone, a part shares less with the code around
+it than the parts do together. Step 3 has no row, because the adaptive plugin is in neither measured
+bundle. Step 12 isn't counted.
+
+Earlier revisions of this table mixed rows measured before the merge with totals measured after it.
+Every row above was measured again. What could not be: the variants that were tried and dropped,
+whose copies weren't kept. Their figures are from before the merge and say so where they appear
+(sections 4, 7 and 9, and "Alternatives considered"). The real bundles' sizes in "Steps" are from
+before the merge too, since no build was run for this revision.
 
 Earlier drafts reported "saved 378 B" and then "saved 172 B". Each review's cases added bytes: the
-second's about 200 B, the third's 144 B on the standard bundle and 171 B with the resource plugin
-(what each part adds is in section 4 and question 6), and the narrow check's 70 B and 116 B (section
-9 and question 5). The hook table's saving covered the fixes up to the third review. It doesn't cover
-the last part. Step 12 isn't counted.
+second's about 200 B, the third's 146 B on the standard bundle and 153 B with the resource plugin
+(what each part adds is in section 4 and question 6). The hook table's saving still covers the
+fixes.
 
-Items 4, 5, 7, 9 and 10 were prototyped on copies of seven files and compared with the current code:
+Items 4, 5, 7, 9 and 10 were prototyped on copies of six files and compared with the current code:
 
 - 500 random sequences, logging every request, every `loading` and source callback, and after every
   step the event store, the store the view draws from, the resources and the dates. Ordinary
   navigation came out identical in all 100 runs. The other four sets differ only by the fixes (the
   table is in section 9).
 - 400 more with fetch functions that change options, replace sources and refetch before they answer,
-  about 1,000 such calls. Once everything had answered, today's code had the wrong occurrences for
+  about 1,000 such calls. Once everything had answered, the branch had the wrong occurrences for
   the dates in view in 107 runs. The prototype had none.
 - Every sequence the three reviews gave. The third's changes leave the 500 runs exactly as they
   were, request for request, and the 400 with the same result.
-- The narrow check's return trip, and four more sequences found while fixing it (section 9, "While a
-  request is out"). That change leaves every request, callback and event store of the 500 as it was,
-  and four of the five sets identical in every column. In the set with options that move the dates,
-  the store the view draws from differs in 27 runs, while a request is out. The 400 give the same
-  result.
+- The sequences of both narrow checks, each against `gotoDate` on 7.2.0, while a request is out and
+  after it answers and fails (section 9, "While a request is out").
+- All of it once more on the source as it is after the merge, with the prototype's bundle rebuilt
+  on it: the 500 are identical to the earlier build's, run for run, and the 400 give the same row.
 
 **Where this differs from the phasing doc.** It asked for "building state apart from publishing it".
 That is already so: `reduce()` returns a new state and data, the drain installs them, and one
@@ -112,19 +122,34 @@ moving it changes which options the refetch reads and what is drawn while it loa
 of navigation actions stay too, for the same reason. What the plan takes from those items is the
 bugs, fixed at the size of the bugs.
 
-**For Adam,** six questions, at the end. The fifth has two parts.
+**For Adam,** six questions, at the end.
 
 ## Bugs found
 
 Measured 2026-12-23 in Node, by calling the real functions: the branch's source bundled with esbuild,
-and the published `fullcalendar@7.1.5` and `fullcalendar-scheduler@7.1.5` global bundles with a minimal
-`window`. Nothing was run in a browser (step 0 does that). Where 7.1.5 was not run, it says so. The
-reviews reproduced B1 to B6 and B9 on both. B11 came out of the third review.
+and the published `fullcalendar@7.2.0` and `fullcalendar-scheduler@7.2.0` global bundles (with
+`@fullcalendar/rrule@7.2.0` where a sequence has an RRULE) with a minimal `window`. Nothing was run
+in a browser (step 0 does that). The release results were first taken on 7.1.5. Run again on 7.2.0,
+every one is the same, so "7.2.0" below holds for 7.1.5 too. The reviews reproduced B1 to B6 and B9
+on the branch and on 7.1.5. B11 came out of the third review.
+
+Two of 7.2.0's fixes are in this area. Neither takes a bug off this list.
+
+- **"Options without a default stayed active when removed."** On 7.1.5, new props that only left
+  out `eventClass`, `dayMaxEvents`, `dateClick` and `colorScheme` kept all four in effect. On 7.2.0
+  they go. The branch's refiner already did that. It is about props that leave an option out;
+  `setOption('buttons', undefined)` is the `buttons` merge and still throws on 7.2.0 (B9).
+- **An equal `locales` array reuses the previous one (#7701).** `setOption('locales', …)` with a new
+  array of the same locale objects rebuilt the date env and the date profile on 7.1.5. On 7.2.0 both
+  are kept. On the branch, new props with such an array keep both, and the setter rebuilds the date
+  env and keeps the date profile. In none of these do the dates move, so nothing below that says
+  "an option that moves the dates" is touched: no fetch on either release or the branch, and no
+  catch-up on the prototype (counted: 0).
 
 ### B1. A slow resource response replaces the resources of the dates in view
 
 `refetchResourcesOnNavigate: true`, a week view, a `resources` function that answers late. Same result
-on 7.1.5 and the branch:
+on 7.2.0 and the branch:
 
 | Step | Dates in view | `source.fetchRange` | Fetching | Resources shown | Fetches |
 |---|---|---|---|---|---|
@@ -146,12 +171,12 @@ needing one), B's answer is outdated and ignored, and A's second answer is shown
 ### B2. An option that moves the dates fetches nothing and expands nothing
 
 The dates stage rebuilds the date profile whenever the generator changes, under any action. The three
-reducers that react to new dates only look at the action's name. Same on 7.1.5 where marked.
+reducers that react to new dates only look at the action's name. Every row is the same on 7.2.0.
 
 | Change | Dates in view after | What was fetched |
 |---|---|---|
-| June month view, `changeView('timeGrid', { start: '2026-08-01', end: '2026-08-04' })` (7.1.5 too) | Aug 1 to 4 | nothing for August. With `lazyFetching: false`: Jun 3 to 4 |
-| `setOption('visibleRange', Jul 1 to 4)` (7.1.5 too) | Jul 1 to 4 | still Jun 1 to 4 |
+| June month view, `changeView('timeGrid', { start: '2026-08-01', end: '2026-08-04' })` | Aug 1 to 4 | nothing for August. With `lazyFetching: false`: Jun 3 to 4 |
+| `setOption('visibleRange', Jul 1 to 4)` | Jul 1 to 4 | still Jun 1 to 4 |
 | `dayGridWeek`, `setOption('firstDay', 3)` | Jun 3 to 10 | still May 31 to Jun 7 |
 | `setOption('dayCount', 10)` | Jun 3 to 13 | still Jun 3 to 5 |
 
@@ -159,8 +184,9 @@ The first row is a documented call. `changeView` with a range dispatches the vie
 `visibleRange` (`CalendarApiImpl.ts:108`); the first fetches for the view's default dates and the
 second fetches nothing. A `gotoDate()` to the date already shown then fetches the right range.
 
-Recurring events: a daily event, `dayCount` 2 changed to 5 (7.1.5 too). The view shows Jun 3 to 7 and
-the event store holds occurrences on Jun 3 and 4. The other three appear after the next navigation.
+Recurring events: a daily event, `dayCount` 2 changed to 5. The view shows Jun 3 to 7 and the event
+store holds occurrences on Jun 3 and 4 (on 7.2.0 also Jun 2, a start it keeps from outside the view;
+see the last item of "Seen, and left alone"). The other three appear after the next navigation.
 
 Resources with `refetchResourcesOnNavigate`: `setOption('firstDay', 3)` moves the dates and doesn't
 fetch.
@@ -172,15 +198,15 @@ In React the same happens when a prop moves the dates: the render's `update()` f
 `setOption('timeZone', …)` with a settled function source. The refetch is started in the last stage of
 the reduction, after the stage that compares "was loading" with "is loading". So `loading` is called
 with `false` when the answer arrives, and never with `true`.
-`event-sources/data-layer-order.ts` pins the `[false]`, with the comment "only the end". Branch; not
-run on 7.1.5.
+`event-sources/data-layer-order.ts` pins the `[false]`, with the comment "only the end". Same on
+7.2.0: `[false]`.
 
 ### B4. `setOption('views', …)` is ignored
 
 `views: { dayGridMonth: { eventClass: 'from-creation' } }`, then
 `setOption('views', { dayGridMonth: { eventClass: 'from-setOption' } })`. `getOption('views')` returns
 the new object and the view keeps `from-creation`. The view specs are built from the creation options
-only (`refiner.ts:202`). Same on 7.1.5.
+only (`refiner.ts:202`). Same on 7.2.0.
 
 ### B5. `getButtonState()` disagrees with the toolbar
 
@@ -195,7 +221,8 @@ next: { hint: (unit) => 'Forward one ' + unit } }`, `prevYearText: 'PY'`, `nextY
 | `dayGridWeek` | W, Week view | W, **W view** |
 | `prev`, `prevYear`, `dayGridMonth` | agree | agree |
 
-On 7.1.5: `nextYear.text` is `PY`, and `today` is `Today`, `This Month`. The `nextYear` line is a typo
+On 7.2.0 `getButtonState()` returns the same right-hand column, all four rows (its toolbar's own
+text can't be read in Node). The `nextYear` line is a typo
 (`CalendarApiImpl.ts:513`). The rest: the API reads `buttons[name].text` for view buttons only, and
 `buttons[name].hint` for none. `getButtonState()` is what `CalendarController`, the Vue hooks and every
 shadcn and MUI toolbar render from.
@@ -203,7 +230,8 @@ shadcn and MUI toolbar render from.
 ### B6. The adaptive plugin's cleanup piles up
 
 `adaptive/print-listeners.ts` calls `calendarApi.on('_unmount', …)` in its init and never `off`. Five
-mount and unmount cycles on one calendar (function level, branch; the file is the same on 7.1.5):
+mount and unmount cycles on one calendar (function level, branch; in the release the file is
+`adaptive/global-handlers.ts`, the same code, unchanged from 7.1.5 to 7.2.0):
 
 | Cycle | `_unmount` handlers on the emitter | Cleanup runs so far |
 |---|---|---|
@@ -219,7 +247,7 @@ emitter.
 ### B7. After a reduction throws, the calendar does nothing, and a retry loses changes
 
 The drain sets a flag, reduces, and clears the flag, with no `finally` (`CalendarStore.ts:322`, `:357`).
-Every later `dispatch` sees the flag set and only queues. On 7.1.5:
+Every later `dispatch` sees the flag set and only queues. On 7.2.0:
 
 | What threw | Then |
 |---|---|
@@ -232,7 +260,7 @@ drains anyway, so a calendar there recovers when it next renders; a vanilla cale
 
 The second half, found by the second review: the options were already taken in when the view was
 found missing. Start in a custom view defined in `views`, with events A. Give `views: {}` and events
-B: it throws, as it should. Give the right `views` again, still with B. On 7.1.5 and the branch
+B: it throws, as it should. Give the right `views` again, still with B. On 7.2.0 and the branch
 `getOption('events')` is B and `getEvents()` is A. The failed pass consumed the change from A to B,
 so the retry sees none.
 
@@ -243,7 +271,7 @@ two-day view on Jun 3 to 4, call `next()`, then let the source answer with a dai
 
 | | Dates in view | Occurrences in the store |
 |---|---|---|
-| 7.1.5 | Jun 4 to 6 | Jun 2, 3, 4 |
+| 7.2.0 | Jun 4 to 6 | Jun 2, 3, 4 |
 | Branch | Jun 4 to 6 | Jun 3, 4 |
 
 Jun 5 is in view and has no occurrence, until the next navigation. An answer's recurring events are
@@ -254,7 +282,7 @@ random runs with such a source, 3 of 100 ended this way.
 ### B9. `setOption('buttons', undefined)` throws
 
 "Cannot use 'in' operator to search for 'today' in undefined", from the `buttons` merge, whenever
-there is a button to merge. On 7.1.5 and the branch:
+there is a button to merge. On 7.2.0 and the branch:
 
 | `buttons` given by | `setOption('buttons', undefined)` |
 |---|---|
@@ -268,7 +296,7 @@ Then B7 applies. (The last draft said the branch only. It had tried the first ro
 ### B10. After a failed fetch, the dates that failed count as fetched
 
 A source keeps the range of its last answer, and a failure is an answer. With `lazyFetching` (the
-default), on 7.1.5: the month's fetch fails, then `changeView('dayGridWeek')` to a week inside it.
+default), on 7.2.0: the month's fetch fails, then `changeView('dayGridWeek')` to a week inside it.
 Nothing is asked, and the week has no events. With `lazyFetching: false` the week is asked for.
 `refetchEvents()` is the only retry.
 
@@ -277,7 +305,7 @@ Nothing is asked, and the week has no events. With `lazyFetching: false` the wee
 An option's change handler compares the option with the sources the calendar has, and queues what to
 remove and add. A second change that is reduced before those run compares with the same sources, as
 if the first had not been made. Two changes are only ever queued together from inside a callback:
-here, a fetch function that sets the option twice before it answers. Same on 7.1.5 and the branch:
+here, a fetch function that sets the option twice before it answers. Same on 7.2.0 and the branch:
 
 | Inside a refetch of `events: A` | `getOption` after | The calendar has |
 |---|---|---|
@@ -285,7 +313,7 @@ here, a fetch function that sets the option twice before it answers. Same on 7.1
 | `events` to B, then back to A | A | B only, and B's events |
 | `events` from array X to array Y, then back to X | X | Y's events |
 | `resources` from R0 to R1, then back to R0 (premium) | R0 | R1's resources |
-| `events` to B, to C, to B (branch) | B | B, C and B again: three sources |
+| `events` to B, to C, to B | B | B, C and B again: three sources |
 
 With step 9 as it was drafted, the first row got worse: B stayed, so the catch-up asked it again.
 
@@ -293,13 +321,14 @@ With step 9 as it was drafted, the first row got worse: B stayed, so the catch-u
 
 - **After a failed fetch, a recurring event that an earlier answer gave is still shown, on the new
   dates.** A three-day view of June 1; the function answers with a daily event; `gotoDate` to July 1;
-  July's request fails. On 7.1.5 and the branch the daily event is on July 1, 2 and 3, as it already
+  July's request fails. On 7.2.0 and the branch the daily event is on July 1, 2 and 3, as it already
   is while July's request is out: navigation expands every event in the store over the new dates.
   The rule itself has no end, so these are the days it gives. What isn't known is whether the source
-  would still give the event for July. Step 9 does the same when an option moves the dates, and
-  while a request is out it draws what navigation draws (section 9). Question 5 for Adam.
+  would still give the event for July. Step 9 does the same when an option moves the dates. While a
+  request is out it can draw them sooner than navigation does (section 9, "While a request is
+  out"). Question 5 for Adam.
 - Resources are not fetched again on a `timeZone` change, though a `resources` function is given the
-  zone and offset strings. Events are. Question 3 for Adam.
+  zone and offset strings. Events are. Same on 7.2.0. Question 3 for Adam.
 - The time-zone refetch reads the current view's options; every other fetch reads the root's. With
   `eventSourceSuccess` at the root (R) and in `views.dayGrid` (V): the first fetch runs R, a zone
   change runs V, navigation runs R again. Left as it is, so that this plan changes no answer's data.
@@ -324,7 +353,14 @@ With step 9 as it was drafted, the first row got worse: B stayed, so the catch-u
 - `setOption('plugins', …)` changes only what `getOption` returns. `setOption('duration', undefined)`
   leaves the creation's duration (`refiner.ts:204`). A view's own duration beats the calendar's.
 - An option given as `undefined` stays `undefined` for a scalar, not its default
-  (fullcalendar-architecture's `bugs/options-explicitly-undefined.md`).
+  (fullcalendar-architecture's `bugs/options-explicitly-undefined.md`). At creation that is so on
+  7.2.0 and the branch. By `setOption(name, undefined)` they differ: the branch leaves `undefined`,
+  and 7.2.0 puts it through the option's refiner, so `weekends` and `weekNumbers` become `false`,
+  `eventDisplay` the string `"undefined"`, and `firstDay` throws (then B7). Either way the value
+  given before is gone, the view's too.
+- `setOption('locales', …)` with a new array of the same locale objects rebuilds the date env on the
+  branch, where 7.2.0 now reuses it (#7701). By props the branch reuses it. The dates and the date
+  profile are the same object in both, so nothing is fetched.
 - A refetch replaces a source's events, an occurrence the user moved included
   (`event-store.ts:84`). So an option that widens a function source's dates keeps a moved occurrence
   only until the new answer arrives, as after any refetch.
@@ -332,6 +368,27 @@ With step 9 as it was drafted, the first row got worse: B stayed, so the catch-u
   `event-sources/option-change-handlers.ts` updates a kept source in place. A third-party def may
   rely on the second (see "Alternatives considered").
 - `calendarApi._eventTimeZone` is memory on the API object. Recent and deliberate.
+- **The release keeps a recurring event's starts from just outside the dates it expanded for, and
+  the branch doesn't. It shows while a request is out with progressive rendering off.** 7.2.0
+  expands a simple rule from the start of the day that holds the view's start less the event's
+  duration, and keeps every start from there; its RRULE plugin asks for one more day on either side.
+  The branch keeps only the occurrences that touch the dates (`events/recurring-event.ts:155`).
+  Those extra starts are out of view until the view moves while the store it draws from is held. A
+  three-day view of June 1, a daily 09:00 event in an array beside a function source, every request
+  answered `[]` but the last:
+
+  | Moves by `gotoDate`, the last request out | 7.2.0 draws | The branch draws |
+  |---|---|---|
+  | to May 31 | May 31, June 1, 2 | June 1, 2 |
+  | the event as a daily RRULE; to June 4 | June 4 | nothing |
+  | to June 2, back to June 1 | June 1, 2, 3 | June 2, 3 |
+  | the RRULE; to June 4, June 1, June 4 | June 4 | nothing |
+
+  Once the request answers or fails both draw the same days. On the first two rows the prototype's
+  option path draws what the branch's navigation draws. On the last two it draws June 1, 2, 3 and
+  June 4, 5, 6, because it keeps the days of the earlier visit (section 9). The same starts are why
+  the stores in B2 and B8 hold a day more on 7.2.0. This is older than this plan and not fixed by
+  it. It gets its own ticket.
 
 ## What's there
 
@@ -352,12 +409,13 @@ falls back to the earlier one when the later returns `true`, and lifecycle callb
 differ only for `buttons`. Everything else is last wins. So the developer's three layers join each
 other exactly as plugins join.
 
-Measured, branch and 7.1.5: `eventClass: 'a'` with `views` giving `d` and `m` renders `a d m`.
+Measured, branch and 7.2.0: `eventClass: 'a'` with `views` giving `d` and `m` renders `a d m`.
 `setOption('eventClass', 'b')` renders `a d m b`, and `getOption('eventClass')` returns `a b`.
 
 Scalars already replace, and `setOption` already beats a `views` entry:
 `views.dayGridMonth.weekends: false`, then `setOption('weekends', true)`, gives `true`.
-`setOption(name, undefined)` already unsets a scalar, the view's value included.
+`setOption(name, undefined)` already unsets a scalar, the view's value included (what is left in
+its place differs between 7.2.0 and the branch; see "Seen, and left alone").
 
 The refiner keeps its last pass: the layers as given, the merged raw values (which `getOption` reads),
 the refined ones, and the names that changed. A new pass replaces it as soon as it is computed, which
@@ -512,9 +570,9 @@ The rule, with its scope:
 
 What the rule does not cover, stated so nobody assumes it:
 
-- **"A theme's values stay" is true only for a theme given as a plugin.** The shadcn and MUI
-  components, and the React, Preact, Angular and Vue forks, pass the theme as props. The calendar
-  can't tell those from the app's own. `setOption('eventClass', 'b')` on such a calendar removes the
+- **"A theme's values stay" is true only for a theme given as a plugin,** which a vanilla fork is.
+  The shadcn and MUI components, and the React, Preact, Angular and Vue forks, pass the theme as
+  props. The calendar can't tell those from the app's own. `setOption('eventClass', 'b')` on such a calendar removes the
   theme's `eventClass` at the root and in the view. Measured: `theme-top theme-dayGrid`, then `b`.
   `setOption('views', map)` likewise replaces the whole map, the theme's view part with it:
   `theme-top theme-dayGrid`, then `theme-top mine`. Question 2 for Adam.
@@ -575,7 +633,8 @@ export function mergeMaybeButtonInputs(buttons0: any, buttons1: any): any {
 The result still joins the default layers (`mergeCalendarOptions(...defaultLayers, userOptions)`), so
 a plugin's value is kept. The reuse and changed-names logic below that line is untouched.
 
-Old against new, run on copies of `refiner.ts` and `merge.ts`:
+Old against new, run on copies of `refiner.ts` and `merge.ts`. The "Today" column is the branch's,
+and 7.2.0 gives the same in every row:
 
 | Case | Today | Proposed |
 |---|---|---|
@@ -595,8 +654,11 @@ input-processing plan and has a 600-line spec.
 ### The `views` option: joining stays in v7
 
 By the rule's own logic a `views` entry would replace the root value: v6 did. Today it joins, and code
-already in people's repositories relies on that. The shadcn and MUI components, the default-UI fork
-templates and the components the `@fullcalendar/theme-fork` CLI writes all pass the theme as props:
+already in people's repositories relies on that. Every copied theme component passes the theme as
+props, in one of two shapes.
+
+The shadcn and MUI components and the default-UI templates merge the app's `views` into the theme's
+with the calendar's own function:
 
 ```tsx
 <FullCalendar
@@ -606,7 +668,38 @@ templates and the components the `@fullcalendar/theme-fork` CLI writes all pass 
 />
 ```
 
-Each theme sets some class options both at the root and in a view, and needs both applied:
+The components the `@fullcalendar/theme-fork` CLI writes for React, Preact and Vue, as of 7.2.0, have
+the theme inline and merge less. They join `className` and `scopeClass` with the app's and merge
+`buttons` per button. Any other option the app gives replaces the theme's, at the root and inside
+each view. Angular's does the same in a class.
+
+```tsx
+<FullCalendar
+  scopeClass={joinClassNames('root-reset', userScopeClass)}
+  className={(info) => joinClassNames(
+    'gap-(--fc-classic-toolbar-view-gap)',
+    typeof userClassName === 'function' ? userClassName(info) : userClassName,
+  )}
+  slotHeaderClass={getSlotClass} // the theme's own, at the root
+  views={{
+    ...userViews,
+    dayGrid: {
+      ...dayRowCommonClasses,
+      dayCellBottomClass: 'min-h-px',
+      ...userViews?.dayGrid,
+    },
+    // … the theme's other views, each ending with the app's entry for it
+  }}
+  {...restOptions}
+/>
+```
+
+A vanilla fork is a plugin module, with `optionDefaults` and `views`, and joins as any plugin does.
+
+In both shapes, what the app's value does to the theme's is settled before the calendar is given
+either. What still needs the calendar's joining is the theme against itself. Each theme sets some
+class options both at the root and in a view, and needs both applied (counted again on the tree as
+it is after the merge, whose theming sources are 7.2.0's):
 
 | Theme | Class options set at both levels |
 |---|---|
@@ -622,7 +715,7 @@ theme-dayGrid`. With views replacing: `theme-dayGrid`. The theme's root class is
 with no error.
 
 Passing the theme as a plugin instead works mechanically (`createEventCalendarOptions(params)` already
-returns the plugin shape), but it can't reach copies that exist, it turns "an app's prop replaces the
+returns the plugin shape, and the vanilla forks do it), but it can't reach copies that exist, it turns "an app's prop replaces the
 theme's" into "joins", and it makes the icon options, which are spread last so they win, into
 fallbacks. So in v7 joining in `views` stays, as an exception with a reason. Replacing there is a
 major-version change, or an opt-in, and needs the fork CLI to be able to rewrite an existing fork
@@ -887,7 +980,7 @@ action, which was right for a `changeView` to a view that doesn't exist and wron
   still June after all three, and no call that gets past it. With the source failed: September, the
   second source's events shown, the error thrown each time.
 
-Run on the prototype, with today's result (7.1.5 where it was run, else the branch) for comparison:
+Run on the prototype, with today's result (7.2.0 where it was run, else the branch) for comparison:
 
 | Sequence | Today | Prototype |
 |---|---|---|
@@ -922,8 +1015,8 @@ Three limits, each from user code that throws in a particular place:
 - An `eventSourceSuccess` or `success` callback that throws on an answer that comes later. It runs
   before any action exists, so there is nothing to drop or settle: the source stays fetching, and
   `loading` on, until the next navigation or refetch asks it again. As on the branch. A `try` there
-  measured 14 B; not taken. If the function answers at once, the throw passes through the fetch and
-  the second rule applies.
+  measured 14 B before the merge; not taken, and not measured again. If the function answers at
+  once, the throw passes through the fetch and the second rule applies.
 - A resources answer whose reduction throws leaves the resource source fetching until
   `refetchResources()` or the next fetch. Nothing in that reduction calls the developer's code, so
   it takes a plugin reducer that throws.
@@ -933,16 +1026,16 @@ All of them are in the totals of the summary:
 
 | Part | Size | Without it |
 |---|---|---|
-| Dropping the action, putting the options back, running the rest (the second draft) | 123 B / 125 B | frozen (B7) |
-| A source whose fetch throws has failed | 35 B / 37 B | a source lost on add; dates that can't be reached |
-| The same for resources | 0 / 36 B | the same, for a `resources` function |
-| A failed answer's source is settled | 24 B / 24 B | `loading` stays on after `eventDataTransform` throws |
-| Answers are kept through a dropped reduction | 20 B / 15 B | a held answer resolved during it is lost, and `loading` stays on |
-| The events' zone is put back | 19 B / 9 B | a rejected zone change still changes the times of events added after |
-| Effects' errors are kept | 14 B / 14 B | an effect that throws hides an earlier error and the effects after it |
+| Dropping the action, putting the options back, running the rest (the second draft) | 121 B / 119 B | frozen (B7) |
+| A source whose fetch throws has failed | 42 B / 30 B | a source lost on add; dates that can't be reached |
+| The same for resources | 0 / 35 B | the same, for a `resources` function |
+| A failed answer's source is settled | 28 B / 20 B | `loading` stays on after `eventDataTransform` throws |
+| Answers are kept through a dropped reduction | 26 B / 18 B | a held answer resolved during it is lost, and `loading` stays on |
+| The events' zone is put back | 16 B / 2 B | a rejected zone change still changes the times of events added after |
+| Effects' errors are kept | 14 B / 9 B | an effect that throws hides an earlier error and the effects after it |
 
 Measured one at a time the parts share less with each other than they do together, so the column
-doesn't add up exactly. Together they are the 229 B / 277 B of the summary.
+doesn't add up exactly. Together they are the 230 B / 273 B of the summary.
 
 ### 5. `loading` for a time-zone refetch
 
@@ -966,8 +1059,8 @@ runChangeHandlers(prevData, optionsData, newData)
 ```
 
 `reduceLate` is split in two at the line where the handlers begin; neither half changes. Calling
-`captureLoading` from inside the one function instead was measured, and is no smaller (33 B more on
-the standard bundle, 2 B less with the resource plugin).
+`captureLoading` from inside the one function instead was measured, and is larger (14 B more on
+the standard bundle, 31 B more with the resource plugin).
 
 Run on the prototype:
 
@@ -1070,7 +1163,7 @@ go. `-?` makes every hook required in the table, the optional ones (`cmdFormatte
 `elementDraggingImpl`) too. `PluginInput` and `PluginHooks` keep their shapes: the LWC wrapper reads
 `listenerRefiners` key names off plugin objects, and `PluginInput` is public.
 
-Measured: on the minified standard bundle, saved 542 B (3,384 B before gzip). Compared strictly
+Measured: on the minified standard bundle, saved 539 B (3,384 B before gzip). Compared strictly
 (`===` for a hook nothing gave, so `''`, `null` and `undefined` are three things) on 2,000 random sets
 drawn from the five real view and interaction plugins, six made-up ones with `deps`, and the six
 global plugins: no difference in any set with at least one plugin, which is every calendar, since the
@@ -1117,7 +1210,7 @@ became 843. Once everything had answered, the resources shown were not those of 
 of 50 runs today, and in none after.
 
 **Each side keeps its own one-line rule.** A shared `needsFetch(source, range, 'once' | 'covering' |
-'same')` was prototyped first and was 89 B larger than today.
+'same')` was prototyped first and was 89 B larger than today (before the merge; not measured again).
 
 **Not proposed: dropping `isFetching ||` from the events' rule.** With the range recorded at the
 request it is no longer needed for correctness, but without it 122 of 300 navigation runs made
@@ -1147,7 +1240,7 @@ source that fails at once while a catch-up is still pending is asked once more b
 Neither repeats: the catch-up clears its flag before it runs, and a failure moves no dates. The
 time-zone block's refetch is separate from both and unchanged.
 
-| Sequence | Today (7.1.5 for the first row) | With this step |
+| Sequence | Today (7.2.0 for the first two rows) | With this step |
 |---|---|---|
 | month fails; `changeView('dayGridWeek')` inside it; `lazyFetching` on | week not asked | week asked |
 | the same, `lazyFetching` off | week asked | week asked |
@@ -1164,8 +1257,7 @@ ask again, by navigation as today and by an option alike.
 
 Navigation is left as it is: the three lists stay, a rejected `next()` still fetches and still makes
 a new event store, and the store the view draws from is the same object with the same contents in
-every one of the navigation runs below. One case differs, an occurrence the API moved to a day
-outside the view; it is under "While a request is out".
+every one of the navigation runs below.
 
 What is added is a catch-up, at the one point where it can be right: **when the drain's queue has run
 dry.** By then every source that the option's handlers, a plugin's reducer or a fetch function
@@ -1283,8 +1375,9 @@ An occurrence's id is its event's id and the start its rule gives, so "already t
 Nothing is removed: shrink five days to two and the other three stay in the store, out of view, as
 they do today. `getEvents()` and `eventsSet` include them; what is drawn is clipped to the view.
 Removing the event or its source removes them, a refetch that succeeds replaces them (a moved one
-too), and the next navigation prunes and resets them, as today. While a request is out the view
-draws from an earlier store, and there they must not show: "While a request is out", below.
+too), and the next navigation prunes and resets them, as today. While a request is out and
+progressive rendering is off, the view draws the store as it was before the wait, and the
+occurrences kept there from an earlier visit show: "While a request is out", below.
 
 ```ts
 // premium resource-source.ts
@@ -1372,8 +1465,9 @@ Each of these from inside a refetch of `events: A`. Today is B11's table:
 | `events` to B, `addEventSource(X)`, `events` to `[]` | X called, then removed; B stays | X called, then removed, as a handler removes sources the API added; B never called |
 | `events` to B, to `[]`, then `addEventSource(X)` | X, B and the array | X and the array |
 
-32 B / 38 B alone. Keeping the pairs in a `WeakMap` measured 58 B / 71 B, and a list of actions per
-handler 65 B / 76 B.
+36 B / 38 B alone. Keeping the pairs in a `WeakMap` measured 58 B / 71 B, and a list of actions per
+handler 65 B / 76 B (those two before the merge, when this form measured 32 B / 38 B; not measured
+again).
 
 What remains: a source can still be asked once after the app dropped it, when props are given from
 inside a fetch function while that reset's own sources are being added ("Seen, and left alone"). It
@@ -1386,7 +1480,7 @@ asked by dates, that puts a rule from the last answer on days the source wasn't 
 the new answer replaces the source's events. If the new request fails, they stay. A three-day view of
 June 1, answered with a daily event; then July 1 to 3, with July's request held and then failed:
 
-| | By `gotoDate`, 7.1.5 and the branch | By `visibleRange`, prototype |
+| | By `gotoDate`, 7.2.0 and the branch | By `visibleRange`, prototype |
 |---|---|---|
 | While July's request is out | the event is on July 1, 2, 3 in the store; drawn at once with progressive rendering, else when loading ends | the same |
 | After it fails | drawn on July 1, 2, 3 | drawn on July 1, 2, 3 (June's three stay in the store, out of view) |
@@ -1396,141 +1490,84 @@ An overlapping move (June 1 to 3, then June 3 to 5 by option) that fails leaves 
 to 5; one that succeeds leaves the new answer's. A shrink and a widening inside dates already
 answered asks nothing and adds the days back.
 
-So an option's first move to new dates does what the navigation to them does. (A return to dates
-seen before needed more, which is the next part.) The third review asked for more on the option's
-path: keep the dates of the source's last accepted answer with its events, and
+So an option's first move to new dates does what the navigation to them does. A return to dates
+seen before doesn't, while the request is out; that is the next part. The third review asked for
+more on the option's path: keep the dates of the source's last accepted answer with its events, and
 give those events new occurrences only inside them. Prototyped, it does that: after the failure
-nothing is drawn in July by the option, and the three still are by `gotoDate`. 115 B / 106 B, before
+nothing is drawn in July by the option, and the three still are by `gotoDate`. 116 B / 102 B, before
 the same limit in the time-zone block. It is not in this plan, because it makes two rules where
 there is one, and the one is how navigation has always kept recurring events on screen while the
-next dates load. It is question 5 for Adam, whose rule is that a view never shows a wrong
+next dates load. It is part of question 5 for Adam, whose rule is that a view never shows a wrong
 occurrence: whether a rule's own days are wrong after a failed fetch is theirs to say.
 
 **While a request is out.** With progressive rendering off, the view keeps drawing the store it drew
-before the wait began. After navigation that store has the recurring events' occurrences for the
-dates before the move and no others, because every navigation expands them afresh. The catch-up
-removes none, so there the store before the wait can hold occurrences for the dates the view is
-moving to. The narrow check found it on a return trip. The same three-day view; July's request
-fails, August's fails, then back to July 1 to 3 with the request out:
+before the wait began. That rule is today's and this plan doesn't touch it. After navigation that
+store has the recurring events' occurrences for the dates before the move, because every navigation
+expands them afresh. The catch-up removes none, so after an option's move that store also has the
+occurrences of every earlier visit. When the view goes back to dates it has shown, they are drawn at
+once, where navigation draws them when the answer comes.
 
-| Back on July, request out | Progressive rendering off | On |
-|---|---|---|
-| By `gotoDate`, 7.1.5 | nothing drawn | July 1, 2, 3 |
-| By `visibleRange`, the last prototype | **July 1, 2, 3** | July 1, 2, 3 |
-| July and August by `visibleRange`, back by `gotoDate`, the last prototype | **July 1, 2, 3** | July 1, 2, 3 |
-| All three, with the limit below | nothing drawn | July 1, 2, 3 |
+So here an option's move and navigation differ, and the plan leaves the difference in. **The
+option's path draws a recurring event earlier than navigation, never later, and never draws fewer
+occurrences than navigation does on the branch.**
 
-Then, in every row and both modes: the three days if the request fails, none after an empty answer.
+Both narrow checks' sequences, each run on 7.2.0 by `gotoDate` and on the prototype by
+`visibleRange`: a three-day `dayGrid` view in UTC, progressive rendering off, a daily 09:00 event in
+an array beside a function source unless the row says otherwise, and every request answered `[]`
+but the last. The cells are what is drawn while that last request is out. Shortest first.
 
-It doesn't take a failure, or a source asked by dates. A daily event given as data, beside a function
-source that answers when told. July, answered; August, answered; back to July with the request out,
-progressive rendering off:
+| Sequence | 7.2.0, `gotoDate` | Prototype, `visibleRange` | |
+|---|---|---|---|
+| June 1, June 2, back to June 1. The same with an all-day event, one from 22:00 to midnight, and a daily RRULE | June 1, 2, 3 | June 1, 2, 3 | same |
+| The RRULE: June 1, June 4, June 1, June 4 | June 4 | June 4, 5, 6 | more |
+| Only a function source. On a refetch it answers, removes itself, moves to July 1, adds the daily event with `addEvent` and adds a source that waits | July 1, 2, 3 | July 1, 2, 3 | same |
+| The first request never answered. A second function source moves to July 1, removes every source, adds the daily event and a source that waits | July 1, 2, 3 | July 1, 2, 3 | same |
+| The June 2 occurrence moved by the API to June 10 at 11:00; then to June 10 | that one, at 11:00 | that one, at 11:00 | same |
+| The same, moved to June 10 at 09:00 | that one | that one | same |
+| A daily 23:00 to 01:00 event, its May 31 occurrence shortened to 23:30; from June 1 to May 30 | May 31 ending 23:30, and June 1 | May 31 ending 23:30, and June 1 | same |
+| July; August with progressive rendering on, turned off while August loads; back to July | nothing | July 1, 2, 3 | more |
+| A recurring event given as data beside a function source: July, August, back to July | nothing | July 1, 2, 3 | more |
+| `refetchEvents()` in August, and to July while that request is out | nothing | July 1, 2, 3 | more |
+| The daily event from the function's first answer: July's request fails, August's fails, back to July | nothing | July 1, 2, 3 | more |
 
-| Back on July, request out | Drawn |
-|---|---|
-| By `gotoDate`, 7.1.5 | nothing, until the answer |
-| By `visibleRange`, the last prototype | **the daily event on July 1, 2, 3** |
-| By `visibleRange`, with the third review's coverage limit | **the same**: that event's source has no dates to be limited to |
-| By `visibleRange`, with the limit below | nothing, until the answer |
+Six rows are the same, five are more, none is fewer. The five draw days the view showed the last
+time it was on those dates, which are also the days both sides draw with progressive rendering on.
+Step 8 changes no cell. The last row is the same when the way back is made by `gotoDate` after two
+moves by an option.
 
-And it doesn't take a move at the start of the wait: `refetchEvents()` in August, then a move to
-July by `visibleRange` while that request is out, draws the same three days. By `gotoDate` on 7.1.5
-it draws nothing.
+After the last request answers, with `[]` and with a failure, both sides draw the same days in every
+row. (In the last row that is the three days after a failure and none after `[]`: for the length of
+the wait the option's path showed a rule the new answer then takes away, as both sides do with
+progressive rendering on.) One difference after the answer is older than this step and already in
+the plan: navigation resets an occurrence the API moved, and an option keeps it. In the 11:00 row
+7.2.0 ends with June 10, 11 and 12 at 09:00 and the prototype with those and the one at 11:00; in
+the 09:00 row the prototype has two at 09:00 on June 10, the moved one and that day's own; and
+May 31 ends at 01:00 again on 7.2.0 and still at 23:30 on the prototype.
 
-The check's change: keep edits and retained occurrences in the event store, and for the wait limit
-the store the view keeps drawing to the recurring occurrences that touch the last settled view. That
-is what this does, with two differences from its wording. It limits every recurring event, not only
-those of sources asked by dates, because of the second table. And it applies wherever a wait starts,
-not only at the catch-up, because of the `gotoDate` row and the refetch. No new action.
+Against navigation on the branch, the same eleven are the same or more. They can't be fewer: the
+store before a wait is the event store as it last settled, and the catch-up only ever adds to what
+navigation would have there. Against 7.2.0 there is one place where the branch draws fewer while a
+request is out, by `gotoDate` and by an option alike. It is older than this plan and not changed by
+it: the release keeps a start or two from outside the dates it expanded for, so on a first move one
+day back it draws May 31, June 1 and 2 where the branch draws June 1 and 2 ("Seen, and left alone",
+the last item).
 
-```ts
-// events/recurring-event.ts: the test `expandRecurring` already makes, moved out of it
-// the instances, less the recurring events' occurrences that don't touch a range. Less all of them, without one
-export function filterOccurrences(
-  eventStore: EventStore,
-  framing: DateValueRange | false | undefined,
-  context: CalendarContext,
-): EventInstanceHash {
-  let { defs } = eventStore
+Parity with navigation was tried twice, and neither is proposed.
 
-  return filterHash(eventStore.instances, (instance: EventInstance) => {
-    let def = defs[instance.defId]
-    return !def.recurringDef ||
-      (framing && dateValueRangesIntersect(getEventDates(def, instance), framing, context.dateEnv.zone))
-  })
-}
+- **A limit on the store the view keeps drawing.** As a wait starts, that store loses the recurring
+  occurrences that don't touch the dates the view last settled on. 70 B / 116 B. It made the last
+  three rows draw nothing, as navigation does, and was in the last revision of this plan. The
+  second check showed what else it hides: June 1 in the first row, June 4 in the second, all three
+  days in the third and fourth, and the moved occurrences in the next three. And the eighth row
+  still drew the three days. A view must not fail to show a correct occurrence the release shows.
+  Rejected.
+- **Re-expanding that store with the release's bounds** when a wait starts, keeping edits. The
+  second check's probe, not built here. 147 B / 232 B. By the check's account it matched its
+  sequences in both modes. It calls the recurrence plugins again for a store that is only being
+  held, it gave the view a new store object in 13 of 100 navigation runs where today's is the same
+  object, and it was shown for the rules probed, not for any recurrence plugin.
 
-// expandRecurring
-let instances = filterOccurrences(eventStore, keepsEdits && framing, context)
-```
-
-```ts
-// CalendarStore.ts
-let settledDates: DateValueRange | undefined // those in view when no event source was last fetching, caught up
-
-// reduce(), after `datesMoved = datesMoved || datesMovedByOption`, where nothing can throw anymore
-if (!datesMoved && !computeEventSourcesLoading(eventSources)) {
-  settledDates = { kind: 'plain', range: dateProfile.activeRange }
-}
-
-// reduceEvents
-// all of the answers are waited for, and the view keeps drawing what it drew
-let isWaiting = prevState && computeEventSourcesLoading(eventSources) &&
-  !currentViewData.options.progressiveEventRendering
-let renderableEventStore = isWaiting ? (prevState.renderableEventStore || eventStore) : eventStore
-
-// as the wait starts, the store the view keeps drawing loses the recurring events' occurrences outside the
-// dates it last settled on. Navigation leaves none there. An option that moves the dates does
-if (isWaiting && !computeEventSourcesLoading(prevState.eventSources)) {
-  let instances = filterOccurrences(renderableEventStore, settledDates, calendarContext)
-
-  if (Object.keys(instances).length < Object.keys(renderableEventStore.instances).length) {
-    renderableEventStore = { defs: renderableEventStore.defs, instances }
-  }
-}
-```
-
-The first two lines of `reduceEvents` there are today's rule, written with a name. The event store
-is not touched, so `getEvents()`, edits and the retained occurrences are as before.
-
-Why it gives navigation's result. After navigation, the store before a wait has the recurring
-occurrences that touch the dates the view last settled on: each navigation expanded them for exactly
-those. After an option's move it has those and more. Taking the more away leaves the same set. The
-dates are noted by every reduction that ends with no source fetching and no catch-up owed, so they
-are the dates of the last state that was whole. The reduction in which an option moves the dates
-isn't one, and the dates before the option stay noted until the catch-up has run.
-
-They are noted per reduction, not per drain, and that was measured too. A first form noted them when
-a drain ended. Two moves in one drain then went wrong, by navigation as well: a fetch function that
-answers at once and calls `gotoDate` again, from June 1 to June 2 and on to June 3, with a second
-source that then waits. 7.1.5 draws June 3 and 4 while it waits, the two days the view before had.
-That form drew June 3 only, having limited to the dates before the drain. This one draws June 3 and
-4, by `gotoDate` and by `visibleRange`. The first form also tested for the wait by the two stores
-being different objects, which misses a refetch, where they are the same object.
-
-What it changes for navigation alone, in one case. A three-day view of June 1; the API moves the
-June 2 occurrence to June 10 at 11:00, outside the view; `gotoDate` to June 10 with a request out,
-progressive rendering off. 7.1.5 and the branch draw that one occurrence at 11:00 while the request
-is out, alone, then June 10, 11 and 12 at 09:00 once it answers, since navigation resets a moved
-occurrence. With the limit nothing is drawn while the request is out, then the same three. The
-edit navigation had already dropped is no longer shown in between. A flag that keeps the limit off
-until an option has first moved the dates leaves this case as it is, for 17 B / 6 B more. Not taken:
-the display it would keep is of an edit that is already gone.
-
-When nothing is removed the store is the same object as today, so no view is given a new one. The
-random runs log which stores are new objects: in the four sets without options that move the dates,
-400 runs, that column and the store's contents are identical to the last prototype's, and the
-navigation set is identical to the branch's.
-
-70 B / 116 B. Measured against it:
-
-| Form | Standard | With the resource plugin |
-|---|---|---|
-| As above | 70 B more | 116 B more |
-| Its own test and the dates noted when a drain ends (wrong for two moves in one drain) | 125 B more | 162 B more |
-| No check that something was removed: a new store object at the start of every wait, so every view is given new events on each refetch | 39 B more | 86 B more |
-| The third review's coverage limit in its place (doesn't cover the second table, and changes the first move) | 116 B more | 102 B more |
-| Nothing: the return trip draws early | 0 | 0 |
+So: 0 B, the table above pinned by step 0's tests, and question 5 for Adam.
 
 The sequences from the first two reviews, run on the prototype:
 
@@ -1570,7 +1607,7 @@ identical.
 | Navigation, answers, failures, edits | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
 | The same with resources, a source that answers at once, sources replaced | 67 | 100 | 100 | 100 | 100 | 68 | 93 |
 | The same with a source whose def ignores the dates | 48 | 100 | 100 | 48 | 56 | 100 | 100 |
-| Plus options that move dates, alone and with sources replaced | 4 | 10 | 10 | 7 | 6 | 51 | 83 |
+| Plus options that move dates, alone and with sources replaced | 5 | 10 | 10 | 7 | 7 | 51 | 83 |
 | Plus `timeZone` and `eventTimeZone` | 50 | 100 | 100 | 100 | 100 | 65 | 82 |
 
 Row 2 differs by step 7's resource requests, and `loading` with them. Row 3 by step 10. Row 4 by this
@@ -1603,11 +1640,9 @@ set `dayCount`, set `visibleRange` and change the view, reset the options with n
 Run again with the third review's changes in: the 500 are the last prototype's in every column, run
 for run, with and without step 8, and the 400 give the same row.
 
-And again with the limit of "While a request is out": requests, callbacks, `loading`, dates,
-resources and the event store are that prototype's in all 500. The shown store is too in four sets.
-In the fourth it differs in 27 runs of 100, each while a request is out, and the end checks stay at
-zero. With and without step 8. The table above has the fourth set's row against the branch as it is
-now (whole log 4, shown store 6; they were 5 and 7). The 400 give the same row.
+And once more on the source as it is after the merge of main, with the prototype's bundle rebuilt on
+it. Both tables above are that run's. The rebuilt prototype is identical to the earlier build in all
+500, and step 8's requests differ from the branch's as section 8 says.
 
 ### 10. A late answer is expanded over the dates in view
 
@@ -1766,8 +1801,7 @@ Not prototyped. If the step doesn't come out smaller, it is dropped.
 - The store: its closure, its stages and checkpoints, the effect queue, mount gating, one
   notification per drain, `syncController`.
 - The time-zone block in the late stage, reading the view's options, and the rule for the store the
-  view draws from while sources load: the one from before the wait. Step 9's third commit takes
-  from it, as the wait starts, the recurring occurrences outside the dates it last settled on.
+  view draws from while sources load: the one from before the wait, with everything in it.
 - The three lists of navigation actions and everything navigation does: the events' `isFetching`
   rule and so the number of requests (but for step 8, after a failure), a rejected navigation's
   fetch, a moved occurrence reset by navigation.
@@ -1810,12 +1844,13 @@ Not prototyped. If the step doesn't come out smaller, it is dropped.
   still be the rejected one.
 - **Only a `finally` around the drain** (the second draft). Unfreezes, and leaves the three things of
   B7's second half: the retry that loses a change, the `next()` a failed reducer queued, and the
-  subscribers that are never told. 113 B smaller.
+  subscribers that are never told. 113 B smaller (before the merge; not measured again).
 - **Dropping the action when a fetch throws** (the third draft), also only for navigation, as the
   third review had it. Loses an added source, and locks the calendar out of dates a source throws
   for. Section 4.
 - **A fetch that throws reported like a rejected promise:** to `eventSourceFailure`, and not thrown.
-  One line and about 20 B less, since nothing has to carry the error to the drain. But today the
+  One line and about 20 B less (before the merge; not measured again), since nothing has to carry
+  the error to the drain. But today the
   error reaches the caller, a `resources` function has no failure callback to receive it, and an
   app's own bug would end as a console warning.
 - **The handler remembering what it queued,** in place of the store superseding it. It has to know
@@ -1824,6 +1859,10 @@ Not prototyped. If the step doesn't come out smaller, it is dropped.
 - **Change handlers run once the queue is empty,** like the catch-up. That also makes two queued
   changes one. But a handler that throws could then no longer reject its option, and every plugin's
   handlers would run at a different moment.
+- **Making an option's move draw exactly what navigation draws while a request is out.** Two forms:
+  a limit on the store the view keeps drawing, which hides occurrences the release draws, and
+  re-expanding that store with the release's bounds, which is 147 B / 232 B and calls the
+  recurrence plugins for a store that is only being held. Section 9, "While a request is out".
 - **A marker on the source for "last fetch failed", read only by the catch-up,** in place of step 8.
   It would retry on an option's move and not on navigation into the same dates, which is harder to
   explain than either answer to question 4, and needs a field.
@@ -1865,15 +1904,14 @@ the code is in `preact` and `preact-scheduler`, so the `-w-react` mirrors need n
        answer, after a move whose request fails, is drawn on the days a `gotoDate` to the same dates
        draws it on, for a move to other dates and for an overlapping one (question 5 may change
        this one); in React, a prop that moves the dates.
-     - `it.fails`, step 9's third commit, each against the same moves made by `gotoDate` in a
-       second calendar, with progressive rendering off and on, at every point named: the return
-       trip (July fails, August fails, back on July with the request out, then a failure, and then
-       an empty answer), by an option throughout and with the way back by `gotoDate`; a daily event
-       given as data beside a function source, July and August answered, back on July with the
-       request out; `refetchEvents()` and then a move by an option while its request is out. With
-       it off nothing is drawn while the request is out; with it on, the three days. After each,
-       `getEvents()` still has the occurrences out of view. Question 5 may drop these with the
-       commit.
+     - `it.fails`, step 9, for what is drawn while a request is out with progressive rendering
+       off: the eleven rows of section 9's table, moved by `visibleRange`. Each asserts the days
+       drawn at three points: while the last request is out (the table's right-hand column), after
+       it answers `[]`, and after it fails. And the ten that don't switch the mode, with
+       progressive rendering on, where the event store's occurrences in view are drawn at every
+       point. After each, `getEvents()` still has the occurrences out of view. These pin the option's path as it is, the five rows that draw
+       earlier than navigation included, so the difference is on record. If question 5 is
+       answered the other way, those five change with whatever is built for it.
      - `it`, must stay: a change inside the fetched dates doesn't fetch with `lazyFetching`;
        `selectable` never does; a moved occurrence keeps its time through an option change, through
        five days to two and back, and loses it on navigation; a rejected `next()` with
@@ -1883,11 +1921,12 @@ the code is in `preact` and `preact-scheduler`, so the `-w-react` mirrors need n
        whose new function calls `refetchEvents()` asks new, kept, new; a `refetchEvents()` from
        inside a refetch followed by a reset makes two requests; five days to two and back, inside
        dates already answered, asks nothing and draws all five. Each with the function answering at
-       once and later. And two for what is drawn while a request is out, by `gotoDate`: the
-       return trip of section 9, with progressive rendering off and on; two moves in one drain,
-       the second one waiting, draws the days the view before it had.
-     - `it`, changed by step 9's third commit and rewritten there: an occurrence the API moved to
-       a day outside the view is drawn on that day while a request for it is out (then: is not).
+       once and later. And for what is drawn while a request is out, by `gotoDate`, with
+       progressive rendering off and on: the eleven rows of section 9's table as navigation draws
+       them on the branch today (two of them a day short of 7.2.0, which is the last item of
+       "Seen, and left alone" and a ticket of its own); two moves in one drain, the second one
+       waiting, draws the days the view before it had; an occurrence the API moved to a day
+       outside the view is drawn on that day while a request for it is out.
    - `event-sources/queued-option-changes.ts` (new). `it.fails`, step 9's first commit: the rows of
      B11's table, premium's included, with what `getOption` returns, which functions were called and
      what is drawn; after `events` to B and then `[]`, a later option that moves the dates doesn't
@@ -1945,15 +1984,12 @@ the code is in `preact` and `preact-scheduler`, so the `-w-react` mirrors need n
    sequences of section 9 run on both: the event side must be identical.
 8. **A failed fetch doesn't count as having asked** (B10). If Adam says yes to question 4. Needs
    step 7.
-9. **An option that moves the dates** (B2). Three commits. First, a handler's queued actions are
+9. **An option that moves the dates** (B2). Two commits. First, a handler's queued actions are
    superseded (B11), which needs nothing else. Then the catch-up, which needs step 7 and that
-   commit. Then what is drawn while a request is out, which needs the catch-up and which question 5
-   can drop: its random runs must leave requests, callbacks and the event store as the commit
-   before has them, and the shown store too in the sets without options that move the dates.
-   Before the old code is deleted, in the second commit: the five sets, every column that should be identical
-   identical, the end checks at zero, and the 400 runs with fetch functions that act before they
-   answer. One check is zero only after step 10: the occurrences in view, in the set with a def that
-   ignores the dates. Render-hook count scenarios must not go up.
+   commit. Before the old code is deleted, in the second commit: the five sets, every column that
+   should be identical identical, the end checks at zero, and the 400 runs with fetch functions
+   that act before they answer. One check is zero only after step 10: the occurrences in view, in
+   the set with a def that ignores the dates. Render-hook count scenarios must not go up.
 10. **A late answer over the dates in view** (B8). Needs step 9.
 11. **`setOption('views')`** (B4). Needs steps 4 and 9.
 12. **`CalendarInner` as a function.** DOM snapshots and render-hook counts identical. Specs with a
@@ -1968,12 +2004,11 @@ Success: B1 to B9 and B11 fixed, and B10 if approved. The DOM changes only where
 drawn: which events (B2, B8), which resources (B1), a view's options after `setOption('views')` (B4),
 a toolbar driven by `getButtonState()` (B5, which then shows the texts and hints the built-in one
 does), and the classes, content and callbacks a `setOption` replaces (step 1). No render-hook count
-higher. Sizes (branch: standard 94,563 B, scheduler 35,626 B, to be measured again at step 0): each
-step within its figure in the summary, and the standard bundle no more than the summary's total
-larger at the end than before step 0: 62 B, or 76 B with step 8. Without step 9's third commit, no
-larger than it began but for step 8's own bytes. The scheduler bundle carries premium's own share
-(its catch-up case and its `try`). Anything over goes to Adam with the lists in questions 5 and 6.
-The comparisons of sections 6 and 9 as stated.
+higher. Sizes (branch: standard 94,563 B, scheduler 35,626 B, both from before the merge, to be
+measured again at step 0): each step within its figure in the summary, and the standard bundle no
+larger at the end than before step 0, but for step 8's own bytes if it is in. The scheduler bundle
+carries premium's own share (its catch-up case and its `try`). Anything over goes to Adam with the
+list in question 6. The comparisons of sections 6 and 9 as stated.
 
 ## Behavior changes
 
@@ -2011,10 +2046,9 @@ Smaller, for the phase's own list:
   still called for it, as for any outdated answer.
 - With `refetchResourcesOnNavigate`, a request already pending for the dates in view is not sent
   again; B1's sequence makes three requests where it made two.
-- While a request is out and `progressiveEventRendering` is off, an occurrence the API moved to a
-  day outside the view is no longer drawn on that day after a move to it. It was drawn alone, at its
-  moved time, until the answer came and navigation's reset of it showed. Everything else drawn while
-  a request is out is as today.
+- While a request is out and `progressiveEventRendering` is off, an option that moves the view back
+  to dates it has shown draws the recurring events on them at once. Navigation to the same dates
+  draws them when the answer comes. (Question 5.)
 - A source's `fetchRange` is set when it asks. A plugin reducer that reads it sees it earlier.
 - After an option moves the dates, plugin reducers see one more `IDLE` action, with `datesMoved`.
 - When an action throws, the actions queued before it still run, and the error is thrown after them.
@@ -2066,16 +2100,13 @@ Docs owed, for `fullcalendar-evals/queues/docs-changes-big-refactor.md`:
   than "make the state match the option" would lose it when called twice in one queue. Neither
   built-in handler does, and one that did would already be wrong whenever its option is set twice.
 - **A fetch that throws no longer stops the action.** Code that relied on `next()` not moving when
-  its `events` function threw now sees it move. On 7.1.5 that calendar was frozen, so nothing can
+  its `events` function threw now sees it move. On 7.2.0 that calendar was frozen, so nothing can
   rely on it.
-- **The store the view draws from is filtered when a wait starts.** One pass over the instances, with
-  a date test for the recurring ones, at the start of a wait and not during it. It is the first time
-  this plan touches that store, which is where the first draft went wrong. The guards: the same
-  object when nothing is removed; 400 random runs without option moves identical to the prototype
-  before it in contents and in which objects are new, the navigation set identical to the branch;
-  the one known navigation difference named and in step 0. `settledDates` is a second variable of
-  the store beside `datesMoved`. It is written after the last thing that can throw, so a dropped
-  reduction leaves it.
+- **What is drawn while a request is out can differ between an option's move and navigation.** In
+  five of the eleven sequences of section 9 the option's path draws recurring events earlier. It
+  is known, never fewer than navigation draws on the branch, pinned by step 0, and Adam's call
+  (question 5). The store the view draws from is not touched by this plan at all, which is where
+  the first draft went wrong and where the limit that was taken out went wrong again.
 - **`isSourceDirty` has a second mode.** The navigation mode is the old expression rearranged; the 100
   identical navigation runs and the specs in step 0 guard it.
 - **Occurrences added by the catch-up come after the existing ones in the store,** where a fresh
@@ -2095,26 +2126,30 @@ Docs owed, for `fullcalendar-evals/queues/docs-changes-big-refactor.md`:
 
 ## What is left to check
 
-The third review was the last full one. Two places departed from it, and a narrow check looked at
-those two:
+The third review was the last full one. Two narrow checks followed.
 
-1. **A fetch that throws during navigation isn't rolled back** (section 4). The check: the departure
-   holds. With the rollback the calendar stays on June; without, it reaches September, keeps the
-   sources that can be asked again, ends `loading` and throws once. Both limits named in section 4
+The first looked at the two places that departed from the third review:
+
+1. **A fetch that throws during navigation isn't rolled back** (section 4). The departure holds.
+   With the rollback the calendar stays on June; without, it reaches September, keeps the sources
+   that can be asked again, ends `loading` and throws once. Both limits named in section 4
    reproduced. Nothing changed.
-2. **A rule from an earlier answer is still expanded onto the new dates** (section 9). The check: the
-   first move matches navigation, as the plan said. A return to dates seen before didn't. Changed:
-   "While a request is out" in section 9, and the first part of question 5 is as it was.
+2. **A rule from an earlier answer is still expanded onto the new dates** (section 9). The first
+   move matches navigation, as the plan said. A return to dates seen before didn't.
 
-What nobody but the author has looked at is that last change: the limit on the store the view draws
-from, written after the check. In particular:
+The second looked at the limit written for that return, and found it hides occurrences the release
+draws. The limit is out. The plan is back to the design the third review and the first check
+examined, with the difference they found named, tested and put to Adam.
 
-- the one case where it changes what navigation alone draws (an occurrence moved outside the view);
-- whether there is another way for the store before a wait to hold a recurring occurrence that
-  navigation would have had there and the limit removes. The runs found none: `addEvent`, an answer,
-  a zone change and navigation all expand over the dates in view, which are the settled ones or
-  become them in the same reduction;
-- the browser. Like the rest, it was measured on the store's values in Node. Step 0's tests draw.
+What nobody but the author has looked at:
+
+- section 9's table of what is drawn while a request is out, and the claim under it that the
+  option's path never draws fewer than navigation does on the branch. Every row was run. The claim
+  rests on the catch-up only adding to the store;
+- the run of every release claim on 7.2.0, and the sizes, all measured again on the merged source;
+- the account of what 7.2.0's theme forks pass (section 1);
+- the browser. Like the rest, all of it was measured on the store's values in Node. Step 0's tests
+  draw.
 
 ## Questions for Adam
 
@@ -2129,47 +2164,63 @@ from, written after the check. In particular:
    told the zone. Not in this plan. Recommended: yes, as its own ticket, for sources that take a range.
 4. **After a failed fetch, should moving to dates inside those that failed ask again?** Today
    navigation doesn't (B10); only `refetchEvents()` does. Recommended: yes, for navigation and options
-   alike, a `gotoDate` to the date in view included (step 8, 14 B). If no, step 8 is dropped and an
+   alike, a `gotoDate` to the date in view included (step 8, 12 B). If no, step 8 is dropped and an
    option's move doesn't ask either.
-5. Two parts, about a recurring event while and after its source is asked for other dates.
-   - **After a failed fetch, may a recurring event from the source's earlier answer show on the new
-     dates?** It does today after navigation, and it already does while the request is out with
-     progressive rendering on. This plan makes an option's first move there the same. Recommended:
-     yes, one rule for both. If no: limiting the option's path alone is 115 B more, changes that
-     first move (nothing is drawn after the failure, where `gotoDate` still draws the three days),
-     and navigation would still show it; limiting both changes what navigation draws while it
-     loads, and is its own ticket.
-   - **On a return to dates seen before, by an option, is it acceptable that recurring events are
-     drawn while the request is out, with progressive rendering off?** Navigation draws none until
-     the answer. Without step 9's third commit the option's path draws them at once: a failed
-     source's rule on those days, and, with no failure at all, a recurring event given as data
-     beside a source that is still loading. They are the days the view showed the last time it was
-     on those dates, and the days it shows with progressive rendering on. The commit makes the
-     option's path draw what navigation draws, for 70 B (116 B with the resource plugin), and with
-     it the plan ends larger than it began: 62 B and 84 B. Recommended: keep the commit. "An
-     option's move draws what navigation to the same dates draws" is then true at every moment and
-     can be tested as one sentence, and without it the plan's main claim for this step has an
-     exception. If the earlier display is acceptable: drop the commit and its tests, and the plan
-     ends 8 B and 32 B smaller than it began.
-6. **Keep everything the third review asked for, at 144 B** (171 B with the resource plugin)? It
-   used up the hook table's saving: before question 5's commit the standard bundle ends 8 B smaller
-   and, with the resource plugin, 32 B smaller (measured after the merge of main). Recommended: yes.
-   Each part closes a way to lose a source or leave `loading` on after the app's own code throws.
-   The two that guard the rarest cases, if the bytes matter more: answers kept through a dropped
-   reduction (20 B), and the `try` around a `resources` function (36 B, premium only).
+5. **With progressive rendering off, may an option that moves the dates draw a recurring event's
+   occurrences on the new dates before the fetch answers, where navigation draws nothing, or
+   fewer?** It happens when the view goes back to dates it has shown. The sequences, shortest
+   first, each ending with a request out (section 9 has the table):
+   - a daily RRULE; June 1, June 4, June 1, June 4: June 4, 5 and 6 are drawn, where navigation on
+     7.2.0 draws June 4;
+   - a recurring event given as data beside a function source; July, August, back to July: July 1,
+     2 and 3, where navigation draws nothing until the answer;
+   - `refetchEvents()`, then a move to dates seen before while that request is out: the same;
+   - July; August with progressive rendering on, turned off while August loads; back to July: the
+     same;
+   - a daily event from a function source's own answer; July's request fails, August's fails, back
+     to July: the same. An empty answer then takes the three days away again.
+
+   They are the days the view showed the last time it was on those dates, and the days both paths
+   draw with progressive rendering on. The option's path never draws fewer than navigation does on
+   the branch.
+
+   Recommended: accept it. 0 B, and step 0's tests put it on record. The other answer is parity
+   with navigation, by a mechanism this plan doesn't have. Two were tried, and neither is
+   proposed:
+   - a limit on the store the view keeps drawing, to the dates it last settled on. 70 B (116 B with
+     the resource plugin). It hides occurrences the release draws: after one day forward and one
+     day back, a day is missing. Rejected;
+   - re-expanding that store with the release's bounds when a wait starts (the second check's
+     probe). 147 B (232 B). It calls the recurrence plugins again, it gave the view a new store
+     object in 13 of 100 navigation runs, and it was shown for the rules probed, not for any
+     recurrence plugin.
+
+   One more choice sits beside it, unchanged: after a fetch that failed, a recurring event from the
+   source's earlier answer shows on the new dates, by navigation today and by an option's first
+   move alike. The plan keeps one rule for both. Limiting the option's path alone is 116 B (102 B)
+   more, changes that first move, and doesn't cover an event given as data. Limiting both changes
+   what navigation draws while it loads, and is its own ticket.
+6. **Keep everything the third review asked for, at 146 B** (153 B with the resource plugin)? It
+   used most of the hook table's saving: the standard bundle ends 8 B smaller and, with the
+   resource plugin, 32 B smaller. Recommended: yes. Each part closes a way to lose a source or
+   leave `loading` on after the app's own code throws. The two that guard the rarest cases, if the
+   bytes matter more: answers kept through a dropped reduction (26 B), and the `try` around a
+   `resources` function (35 B, premium only).
 
 The reviews' own answers to 1 to 4: yes, accept, separately, yes.
 
 ## What the first review changed
 
 The first review's verdict was "not ready". Each finding was checked in Node before it was accepted.
-Where the second review moved an answer further, it says so.
+Where the second review moved an answer further, it says so. In these three sections "the release"
+is 7.1.5, which is what the reviews ran. Each of those results was run again on 7.2.0 and is the
+same. The sizes are the ones measured again on the merged source.
 
 1. **The view drew from a different store during ordinary navigation. Accepted.** The first draft's
    prototype differed in the shown store in 37 of 60 navigation runs, and the comparison had logged
    only the event store. The shown store's rule is no longer touched, and the comparison logs both
-   stores, the callbacks and every request. (The narrow check's change, at the end, is the one place
-   that now adds to that rule, and is held to this comparison.)
+   stores, the callbacks and every request. (A limit that added to that rule was written after the
+   first narrow check and taken out after the second.)
 2. **Moving the zone block changed which options the refetch reads, and could reorder dispatches.
    Accepted.** The block stays where it is. B3 is fixed by moving the loading stage below it. The
    goal "nothing writes to the state after it is built" is given up.
@@ -2188,7 +2239,7 @@ Where the second review moved an answer further, it says so.
    Accepted, both.** Navigation is not changed at all, and an option's move only adds occurrences;
    see the second review, 7.
 9. **`setOption('buttons', undefined)` threw in the proposed `replaceOptions`. Accepted.** The second
-   draft added that 7.1.5 doesn't throw. That was wrong; see the second review, 8.
+   draft added that the release doesn't throw. That was wrong; see the second review, 8.
 10. **The hook table needs exact defaults and `-?`. Accepted.** Both added, and the comparison is
     strict.
 11. **Step 0 needs passing controls and better fixtures. Accepted,** and split further by the second
@@ -2206,7 +2257,7 @@ Verdict "not ready" again: the first review's findings 1 to 5 and 10 settled, 6 
 in part, and the narrowing of 9 rejected. Each of its eight findings was reproduced in Node on the
 second draft's prototype, then run on the new one.
 
-1. **A failed update consumes the change it should retry. Accepted.** Reproduced on 7.1.5 too
+1. **A failed update consumes the change it should retry. Accepted.** Reproduced on the release too
    (`getOption` B, `getEvents` A), so it is part of B7. "The reduction throws before it installs
    anything" was wrong: the refiner's pass and the store's props were already the rejected ones. Of
    the two remedies offered, this plan puts the options back after the throw, since checking the map
@@ -2238,10 +2289,10 @@ second draft's prototype, then run on the new one.
    - A refetch replaces a moved occurrence: documented under "Seen, and left alone".
    - A failed fetch counted as coverage for the next option move. The review asked that an option's
      move retry while nothing else changes. This plan proposes one rule for both instead (step 8,
-     B10): the same gap exists for navigation on 7.1.5, and a retry on one and not the other is
+     B10): the same gap exists for navigation on the release, and a retry on one and not the other is
      harder to explain and needs a field. It changes navigation's requests after a failure, so it is
      its own step and Adam's question 4. Without it the gap stays for `lazyFetching` on, and is named.
-8. **Baseline and step gates. Accepted.** B9 throws on 7.1.5 whenever there is a button to merge; the
+8. **Baseline and step gates. Accepted.** B9 throws on the release whenever there is a button to merge; the
    last draft had tried the one case that doesn't. Step 0 separates what passes today from what each
    step flips. The success criteria allow the DOM changes the fixes cause.
 
@@ -2258,7 +2309,7 @@ From its answers to the last draft's questions:
   part.
 
 Nothing is disputed outright. Two things were found while checking and aren't from the review: an
-`events` function that throws once freezes a 7.1.5 calendar (the commonest way into B7), and a second
+`events` function that throws once freezes a release calendar (the commonest way into B7), and a second
 reset made from inside a fetch function can leave a dropped source asked once, today and after
 (listed, not fixed).
 
@@ -2266,7 +2317,7 @@ reset made from inside a fetch function can leave a dropped source asked once, t
 
 Verdict "ready with the changes listed": the design stands, the second review's findings 1, 4, 6, 7
 and 8 are settled, and 2, 3 and 5 in part. Six blockers. Each was reproduced in Node on the last
-prototype, and on the branch and 7.1.5 where that says something, then run on the new one. "Applied
+prototype, and on the branch and the release where that says something, then run on the new one. "Applied
 as stated" means the review's change, with nothing left out.
 
 1. **A discarded answer still counts as coverage. Applied as stated.** Reproduced in all four cases
@@ -2275,20 +2326,21 @@ as stated" means the review's change, with nothing left out.
    and the four cases are in step 0. All four now ask again and end `loading`. 1 B. Section 9.
 2. **A settled rule is projected onto unfetched dates. Not applied: kept as navigation has it, and
    put to Adam.** Reproduced: June's daily event on July 1 to 3 after July's request fails. Then the
-   same by `gotoDate` on 7.1.5: the same three days, and already while the request is out. So the
-   option's path does what navigation does today. The review's limit (the dates of the last accepted
-   answer kept with the source; new occurrences only inside them) was prototyped: it works for the
-   option's path, leaves navigation as it is, and is 115 B / 106 B more, before the time-zone block.
+   same by `gotoDate` on the release: the same three days, and already while the request is out
+   with progressive rendering on. So the option's first move does what navigation does today. The
+   review's limit (the dates of the last accepted answer kept with the source; new occurrences only
+   inside them) was prototyped: it works for the option's path, leaves navigation as it is, and is
+   116 B / 102 B more, before the time-zone block.
    Two rules for one situation, at that size, is Adam's choice and not this plan's: question 5. The
    tests the review listed are in step 0, pinning today's rule for both paths. Section 9, "A rule
    from an earlier answer".
 3. **Two replacements can leave a discarded function live. Applied as stated,** in the store: when a
    change handler is called again, what its last call queued and hasn't run is taken out of the
    queue, so the call compares the latest options with the sources there are. Explicit API calls
-   aren't a handler's and stay. Reproduced first, on 7.1.5 too, without any of this plan: B is
+   aren't a handler's and stay. Reproduced first, on the release too, without any of this plan: B is
    called once and stays, with `events: []`. Three more shapes of it, one with resources, are B11.
    On the prototype B is never added, never called, and not asked by a later move; `events` to B, C,
-   B leaves one B. 32 B / 38 B. What remains is the older case in "Seen, and left alone" (props
+   B leaves one B. 36 B / 38 B. What remains is the older case in "Seen, and left alone" (props
    given from inside a fetch while that reset's sources are being added): 11 of 400 runs, none from
    the catch-up. Section 9, "Two changes queued together".
 4. **Dropping a source action can lose a source or strand a request. Applied, with one departure.**
@@ -2307,7 +2359,7 @@ as stated" means the review's change, with nothing left out.
      source's events drawn, the error thrown each time. One rule is also less code than two. The
      rollback stays for anything else that throws in a navigation's reduction (run: a plugin reducer
      throws during `next()`; still June, and a held answer resolved meanwhile is shown).
-   - Beyond what was asked: the same `try` for a `resources` function (36 B, premium only), since
+   - Beyond what was asked: the same `try` for a `resources` function (35 B, premium only), since
      the same two failures exist there.
    - Not closed, and named in section 4: a success callback that throws on an answer that comes
      later (14 B measured, not taken), and a resources answer whose reduction throws.
@@ -2316,7 +2368,7 @@ as stated" means the review's change, with nothing left out.
 5. **A rejected zone change still changes event times. Applied as stated.** Reproduced: 09:00Z and
    13:00Z, before and after the retry. `calendarApi._eventTimeZone` is saved before each reduction
    and put back when it throws: both 09:00Z before the retry, both 13:00Z after. On the branch only;
-   `eventTimeZone` isn't in 7.1.5. 19 B / 9 B.
+   `eventTimeZone` isn't in 7.2.0 either. 16 B / 2 B.
 6. **Phase 2 needs one earlier guard. Applied as stated,** in "With phase 2": a source that needs
    dates is voided in the reduction that leaves the view without dates, before either reducer can
    take an answer; nothing asks such a source while the view is empty, an explicit refetch and a
@@ -2343,52 +2395,86 @@ a rollback goes wrong once a handler takes actions out of the queue, so the queu
 with a function that answers at once, a success callback that throws now fails its source like any
 throw from the fetch.
 
-Sizes: the third review's changes are 144 B on the standard bundle and 171 B with the resource
+Sizes: the third review's changes are 146 B on the standard bundle and 153 B with the resource
 plugin. The 500 random runs are unchanged by them in every column, and the 400 give the same result.
 
-## What the narrow check changed
+## What the two narrow checks changed
 
-A check of the two places where the last revision departed from the third review, and of nothing
-else ([data-lifecycle-plan-check-4.md](data-lifecycle-plan-check-4.md)).
+**The first** ([data-lifecycle-plan-check-4.md](data-lifecycle-plan-check-4.md)) looked at the two
+places where the plan departed from the third review, and at nothing else.
 
 1. **A fetch that throws during navigation isn't rolled back. Holds. Nothing changed.** The check
    ran both: with the rollback navigation is stuck on June; without it the calendar reaches
    September, keeps the sources that can be asked again, ends `loading` and throws once. Both limits
    that section 4 names reproduced.
 2. **"The option's path matches navigation" for a rule from an earlier answer. Holds for the first
-   move, not for a return. Changed.**
-   - Reproduced first, on 7.1.5 and on the last prototype, with progressive rendering off and on,
-     ending in a failure and in an empty answer. July fails, August fails, back on July with the
-     request out: 7.1.5 by `gotoDate` draws nothing with progressive rendering off, the prototype by
-     `visibleRange` drew July 1, 2 and 3. With it on, both draw the three. After the failure both
-     draw the three, after the empty answer neither draws any.
-   - The cause is as the check says: the catch-up keeps every occurrence in the event store, and
-     the store the view draws from during a wait is the one from before it.
-   - Three more ways into it were found while fixing it: the way back made by `gotoDate` after two
-     moves by an option; no failure at all, with a recurring event given as data beside a source
-     that is loading; and a refetch, then a move by an option while its request is out.
-   - The change is the check's, in section 9 ("While a request is out") and step 0: the event store
-     keeps edits and retained occurrences, and as a wait starts the store the view keeps drawing
-     loses the recurring occurrences that don't touch the dates the view last settled on. It
-     differs from the check's wording in two ways, each for one of those three: every recurring
-     event is limited, not only those of sources asked by dates; and it applies wherever a wait
-     starts, not only at the catch-up. No new action, and one test shared with `expandRecurring`.
-   - A first form of it, with the dates noted when a drain ended, was wrong for two moves in one
-     drain, by navigation too, and was replaced before it was written down here.
-   - It changes navigation alone in one case, which is named in section 9, in "Behavior changes" and
-     in step 0: an occurrence the API moved to a day outside the view is no longer drawn there
-     during a wait.
-   - All five sequences now draw what `gotoDate` on 7.1.5 draws at every point, in both modes. The
-     500 random runs keep every request, callback and event store; the shown store differs in 27
-     runs of the set with options that move the dates, while a request is out, and nowhere else.
-     The 400 give the same row.
-   - 70 B on the standard bundle and 116 B with the resource plugin. With it the plan ends 62 B and
-     84 B larger than the source is today; without it, 8 B and 32 B smaller.
+   move, not for a return.** July fails, August fails, back on July with the request out: the
+   release by `gotoDate` draws nothing with progressive rendering off, and the prototype by
+   `visibleRange` drew July 1, 2 and 3. With it on, both draw the three. After the failure both
+   draw the three, after an empty answer neither draws any. The cause is as the check says: the
+   catch-up keeps every occurrence in the event store, and the store the view draws from during a
+   wait is the one from before it. Three more ways into it were found then: the way back made by
+   `gotoDate` after two moves by an option; no failure at all, with a recurring event given as data
+   beside a source that is loading; and a refetch, then a move by an option while its request is
+   out.
 
-Question 5 keeps its description of the first move and gains the return trip as a second part:
-whether Adam accepts the earlier display, and saves the commit. The third review's coverage limit
-is still there as the alternative for the first part. It changes the first move, and it does not
-cover a recurring event given as data.
+   The plan was revised with a limit for it: as a wait starts, the store the view keeps drawing
+   lost the recurring occurrences that don't touch the dates the view last settled on. 70 B /
+   116 B.
 
-The sizes of the totals were measured again after main was merged into the branch. The parts' rows
-in the summary are from before it and say so.
+**The second** ([data-lifecycle-plan-check-5.md](data-lifecycle-plan-check-5.md)) looked at that
+limit, and it doesn't hold.
+
+1. **It hides occurrences the release draws.** One day forward and one day back, and June 1 is
+   missing where the release draws all three days; the same with an all-day event, one that ends at
+   midnight and an RRULE. An event added in the same drain as the move, or before the view has ever
+   settled, isn't drawn at all. An occurrence the API moved is hidden. Each reproduced here on
+   7.2.0 and on the limit's prototype.
+2. **And it doesn't remove the difference it was for:** with progressive rendering turned off while
+   a request is out, the return still drew early.
+3. **Taken out, as the check says.** Section 9's "While a request is out", step 9's third commit,
+   its tests in step 0, its row in the size table, its risk and its line in "What stays" are gone.
+   Step 9 is two commits again. `events/recurring-event.ts` is no longer touched.
+4. **What replaces it is a record, not a mechanism.** Every sequence of both checks was run again
+   without the limit, against `gotoDate` on 7.2.0: six draw the same while the request is out, five
+   draw more, none fewer (section 9). Step 0 pins all eleven at three points. Question 5 is now one
+   question, with the two things tried for parity and why neither is proposed: the limit, and the
+   check's own probe of re-expanding the held store (147 B / 232 B).
+5. **Found by the check and older than this plan:** the release keeps a recurring event's starts
+   from just outside the dates it expanded for, and the branch doesn't, so the branch's navigation
+   already draws a day fewer than 7.2.0 in two of those sequences and on a first move back.
+   Reproduced, and listed under "Seen, and left alone" for its own ticket.
+
+## What the move to 7.2.0 changed
+
+Main's 7.2.0 was merged into the branch, and the plan was measured against 7.1.5. So everything
+that says what the release does was run again on the published 7.2.0 packages, in Node.
+
+- **Every release result is the same.** B1, B2 (every row; three had not been run on a release
+  before), B3 (not run on a release before), B4, B5's `getButtonState()` column, B7 and its second
+  half, B8, B9 with all four rows, B10, B11 (five rows, where four had been run), the "Today"
+  column of section 1's table, the release rows of sections 4, 8 and 9, and both checks'
+  sequences. No bug leaves the list.
+- **Two of 7.2.0's fixes are nearby, and are described under "Bugs found":** options removed by new
+  props, which the branch already handled, and an equal `locales` array, which moves no dates.
+- **Two differences between the branch and 7.2.0 came out of the run,** both older than this plan
+  and both now under "Seen, and left alone": what `setOption(name, undefined)` leaves for a scalar,
+  and the date env after `setOption('locales', …)` with an equal array.
+- **Copied themes (section 1).** The plan described one shape, `mergeViewOptionsMap(theme.views,
+  userViews)`. The components the fork CLI writes as of 7.2.0 don't use it: they join `className`
+  and `scopeClass` and replace the rest per option. Both shapes are now shown. The argument for
+  keeping `views` joining is unchanged, because it rests on a theme setting one class option at the
+  root and in a view, and those counts are the same.
+- **Not run again, with the reason.** B6's five cycles: the adaptive plugin's file didn't change
+  between 7.1.5 and 7.2.0 or in the merge. The branch and prototype columns of the tables in
+  sections 1 to 6, 10 and 11, and the reviews' sequences in sections 4 and 9: the merge and the fix
+  after it changed thirteen source files (the resource timeline's column files,
+  `calendar/Calendar.tsx`, a comment in `options/options.ts`, `vdom.ts`), and none of them is on the
+  path of a probe, which call the store and the API object directly. `Calendar.tsx` now takes `id`
+  out of the props before `store.update()`; the render still makes that one call. The 500 and the
+  400 random runs and both checks' sequences were run again all the same, on the merged source.
+- **Sizes.** Every row of the summary's table and of section 4's, the hook table, the failed fetch,
+  superseding, the coverage alternative and the loading-stage variant were measured again with one
+  recipe on the merged source. The plan ends 8 B and 32 B smaller than the source, as it did before
+  the limit. Six figures for dropped variants could not be measured again and say so where they
+  stand; the real bundles' sizes wait for step 0.
