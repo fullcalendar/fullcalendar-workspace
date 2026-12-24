@@ -1,6 +1,7 @@
 # Editing events: `setProp` through parsing, validation by scope, and one calendar identity (2026-12-23)
 
-Status: proposal, revised after its third review. Not built. "Today" means 7.1.5.
+Status: proposal, revised after its third review, then run again on 7.2.0. Not built. "Today" means
+7.2.0.
 
 Scope: phase 3 of [refactor-phasing.md](refactor-phasing.md), which is items 4, 3 and 7 of the second
 architecture pass:
@@ -20,7 +21,8 @@ Paths are under `standard/packages/preact/src/` unless they start with `premium/
 ## Summary
 
 Reading this code and running it in Node found six bugs. Two were in the second pass's list. Four
-are new. All six are in 7.1.5's code as well.
+are new. All six are in 7.2.0 as well, each run on its own modules. B6 is narrower there than on the
+branch: see its section.
 
 | | Bug | Where it comes from |
 |---|---|---|
@@ -29,14 +31,14 @@ are new. All six are in 7.1.5's code as well.
 | B3 | `event.moveDates()`, `setStart()` and four more do nothing to an event with `editable: false` | applying a change also checks permission, and the API fakes its way past only part of it |
 | B4 | With the scheduler, an event in a resource that isn't loaded is never validated: `eventAllow`, `eventConstraint` and `eventOverlap` are skipped for it | validation loops over the loaded resources, not over the change |
 | B5 | An option change during a drag turns the drop into a move "between calendars": `eventLeave` and `eventReceive` fire, `eventDrop` doesn't | a calendar is recognized by its context object, which is rebuilt when options change |
-| B6 | With the scheduler, a resource called `constructor` or `toString` breaks every drag and selection as soon as it's loaded, and an event that names one throws in the timeline too | resources and events are split into plain objects |
+| B6 | With the scheduler, an event that names a resource called `constructor` or `toString` throws in every drag and selection, and in the timeline. On the branch, loading such a resource is enough, with no event in it | resources and events are split into plain objects |
 
-**One more, which is the branch's and not 7.1.5's.** The second review found that the branch already
-asks `eventOverlap` and `selectOverlap` about other events in a different order than 7.1.5, before
+**One more, which is the branch's and not 7.2.0's.** The second review found that the branch already
+asks `eventOverlap` and `selectOverlap` about other events in a different order than the release, before
 any step here. The third found the same for `eventAllow` and the events of a group, and after a
 refetch that gives events in another order. A function that keeps state can then decide differently.
 It comes from the stable event and occurrence ids of an earlier phase. It's written up as R1 below,
-with what 7.1.5's order is, what each of three choices keeps of it, and a recommendation. It's
+with what 7.2.0's order is, what each of three choices keeps of it, and a recommendation. It's
 question 1.
 
 **The first proposal was too big, and the first review showed it.** It had a field table that parsing
@@ -67,21 +69,23 @@ is measured on its own.
 Everything below was run in Node, with Vitest's Node environment, source files imported by path and
 `react` aliased to Preact. Premium's source ran against the standard package's built `protected-api`,
 as its own unit specs do. The source is as it was at `54876c9e7`. **No browser was used,** so every
-result is function level. Step 0 repeats each one in Chromium, on 7.1.5's published bundle and on the
+result is function level. Step 0 repeats each one in Chromium, on 7.2.0's published bundle and on the
 branch.
 
-"Same in 7.1.5" means the code was read at the `v7.1.5` tag and is the same. In review, B1 to B5 were
-run again on the source extracted from that tag, and reproduced.
+The first three rounds were against 7.1.5, the release at the time: the code was read at the `v7.1.5`
+tag, and in review B1 to B5 were run again on the source extracted from it. **Every claim about the
+release has since been run again on 7.2.0's own modules.** What was run, what wasn't, and what came
+out differently is under "Run again on 7.2.0" below.
 
-**After the second review, whole calendars were run in Node, on both sides.** 7.1.5's source was
-extracted from the tag (`git archive v7.1.5`) and its own modules were run: its data manager, event
+**After the second review, whole calendars were run in Node, on both sides.** The release's source
+was extracted from its tag (`git archive`) and its own modules were run: its data manager, event
 parsing, recurrence expansion, validation and resource plugin. The branch's were run the same way,
 through `createCalendarStore`. The same options and events went into both, and validation was called
 as a drag and a selection call it. R1, B6, findings 4 and 5 of the second review, `setProp` and the
 resource rows of B2 were all run this way. Still no DOM and no pointer.
 
 **After the third review,** each of its four corrections was run the same way before it was taken:
-on 7.1.5's modules, on the branch's, and on two copies of the branch's source with parts 1 and 2
+on the release's modules, on the branch's, and on two copies of the branch's source with parts 1 and 2
 written in, one as the round before had them and one as they are now.
 
 Sizes are min+gzip of a snippet holding only the code that changes, before and after. They show
@@ -94,12 +98,56 @@ turned down are the earlier ones.
 The scripts were scratch files and aren't in the repo. Each step writes its comparison again as a
 unit test.
 
+### Run again on 7.2.0
+
+7.2.0 came out after the third review, and main was merged into the branch (`a4f4dcc9a`). Between
+the `v7.1.5` and `v7.2.0` tags nothing changed under premium's `resource/`, in `validation.ts`, in
+event parsing, in the event store's reducer or in `EventImpl`. What changed near this plan: the
+options (`scopeClass`, the toolbar's options, two comparators), the data manager's handling of a
+removed option and of `locales`, one line in `EventDragging` that gives the mirror its `scopeClass`,
+guards for a view with no active range in `HitDragging` and in slicing, and type aliases in event
+source parsing.
+
+Run on 7.2.0's own modules (`git archive v7.2.0`), on whole calendars, with 7.1.5's beside them:
+
+| What | On 7.2.0 |
+|---|---|
+| B1: the snippet, the field table, `allow` on a drag, every refusal and its warning | as written |
+| `setProp`, 31 fields by 12 values: warnings, throws, `eventChange` count, getters | the same as the branch's in all 372 calls |
+| B2: every row of the event table, the group of `undefined`, event sources, dragged-in data, the resource rows | as written |
+| B2: a `title` getter | one read through `addEvent`. **One read through an `events` array too,** where the branch reads twice (part 2) |
+| B3: the whole table, and the locked group mate | as written |
+| B4: the table, the mixed lists, a selection in an unloaded resource, question 5's asymmetry, the group mate, `setResources` at the drag's start | as written |
+| B5: the twelve gestures of part 6, between two whole calendars, with real option changes | as written |
+| B5: which option changes make a new options object | **two differ from 7.1.5** (B5) |
+| B6: the matrix | **differs for a resource that's given,** which 7.2.0 drops (B6) |
+| R1: rows 1 to 23, the empty-id table of part 4, a partial refetch, a new `events` array | as written, cell for cell |
+| An `allow` that isn't a function, at creation. `extendedProps` frozen or not | as written |
+| Unsaved edits when `events` changes | undone, on 7.2.0 and on the branch alike |
+| Validation's time with events in no resource | measured on 7.2.0's calendars: "What validation costs" |
+
+7.1.5 and 7.2.0 gave the same output everywhere but the two option changes under B5.
+
+Not run again, and why:
+
+- **The random comparisons** (800,000 and 200,000 cases) and the merge counts. They run the
+  branch's functions, with the release's id rule put on. Premium's validation and splitter and
+  core's validation are the same at both tags, and the id rule was confirmed on 7.2.0's own modules
+  by R1's twenty-three rows.
+- **Sizes.** They're snippets of the branch's code.
+- **B2 for `select()` and resource sources.** Never measured. Step 0 does.
+
+**The branch after the merge.** The merge changed `calendar/Calendar.tsx`, a comment in
+`options/options.ts`, `vdom.ts` and the resource timeline's column files, and nothing this plan
+reads. The branch's whole-calendar runs were made again on the merged source anyway: 71 tests
+passed, and every result is as written here.
+
 ## The second pass's three claims
 
 | Claim | Result |
 |---|---|
 | `setProp('constraint' \| 'allow' \| 'class', …)` leaves `constraints`, `allows` and `className` unchanged, while creating an event with them sets them | **Holds.** It's B1. The full field table is there |
-| A selection in one of 1,000 resources with no events makes 1,000 store merges and 1,001 validation calls, with a new `ResourceSplitter` each time | **Holds, exactly.** With no events it costs a few ms. With many events in no resource it costs up to a second. See "What validation costs" |
+| A selection in one of 1,000 resources with no events makes 1,000 store merges and 1,001 validation calls, with a new `ResourceSplitter` each time | **Holds, exactly.** With no events it costs a few ms. With many events in no resource it costs a third of a second or more. See "What validation costs" |
 | A calendar is recognized by comparing view context objects, which are rebuilt when options change | **Holds.** It's B5 |
 
 ## Bugs found
@@ -183,14 +231,14 @@ The other objects an app passes go through the same function:
 | Event source | `{ url: '/feed', method: undefined }` | the request method is "UNDEFINED" |
 | Event source | `{ url: '/feed', format: undefined }` | no source at all |
 | Event source | `id`, `defaultAllDay`, `editable`, `color`, `display` as `undefined` | id "undefined", `defaultAllDay: false`, not editable, color and display "undefined" |
-| Resource | two resources with `id: undefined` | both get the id "undefined", so one replaces the other. 7.1.5 keeps the first and the branch the last |
+| Resource | two resources with `id: undefined` | both get the id "undefined", so one replaces the other. 7.2.0 keeps the first and the branch the last |
 | Resource | `title: undefined`, `eventColor: undefined` | title "undefined", colour "undefined" |
-| Resource | `parentId: undefined` | 7.1.5: the parent "undefined". The branch already reads it as no parent (`premium/resource/resource-entries.ts:51`), so nothing to fix there |
+| Resource | `parentId: undefined` | 7.2.0: the parent "undefined". The branch already reads it as no parent (`premium/resource/resource-entries.ts:51`), so nothing to fix there |
 | Resource | `eventOverlap: undefined`, `eventEditable: undefined` | its events can't overlap and can't be edited |
 | Dragged-in data | `sourceId: undefined` | the source "undefined" |
 | Dragged-in data | `create: undefined` or `null` | **no event is created.** `create` defaults to true only when the key is absent |
 
-The resource rows were run on whole calendars, 7.1.5's and the branch's. `select()`'s input and
+The resource rows were run on whole calendars, 7.2.0's and the branch's. `select()`'s input and
 resource sources use the same function. They weren't measured. Step 0 does.
 
 **The last row is the one that matters for the fix.** Every other row's fix turns a wrong value into
@@ -281,24 +329,57 @@ Two more, found in review and run again here:
 | moves to one more cell | `UNSET_EVENT_DRAG`, then `SET_EVENT_DRAG` | `SET_EVENT_DRAG` |
 
 Cause: `EventDragging` compares contexts in six places (`EventDragging.ts:173`, `217`, `267`, `372`,
-`375`, `405`). One side is kept from the last hit, and the other is read live from the pressed target
-and is the newest context. `buildViewContext` is memoized on the view's options object
-(`calendar/CalendarInner.tsx:98`), and any changed option gives a new one. The two contexts share
-`calendarApi`, `dispatch` and `emitter`.
+`375`, `405`; at the `v7.2.0` tag `175`, `216`, `266`, `388`, `391`, `421`). One side is kept from
+the last hit, and the other is read live from the pressed target and is the newest context.
+`buildViewContext` is memoized on the view's options object (`calendar/CalendarInner.tsx:98`), and
+any changed option gives a new one. The two contexts share `calendarApi`, `dispatch` and `emitter`.
 
-When it happens: the option has to change after the last time the pointer entered a new cell. A
-function option is "changed" whenever it's a new function (`isInputEqual`, `util/object.ts:127`), so
-in React a parent that re-renders with an inline callback does it. An `eventAllow` that sets state
-does it on every hover. Not confirmed in a browser.
+**On 7.2.0** the same gestures were run with its own `EventDragging`, between two whole calendars,
+the option change being a real one through the data manager: `eventColor` given another value, or
+`eventDidMount` given a new function. Every trace is the one in these tables and in part 6's. With
+the same values given again there's no new context, and no B5.
+
+When it happens: the option has to change after the last time the pointer entered a new cell, and
+the change has to make a new options object. Run on 7.2.0 and on the branch, which agree:
+
+| The calendar is given | A new options object |
+|---|---|
+| another value for an option | yes |
+| a new function for a callback (`isInputEqual`, `util/object.ts:127`) | yes |
+| one more option | yes |
+| one option fewer, where the option has no default | yes. 7.1.5: no, and the old value stayed |
+| the same values in a new object | no |
+| the same function | no |
+| an equal new object for `headerToolbar` | no |
+| an equal new `locales` array | no. 7.1.5: yes |
+
+So in React a parent that re-renders with an inline callback does it. An `eventAllow` that sets
+state does it on every hover. Not confirmed in a browser.
 
 `ExternalElementDragging` compares contexts too (`interactions-external/ExternalElementDragging.ts:190`),
 but only to decide between clearing and setting the same store, so nothing goes wrong there.
 
 ### B6. A resource id that's a name on `Object.prototype` throws
 
-Run on whole calendars on the branch, with resource a loaded beside the one named. Each cell is the
-same for a drag, a selection in a, a selection in the named resource, and
-`ResourceSplitter.splitProps`, which the resource timeline renders through:
+Run on whole calendars, with resource a loaded beside the one named. Each cell is the same for a
+drag, a selection in a, a selection in the named resource, and `ResourceSplitter.splitProps`, which
+the resource timeline renders through.
+
+**On 7.2.0:**
+
+| The id | Given, and an event names it | Given, no event names it | Not given, an event names it |
+|---|---|---|---|
+| `constructor`, `toString`, `valueOf`, `__proto__` | throws "Cannot set properties of undefined" | fine, but the resource isn't there | throws "Cannot set properties of undefined" |
+| `a2` | fine | fine | fine |
+
+7.2.0 never stores such a resource. Its check for a repeated id, `if (!store[resource.id])`
+(`premium/resource/structs/resource.ts:83` at the tag), finds the member every object inherits and
+takes the resource for a repeat. Nothing warns, and `getResources()` doesn't list it. By the same
+lines the children given inside it go with it (read, not run). So giving the resource makes no
+difference there: an event that names one of these ids throws either way.
+
+**On the branch,** which does store a resource called `constructor`, `toString` or `valueOf`, since
+an earlier phase:
 
 | The id | Loaded, holds an event | Loaded, holds none | Not loaded, an event names it |
 |---|---|---|---|
@@ -307,8 +388,8 @@ same for a drag, a selection in a, a selection in the named resource, and
 | `__proto__` | throws | throws | throws "Cannot set properties of undefined" |
 | `a2` | fine | fine | fine |
 
-So a calendar that only loads a resource called `constructor` can't validate anything, with no event
-in it.
+So on the branch a calendar that only loads a resource called `constructor` can't validate anything,
+with no event in it. That middle column is the branch's own. The other two are 7.2.0's too.
 
 Cause: `ResourceSplitter` keeps four maps keyed by resource id in plain objects, and each one already
 has a `constructor`:
@@ -316,7 +397,7 @@ has a `constructor`:
 | Map | What goes wrong |
 |---|---|
 | `splitStores` (`premium/resource/ResourceSplitter.ts:93`) | `splitStores['constructor']` is a function, so the event is stored on it: the first throw |
-| `dateSpans` (`:80`) and `splitStates` (`:119`) | the row called `constructor` gets a function as its selection, its drag and its resize: the second throw, and it needs no event |
+| `dateSpans` (`:80`) and `splitStates` (`:119`) | the row called `constructor` gets a function as its selection, its drag and its resize: the second throw, and it needs no event. It needs the resource in the store, so 7.2.0 never gets here |
 | `eventUiBuilders` (`:25`, `:39`) | the row's settings are built by `Object`, which gives the calendar's settings back, so the resource's `eventColor` and the rest are lost |
 
 Validation makes a splitter and splits the whole calendar on every call, so every drag and selection
@@ -329,16 +410,24 @@ splitter and on the scopes prototype, on the same calendars: nothing throws for 
 its event, no drag, no selection, and its resource's settings; and an event that names `__proto__`,
 not loaded, is fine.
 
+**Against 7.2.0 that's more than a crash fixed.** A resource called `constructor`, `toString` or
+`valueOf` is in the calendar after step 4a, with its row and its events, where 7.2.0 leaves it out
+without a word. The branch already keeps it. Step 4a is what makes it usable. The changelog line
+says both.
+
 **What isn't: a loaded resource with the id `__proto__`,** and the resource store's own lookups. The
 store is a plain object too (`premium/resource/resource-entries.ts:110`). Seen on the same calendars:
 
 - A loaded `__proto__` resource is never stored. It becomes the store's prototype, and the store
   then lists that resource's own field names as resources: `id`, `parentId`, `title`,
-  `businessHours`, `ui`, `extendedProps`. `getResources()` throws.
+  `businessHours`, `ui`, `extendedProps`. `getResources()` throws. On 7.2.0 it's dropped like the
+  other three, and `getResources()` works.
 - `getResourceById('constructor')` throws when no such resource is loaded, where it should give
-  `null`. So does `event.getResources()` for an event that names one.
+  `null`. So does `event.getResources()` for an event that names one. On 7.2.0 both throw whether
+  or not the resource was given, since it's never stored.
 - **A loaded `constructor` resource with children shows them when `resourcesInitiallyExpanded` is
-  off.** The timeline's rows look a row's expansion up in a plain object too
+  off.** On the branch only: 7.2.0 has no such row. The timeline's rows look a row's expansion up in
+  a plain object too
   (`premium/resource-timeline/rows.ts:94`), find the function every object has, and read it as
   "expanded". Found in the third review, which also checked the rest of what the scheduler keys by
   resource id: linking parents and children worked, and row heights are kept by index.
@@ -349,10 +438,11 @@ depends on it.
 
 Rare, but a crash.
 
-### R1. The branch asks about events in another order than 7.1.5
+### R1. The branch asks about events in another order than 7.2.0
 
-Not a bug of 7.1.5. A difference the branch has from it, before any step here. Found in the second
-review and widened in the third. Reproduced with 7.1.5's own modules beside the branch's.
+Not a bug of 7.2.0. A difference the branch has from it, before any step here. Found in the second
+review and widened in the third, when the release was 7.1.5. Run again with 7.2.0's own modules
+beside the branch's: every cell of the three tables is the same.
 
 **The first twelve fixtures.** One resource, a. `m` is a single event on Monday, in a. `r` and `b`
 are on Tuesday: `r` in a, `b` a background event in no resource. `eventOverlap` and `selectOverlap`
@@ -360,7 +450,7 @@ log which event they're asked about, and refuse only if the first one they're ev
 `b`. Then `m` is dragged onto Tuesday, and, in a fresh calendar, Tuesday is selected in a. Both gave
 the same answer every time:
 
-| | Events, in the order given | 7.1.5 | Branch | Branch, with option B below |
+| | Events, in the order given | 7.2.0 | Branch | Branch, with option B below |
 |---|---|---|---|---|
 | 1 | `r` weekly in a, `b` weekly in none | `r`, `b`: allowed | **`b`: refused** | `r`, `b`: allowed |
 | 2 | `b` weekly in none, `r` weekly in a | `b`: refused | `b`: refused | `b`: refused |
@@ -380,7 +470,7 @@ to 16 one function source gives `m, r, b` the first time and `m, b, r` when `ref
 called, each event with an `id`. In rows 17 to 20 there are two sources, `m` and `r` in the first and
 `b` in the second, both weekly, none in a resource:
 
-| | Fixture | 7.1.5 | Branch | Branch, with option B |
+| | Fixture | 7.2.0 | Branch | Branch, with option B |
 |---|---|---|---|---|
 | 13 | `r` and `b` single, `r` in a. After the refetch | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
 | 14 | as 13, nothing in a resource | `b`: refused | **`r`, `b`: allowed** | **`r`, `b`: allowed** |
@@ -395,7 +485,7 @@ called, each event with an `id`. In rows 17 to 20 there are two sources, `m` and
 event on Tuesday, in one group and in no resource. `r` is dragged a day, so both move. `eventAllow`
 logs the moving event it's asked about, and refuses only if the first one is `b`:
 
-| | Fixture | 7.1.5 | Branch | Branch, with option B |
+| | Fixture | 7.2.0 | Branch | Branch, with option B |
 |---|---|---|---|---|
 | 21 | `r` given. Then `addEvent(b)` | `r`, `b`: allowed | **`b`: refused** | **`b`: refused** |
 | 22 | `r`, then `b`, both given | `b`: refused | `b`: refused | `b`: refused |
@@ -406,7 +496,7 @@ moved (`validation/validation.ts:104`), whose `allow` functions are called in th
 `170`), and for each of them the other events (`120`). A key that looks like a whole number comes
 first, in number order. Any other key follows, in the order it was added.
 
-- **7.1.5:** every instance id is a counter (`createEventInstance`, `structs/event-instance.ts` at the
+- **7.2.0:** every instance id is a counter (`createEventInstance`, `structs/event-instance.ts` at the
   tag). So the order is the order the instances were made: single events as they were given, then
   each recurring event's occurrences. **Occurrences are made again, with new ids, on every
   navigation. Every event of a source is made again, with new ids, when the source is fetched**
@@ -424,9 +514,9 @@ Three differences come out of that:
 1. **In a resource, an occurrence in no resource is asked about before the resource's own,** whatever
    order the events were given in. Rows 1, 8 and 15. Scheduler only.
 2. **A single event added after the recurring ones were expanded comes before them.** Rows 6, 11 and
-   21. With or without the scheduler. 7.1.5 doesn't keep its own answer here: at the next navigation
+   21. With or without the scheduler. 7.2.0 doesn't keep its own answer here: at the next navigation
    it makes the occurrences again and gives the branch's (rows 7, 12 and 23).
-3. **A fetch makes a source's events again on 7.1.5, in the feed's order and after everything made
+3. **A fetch makes a source's events again on 7.2.0, in the feed's order and after everything made
    before. The branch keeps each event where it first was.** Rows 13 to 16: the feed changes its
    order. Row 20: one of two array sources is refetched, and the next navigation expands by event.
    With or without the scheduler. Row 18 agrees only because the branch, too, puts a refetched
@@ -436,7 +526,7 @@ Three differences come out of that:
 `eventOverlap` and `selectOverlap` for the other events, and `eventAllow` for the events of a group
 that move together (row 21). The round before said `eventAllow` wasn't affected. It is: the moving
 events are walked in the same key order. `selectAllow` is called once and isn't. On 800,000 random
-cases, the branch's validation run with its own ids and with 7.1.5's id rule gave the same decision
+cases, the branch's validation run with its own ids and with 7.2.0's id rule gave the same decision
 every time, with functions that only log. Those cases have one expansion and no refetch, so they
 show differences 1 and 2 and can't show 3.
 
@@ -445,8 +535,8 @@ show differences 1 and 2 and can't show 3.
 | | What | Result | Size |
 |---|---|---|---|
 | A | Nothing. Pin the branch's order | all three differences stay | none |
-| B | A resource's events in the store's own order. Step 4b builds each scope's events in one pass over the calendar's events, in place of the merge | difference 1 gone: 0 different decisions and 0 different traces in 400,000 cases against 7.1.5's id rule. Differences 2 and 3 stay, for the other events and for a group's. Row 15 moves away from 7.1.5's answer: the branch matched it there only because difference 1 hid difference 3 | 1 B more than A by snippet, inside step 4b. The round before said 6 B smaller. That was before B6's whole fix and before explicit empty resource ids were handled (part 4) |
-| C | 7.1.5's order exactly, for the moving events and for the others | all three gone | not estimated. Its own step, with its own estimate and limit, if chosen |
+| B | A resource's events in the store's own order. Step 4b builds each scope's events in one pass over the calendar's events, in place of the merge | difference 1 gone: 0 different decisions and 0 different traces in 400,000 cases against 7.2.0's id rule. Differences 2 and 3 stay, for the other events and for a group's. Row 15 moves away from 7.2.0's answer: the branch matched it there only because difference 1 hid difference 3 | 1 B more than A by snippet, inside step 4b. The round before said 6 B smaller. That was before B6's whole fix and before explicit empty resource ids were handled (part 4) |
+| C | 7.2.0's order exactly, for the moving events and for the others | all three gone | not estimated. Its own step, with its own estimate and limit, if chosen |
 
 **What B promises, and only this: the store's own order as it is at that moment.** Single events
 first, by internal id, which is the order they were first made in and survives a refetch. Then
@@ -454,7 +544,7 @@ occurrences, in the order they were last put in the store. Run on whole calendar
 two weekly sources moves its occurrences last (row 18), and the next navigation puts every occurrence
 back in the order of its event (rows 19 and 20, `store/reducers/event-store.ts:61`, `104` to
 `115`). A new `events` array with one more event at its front keeps the old events' places, on
-7.1.5 too. That's also the order a calendar without the scheduler already uses on the branch.
+7.2.0 too. That's also the order a calendar without the scheduler already uses on the branch.
 
 **What C would need.** A creation number on every instance, apart from its id, so ids stay stable:
 
@@ -464,12 +554,12 @@ back in the order of its event (rows 19 and 20, `store/reducers/event-store.ts:6
 - kept when a new `events` array holds the same objects;
 - and a sort by it, of the moving events and of the other events, on every validation.
 
-Each of the four needs its own fixtures, since 7.1.5's order changes at a fetch, at a navigation and
+Each of the four needs its own fixtures, since 7.2.0's order changes at a fetch, at a navigation and
 at an array reset by different rules (rows 7, 12, 19, 20 and 23).
 
 **Recommended: B.** It gives the scheduler the order a calendar without it already has, for 1 B, and
-removes the one difference the scheduler adds. Difference 2 is an order 7.1.5 itself drops at the
-next navigation. Difference 3 is 7.1.5 following the feed's latest order, which the branch gave up
+removes the one difference the scheduler adds. Difference 2 is an order 7.2.0 itself drops at the
+next navigation. Difference 3 is 7.2.0 following the feed's latest order, which the branch gave up
 when it began matching events across fetches so their ids and `EventApi` objects survive. C would
 bring back a number that's renewed at every fetch and navigation, beside those ids. **Against B:** it
 leaves two differences an app can see, and an app whose feed changes its order between fetches, with
@@ -502,10 +592,19 @@ Question 1.
   in this plan: the span `selectAllow` would get has `resource: null`, which no `selectAllow` gets
   today. Pinned.
 - **The resource store's own trouble with ids like `constructor` and `__proto__`,** and the
-  timeline's expansion lookup: see B6. Not here. They belong with the resource store.
+  timeline's expansion lookup: see B6. Not here. They belong with the resource store. So does what
+  the branch already does differently from 7.2.0: it keeps a resource with such an id, where 7.2.0
+  drops it without a warning.
+- **An `events` array reads each input twice on the branch, and once on 7.2.0.** Only an input with
+  a getter can tell: a `title` getter that gives "A" and then "B" is the event "A" on 7.2.0 and "B"
+  on the branch. The second read is the copy kept to match later arrays
+  (`data-sources/reconcile.ts:57`), from an earlier phase. Found when the plan was run again on
+  7.2.0. Not here: it belongs with event sources. Nothing in this plan depends on it, and the specs
+  that need one read use `addEvent`.
 - **An event created with an `allow` that isn't a function throws at its first drag:** "subjectAllow
-  is not a function". `allow: false`, `0`, `''`, `'x'`, `1` and `true` were run, on the branch. The
-  value is stored as given (`events/event-ui.ts:84`) and called (`validation/validation.ts:167`).
+  is not a function". `allow: false`, `0`, `''`, `'x'`, `1` and `true` were run, on the branch and on
+  7.2.0. The value is stored as given (`events/event-ui.ts:84`) and called
+  (`validation/validation.ts:167`).
   TypeScript refuses all of them in an event's input. Not changed: parsing isn't touched. `setProp`
   doesn't follow parsing for the falsy ones: part 1.
 - **`extendedProps` is frozen after parsing and not after `setExtendedProp`.** After it,
@@ -550,8 +649,21 @@ means anything:
 So it's wasteful everywhere, and slow in one case that the first round didn't try: many resources
 and many events in no resource. Today every loaded resource gets a merged copy of all the unassigned
 events, on every hit change, whether or not the change is in that resource. With 1,000 resources,
-100 unassigned events cost 50 ms or more per hit change, and 1,000 cost about a second. The
-prototype merges nothing, and only looks at the resources the change is in.
+100 unassigned events cost 50 ms or more per hit change, and 1,000 cost a third of a second or
+more. The prototype merges nothing, and only looks at the resources the change is in.
+
+**"Today" in this table is the branch's copy of the function,** which loops and merges as 7.2.0's
+does. 7.2.0's own was timed on whole calendars with 1,000 resources and only the events in no
+resource, on a quieter machine, three calls each, a drag and a selection alike:
+
+| Events in no resource | 7.2.0, per call |
+|---|---|
+| 0 | about 1 ms |
+| 100 | 44 to 63 ms |
+| 1,000 | 325 to 333 ms |
+
+So the slow case is the release's too. The table above has 5,000 more events and a busy machine,
+which is where its second or more comes from.
 
 The last row is the same either way: an event in 1,000 resources is checked against 1,000 unassigned
 events in each. That's the work, not the waste.
@@ -635,7 +747,7 @@ Not reopened. Listed so the plan doesn't contradict them.
 - **One live `EventApi` object per event** ([data-model-plan.md](data-model-plan.md), step 5). A method
   on an event that's gone warns and does nothing. `changeEvents` and `buildRemovalRevert` keep their
   shapes.
-- **Unsaved edits are undone when `events` changes,** as in 7.1.5.
+- **Unsaved edits are undone when `events` changes,** as in 7.2.0.
 - **An event dropped after its events were refetched during the drag** keeps its place if it has an
   `id` (`rebaseInteractionEvents`). Without ids, no code change (#6218,
   [date-and-data-fixes.md](date-and-data-fixes.md)).
@@ -714,7 +826,8 @@ premium's `resourceId` and `resourceIds`.
 `false`, `null`, `undefined`, an array, an object, a function), on whole calendars with the scheduler
 plugin, today's `setProp` against this one. Compared strictly: the warnings' text, whether it throws,
 the `eventChange` count, every getter, and the stored def. 272 of the 372 calls are the same. The
-other 100 are all in this table:
+other 100 are all in this table. "Today" here is the branch's `setProp`. 7.2.0's own, given the same
+372 calls, has the same warnings, throws, `eventChange` counts and getters in every one:
 
 | Call | Today | After |
 |---|---|---|
@@ -805,9 +918,11 @@ calendar doesn't know is kept with its value, as today, so `custom: undefined` s
 **Read once,** because an input may have getters. The plan's earlier wording tested `input[propName]`
 and then read it again. Run with a `title` getter that gives "A" and then "B": today stores "A" from
 one read, the earlier wording stored "B" from two, and this stores "A" from one. That's through
-`refineProps` and through `addEvent`. An `events` array reads an input twice today, once for the copy
-it keeps to match later arrays (`data-sources/reconcile.ts:57`) and once to parse, so there the
-title is "B" before and after. The specs use `addEvent`.
+`refineProps` and through `addEvent`, on 7.2.0 and on the branch. An `events` array is different on
+the branch, and not because of this plan: the branch reads each input twice, once for the copy it
+keeps to match later arrays (`data-sources/reconcile.ts:57`) and once to parse, so there the title
+is "B" before and after. 7.2.0 reads it once there too, and stores "A". See "Smaller things". The
+specs use `addEvent`.
 
 **`in` stays, because an input may not be an object.** `constraint: ['a']` is parsed as an event
 whose input is the string "a", and `'display' in 'a'` throws. The round before read `input[propName]`
@@ -1058,7 +1173,7 @@ export function isChangeValidInResources(
 A scope's check runs when it's reached, so a refusal in one resource still stops before the next
 resource is checked, as today.
 
-**The order of resources** is today's, and 7.1.5's. **The order of events inside a resource** is the
+**The order of resources** is the branch's today, and 7.2.0's. **The order of events inside a resource** is the
 store's own (R1, option B). With option A the one line differs: the split leaves unassigned events
 in their own store, and a scope's events are
 `mergeEventStores(unassigned, eventStores[key] || EMPTY_EVENT_STORE)`, as in today's function.
@@ -1072,7 +1187,7 @@ two were skipped. Found in the third review, and run on whole calendars, with a 
 `eventOverlap: false` and `selectOverlap: false`, a selection of Tuesday in a and a drag of
 Monday's event there:
 
-| The blocker's `resourceIds` | 7.1.5 | Branch | Option B, the round before | Option B, now |
+| The blocker's `resourceIds` | 7.2.0 | Branch | Option B, the round before | Option B, now |
 |---|---|---|---|---|
 | `['']` | refused | refused | **allowed** | refused |
 | `['', 'z']` | refused | refused | **allowed** | refused |
@@ -1095,15 +1210,16 @@ drawn from `['']`, `['', 'zz']`, `['', a]` and `[b, '']`, and the table is from 
 |---|---|---|---|---|
 | the branch's ids | the merge (option A) | 800,000 | 0 | 0 |
 | the branch's ids | the store's order (option B) | 800,000 | 0 | 203 to 258 per 100,000: R1's difference 1, removed |
-| 7.1.5's id rule, single events all made before the expansion | the store's order (option B) | 400,000 | 0 | **0** |
-| 7.1.5's id rule, some single events made after it | the store's order (option B) | 400,000 | 0 | 786 to 866 per 100,000, every one in a case with such an event: R1's difference 2, which stays |
-| 7.1.5's id rule | option B as the round before had it, without the `''` condition | 160,000 | **855 to 980 per 100,000** | more |
+| 7.2.0's id rule, single events all made before the expansion | the store's order (option B) | 400,000 | 0 | **0** |
+| 7.2.0's id rule, some single events made after it | the store's order (option B) | 400,000 | 0 | 786 to 866 per 100,000, every one in a case with such an event: R1's difference 2, which stays |
+| 7.2.0's id rule | option B as the round before had it, without the `''` condition | 160,000 | **855 to 980 per 100,000** | more |
 
 Before those four arrays were in, the first row was also run on 1,600,000 cases, with 0 and 0.
 
-"7.1.5's id rule" is the same stores with every instance id replaced by a counter, in the order 7.1.5
-makes them. That the rule is 7.1.5's was checked on whole calendars: R1's tables are 7.1.5's own
-modules, and their last column is this prototype on the branch's.
+"7.2.0's id rule" is the same stores with every instance id replaced by a counter, in the order 7.2.0
+makes them. That the rule is 7.2.0's was checked on whole calendars: R1's tables are 7.2.0's own
+modules, and their last column is this prototype on the branch's. The rule is 7.1.5's too, which is
+what these runs were made against. They weren't made again.
 
 **What this comparison can't show:** R1's difference 3. The cases have one expansion and no fetch,
 so nothing in them is ever made a second time. Rows 13 to 20 of R1 are what covers a refetch, on
@@ -1474,7 +1590,8 @@ The limits for steps 1, 2, 3, 5 and 6 are where to stop and talk, not targets. S
 snippet it's 2 B smaller than today.
 
 0. **Specs only.** No source change. Ordinary `it` for what works today. `it.fails` only for what a
-   later step changes, each confirmed in Chromium on 7.1.5's bundle first. The browser specs use
+   later step changes, each confirmed in Chromium on 7.2.0's bundle first, but for one of B6's,
+   which is the branch's own. The browser specs use
    what the suites already have: `pointForEmptyDate` and `pointForEventOnDate` for where to press,
    `pointer.press` with moves of one step, and `waitForSettle()`. What a browser can't see is
    checked in Node: the store actions a drag sends in passing, and the mirror's flag to animate
@@ -1493,7 +1610,8 @@ snippet it's 2 B smaller than today.
      already reads it as no parent. For dragged-in data, ordinary specs with the whole trace of
      `drop`, the store change and `eventReceive`, for `create` given as `false`, `null`, `undefined`
      and left out. An ordinary spec for an input whose `title` is a getter, added with `addEvent`:
-     read once. Not through an `events` array, which reads every input twice today. A Node spec
+     read once. Not through an `events` array, which the branch reads twice where 7.2.0 reads
+     once (part 2). A Node spec
      through `parseDragMeta` for a `create` getter that gives `false` and then `true`: read once, no
      event.
    - B3: `it.fails` for the bold cells of B3's table and for the locked group mate. Ordinary specs for
@@ -1515,11 +1633,13 @@ snippet it's 2 B smaller than today.
      option when told to, so it gets the `setOption` form.
    - B6: `it.fails` for a resource called `constructor`, loaded with no event, with a selection and a
      drag in dayGrid; for an event in it, rendered in a resource timeline; and for an event that
-     names `toString` or `__proto__` with no such resource loaded.
+     names `toString` or `__proto__` with no such resource loaded. The first fails on the branch
+     only. On 7.2.0's bundle it's read the other way: no throw, and `getResources()` without the
+     resource. The other two are confirmed on 7.2.0's bundle like the rest.
    - R1: the twenty-three rows of R1's three tables. Rows 1 to 20 each as a drag and as a selection,
      asserting the events the overlap function was asked about, in order, and the decision. Rows 21
      to 23 as a drag of the group, asserting the events `eventAllow` was asked about. First run on
-     7.1.5's bundle, to confirm the 7.1.5 column in a browser. Rows 1 and 8 are `it.fails` if
+     7.2.0's bundle, to confirm the 7.2.0 column in a browser. Rows 1 and 8 are `it.fails` if
      question 1's answer is B or C, and row 15 if it's B. Rows 6, 11, 13, 14, 16, 20 and 21 too if
      it's C. The rest are ordinary, with the branch's answer.
    - Pinned as today's, where no spec does yet, in both runtimes:
@@ -1592,7 +1712,7 @@ snippet it's 2 B smaller than today.
 - **The order `eventAllow` and the overlap functions are called in** now has a test, where it was an
   accident of key order. The order of resources is kept exactly, so a resource with id `10` is still
   checked before `''` and before `b`. Odd, but observable, and not ours to change here.
-- **The order events are asked about differs from 7.1.5's in two cases whatever is chosen,** short
+- **The order events are asked about differs from 7.2.0's in two cases whatever is chosen,** short
   of option C: a single event added after the recurring ones were expanded, until the next
   navigation, and a source fetched again with its events in another order (R1). Both reach
   `eventOverlap` and `selectOverlap` for the other events and `eventAllow` for a group's. Only a
@@ -1613,7 +1733,8 @@ snippet it's 2 B smaller than today.
   validation and in the timeline's split after step 4a. `getResourceById('constructor')` with no
   such resource still throws, a resource called `__proto__` still isn't stored, and a `constructor`
   resource with children still shows them with `resourcesInitiallyExpanded` off. Step 4a's specs
-  must not suggest otherwise.
+  must not suggest otherwise. Against 7.2.0, a resource with such an id now shows up at all: it was
+  dropped there, and an app that got away with one sees a new row.
 - **B3 moves events that a call used to leave alone,** locked group mates too. An app that calls
   `moveDates` on every event and counted on `editable: false` to hold some still would see them move.
 - **`extendedProps` frozen after a change.** Code that edits it in place after `setExtendedProp`
@@ -1627,7 +1748,8 @@ snippet it's 2 B smaller than today.
 ## Success
 
 - B1, B4, B5 and B6 fixed, and B2 and B3 if agreed, each with a spec that failed before and was
-  confirmed on 7.1.5. B6 within the bounds its section gives.
+  confirmed on 7.2.0. B6 within the bounds its section gives, with its loaded-resource spec failing
+  on the branch only.
 - R1 answered, with all twenty-three rows pinned and the order written in the changelog.
 - Every comparison of old against new passes, strictly, before the old code is deleted.
 - No stored value, getter, callback, callback argument or callback order changes outside the lists in
@@ -1660,7 +1782,8 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, when each step lan
 `standard/CHANGELOG.md`, under "unreleased": a FIX line each for B1, B4, B5 and B6, with step
 5's two self-collisions in B4's line; a CHANGE line each for B2, B3, the frozen `extendedProps`,
 `setProp`'s reading of values, and the order of R1; and a line under the internal notes for
-`validationScoper`.
+`validationScoper`. B6's line also says that a resource called `constructor`, `toString` or
+`valueOf` is kept, where 7.2.0 dropped it without a warning.
 
 No ticket was looked up for these six. Search before writing the changelog lines, and queue replies
 in `queues/ticket-updates.md`.
@@ -1670,15 +1793,15 @@ in `queues/ticket-updates.md`.
 Each has a proposed answer. "Reviewed" is what the third review said.
 
 1. **R1: the order `eventOverlap` and `selectOverlap` are asked about other events, and `eventAllow`
-   about a group's events.** The branch differs from 7.1.5 in three cases. Only a function that
+   about a group's events.** The branch differs from 7.2.0 in three cases. Only a function that
    keeps state between calls, or logs them, can tell. Which?
    - **A.** Leave the branch's order, and pin it. No code. All three stay.
    - **B.** A resource's events in the store's own order. Removes the one the scheduler adds (an
      occurrence in no resource asked about before the resource's own). Two stay: a single event
-     added after the recurring ones were expanded, where 7.1.5's own answer changes at the next
-     navigation, and a source fetched again with its events in another order, where 7.1.5 follows
+     added after the recurring ones were expanded, where 7.2.0's own answer changes at the next
+     navigation, and a source fetched again with its events in another order, where 7.2.0 follows
      the new order and the branch keeps the first. 1 B more than A.
-   - **C.** 7.1.5's order exactly. A creation number on every instance, renewed at every fetch and
+   - **C.** 7.2.0's order exactly. A creation number on every instance, renewed at every fetch and
      navigation, and a sort on every validation. Removes all three. Its own step, not estimated.
 
    Proposed: **B.** Reviewed: B, with the two that stay said.
@@ -1711,6 +1834,10 @@ about 90 B more, and the second review agreed to keep it.
 
 ## What the first review changed
 
+The three reviews were made when the release was 7.1.5. Where these three sections name the
+release, the claim was run again on 7.2.0 and the number changed to match. The places where 7.2.0
+came out differently are marked, and listed in the last section.
+
 The review's verdict was "not ready". Each finding was run again in Node before it was taken.
 
 1. **Step 4 changes callback order and can reverse a decision. Accepted.** Reproduced: the two cases
@@ -1718,7 +1845,7 @@ The review's verdict was "not ready". Each finding was run again in Node before 
    design changed: the resources are visited in the key order of `{ '': null, ...resourceStore }`,
    the events are split once and merged unassigned-first, and the comparison is the whole interleaved
    trace with arguments, over four id sets. Zero differences on 1,600,000. (Against the branch. The
-   second review found the branch itself differs from 7.1.5: R1.)
+   second review found the branch itself differs from the release: R1.)
 2. **Step 1 changes public getters. Accepted, with a different fix.** Reproduced: 66,402 of 100,000
    defs differ strictly (the review's pools gave 63,925). The review proposed patching the field
    table. The table is dropped: parsing isn't touched, and `setProp` calls `createEventUi`. Clearing
@@ -1767,16 +1894,17 @@ The review's verdict was "not ready", with six findings. Both things disputed af
 were upheld: premium's `setProp` patch stays, and there's no general suite of timing pins. Each
 finding was run again in Node, this time on whole calendars, before it was taken.
 
-1. **The branch already differs from 7.1.5 on a decision. Accepted. It's R1.** Reproduced with
-   7.1.5's own modules: `r`, then `b`, allowed there; `b` alone, refused on the branch. The first
+1. **The branch already differs from 7.2.0 on a decision. Accepted. It's R1.** Reproduced with
+   7.2.0's own modules: `r`, then `b`, allowed there; `b` alone, refused on the branch. The first
    round's comparison gave both sides the same ids and couldn't see it. The finding named one case.
    Running twelve found a second difference, with or without the scheduler: a single event added
-   after the recurring ones were expanded. 7.1.5's order, what keeping it takes, and three options
+   after the recurring ones were expanded. 7.2.0's order, what keeping it takes, and three options
    with sizes are in R1. The plan doesn't pick silently: question 1, proposed B. All twelve rows go
    into step 0 whatever the answer. One row of the first round's table is gone with it: it called the
-   branch's answer "today's", and it was the first proposal that matched 7.1.5 there.
+   branch's answer "today's", and it was the first proposal that matched 7.2.0 there.
 2. **B6's fix was incomplete. Accepted.** Reproduced, and it was worse than the finding said: a
-   loaded resource called `constructor` breaks every validation with no event in it. The splitter's
+   loaded resource called `constructor` breaks every validation with no event in it. (On the
+   branch. 7.2.0 drops such a resource, so there it takes an event that names one.) The splitter's
    spans, interactions and builder cache get maps without a prototype, and the builders are never
    taken from the object's own inheritance. Checked on a copy for loaded and missing ids. Sized on
    its own: 2 B smaller than today by snippet. **Bounded, as the review allowed:** `__proto__` is
@@ -1828,44 +1956,47 @@ Found while checking, not in the review:
 
 - Validation today takes about a second per hit change with 1,000 resources and 1,000 events in no
   resource, and 50 ms with 100. The first round timed only calendars with every event in a resource.
-- Two resources given `id: undefined`: 7.1.5 keeps the first, the branch the last.
+  (That was the branch's copy, with 5,000 more events. 7.2.0's own calendars: about a third of a
+  second, and 44 to 63 ms.)
+- Two resources given `id: undefined`: 7.2.0 keeps the first, the branch the last.
 - `getResourceById('constructor')` and `event.getResources()` throw for a resource that isn't loaded.
+  On 7.2.0, for one that's given too.
 
 ## What the third review changed
 
 The review's verdict was "ready with the changes listed". The steps and the scope hook stand. Of the
 second review's findings, 2 to 5 are settled, and 1 and 6 in part. It had four blockers, each with
 an exact correction, and this was the last full review. Each blocker was run in Node before it was
-taken: on 7.1.5's modules, on the branch's, and for parts 1 and 2 on two copies of the branch's
+taken: on 7.2.0's modules, on the branch's, and for parts 1 and 2 on two copies of the branch's
 source, one with the round's code and one with the correction.
 
 1. **R1 understated the difference. Applied as stated.**
-   - Reproduced the refetch: a function source that gives `m, r, b` and then `m, b, r`. 7.1.5 asked
+   - Reproduced the refetch: a function source that gives `m, r, b` and then `m, b, r`. 7.2.0 asked
      about `b` first and refused in all four fixtures. The branch asked `r`, then `b`, and allowed
      in three. Option B allowed in all four. That's rows 13 to 16. One cell isn't as the review has
      it: with `r` weekly in a and `b` weekly in none (row 15), the branch refuses too, by difference
      1. The review's "weekly did the same" holds with nothing in a resource (row 16).
    - Reproduced the group: `r` weekly and `b` single added later, in one group, `r` moved a day.
-     7.1.5 asked `eventAllow` about `r`, then `b`, and allowed. The branch and option B asked about
+     7.2.0 asked `eventAllow` about `r`, then `b`, and allowed. The branch and option B asked about
      `b` first and refused. Rows 21 to 23.
    - Both fixtures are in step 0. R1 says A and B both keep the refetch and group differences. B is
      defined as the store's own order at that moment: single events by internal id, then occurrences
      in the order they were last put in the store, with what a partial refetch and a navigation do
-     to it. C is defined as 7.1.5's order for the moving events and the others, renewed at a fetch
+     to it. C is defined as 7.2.0's order for the moving events and the others, renewed at a fetch
      and at a navigation and kept at an array reset, on a number apart from the stable ids, as its
      own step with its own estimate if chosen. The sentence that `eventAllow` isn't affected is
      corrected. Question 1 is rewritten.
    - Added, to check the review's answer 2: rows 17 to 20, two weekly sources with the first
      refetched alone. Refetching moves its occurrences last on both sides, and the next navigation
-     puts them back. With array sources 7.1.5 doesn't put them back and the branch does: row 20, one
+     puts them back. With array sources 7.2.0 doesn't put them back and the branch does: row 20, one
      more case of difference 3.
 2. **Option B skipped a blocker with an explicit empty resource id. Applied as stated.** Reproduced
-   on whole calendars for `resourceIds: ['']` and `['', 'z']`: refused on 7.1.5 and the branch,
+   on whole calendars for `resourceIds: ['']` and `['', 'z']`: refused on 7.2.0 and the branch,
    allowed by the round's option B, as a selection and as a drag. The split of the other events now
    sends an event to every resource of the change when `getDefResourceKeys(def).includes('')`, and
    the fallback's filter has the same condition. All four refusals are back. The generator has both
    arrays, and `['', a]` and `[b, '']` too: 800,000 cases with 0 different decisions, and 0
-   different traces against 7.1.5's id rule where every single event is made before the expansion.
+   different traces against 7.2.0's id rule where every single event is made before the expansion.
    The round's version on the same cases: 855 to 980 different decisions per 100,000. Sizes with
    `gzip -cn`: A 1,096 B, B 1,097 B, the review's figures. **B no longer saves bytes,** and the plan
    says so in R1, part 4, the limits and question 1.
@@ -1889,7 +2020,8 @@ The review's implementation notes, all taken:
 - **Step 0's helpers,** the count of the destination hit only after zz is removed, and Node for the
   passing store actions and the animate-back flag: in step 0.
 - **`addEvent` for the title getter.** Confirmed: through `addEvent` the getter is read once, and
-  through an `events` array twice, today and after, so the title there is "B" both ways.
+  through an `events` array twice, before and after, so the title there is "B" both ways. (On the
+  branch. 7.2.0 reads it once through an array too: part 2.)
 - **Sizes with identical gzip headers.** Every step's figure is measured again with `gzip -cn`.
   Step 1: 70 B (61 B before, which is 59 B by this measure, and 11 B for the falsy `allow`). Step 2:
   28 B and 12 B (26 B and 11 B before). Step 3: saved 50 B, unchanged. Step 4: core saved 42 B,
@@ -1902,7 +2034,7 @@ The review's implementation notes, all taken:
 
 The review's answers to the plan's questions:
 
-- **1, a browser.** Every Node row matched. 7.1.5's published bundle is step 0's.
+- **1, a browser.** Every Node row matched. 7.2.0's published bundle is step 0's.
 - **2, is the order stable enough to write down.** Only as "the store's order at that moment". R1
   says what moves it, and rows 17 to 20 pin that.
 - **3, newer events than the split.** The split stays fixed. One more live read was found, the
@@ -1926,3 +2058,28 @@ Found while checking, not in the review:
   refusing every value that isn't a function would be 8 B more and a second exception to parsing.
   It's in part 1 and under "Risks".
 - Step 5's counts, run again with the explicit `''` arrays: part 5.
+
+## What the run on 7.2.0 changed
+
+7.2.0 became the release after the third review. Every claim about the release was run again on its
+own modules, and the plan now says 7.2.0 wherever the claim holds. "Run again on 7.2.0", under "How
+this was checked", has what was run and what wasn't. Nearly everything held: B1 to B5, R1's
+twenty-three rows, `setProp`'s 372 calls, and each question's reading of today. Three things came
+out differently, and none of them changes a step's code:
+
+1. **B6 is narrower on 7.2.0.** It drops a resource called `constructor`, `toString`, `valueOf` or
+   `__proto__` when it's given, without a warning, so there only an event that names one throws.
+   "Breaks as soon as it's loaded" is the branch, which keeps such a resource. Changed: the summary
+   row, B6's tables and its two lists, step 0's B6 specs (the loaded-resource one fails on the
+   branch only), the risk, the success line and the changelog line. The fix is the same.
+2. **An `events` array reads each input once on 7.2.0,** and twice on the branch. The plan said
+   "twice today". Changed: part 2's paragraph, step 0, and a line under "Smaller things". Not this
+   plan's to fix.
+3. **Which option changes make a new options object,** for B5. On 7.2.0 an equal new `locales`
+   array no longer does, and removing an option that has no default now does. 7.1.5 had those two
+   the other way round. The branch agrees with 7.2.0. B5 has the table. The bug and its fix are the
+   same.
+
+Also changed: "What validation costs" says its "today" columns are the branch's copy, and gives
+7.2.0's own times, which are a third of a second where the table's busy run had a second or more.
+B5's gestures, which this plan had only run on the branch's class, were run on 7.2.0's.
