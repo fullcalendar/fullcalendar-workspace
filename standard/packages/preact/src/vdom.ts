@@ -1,3 +1,4 @@
+import * as preact from 'preact'
 import { createElement, options, render } from 'preact'
 
 /*
@@ -8,10 +9,22 @@ them here (their type declarations still point at preact/compat).
 Unlike preact/compat, it installs no hook that copies and normalizes the props of every element Preact
 creates (camelCase SVG attributes, onDoubleClick, onChange, ...): this source doesn't need it, and an app
 that wants it for its own JSX imports preact/compat. Beyond Preact's core and hooks, only these five
-helpers are needed. They're compat's (Preact, MIT license), written against the same internals: the
-field names below are Preact's mangled ones (__v: a component's vnode, __: a vnode's parent, __m: the
-useId mask, __k: a DOM parent's rendered children; options.__b runs before each diff).
+helpers are needed. They're compat's (Preact, MIT license), written against the same internals.
+
+Runs on Preact 10 and 11, which differ in what the core does, and in the mangled names of its internals:
+
+- 10: the core adds `px` to numeric styles. A function component doesn't get `ref` as a prop, so a hook
+  moves it there (options.__b runs before each diff). Portals aren't in the core, so one is here (__v: a
+  component's vnode, __: a vnode's parent, __m: the useId mask, __k: a DOM parent's rendered children)
+- 11: a function component gets `ref` as a prop, and portals are in the core. The core no longer adds
+  `px`, so a hook does, for style only (compat's does it too). options.__k flushes the effect cleanups
+  of unmounted components
 */
+
+// through a variable: a bundler checks a direct `preact.createPortal` against Preact 10's exports
+const preactExports: any = preact
+const corePortal: ((vnode: any, container: Element) => any) | undefined = preactExports.createPortal
+const isPreact10 = !corePortal
 
 export * from 'preact'
 // by name: Rollup can't tell which of two external modules a name comes from through two `export *`s
@@ -66,16 +79,18 @@ function shallowDiffers(a: any, b: any): boolean {
 // forwardRef
 // -------------------------------------------------------------------------------------------------
 
-// moves a vnode's ref into its props, for components flagged __f (forwardRef and memo)
-const prevDiffHook = (options as any).__b
+// Preact 10: moves a vnode's ref into its props, for components flagged __f (forwardRef and memo)
+if (isPreact10) {
+  const prevDiffHook = (options as any).__b
 
-;(options as any).__b = (vnode: any) => {
-  if (vnode.type && vnode.type.__f && vnode.ref) {
-    vnode.props.ref = vnode.ref
-    vnode.ref = null
-  }
-  if (prevDiffHook) {
-    prevDiffHook(vnode)
+  ;(options as any).__b = (vnode: any) => {
+    if (vnode.type && vnode.type.__f && vnode.ref) {
+      vnode.props.ref = vnode.ref
+      vnode.ref = null
+    }
+    if (prevDiffHook) {
+      prevDiffHook(vnode)
+    }
   }
 }
 
@@ -99,7 +114,7 @@ function ContextProvider(this: any, props: any) {
 }
 
 /*
-Renders its vnode into another container, through a stand-in parent that manages only the portal's own
+Preact 10. Renders its vnode into another container, through a stand-in parent that manages only the portal's own
 children of that container
 */
 function Portal(this: any, props: { vnode: any, container: Element }) {
@@ -147,7 +162,42 @@ function Portal(this: any, props: { vnode: any, container: Element }) {
 }
 
 export function createPortal(vnode: any, container: Element): any {
-  return createElement(Portal as any, { vnode, container })
+  return corePortal
+    ? corePortal(vnode, container)
+    : createElement(Portal as any, { vnode, container })
+}
+
+// numeric styles
+// -------------------------------------------------------------------------------------------------
+
+// compat's: the style properties whose numbers aren't lengths
+const IS_NON_DIMENSIONAL =
+  /^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/
+
+// Preact 11: adds `px` to an element's numeric styles, in a copy of its props and style
+if (!isPreact10) {
+  const prevVNodeHook = options.vnode
+
+  options.vnode = (vnode: any) => {
+    const style = typeof vnode.type === 'string' && vnode.props.style
+
+    if (style && typeof style === 'object') {
+      let styleCopy: any
+
+      for (const key in style) {
+        if (typeof style[key] === 'number' && !IS_NON_DIMENSIONAL.test(key)) {
+          if (!styleCopy) {
+            styleCopy = { ...style }
+            vnode.props = { ...vnode.props, style: styleCopy }
+          }
+          styleCopy[key] += 'px'
+        }
+      }
+    }
+    if (prevVNodeHook) {
+      prevVNodeHook(vnode)
+    }
+  }
 }
 
 // flushSync
@@ -156,6 +206,8 @@ export function createPortal(vnode: any, container: Element): any {
 // runs the callback, then renders what it queued synchronously, instead of on Preact's usual debounce
 export function flushSync<Result>(callback: () => Result): Result {
   const prevDebounce = options.debounceRendering
+  // Preact 11's. the flush can run inside a diff or a commit, where running these isn't safe
+  const prevFlushEffects = (options as any).__k
   let flush: (() => void) | undefined
 
   options.debounceRendering = (queuedFlush) => {
@@ -166,27 +218,33 @@ export function flushSync<Result>(callback: () => Result): Result {
     const result = callback()
 
     if (flush) {
+      (options as any).__k = undefined
       flush()
     }
     return result
   } finally {
     options.debounceRendering = prevDebounce
+    ;(options as any).__k = prevFlushEffects
   }
 }
 
 // createRoot
 // -------------------------------------------------------------------------------------------------
 
+// the containers rendered into. Preact's own record is an internal, named differently in 10 and 11
+const renderedContainers = new WeakSet<HTMLElement>()
+
 export function createRoot(container: HTMLElement): { render(vnode: any): void, unmount(): void } {
   return {
     render(vnode: any) {
-      if ((container as any).__k == null) { // first render: replace what's in the container
+      if (!renderedContainers.has(container)) { // first render: replace what's in the container
+        renderedContainers.add(container)
         container.textContent = ''
       }
       render(vnode, container)
     },
     unmount() {
-      if ((container as any).__k) {
+      if (renderedContainers.has(container)) {
         render(null, container)
       }
     },
