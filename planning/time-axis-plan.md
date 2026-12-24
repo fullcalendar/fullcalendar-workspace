@@ -4,12 +4,14 @@ Status: a proposal, revised three times after review
 ([time-axis-plan-review-1.md](time-axis-plan-review-1.md),
 [time-axis-plan-review-2.md](time-axis-plan-review-2.md),
 [time-axis-plan-review-3.md](time-axis-plan-review-3.md)). The third review's verdict is "ready with
-the changes listed", and they are applied below. Nothing here is built. It is phase 2 of
+the changes listed", and they are applied below. Its statements about today were then run again on
+7.2.0: see "Run again on 7.2.0". Nothing here is built. It is phase 2 of
 [refactor-phasing.md](refactor-phasing.md).
 
 Scope: how Timeline and TimeGrid turn options into slots, where a date falls on them, which date a
 position means, what the snaps are, and how header cells span slots. Also two date-side leftovers:
-a view with no valid date (#7930), and MultiMonth's month profiles. "Today" means 7.1.5.
+a view with no valid date (#7930), and MultiMonth's month profiles. "Today" means 7.2.0, the latest
+release.
 
 Paths starting `timeline/` are under `premium/packages/preact-scheduler/src/`. Paths starting
 `timegrid/`, `date-profile/`, `datelib/`, `store/`, `options/` and `multimonth/` are under
@@ -63,6 +65,82 @@ them: see the next section.
 keeps both, so expect the scheduler bundle to grow a little: the shared-slot path, the hit's cut, and
 #7930's guards. Each step measures it. This phase is for correctness and for handing FullGrid what it
 will ask for, not for bytes.
+
+## Run again on 7.2.0
+
+The plan was written against 7.1.5. 7.2.0 is out and `main` is merged into the branch, so every
+statement here about what today does was run again, in Node, on the v7.2.0 tag's source. No builds
+and no browser.
+
+**The release changed nothing this plan reads.** Between the two tags, every file under premium's
+`timeline/`, the date arithmetic, `DateProfileGenerator.ts`, TimeGrid's slats, projection and
+placement, and the title code are the same bytes. (The one date-library file that changed only moved
+the English strings.) Three changes come near, and the branch has all three already:
+
+| 7.2.0 | For this plan |
+|---|---|
+| A TimeGrid hit's rect is its snap's cell, not the whole slat (#6382). The dates are computed as before. | Part 7 keeps the rect as the snap's cell. B2's hits are the same. |
+| A month outside `validRange` no longer throws in MultiMonth: the slicer and `HitDragging` take a `null` active range (#8134). | Part 8 already names it. B7's three ways in still throw, in the same places. |
+| MultiMonth's month profiles had `slotMinTime` and `slotMaxTime` swapped. Fixed. | Part 9 moves the fixed code. "Same output" means 7.2.0's. |
+
+**The merge changed nothing of this plan's on the branch.** It touched the resource timeline's
+column types and spreadsheet cells, `calendar/Calendar.tsx`, one comment in `options/options.ts` and
+`vdom.ts`. No file a probe here reads, and none of the specs cited.
+
+**What was run on 7.2.0, and held:**
+
+- B1 to B10, every row of their tables, through 7.2.0's own functions and its lane slicer. All the
+  same, with one addition under B9.
+- The items under "Seen, and left alone" that a function call can show, the "today" column of
+  part 3's table, and the examples the three reviews' tables quote as today's.
+- The three known bugs with specs already (`visible-range/timeline.ts`: the active range that isn't
+  the slots' range, #7026, #4937), as far as Node reaches: the same slots, ranges and warning.
+- The three timed-axis behaviours listed as pinned (the fall-back slot, the spring-forward slot,
+  `22:00` to `26:00` with Wednesday hidden).
+
+**The branch against 7.2.0, side by side.** The comparisons under "Checked with a prototype" have
+the branch's functions on the "today" side. So the same random axes were run through both source
+trees and the results compared as text, every number printed in full:
+
+| | Axes | Compared | Different |
+|---|---|---|---|
+| Timeline, day axis: 4,500 random, 1,000 with slots of part days, 1,500 with hours past midnight | 7,000 | ranges, slots, table and counts; 1,759,412 positions; 3,611,888 hits with their rects, both directions; 168,000 events through each tree's lane slicer, giving 107,619 segs; 322,857 pixel ranges; 21,000 placement results | 335 hits |
+| Timeline, timed: the 90 New York axes | 90 | 2,188 slots; 35,526 moments placed; 185,328 hits with their rects | 0 |
+| TimeGrid: the 6,000 option sets | 6,000 | 206,775 slats and labels; 128,589 events' edges; 108,000 placement results; 2,069,656 hits with their rects | 0 |
+
+So "today" in those comparisons is 7.2.0 as well, but for the 335.
+
+**Two differences found.** Both come from one line in the date library, and the branch has had it
+since the date model's first step. Adding days, 7.2.0 hands `Date.UTC` the day of the month plus the
+count and lets it drop the fraction. The branch drops the fraction of the count. For a count above
+zero those agree. Below zero they don't: from January 5, `{ days: -0.5 }` is January 4 on 7.2.0 and
+January 5 on the branch, and `{ days: -1.5 }` is January 3 and January 4. (7.2.0 isn't steady
+either: from the 1st of a month `{ days: -1.5 }` goes back one day, not two.)
+
+1. **A hit a bit short of a slot's edge, with a snap of part of a day.** All 335. Where the pixel
+   arithmetic gives a fraction just below zero, the hit is the slot's date less one snap. A 34-day
+   view from 2024-07-24 in 1.5-day slots, right to left, 33.3 px a slot, in the cell before the
+   August 13 slot: August 11 on 7.2.0, August 12 on the branch. August 12 is that cell's own slot, so
+   the branch's is the right one. Same rect. It needs a pointer on the exact bit, on a `slotDuration`
+   or `snapDuration` of part days. Nothing in this plan causes it or relies on it: a snap of part of
+   a day becomes the slot (part 2), and a slot of part days keeps the branch's arithmetic. Listed
+   under "Seen, and left alone".
+2. **A bound of part of a day below zero.** `slotMinTime: { days: -0.5 }` on a one-day timeline:
+   7.2.0 starts the day before at 00:00 and draws 48 slots, the branch starts on the day and draws
+   24. B9's fix makes it 12 hours before midnight, whichever of the two it is measured against. Added
+   to B9.
+
+**Not run on 7.2.0, and why:**
+
+- The comparisons under "Checked with a prototype" themselves. Their "today" side is the branch,
+  the merge touched none of it, and the table above ties the branch to 7.2.0.
+- Blocker 5's probe and part 8's reducer run. They are about the branch's source reducers and a
+  state 7.2.0 can't reach: it throws first (B7).
+- What 6.1.22 does (B2's history).
+- The specs that pin the timed axis, and the `it.fails` specs as specs. They need a browser. The
+  merge didn't touch those files.
+- A header label's width ("Seen, and left alone"). It is a component's pixel sizing, in a file the
+  release didn't change.
 
 ## What the third review changed
 
@@ -159,10 +237,12 @@ slot bound is read two ways") is B9 here, with its own step.
 
 ## Bugs found
 
-Checked 2026-12-23 by calling the source functions in Node, in `America/New_York` or UTC as noted.
-**None of these was run in a browser:** this plan was written without builds or browser runs. Step 0
-writes each as a browser spec, and a bug that doesn't show there is dropped. "Same on 7.1.5" means the
-published bundle has the same code (read, not run).
+Checked 2026-12-23 by calling the source functions in Node, in `America/New_York` or UTC as noted:
+first on the branch, then on the v7.2.0 tag's source. **None of these was run in a browser:** this
+plan was written without builds or browser runs. Step 0 writes each as a browser spec, and a bug that
+doesn't show there is dropped. All ten give the same results on 7.2.0. "Same on 7.2.0" below marks
+the four that were first checked against the release by reading. File and line references are the
+branch's.
 
 ### B1. Timeline: a hidden day inside a slot of several days
 
@@ -179,7 +259,7 @@ A four-day view from Monday 2026-01-05, `hiddenDays: [2]`, `slotDuration: { days
 | Thursday, Friday (the end) | at 100 px, 150 px |
 | A hit at 75 px | Tuesday to Wednesday: the hidden day |
 
-Exactly as reported. Same on 7.1.5.
+Exactly as reported. Same on 7.2.0.
 
 Cause: the day axis counts snaps, not slots (`timeline-date-profile.ts:206`). A snap is hidden if its
 first day is. Tuesday's snap is hidden, so there are 3 snaps, and 3 snaps at 2 per slot is 1.5 slots.
@@ -210,7 +290,8 @@ per slot:
 | 10:00 | 200 px | 240 px |
 
 A hit at 210 px gives 10:00 to 10:30, past the maximum. With 15-minute snaps, a hit at 260 px gives
-10:15 to 10:30, all of it past the maximum. Exactly as reported. Same on 7.1.5.
+10:15 to 10:30, all of it past the maximum. Exactly as reported. Same on 7.2.0, where the hit's rect
+is the snap's cell.
 
 It doesn't need an odd maximum. `slotMinTime: '07:30'` with one-hour slots gives 17 slots for 16.5
 hours, and a 23:30 event is drawn 48 px below the 23:30 line. `scrollTime` and the now indicator use
@@ -227,7 +308,7 @@ the maximum is older: 6.1.22 has the same arithmetic.
 
 ### B3. Timeline: a slot longer than a day exists only if its first day is shown
 
-Found while checking B1. Same cause, at the slot level (`timeline-date-profile.ts:192`). Same on 7.1.5.
+Found while checking B1. Same cause, at the slot level (`timeline-date-profile.ts:192`). Same on 7.2.0.
 
 | Options | Result |
 |---|---|
@@ -239,7 +320,7 @@ A view must never miss an event that belongs in it, so this is the most serious 
 
 ### B4. Timeline: the last week or month of the range has no slot
 
-Same on 7.1.5. With slots of a week, month or year, the axis's end is rounded *down* to the unit
+Same on 7.2.0. With slots of a week, month or year, the axis's end is rounded *down* to the unit
 (`timeline-date-profile.ts:161`; the line above it says `TODO: why not use normalizeRange!?`).
 
 | Options | Result |
@@ -316,11 +397,17 @@ turn it into a time of day:
 They agree for `'09:00'`, `'26:00'` and `{ hours: 26 }`, which is how the docs write a bound. They
 don't for a bound with a `days` part, which a Duration may have.
 
+"Whole days only" is the branch's first reader. 7.2.0's is the same for a bound above zero. For part
+of a day below zero it goes back a whole day: from January 5, `{ days: -0.5 }` is January 4 at 00:00
+on 7.2.0 and January 5 on the branch ("Run again on 7.2.0"). A one-day timeline with that
+`slotMinTime` draws 48 slots from the day before on 7.2.0 and 24 on the branch. After the fix it is
+12 hours before midnight, whichever of the two it is measured against.
+
 | Options | Result (Node) |
 |---|---|
 | TimeGrid, `slotMinTime: { days: 0.5 }` | 24 slats labeled 00:00 to 11:30, drawing noon to midnight. A 09:00 to 10:00 event is kept in the column and projected to `[0, 0)`: no height on the first paint, 15 px at the top once the slats are measured. |
 | Timeline, `slotMinTime: { days: 0.5 }` | **No slots.** The hours are taken from midnight, 12 hours long, and every slot in them fails a test that counts from noon. |
-| TimeGrid or Timeline, `slotMaxTime: { days: 1, hours: 2 }` or `'1.02:00'` | The last day's events are sliced to 00:00 to 04:00. A 09:00 event is outside that. Seen as the range the slicer is given, not run through a view. |
+| TimeGrid or Timeline, `slotMaxTime: { days: 1, hours: 2 }` or `'1.02:00'` | The last day's events are sliced to 00:00 to 04:00. A 09:00 event is outside that. Seen as the range the slicer is given, and on 7.2.0 through the timeline's lane slicer (no seg). Not run through a view. |
 
 Fixing this does **not** release phase 1's step 2. That step stays held for its own reason: rounding
 alone can leave an empty span.
@@ -363,8 +450,9 @@ it still doesn't (part 4).
   00:41 project to 11 to `25.999999999999996` and `25.999999999999996` to 41. The first is under 15 px
   by a bit, so its end becomes 11 + 15 = 26, past the second's start. With no stack limit they are
   drawn side by side at half width. With `eventMaxStack: 1` one is hidden. 147 of 1,411 such pairs, at
-  one-minute steps through the day. Run on the branch. 7.1.5 has the same floor (read). Timeline's
-  floor has the same shape: the pair in the second review's finding 1 is one.
+  one-minute steps through the day. Run on the branch and on 7.2.0: the same edges and the same 147.
+  Timeline's floor has the same shape: the pair in the second review's finding 1 is one, and it
+  gives 1 bar and 1 more link on 7.2.0 too.
 - **A slot of part days is rough.** `slotDuration: { days: 2.5 }` steps two days at a time (adding a
   duration drops the half day) while positions divide by 2.5, so slots and positions drift apart. Run
   on 1,500 axes with slots of 1.5 to 6.5 days: today loses 943 of 30,570 events that have a shown
@@ -392,6 +480,10 @@ it still doesn't (part 4).
   arithmetic, so today's hit is the day before the slot. Where that day is a shown one, it is the
   right day and nothing changes. Where it is hidden, today reports the hidden day and after step 5
   there is no hit. 2 of 3,023,988 hits in the comparison.
+- **The same pointer, with a snap of part of a day,** is where the branch already differs from 7.2.0.
+  The hit is the slot's date less one snap, and the two round a count like -1.5 days differently:
+  7.2.0 reports a day earlier than the branch. The branch's date is the cell's own slot. 335 of
+  3,611,888 hits, all with such a snap ("Run again on 7.2.0"). Not caused here and not changed here.
 - **A header label's width is divided by `slotsPerLabel`** even when the label spans fewer slots (the
   10:00 label above one 15-minute slot). That is pixel sizing, held for FullGrid.
 - Two known bugs in the same file have `it.fails` specs already and are not part of this plan: #7026
@@ -1246,6 +1338,12 @@ reading.
 The model above was written as a prototype and run against today's functions in Node. The scripts are
 in the scratchpad, not the repository. The steps run the same comparisons against the real code.
 Nothing here was run in a browser.
+
+"Today's functions" here are the branch's. The branch and the v7.2.0 source give the same results on
+7,000 day axes, 90 timed axes and 6,000 TimeGrid option sets, but for 335 hits on a snap of part of a
+day ("Run again on 7.2.0"). So the counts below hold against 7.2.0 as they stand. The one line that
+doesn't carry over as it stands is "valid hits, all the same" on slots of part days. That is the
+same as the branch, and there the branch's edge hits are a day later than 7.2.0's.
 
 "Exact" below means `Object.is` on every number. No tolerance anywhere.
 
