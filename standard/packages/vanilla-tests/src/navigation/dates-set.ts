@@ -76,4 +76,25 @@ describe('datesSet', () => {
       expect(await countDatesSetAfterReset(buildOptions, buildNewOptions)).toBe(expectedCount)
     })
   })
+
+  // https://github.com/fullcalendar/fullcalendar/issues/7701
+  it('does not fire when setOption gives locales rebuilt with the same entries', async () => {
+    const datesSet = vi.fn()
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth',
+      initialDate: '2020-06-21',
+      locales: [enLocale, frLocale],
+      datesSet,
+    })
+    await waitForSettle()
+    datesSet.mockClear()
+
+    calendar.setOption('locales', [enLocale, frLocale])
+    await waitForSettle()
+    expect(datesSet).not.toHaveBeenCalled()
+
+    calendar.setOption('locales', [enLocale, frLocale])
+    await waitForSettle()
+    expect(datesSet).not.toHaveBeenCalled()
+  })
 })

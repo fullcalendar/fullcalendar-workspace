@@ -99,6 +99,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
   // the user's layers, made stable (see above)
   let optionOverrides: CalendarOptions | undefined
+  let rawLocales: CalendarOptions['locales'] // the `locales` array last organized
   let dynamicOptionOverrides: CalendarOptions | undefined
   // of the objects in them, as they were last refined. The app may edit one, then give a copy (`[...events]`)
   const inputCopies = new WeakMap<object, unknown>()
@@ -160,7 +161,14 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
     }
 
     let pluginHooks = buildPluginHooksMemo(optionOverrides.plugins || NO_PLUGINS, globalPlugins)
-    let availableLocaleData = organizeRawLocalesMemo(getUserOption('locales'))
+    // before the options are merged, so an equal array is kept here too, as when setOption gives the
+    // one the options gave. A new one would rebuild the date env, and fire datesSet (#7701)
+    let newRawLocales = getUserOption('locales')
+    if (!isInputEqual(rawLocales, newRawLocales)) {
+      rawLocales = newRawLocales
+    }
+
+    let availableLocaleData = organizeRawLocalesMemo(rawLocales)
     let localeDefaults = buildLocaleMemo(
       getUserOption('locale') || availableLocaleData.defaultCode,
       availableLocaleData.map,
