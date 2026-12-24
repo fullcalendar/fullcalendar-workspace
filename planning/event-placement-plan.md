@@ -1,7 +1,7 @@
 # Event placement: the plan for phase 1 (2026-12-23)
 
 Status: a plan, revised after two reviews. The second found it ready with four changes, and they
-are in. Nothing here is started.
+are in. Re-baselined on 7.2.0 after main was merged (below). Nothing here is started.
 
 Scope: `seg-placement/kernel.ts`, its three adapters (`daygrid/`, `timegrid/`,
 `premium/…/timeline/seg-placement-adapter.ts`), and the placement half of
@@ -71,7 +71,7 @@ stated, each checked in Node first.
 
 | # | Finding | What was found here, and what changed |
 | --- | --- | --- |
-| 1 | Step 1's group lookup dropped path compression, and a tall stack then walks one long chain again and again. | 1,000 one-minute events in a row and 20 events over all of them: 5.9 ms today, 64 ms with the plain loop, 1.8 ms with the path halved at each hop. `findGroup` now halves the path. It gives today's result on the same 470,000 columns and passes the adapter's 10 tests. 245 lines become 247 and 866 B becomes 877 B. The stacked shape is in the comparison. |
+| 1 | Step 1's group lookup dropped path compression, and a tall stack then walks one long chain again and again. | 1,000 one-minute events in a row and 20 events over all of them: 7.1 ms in 7.2.0, 52 ms with the plain loop, 1.6 ms with the path halved at each hop. `findGroup` now halves the path. It gives today's result on the same 470,000 columns and passes the adapter's 10 tests. 245 lines become 247 and 866 B becomes 877 B. The stacked shape is in the comparison. |
 | 2 | Rounding alone can make an empty span, with whole-day slot bounds. | With bounds of −90,000,000 days and 24:00, one slat and 50 px, a day-long A projects to `[49.99999944444445, 50)` and both edges of a one-millisecond B to `49.99999944444446`. Today that is two links, the sweep makes one. So "the only route" was wrong, and step 2 no longer goes ahead when the bug below is fixed. It is held until a grouper keeps today's result with empty spans and is smaller. U11 stays for good. |
 | 3 | The hand-off to phase 2 was too narrow. | With `{ days: 0.5 }` the 24 slats carry the times 00:00 to 11:30. Only their count uses the rough reading. Their dates, labels and `data-time` come from `dateEnv.add`, and so does a hit's date (`TimeGridCols.tsx:75–80`). This plan said the slats agreed with the canvas. They don't. Phase 2 is asked for one reading across framing, column, slats, projection and hits, and the column-only fix is gone. |
 | 4 | U12's claim needs the link's height. | One event measured at 30 px, a 20 px canvas, the link not yet measured: the layout is settled, the event is mounted, has no coordinate and isn't hidden. U12 now runs only where both outside sizes are known and the layout is settled, in the fully measured fuzz loop, through the file's `auditCoverage`. |
@@ -108,8 +108,10 @@ order A 09–10, B 12–15, C 14–18, D 12–13, E 16–18, F 16–18, the empt
 lands in B's column, and **today B and C are drawn over each other for an hour, with
 `slotEventOverlap: false`.** With `eventMaxStack`, an empty span is always a more link of its own.
 
-The same arithmetic is in 7.1.5 (read, not run: `headless-calendar/src/env.ts:161–168`,
-`duration.ts:165–170`).
+7.2.0, the latest release, does the same. This was run there, through its own `DateEnv`,
+`DayTimeColsSlicer`, `buildSlatMetas`, `computeFgSegVerticals` and adapter: the column takes events
+from midnight, the 24 slats are 00:00 to 11:30, the spans and the widths are the ones above, on the
+first paint and measured, strict or not.
 
 **The other routes.** Three are closed and one is open:
 
@@ -145,17 +147,65 @@ In Node 24, 2026-12-23, on copies of the source outside the repo. No source was 
 built, and no browser test was run (so the browser tests below, and their mutations, are designs,
 not results).
 
-The kernel, `span-math.ts` and the Timeline adapter are byte-identical to 7.1.5. TimeGrid's adapter
-differs in 6 lines and DayGrid's in 1. `DayGridRow.tsx` was rewritten on this branch, from a class
-to hooks, so step 3 is compared against the branch.
+"Today" means 7.2.0, the latest release. The kernel, `span-math.ts`, `print.ts` and the Timeline
+adapter on this branch are byte-identical to 7.2.0's. TimeGrid's adapter differs in 6 lines and
+DayGrid's in 1: import paths and one type's name. So a result from those files is 7.2.0's result.
+`DayGridRow.tsx` was rewritten on this branch, from a class to hooks, so step 3 is compared against
+the branch. `RefMap` is the branch's own too.
+
+### Re-baselined on 7.2.0
+
+The plan was first checked against 7.1.5. With 7.2.0 out and main merged in, every claim about what
+the release does was run again against 7.2.0's source (the `v7.2.0` tag, extracted outside the
+repo). **Nothing differs.**
+
+- **The merge touched no placement source.** On the branch it changed `calendar/Calendar.tsx`, one
+  comment line in `options/options.ts`, `vdom.ts`, and the resource timeline's column types. The
+  branch's placement tests pass after it: 73 and 19.
+- **7.1.5 to 7.2.0 changed none of the kernel, `span-math.ts`, `print.ts`, the three adapters,
+  `DayGridRow.tsx` or `TimeGridCol.tsx`.** Six files near them did change:
+
+  | File | What changed | Can it reach a claim here? |
+  | --- | --- | --- |
+  | `common/slicing-utils.ts` | A view with no active range slices nothing (#8134). | No. The framing still adds `slotMinTime.milliseconds` only. |
+  | `util/RefMap.ts` | A key's cached callback is dropped when its ref goes null and restored when it reports again. | Probed. An ignore-deletes map keeps a height after a null, a plain one drops it, and a remounted wrapper's report lands. Same on the branch's version. |
+  | `timegrid/components/TimeGridCols.tsx` | A hit's rect is its snap cell, not its whole slot. | No. The hit's date is still `dateEnv.add(cell.date, time)`, so with a half-day bound the first slat is still midnight. Read, not run: hits need a browser. |
+  | `daygrid/components/DayGridMoreLink.tsx` | Events in the popover can't be resized. | No. |
+  | `common/MorePopover.tsx` | The popover's z-index. | No. |
+  | `common/StandardEvent.tsx` | A row event's before and after content can come from a framework's slot. | Not in Node. It can change an event's height, which placement takes as measured. |
+
+- **Run again on 7.2.0's own files:**
+  - Its placement tests: 73 standard, 19 premium (premium against its source, where the branch's
+    run against a build).
+  - The half-day slot bound, through 7.2.0's date library, slicer, slats, projection and adapter;
+    the hidden groups with an empty span, both orders and two at one start; the rounding case.
+  - Step 1's adapter against 7.2.0's adapter file: the 20,000 and 450,000 columns, the named
+    cases, the tall stack, B7's fixture. All agree. The sweep still differs on 630.
+  - The eight surviving mutations against 7.2.0's 73 tests: all eight still pass, and the three
+    controls that should fail still do.
+  - Its DayGrid row has the same capacity rule, and its `TimeGridCol` the same floor hold-back,
+    z-index and margin (read).
+- **Run again on the kernel's bytes, which are 7.2.0's:** constraint 12's example and its two
+  mutations; U2, U3 and U10 with theirs; the re-cut for U6 and B1; U12's coverage and its control;
+  strict order under a link level and under pixel limits; how often three mutations change a
+  result; the coverage-only kernel and the sweep kernel on 30,000 layouts; the grouper on 400,000
+  lists; the 1,001-span timings. The numbers are the ones in the table.
+- **Not run again, and why:**
+  - Step 3's comparison of 20,000 rows. It is against the branch's row component, which the merge
+    didn't touch.
+  - The list view's timings. `list/` didn't change between the releases, and the step is dropped.
+  - The per-file byte estimates. The files didn't change.
+  - **The bundle baseline, 94,563 B and 35,626 B.** It was measured before the merge and needs a
+    build. Step 0 measures it afresh.
+  - B1 to B8. They have never been run: they need a browser.
 
 | Claim | Result |
 | --- | --- |
-| The Node placement tests pass | Yes: standard 7 files, 73 tests; premium 2 files, 19 tests. |
+| The Node placement tests pass | Yes: standard 7 files, 73 tests; premium 2 files, 19 tests. On the branch after the merge, and on 7.2.0's source. |
 | Constraint 12's example: A and B survive, C's cut is pruned | Yes: tops A 0, B 5. With the queue read from the end, or without the recompute, B is hidden. **Both of those changes pass all 73 standard tests.** |
 | TimeGrid: backward depth equals the level | Yes, on every placement compared: 3,870,162 in 450,000 columns, zero heights included. The second review gave the argument for zero heights (Risks). |
-| TimeGrid: a tall stack is no slower | Yes, with the path halved. 1,000 one-minute events and 20 over all of them: 5.9 ms today, 1.8 ms after. Without the halving, 64 ms. |
-| TimeGrid: step 1's adapter gives today's result | Yes. 20,000 columns with positive heights (181,924 placements, 65,724 hidden events) and 450,000 more, 345,600 of them holding at least one zero height, bit for bit. It passes the adapter's 10 tests. |
+| TimeGrid: a tall stack is no slower | Yes, with the path halved. 1,000 one-minute events and 20 over all of them: 7.1 ms in 7.2.0, 1.6 ms after. Without the halving, 52 ms. |
+| TimeGrid: step 1's adapter gives today's result | Yes, against 7.2.0's adapter file. 20,000 columns with positive heights (181,924 placements, 65,724 hidden events) and 450,000 more, 345,600 of them holding at least one zero height, bit for bit. It passes the adapter's 10 tests. |
 | TimeGrid: a sweep gives today's result | **No.** It agrees on every column with positive heights and differs on 630 of the 345,600 with a zero height. |
 | The study's five named TimeGrid cases | All as it says. C gets two of four columns. |
 | Coverage is enough while placing and pruning | Yes. A kernel that keeps only spans there gives identical complete outputs on 30,000 random cases (434,908 hidden slices, 29,295 groups), and passes the 73 standard tests. Zero-length spans never reach that code: TimeGrid calls `buildSegLevels` and the final grouping only. |
@@ -768,7 +818,7 @@ permanent tests.
 | | Lines | min+gzip, standard | Speed |
 | --- | --- | --- | --- |
 | Step 0 | about 750 of tests | none | none |
-| Step 1 | 134 fewer | about 265 B saved | a tall stack: 5.9 ms to 1.8 ms. Nothing at usual sizes |
+| Step 1 | 134 fewer | about 265 B saved | a tall stack: 7.1 ms to 1.6 ms. Nothing at usual sizes |
 | Step 2, held | none (42 fewer if it goes) | none (about 20 B saved if it goes) | none (8 ms to 0.1 ms, twice over, for 1,001 stacked events if it goes) |
 | Step 3 | about 55 more | about level | none |
 
@@ -785,7 +835,8 @@ is about 0.3 percent. Scheduler: no change expected.
 - Each of the 20 new tests fails under its mutation, or the document says why not.
 - Each comparison agrees on every case, with its counts written down.
 - No render-hook count higher.
-- min+gzip not larger than before step 0 (standard 94,563 B, scheduler 35,626 B).
+- min+gzip not larger than before step 0. That is measured at step 0: the last figures (standard
+  94,563 B, scheduler 35,626 B) are from before 7.2.0 was merged in.
 
 ## Risks
 
@@ -824,8 +875,9 @@ None open. The second review answered the last round's six: no difference found 
 argument for zero heights (Risks); one more route to a zero height, rounding; hold step 2 whole;
 B4(b) is sound if it clicks an empty last-row date, and B6 has a better control; a sharper mutation
 for U12; and the Strict Mode run is enough. What it couldn't check is what this plan can't either:
-the browser tests and their mutations, the DOM snapshots, the bundle sizes and a run of 7.1.5. Step
-0 and each step's verification do those.
+the browser tests and their mutations, the DOM snapshots and the bundle sizes. Step 0 and each
+step's verification do those. A run of the release was the fourth; 7.2.0 has since been run in
+Node (above).
 
 ## Questions for Adam
 
@@ -838,7 +890,7 @@ the browser tests and their mutations, the DOM snapshots, the bundle sizes and a
    grouper that keeps today's result is also smaller. Steps 0, 1 and 3 go ahead either way.
 3. **U2 pins a result that may look wrong.** With two rows and a link row, A `[1,2)`, B `[1,3)`,
    C `[1,3)`, D `[1,3)`: on day 2, C shows and B, which comes before it, is hidden. That is what
-   7.1.5 does, order isn't strict there, and the test keeps it. The review sees no ticket in it. Say
+   7.2.0 does, order isn't strict there, and the test keeps it. The review sees no ticket in it. Say
    if you do.
 4. **B2 pins how many hidden wrappers a row keeps mounted.** It is the capacity rule itself, but no
    user sees it. The plan keeps the test. Say if the rule should rest on the code comment alone.
