@@ -106,6 +106,8 @@ main > p, main > ul, main > ol, main > h1, main > h2, main > h3 { max-width: 74c
 h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 h1 + p { font-size: 18px; color: var(--soft); margin-top: 0; }
 h2 { margin: 60px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 24px; line-height: 1.25; letter-spacing: -0.012em; }
+h4 { margin: 26px 0 8px; font-size: 16px; line-height: 1.35; }
+h4 a { color: inherit; text-decoration: none; }
 h3 { margin: 34px 0 8px; font-size: 18px; line-height: 1.35; }
 h2 a, h3 a { color: inherit; text-decoration: none; }
 .chip { display: inline-block; margin-left: 6px; padding: 2px 9px; border: 1px solid; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.4; letter-spacing: 0; vertical-align: 3px; white-space: nowrap; }
@@ -193,6 +195,12 @@ th { font-weight: 650; border-bottom: 2px solid var(--line); }
 .night .twice { background: var(--open-bg); border-color: var(--open-line); color: var(--open); font-weight: 600; }
 .night .none { background: transparent; border-style: dashed; color: var(--soft); }
 .night .wide { flex: 2; }
+.night .x3 { flex: 3; }
+.night .x7 { flex: 7; }
+.night .event { background: var(--next-bg); border-color: var(--next); color: var(--next); font-weight: 600; }
+.night .wrong { background: var(--bug-bg); border-color: var(--bug-line); color: var(--bug); font-weight: 600; }
+.night .ok { background: var(--done-bg); border-color: var(--done-line); color: var(--done); }
+.night .off { background: repeating-linear-gradient(135deg, var(--code) 0 6px, var(--line) 6px 7px); color: var(--soft); }
 
 footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); }
 footer a { font-weight: 600; text-decoration: none; }

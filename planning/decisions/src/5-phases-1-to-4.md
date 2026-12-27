@@ -29,32 +29,63 @@ These six change what a step builds. The other sections are confirmations and ti
 
 ### Phase 2: hours past midnight at the edge of the view
 
-`slotMinTime` and `slotMaxTime` may go below 00:00 or above 24:00. The view's dates are widened for that, then cut to `validRange`. The code that cuts events adds the bound a second time, so events from outside come in. There are two forms.
+`slotMinTime` and `slotMaxTime` may go below 00:00 or above 24:00, so that a day's column or row runs into the next morning or starts the evening before. That part works. The question is what happens when those extra hours fall **outside the dates the view is allowed to show**. There are two forms.
 
-```ts app The first form: a timeline of January 5
-slotMaxTime: '26:00',
-validRange: { end: '2026-01-06' },
+#### The first form: extra hours past the end of `validRange`
+
+```ts app A timeline of January 5
+slotMaxTime: '26:00',                  // each day runs on to 02:00 the next morning
+validRange: { end: '2026-01-06' },     // nothing from January 6 on is valid
 events: [
-  { start: '2026-01-06T01:00', end: '2026-01-06T02:00' },
+  { title: 'E', start: '2026-01-06T01:00', end: '2026-01-06T02:00' },
 ]
 ```
 
-```text result
-The event is drawn, in a slot that is disabled.
-```
+Every box is a stretch of real time. The first is all of January 5, and the others are one hour each.
 
-```ts app The second form: a timeline of April 2026
+<div class="night">
+<div><b>Real time</b><span class="x3">January 5, 00:00 to 24:00</span><span>Jan 6, 00:00</span><span>Jan 6, 01:00</span><span>Jan 6, 02:00</span></div>
+<div><b>The view's slots</b><span class="x3">00:00 … 23:00</span><span>"24:00"</span><span>"25:00"</span><span class="none">not in the view</span></div>
+<div><b><code>validRange</code></b><span class="x3 ok">valid</span><span class="off">not valid</span><span class="off">not valid</span><span class="off">not valid</span></div>
+<div><b>The event</b><span class="x3 none">&nbsp;</span><span class="none">&nbsp;</span><span class="event">E</span><span class="none">&nbsp;</span></div>
+</div>
+
+<div class="night">
+<div><b>Drawn today</b><span class="x3">slots as usual</span><span class="off">disabled</span><span class="wrong">disabled, with E in it</span><span class="none">&nbsp;</span></div>
+<div><b>If "empty"</b><span class="x3">slots as usual</span><span class="off">disabled</span><span class="off">disabled</span><span class="none">&nbsp;</span></div>
+</div>
+
+So today an event shows inside a slot the user can't click, select or drop on. Without the `validRange`, both extra slots are ordinary slots and E belongs there: nothing is in question.
+
+The mirror image does the same: `slotMinTime: '-02:00'` with `validRange: { start: '2026-01-05' }` draws an event from 23:00 on January 4.
+
+#### The second form: the day before a view of week slots
+
+```ts app A timeline of April 2026
 slotDuration: { weeks: 1 },
 slotMinTime: '-02:00',
 events: [
-  { start: '2026-03-31T12:00', end: '2026-03-31T13:00' },
+  { title: 'E', start: '2026-03-31T12:00', end: '2026-03-31T13:00' },
 ]
 ```
 
-```text result
-The event is drawn as a bar in April's first week slot (March 29 to April 5),
-though it is on the day before the month.
-```
+April 1 is a Wednesday, so April's first week slot starts on Sunday, March 29. Every box is a day of that slot.
+
+<div class="night">
+<div><b>The first week slot</b><span>Sun, Mar 29</span><span>Mon, Mar 30</span><span>Tue, Mar 31</span><span>Wed, Apr 1</span><span>Thu, Apr 2</span><span>Fri, Apr 3</span><span>Sat, Apr 4</span></div>
+<div><b>In April?</b><span class="off">no</span><span class="off">no</span><span class="off">no</span><span class="ok">yes</span><span class="ok">yes</span><span class="ok">yes</span><span class="ok">yes</span></div>
+<div><b>The view's range, with <code>-02:00</code></b><span class="none">&nbsp;</span><span class="none">&nbsp;</span><span class="twice">from 22:00</span><span class="ok">in</span><span class="ok">in</span><span class="ok">in</span><span class="ok">in</span></div>
+<div><b>The event</b><span class="none">&nbsp;</span><span class="none">&nbsp;</span><span class="event">E, at noon</span><span class="none">&nbsp;</span><span class="none">&nbsp;</span><span class="none">&nbsp;</span><span class="none">&nbsp;</span></div>
+</div>
+
+<div class="night">
+<div><b>Drawn today</b><span class="x7 wrong">E, as a bar across the whole week slot</span></div>
+<div><b>If "empty"</b><span class="x7 none">no bar</span></div>
+</div>
+
+The `-02:00` pulls the view's range back to 22:00 on March 31. An event anywhere on March 31 then counts as touching the view, and on a week axis an event is rounded out to its whole slot. So an event at noon on the day before the month fills April's first week. Without the `slotMinTime`, it isn't drawn.
+
+At the far end of the month this doesn't happen today, and phase 2 keeps it from starting to.
 
 ::: open p2-edge-hours | Should those hours be empty? | leave them in this phase, and decide "empty" as its own later step
 
@@ -65,7 +96,7 @@ Neither loses an event that belongs in the view. The question is whether an even
 
 :::
 
-### Phases 1 and 2: `slotMinTime: { days: 0.5 }`
+### Phases 1 and 2: a slot bound with a `days` part
 
 A slot bound is a duration. Three pieces of code turn it into a time of day, and they disagree when it has a `days` part:
 
@@ -106,12 +137,62 @@ On a timeline, the same option draws **no slots at all** today. After, it draws 
 
 The zero-height event also breaks stacking. With six events in a certain order and `slotEventOverlap: false`, two of them are drawn over each other for an hour today.
 
-::: open slot-bound-days | Should a bound with a `days` part be a time of day everywhere? | yes
+#### What the docs say about fractions
 
-- **Yes (both plans and both reviews).** `{ days: 0.5 }` is noon, as `'12:00'` is. `{ days: -0.5 }` is 12 hours before midnight. No documented form changes, because a bound with only hours comes back as it is. The option getters and a custom view's `info.dateProfile` still return the bound as it was written.
-- **No.** The three readings stay. Phase 1's tests keep the zero-height results as they are today.
+Nothing. [duration-object.md](https://fullcalendar.io/docs/duration-object) lists the keys and never says whether a value may be a fraction. No page in the docs gives a fractional duration, and no test does for a day or longer. The only fraction in the tests is `{ seconds: 1.001 }`, for a rounding fix.
 
-It changes what a calendar shows for that option value, so it's yours. It's fixed in phase 2.
+What the page does say: the Duration the API **emits** has `years`, `months`, `days` and `milliseconds`, each marked "(integer)". That isn't true today: the parser keeps `{ days: 0.5 }` as `days: 0.5`.
+
+What the parser does today:
+
+| Input | Result |
+|---|---|
+| `{ hours: 1.5 }`, `{ minutes: 0.5 }`, `{ seconds: 1.001 }` | turned into whole milliseconds. Exact, and nothing downstream sees a fraction |
+| `{ days: 0.5 }`, `{ months: 0.5 }`, `{ years: 0.5 }` | kept as a fraction, which the three readers above then disagree about |
+| `{ weeks: 0.5 }` | `days: 3.5` |
+| `'1.02:00'` | one day and two hours. Whole numbers only, by its pattern |
+
+And Temporal, run on `temporal-polyfill`:
+
+| Input | `Temporal.Duration.from` |
+|---|---|
+| `{ days: 0.5 }` | throws: "Non-integer days: 0.5" |
+| `{ hours: 1.5 }` | throws: "Non-integer hours: 1.5" |
+| `'P0.5D'` | throws |
+| `'PT1.5H'`, `'PT0.5S'` | accepted. A string may have a fraction on its last time unit only |
+| `{ days: 1, hours: 2 }` | accepted |
+| `{ days: 1, hours: -2 }` | throws: signs can't be mixed |
+
+So an object with any fraction is refused by Temporal, hours included.
+
+#### What refusing fractions settles, and what it doesn't
+
+**It doesn't replace the fix.** A bound with a whole `days` part is read three ways too: the second column of the first table, `{ days: 1, hours: 2 }`, has no fraction, and neither has `'1.02:00'`. Temporal accepts both. So "one reading" is still needed.
+
+**It does remove these:**
+
+- `{ days: 0.5 }` as a slot bound: the example above, and the timeline with no slots.
+- A slot of part days, such as `slotDuration: { days: 2.5 }`. Today its slots step two days at a time while positions divide by 2.5, and it loses 943 of 30,570 events in the comparison. Phase 2 leaves that alone.
+- Both cases of [a negative part-day count](#x-negative-part-day), further down.
+- The one way found for an app to give TimeGrid a zero-height event. A rounding case nobody would configure is left.
+
+**The risk is in the time units.** `{ hours: 1.5 }` works correctly today and an app may well have it. A fraction of a day or more is undocumented and already broken.
+
+::: open slot-bound-days | What should a slot bound with a `days` part mean, and are fractions allowed? | one reading now; refuse fractions of a day or more now; refuse the rest in v8
+
+Two parts.
+
+**One reading for a bound.** `{ days: 1, hours: 2 }` is 26 hours everywhere, as `'26:00'` is. The option getters and a custom view's `info.dateProfile` still return the bound as it was written. Both plans and both reviews say yes. No documented form changes.
+
+**Fractions.**
+
+- **Refuse a fraction in `years`, `months`, `weeks` and `days` now, and in the time units in v8 (my pick).** The first group has no working use to break. The second does, so it waits for the move to Temporal's parsing, with a changelog note.
+- **Refuse every fraction now (your inclination, taken literally).** Matches Temporal at once. `{ hours: 1.5 }` stops working in a minor release.
+- **Refuse none.** Then `{ days: 0.5 }` becomes noon under the one reading, and the other three items above stay as they are.
+
+Not settled by this: **how** a fraction is refused. A warning and the option's default, or an error. I'd decide that when writing the step, after checking what an unparseable string does to each option today. Dropping the fraction silently is not an option: `{ weeks: 0.5 }` would become a slot of no length.
+
+The size of refusing isn't measured. It's a check in one function.
 
 :::
 
@@ -661,12 +742,12 @@ The branch draws fewer correct occurrences than the release, for the length of a
 
 The branch's date code and 7.2.0's round a count like −1.5 days differently. Two places show it:
 
-- **`slotMinTime: { days: -0.5 }` on a one-day timeline:** 48 slots from the day before on 7.2.0, 24 on the branch. If you say yes to [the slot bound question](#slot-bound-days), both become "12 hours before midnight" and this one goes away.
+- **`slotMinTime: { days: -0.5 }` on a one-day timeline:** 48 slots from the day before on 7.2.0, 24 on the branch. Under the one reading of [the slot bound question](#slot-bound-days), both become "12 hours before midnight" and this one goes away.
 - **Right-to-left, a pointer one bit short of a slot's edge, with a snap of part of a day:** 7.2.0 reports a day earlier than the branch. 335 of 3,611,888 hits. The branch's date is the cell's own slot.
 
 ::: open x-negative-part-day | Keep the branch's rounding? | yes
 
-The branch's answer is the better one in the second case, and the first is settled by the other question.
+The branch's answer is the better one in the second case, and the first is settled by the other question. If fractions of a day are refused, neither case can be given, and this question is closed.
 
 :::
 
