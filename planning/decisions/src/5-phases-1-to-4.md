@@ -252,13 +252,15 @@ Three differences come from that. In each example, `m` is the event being dragge
 | 2 | `r` weekly. Then `addEvent(b)`, a single event | `r`, `b`. After `next()` and `prev()`: `b` first | `b` first, before and after |
 | 3 | A function source gives `m, r, b`, and on `refetchEvents()` gives `m, b, r` | `b`, `r`: the feed's new order | `r`, `b`: the first order |
 
-::: open p3-callback-order | Which call order should overlap and allow callbacks use? | B (walk a resource's events in calendar order, fixing difference 1)
+::: decided p3-callback-order | Which call order should overlap and allow callbacks use? | B: whatever order the calendar's events are in, with a short changelog note
 
 - **A. Leave the branch's order, and pin it.** No code changes. All three differences stay.
 - **B. Walk a resource's events in the calendar's event order (the plan's proposal).** Matches the order used without the scheduler and removes difference 1 (the scheduler-only one): 0 different calls in 400,000 random cases. Differences 2 and 3 stay. 1 B more than A.
 - **C. Match 7.2.0's order exactly.** Track a creation number on every instance (renewed on every fetch and navigation) and sort before every validation. Removes all three differences. Needs its own implementation step; bundle size not estimated.
 
 Why B: difference 2 is an order 7.2.0 itself drops at the next navigation. Difference 3 is the price of events keeping their identity across fetches, which the branch chose on purpose. Against B: an app whose feed changes order between fetches, and whose callback depends on which event is asked first, would need C.
+
+**Decided December 27, 2026.** The order of these calls was never specified, and an app that depends on it is relying on undefined behaviour. So take the simplest route, which is B: it is the order the new validation code produces by itself, where A would need extra code to keep the old merge order and C a whole extra step. The changelog gets one short line that the order of `eventOverlap`, `selectOverlap` and `eventAllow` calls changed and is not guaranteed. Differences 2 and 3 stay, and are not tracked further.
 
 Whatever you pick, tests will pin all 23 test cases from the plan, and the changelog will document the order.
 
