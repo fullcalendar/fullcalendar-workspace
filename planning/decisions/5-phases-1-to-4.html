@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>5. Phases 1 to 4: what to decide</title>
+<style>
+:root {
+  --bg: #fff;
+  --side: #f3f6f8;
+  --ink: #17212b;
+  --soft: #55636f;
+  --line: #d8e0e6;
+  --code: #f7f9fb;
+  --link: #0b5cad;
+  --open: #a34d00;
+  --open-bg: #fff6e8;
+  --open-line: #f0b35a;
+  --done: #17693a;
+  --done-bg: #eff8f2;
+  --done-line: #8cc7a3;
+  --bug: #a61b2b;
+  --bug-bg: #fdf1f2;
+  --bug-line: #e39aa2;
+  --next: #5b3fb8;
+  --next-bg: #f5f2fd;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181e;
+    --side: #0d1217;
+    --ink: #dde5ec;
+    --soft: #95a4b1;
+    --line: #2a353f;
+    --code: #19212a;
+    --link: #7db8f5;
+    --open: #f3b765;
+    --open-bg: #2a2114;
+    --open-line: #7d5a24;
+    --done: #7fd19d;
+    --done-bg: #14251b;
+    --done-line: #2f6143;
+    --bug: #f59aa4;
+    --bug-bg: #2b171a;
+    --bug-line: #7a3a43;
+    --next: #b9a5f7;
+    --next-bg: #201a33;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--link); }
+a:focus-visible, label:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+
+/* sidebar */
+nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 296px;
+  overflow-y: auto;
+  padding: 28px 20px 24px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.4;
+}
+nav ol, nav ul { list-style: none; margin: 0; padding: 0; }
+nav ol > li { margin-bottom: 6px; }
+nav a { color: inherit; text-decoration: none; }
+nav .doc { display: flex; gap: 10px; padding: 8px; border-radius: 6px; font-weight: 600; }
+nav .doc:hover { background: var(--bg); }
+nav .doc small { display: block; font-weight: 400; color: var(--soft); font-size: 12.5px; }
+nav .num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+nav .current .num { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+nav ul { margin: 4px 0 14px 18px; border-left: 1px solid var(--line); }
+nav ul a { display: block; position: relative; padding: 5px 18px 5px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--soft); }
+nav ul a:hover { color: var(--ink); }
+nav ul a.reading { border-left-color: var(--link); color: var(--ink); font-weight: 600; }
+/* the decisions in a section, each with its own mark: a filled circle to decide, a check when decided */
+nav ul.nav-decisions { margin: 0 0 8px 16px; border-left: 0; }
+nav ul.nav-decisions li { margin: 0; }
+nav ul.nav-decisions a { margin: 0; padding: 3px 8px 3px 20px; border-left: 0; font-size: 13px; line-height: 1.35; }
+nav ul.nav-decisions a.open { color: var(--open); font-weight: 600; }
+nav ul.nav-decisions a::before { position: absolute; left: 0; top: 3px; }
+nav .open::before { content: "\25CF"; color: var(--open); }
+nav .decided::before { content: "\2713"; color: var(--done); font-weight: 700; }
+nav .key { display: flex; gap: 16px; margin: 16px 8px 0; color: var(--soft); font-size: 12.5px; }
+nav .key span::before { margin-right: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#menu { position: absolute; opacity: 0; pointer-events: none; }
+.menu-button { display: none; }
+
+/* text */
+main { margin-left: 296px; padding: 44px 48px 96px; max-width: 1060px; }
+main > p, main > ul, main > ol, main > h1, main > h2, main > h3 { max-width: 74ch; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h1 + p { font-size: 18px; color: var(--soft); margin-top: 0; }
+h2 { margin: 60px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 24px; line-height: 1.25; letter-spacing: -0.012em; }
+h3 { margin: 34px 0 8px; font-size: 18px; line-height: 1.35; }
+h2 a, h3 a { color: inherit; text-decoration: none; }
+.chip { display: inline-block; margin-left: 6px; padding: 2px 9px; border: 1px solid; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.4; letter-spacing: 0; vertical-align: 3px; white-space: nowrap; }
+h2 .chip.open, h3 .chip.open { color: var(--open); background: var(--open-bg); border-color: var(--open-line); }
+.chip.decided { color: var(--done); background: var(--done-bg); border-color: var(--done-line); }
+h2 a:hover, h3 a:hover { text-decoration: underline; text-decoration-color: var(--line); }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 5px; }
+li > ul { margin: 5px 0 0; }
+:not(pre) > code { font: 0.875em var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0.08em 0.32em; overflow-wrap: break-word; }
+h2 code, h3 code { font-size: 0.9em !important; }
+img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+/* code */
+figure { margin: 0 0 18px; }
+.code { border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--code); }
+.code figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--soft);
+}
+.code figcaption a { color: inherit; font-family: var(--mono); font-size: 12px; text-underline-offset: 2px; text-decoration-color: var(--line); }
+.kind { font-weight: 650; color: var(--ink); }
+.code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font: 13.5px/1.55 var(--mono); background: transparent !important; tab-size: 2; }
+.code pre:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.code pre code { font: inherit; }
+.code.draft pre { white-space: pre-wrap; overflow-wrap: anywhere; } /* prose, so it wraps */
+.shiki, .shiki span { color: var(--shiki-light); }
+.code.proposed { border-color: var(--next); }
+.code.proposed figcaption { background: var(--next-bg); }
+.code.proposed .kind { color: var(--next); }
+.code.result .kind { color: var(--bug); }
+.code.wanted .kind { color: var(--done); }
+@media (prefers-color-scheme: dark) {
+  .shiki, .shiki span { color: var(--shiki-dark); }
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.pair > * { margin: 0; min-width: 0; }
+@media (max-width: 1180px) {
+  .pair { grid-template-columns: 1fr; }
+}
+
+/* boxes */
+.box { margin: 22px 0; padding: 14px 18px 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--code); }
+.box > p, .box > ul { max-width: 76ch; }
+.box-title { font-weight: 650; font-size: 17px; line-height: 1.4; }
+.box .code { background: var(--bg); }
+.tag { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12.5px; line-height: 1.5; vertical-align: 1px; color: var(--bg); background: var(--soft); }
+.box.open { background: var(--open-bg); border-color: var(--open-line); }
+.box.open .tag { background: var(--open); }
+.box.decided { background: var(--done-bg); border-color: var(--done-line); }
+.box.decided .tag { background: var(--done); }
+.box.bug { background: var(--bug-bg); border-color: var(--bug-line); }
+.box.bug .tag { background: var(--bug); }
+.list-label { margin: 18px 0 6px; font-weight: 650; }
+.list-label.open { color: var(--open); }
+.list-label.decided { color: var(--done); }
+.decisions { max-width: none !important; padding: 0; margin: 0 0 20px; list-style: none; border: 1px solid var(--line); border-radius: 7px; }
+.decisions li { position: relative; margin: 0; padding: 11px 18px 11px 42px; }
+.decisions li + li { border-top: 1px solid var(--line); }
+.decisions li::before { position: absolute; left: 18px; font-weight: 700; }
+.decisions.open { background: var(--open-bg); border-color: var(--open-line); }
+.decisions.open li + li { border-color: var(--open-line); }
+.decisions.open li::before { content: "\25CF"; color: var(--open); }
+.decisions.decided li::before { content: "\2713"; color: var(--done); }
+.decisions a { font-weight: 600; }
+.pick { display: block; color: var(--soft); font-size: 14.5px; }
+
+/* tables */
+.table { overflow-x: auto; margin: 0 0 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; border-bottom: 2px solid var(--line); }
+
+/* the hours of a daylight-saving night */
+.night { display: grid; gap: 4px; margin: 0 0 20px; font-size: 13.5px; }
+.night > div { display: flex; gap: 4px; align-items: stretch; }
+.night b { flex: none; width: 108px; font-weight: 600; color: var(--soft); align-self: center; line-height: 1.3; }
+.night span { flex: 1; min-width: 0; padding: 8px 4px; text-align: center; border: 1px solid var(--line); border-radius: 4px; background: var(--code); }
+.night .twice { background: var(--open-bg); border-color: var(--open-line); color: var(--open); font-weight: 600; }
+.night .none { background: transparent; border-style: dashed; color: var(--soft); }
+.night .wide { flex: 2; }
+
+footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); }
+footer a { font-weight: 600; text-decoration: none; }
+footer a:last-child { text-align: right; }
+footer small { display: block; font-weight: 400; color: var(--soft); }
+
+@media (max-width: 900px) {
+  .menu-button { display: block; position: sticky; top: 0; z-index: 2; padding: 12px 20px; background: var(--side); border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+  nav { display: none; top: 49px; width: auto; right: 0; z-index: 1; }
+  #menu:checked ~ nav { display: block; }
+  main { margin-left: 0; padding: 28px 20px 72px; }
+  h1 { font-size: 28px; }
+  html { scroll-padding-top: 64px; }
+  .night b { width: 72px; }
+  .night { font-size: 11.5px; }
+}
+@media print {
+  nav, .menu-button, footer { display: none; }
+  main { margin: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+<input type="checkbox" id="menu" aria-label="Show the list of documents and sections">
+<label for="menu" class="menu-button">Contents</label>
+<nav aria-label="Documents"><ol>
+<li><a class="doc" href="1-data-model.html"><span class="num">1</span><span>Data model and change detection<small>All decided</small></span></a></li>
+<li><a class="doc" href="2-event-dates-and-time-zones.html"><span class="num">2</span><span>Event dates and time zones<small>All decided</small></span></a></li>
+<li><a class="doc" href="3-recurrence.html"><span class="num">3</span><span>Recurrence: rrule and iCalendar<small>All decided</small></span></a></li>
+<li><a class="doc" href="4-daylight-saving.html"><span class="num">4</span><span>Daylight saving<small>All decided</small></span></a></li>
+<li class="current"><a class="doc" href="5-phases-1-to-4.html" aria-current="page"><span class="num">5</span><span>Phases 1 to 4: what to decide<small>32 open decisions</small></span></a><ul><li><a href="#decisions-for-you">Decisions for you</a></li><li><a href="#answer-these-first">Answer these first</a><ul class="nav-decisions"><li><a class="open" href="#p2-edge-hours"><span class="sr">To decide: </span>Should those hours be empty?</a></li><li><a class="open" href="#slot-bound-days"><span class="sr">To decide: </span>Should a bound with a <code>days</code> part be a time of day everywhere?</a></li><li><a class="open" href="#p3-callback-order"><span class="sr">To decide: </span>Which order?</a></li><li><a class="open" href="#p3-null-fields"><span class="sr">To decide: </span>Is a known field given as <code>null</code> or <code>undefined</code> the same as not given? For which objects?</a></li><li><a class="open" href="#p4-views-join"><span class="sr">To decide: </span>Does a <code>views</code> entry keep joining the root value in v7?</a></li><li><a class="open" href="#p4-failed-fetch"><span class="sr">To decide: </span>After a failed fetch, should a move to dates inside the ones that failed ask again?</a></li></ul></li><li><a href="#phase-1-event-placement">Phase 1: event placement</a><ul class="nav-decisions"><li><a class="open" href="#p1-list-view"><span class="sr">To decide: </span>Drop that step?</a></li><li><a class="open" href="#p1-hidden-order"><span class="sr">To decide: </span>Is that a bug to ticket?</a></li><li><a class="open" href="#p1-wrapper-test"><span class="sr">To decide: </span>Keep a test that counts hidden wrappers?</a></li><li><a class="open" href="#p1-zero-height"><span class="sr">To decide: </span>File it as its own ticket?</a></li></ul></li><li><a href="#phase-2-the-time-axis">Phase 2: the time axis</a><ul class="nav-decisions"><li><a class="open" href="#p2-cut-slots"><span class="sr">To decide: </span>Draw the slot whole, and leave the view&#39;s dates alone?</a></li><li><a class="open" href="#p2-shared-slot"><span class="sr">To decide: </span>Should a slot be shared by its shown days, with a <code>snapDuration</code> or without?</a></li><li><a class="open" href="#p2-month-slots"><span class="sr">To decide: </span>Leave this unfixed in phase 2?</a></li><li><a class="open" href="#p2-last-slot-click"><span class="sr">To decide: </span>Is that the right result for a click?</a></li><li><a class="open" href="#p2-no-valid-date"><span class="sr">To decide: </span>What should <code>view.activeStart</code>, <code>view.activeEnd</code> and <code>datesSet</code> report then?</a></li><li><a class="open" href="#p2-visible-range-hidden"><span class="sr">To decide: </span>Should that stay an error?</a></li><li><a class="open" href="#p2-7930-order"><span class="sr">To decide: </span>Build phase 4&#39;s fix first?</a></li></ul></li><li><a href="#phase-3-event-editing">Phase 3: event editing</a><ul class="nav-decisions"><li><a class="open" href="#p3-api-moves-locked"><span class="sr">To decide: </span>Should the API&#39;s date methods move an event with <code>editable: false</code>?</a></li><li><a class="open" href="#p3-unloaded-resource"><span class="sr">To decide: </span>How should such an event be checked?</a></li><li><a class="open" href="#p3-no-resource-view"><span class="sr">To decide: </span>Leave that, and pin it?</a></li><li><a class="open" href="#p3-setprop-warning"><span class="sr">To decide: </span>Name <code>setResources</code> in the warning, for 60 B more in the scheduler?</a></li><li><a class="open" href="#p3-drag-resize"><span class="sr">To decide: </span>Leave the drag and resize classes as they are?</a></li></ul></li><li><a href="#phase-4-the-data-lifecycle">Phase 4: the data lifecycle</a><ul class="nav-decisions"><li><a class="open" href="#p4-theme-props"><span class="sr">To decide: </span>Accept that?</a></li><li><a class="open" href="#p4-timezone-resources"><span class="sr">To decide: </span>Should it fetch resources again?</a></li><li><a class="open" href="#p4-early-occurrences"><span class="sr">To decide: </span>Accept it?</a></li><li><a class="open" href="#p4-third-review"><span class="sr">To decide: </span>Keep all of it?</a></li></ul></li><li><a href="#outside-the-plans">Outside the plans</a><ul class="nav-decisions"><li><a class="open" href="#x-edge-starts"><span class="sr">To decide: </span>What to do about it?</a></li><li><a class="open" href="#x-negative-part-day"><span class="sr">To decide: </span>Keep the branch&#39;s rounding?</a></li><li><a class="open" href="#x-setoption-undefined"><span class="sr">To decide: </span>Keep the branch&#39;s behaviour until that ticket is done?</a></li><li><a class="open" href="#x-proto-resource"><span class="sr">To decide: </span>Fix the rest before the branch lands?</a></li><li><a class="open" href="#x-events-read-twice"><span class="sr">To decide: </span>Leave it?</a></li><li><a class="open" href="#x-preact10-switch"><span class="sr">To decide: </span>Add a build-time switch that drops it from the vanilla bundle?</a></li></ul></li></ul></li>
+</ol>
+<p class="key"><span class="open">needs your answer</span><span class="decided">decided</span></p></nav>
+<main>
+<h1>Phases 1 to 4: what to decide</h1>
+<p>Every question the four phase plans leave to you, each with an example, what the release does, the choices, the cost and my pick. Written December 27, 2026.</p>
+<h2 id="decisions-for-you"><a href="#decisions-for-you">Decisions for you</a></h2>
+<p class="list-label open">Needs your answer: 32</p>
+<ul class="decisions open">
+<li><a href="#p2-edge-hours">Should those hours be empty?</a><span class="pick">My pick: leave them in this phase, and decide &quot;empty&quot; as its own later step</span></li>
+<li><a href="#slot-bound-days">Should a bound with a <code>days</code> part be a time of day everywhere?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p3-callback-order">Which order?</a><span class="pick">My pick: B</span></li>
+<li><a href="#p3-null-fields">Is a known field given as <code>null</code> or <code>undefined</code> the same as not given? For which objects?</a><span class="pick">My pick: (b)</span></li>
+<li><a href="#p4-views-join">Does a <code>views</code> entry keep joining the root value in v7?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p4-failed-fetch">After a failed fetch, should a move to dates inside the ones that failed ask again?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p1-list-view">Drop that step?</a><span class="pick">My pick: yes, drop it</span></li>
+<li><a href="#p1-hidden-order">Is that a bug to ticket?</a><span class="pick">My pick: no, keep it and keep the test</span></li>
+<li><a href="#p1-wrapper-test">Keep a test that counts hidden wrappers?</a><span class="pick">My pick: yes, keep it</span></li>
+<li><a href="#p1-zero-height">File it as its own ticket?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p2-cut-slots">Draw the slot whole, and leave the view&#39;s dates alone?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p2-shared-slot">Should a slot be shared by its shown days, with a <code>snapDuration</code> or without?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p2-month-slots">Leave this unfixed in phase 2?</a><span class="pick">My pick: yes, with <code>it.fails</code> tests</span></li>
+<li><a href="#p2-last-slot-click">Is that the right result for a click?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p2-no-valid-date">What should <code>view.activeStart</code>, <code>view.activeEnd</code> and <code>datesSet</code> report then?</a><span class="pick">My pick: both the current range&#39;s start</span></li>
+<li><a href="#p2-visible-range-hidden">Should that stay an error?</a><span class="pick">My pick: yes, with a message that says so</span></li>
+<li><a href="#p2-7930-order">Build phase 4&#39;s fix first?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p3-api-moves-locked">Should the API&#39;s date methods move an event with <code>editable: false</code>?</a><span class="pick">My pick: yes, locked group members too</span></li>
+<li><a href="#p3-unloaded-resource">How should such an event be checked?</a><span class="pick">My pick: call <code>eventAllow</code> with no <code>info.resource</code></span></li>
+<li><a href="#p3-no-resource-view">Leave that, and pin it?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p3-setprop-warning">Name <code>setResources</code> in the warning, for 60 B more in the scheduler?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p3-drag-resize">Leave the drag and resize classes as they are?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p4-theme-props">Accept that?</a><span class="pick">My pick: yes, with a docs note</span></li>
+<li><a href="#p4-timezone-resources">Should it fetch resources again?</a><span class="pick">My pick: yes, as its own ticket</span></li>
+<li><a href="#p4-early-occurrences">Accept it?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#p4-third-review">Keep all of it?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#x-edge-starts">What to do about it?</a><span class="pick">My pick: its own ticket, before the branch lands</span></li>
+<li><a href="#x-negative-part-day">Keep the branch&#39;s rounding?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#x-setoption-undefined">Keep the branch&#39;s behaviour until that ticket is done?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#x-proto-resource">Fix the rest before the branch lands?</a><span class="pick">My pick: yes, as its own ticket in the resource store</span></li>
+<li><a href="#x-events-read-twice">Leave it?</a><span class="pick">My pick: yes</span></li>
+<li><a href="#x-preact10-switch">Add a build-time switch that drops it from the vanilla bundle?</a><span class="pick">My pick: yes, if the estimate holds once built</span></li>
+</ul><p><strong>How to answer.</strong> Tell me the answers in chat, by title or by number. &quot;All your picks&quot; is a fine answer for a section. I record each one here and in its plan.</p>
+<p><strong>&quot;Today&quot; means 7.2.0,</strong> the latest stable release. Every result marked &quot;today&quot; was run on it, unless the text says otherwise.</p>
+<p><strong>&quot;The review&quot;</strong> is the independent review each plan went through, three rounds for most.</p>
+<p><strong>Sizes</strong> are min+gzip, for the standard bundle unless a second figure is given for the bundle with the resource plugin.</p>
+<div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
+<h2 id="answer-these-first"><a href="#answer-these-first">Answer these first</a> <a class="chip open" href="#p2-edge-hours">6 to decide</a></h2>
+<p>These six change what a step builds. The other sections are confirmations and tickets, and don&#39;t hold up any work.</p>
+<h3 id="phase-2-hours-past-midnight-at-the-edge-of-the-view"><a href="#phase-2-hours-past-midnight-at-the-edge-of-the-view">Phase 2: hours past midnight at the edge of the view</a> <a class="chip open" href="#p2-edge-hours">1 to decide</a></h3>
+<p><code>slotMinTime</code> and <code>slotMaxTime</code> may go below 00:00 or above 24:00. The view&#39;s dates are widened for that, then cut to <code>validRange</code>. The code that cuts events adds the bound a second time, so events from outside come in. There are two forms.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>The first form: a timeline of January 5</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'26:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">validRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-06'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  { start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-06T01:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, end: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-06T02:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">]</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>The event is drawn, in a slot that is disabled.</span></span></code></pre></figure>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>The second form: a timeline of April 2026</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weeks</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">1</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'-02:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  { start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-03-31T12:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, end: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-03-31T13:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">]</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>The event is drawn as a bar in April's first week slot (March 29 to April 5),</span></span>
+<span class="line"><span>though it is on the day before the month.</span></span></code></pre></figure>
+<section class="box open" id="p2-edge-hours">
+<p class="box-title"><span class="tag">Open</span> Should those hours be empty?</p><ul>
+<li><strong>Leave both (the plan&#39;s proposal).</strong> Nothing changes. Two <code>it.fails</code> tests put them on record. First slots that this phase brings back get the second form too.</li>
+<li><strong>Make them empty.</strong> A step of its own after step 6: events are cut at the valid range and at the view&#39;s first day. The review favours this, and also agrees it doesn&#39;t belong in this phase.</li>
+</ul>
+<p>Neither loses an event that belongs in the view. The question is whether an event from outside the valid range, or from the day before the view, should show.</p>
+</section><h3 id="phases-1-and-2-slotmintime-days-0-5"><a href="#phases-1-and-2-slotmintime-days-0-5">Phases 1 and 2: <code>slotMinTime: { days: 0.5 }</code></a> <a class="chip open" href="#slot-bound-days">1 to decide</a></h3>
+<p>A slot bound is a duration. Three pieces of code turn it into a time of day, and they disagree when it has a <code>days</code> part:</p>
+<div class="table"><table><thead><tr><th>Reader</th><th><code>{ days: 0.5 }</code></th><th><code>{ days: 1, hours: 2 }</code></th></tr></thead><tbody><tr><td>The column&#39;s dates, the slot labels, a click&#39;s time</td><td>midnight</td><td>02:00 the next day</td></tr><tr><td>The slot count, where a time is drawn</td><td>noon</td><td>26 hours</td></tr><tr><td>What events are cut to</td><td>midnight</td><td>04:00 the same day</td></tr></tbody></table></div>
+<p>They agree for <code>&#39;09:00&#39;</code>, <code>&#39;26:00&#39;</code>, <code>&#39;-02:00&#39;</code> and <code>{ hours: 26 }</code>, which is how the docs write a bound.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">days</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">0.5</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  { title: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'A'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-05T09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, end: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-05T10:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">]</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>24 slots, labeled 00:00 to 11:30.</span></span>
+<span class="line"><span>The canvas draws noon to midnight.</span></span>
+<span class="line"><span>A is kept and drawn on the top line:</span></span>
+<span class="line"><span>no height on the first paint, then 15px.</span></span>
+<span class="line"><span>A click in the first slot reports midnight.</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>24 slots, labeled 12:00 to 23:30.</span></span>
+<span class="line"><span>A isn't in the view.</span></span>
+<span class="line"><span>A click in the first slot reports 12:00.</span></span></code></pre></figure>
+</div><p>On a timeline, the same option draws <strong>no slots at all</strong> today. After, it draws 12.</p>
+<p>The zero-height event also breaks stacking. With six events in a certain order and <code>slotEventOverlap: false</code>, two of them are drawn over each other for an hour today.</p>
+<section class="box open" id="slot-bound-days">
+<p class="box-title"><span class="tag">Open</span> Should a bound with a <code>days</code> part be a time of day everywhere?</p><ul>
+<li><strong>Yes (both plans and both reviews).</strong> <code>{ days: 0.5 }</code> is noon, as <code>&#39;12:00&#39;</code> is. <code>{ days: -0.5 }</code> is 12 hours before midnight. No documented form changes, because a bound with only hours comes back as it is. The option getters and a custom view&#39;s <code>info.dateProfile</code> still return the bound as it was written.</li>
+<li><strong>No.</strong> The three readings stay. Phase 1&#39;s tests keep the zero-height results as they are today.</li>
+</ul>
+<p>It changes what a calendar shows for that option value, so it&#39;s yours. It&#39;s fixed in phase 2.</p>
+</section><h3 id="phase-3-the-order-the-overlap-and-allow-callbacks-are-asked"><a href="#phase-3-the-order-the-overlap-and-allow-callbacks-are-asked">Phase 3: the order the overlap and allow callbacks are asked</a> <a class="chip open" href="#p3-callback-order">1 to decide</a></h3>
+<p>When a drag or a selection is validated, <code>eventOverlap</code> and <code>selectOverlap</code> are called once for each other event, and <code>eventAllow</code> once for each event of a group that moves. <strong>The branch already calls them in a different order from 7.2.0,</strong> before any step of this phase. The decision is always the same for a function that looks only at its arguments. Only a function that keeps state between calls, or logs them, can tell.</p>
+<p>The cause: 7.2.0 gives every instance a counter as its id, new at every fetch and every navigation, and walks them in number order. The branch keeps an event&#39;s id across fetches, so that its <code>EventApi</code> object survives, and that id isn&#39;t a number for an occurrence.</p>
+<p>Three differences come from that. In each example <code>r</code> is a weekly event and <code>b</code> is a background event, and the callback refuses only if the first event it&#39;s asked about is <code>b</code>.</p>
+<div class="table"><table><thead><tr><th></th><th>Example</th><th>7.2.0 asks</th><th>The branch asks</th></tr></thead><tbody><tr><td>1</td><td><code>r</code> weekly in resource a, <code>b</code> weekly in no resource. Scheduler only</td><td><code>r</code>, <code>b</code></td><td><code>b</code> first</td></tr><tr><td>2</td><td><code>r</code> weekly. Then <code>addEvent(b)</code>, a single event</td><td><code>r</code>, <code>b</code>. After <code>next()</code> and <code>prev()</code>: <code>b</code> first</td><td><code>b</code> first, before and after</td></tr><tr><td>3</td><td>A function source gives <code>m, r, b</code>, and on <code>refetchEvents()</code> gives <code>m, b, r</code></td><td><code>b</code>, <code>r</code>: the feed&#39;s new order</td><td><code>r</code>, <code>b</code>: the first order</td></tr></tbody></table></div>
+<section class="box open" id="p3-callback-order">
+<p class="box-title"><span class="tag">Open</span> Which order?</p><ul>
+<li><strong>A. Leave the branch&#39;s order, and pin it.</strong> No code. All three stay.</li>
+<li><strong>B. A resource&#39;s events in the store&#39;s own order (the plan&#39;s proposal).</strong> Removes difference 1, the one the scheduler adds: 0 different calls in 400,000 random cases. Differences 2 and 3 stay. 1 B more than A.</li>
+<li><strong>C. 7.2.0&#39;s order exactly.</strong> A creation number on every instance, renewed at every fetch and every navigation, and a sort on every validation. Removes all three. Its own step, not estimated.</li>
+</ul>
+<p>Why B: difference 2 is an order 7.2.0 itself drops at the next navigation. Difference 3 is the price of events keeping their identity across fetches, which the branch chose on purpose. Against B: an app whose feed changes order between fetches, and whose callback depends on who is asked first, would need C.</p>
+<p>Whatever you pick, the tests pin all 23 cases, and the changelog says what the order is.</p>
+</section><h3 id="phase-3-a-field-given-as-null-or-undefined"><a href="#phase-3-a-field-given-as-null-or-undefined">Phase 3: a field given as <code>null</code> or <code>undefined</code></a> <a class="chip open" href="#p3-null-fields">1 to decide</a></h3>
+<p>A field&#39;s parser runs whenever the key is there, whatever the value. <code>String(undefined)</code> is <code>&#39;undefined&#39;</code> and <code>Boolean(undefined)</code> is <code>false</code>.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>What an app writes</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">  id</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: row.id,               </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// undefined for a new row</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">  groupId</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: row.series,      </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// undefined when it isn't in a series</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">  editable</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: row.locked </span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">?</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> false</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72"> :</span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF"> undefined</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">}</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>id        'undefined'   getEventById('undefined') finds it</span></span>
+<span class="line"><span>groupId   'undefined'   every such event is in one group: dragging one moves the others</span></span>
+<span class="line"><span>editable  false         the event can't be dragged, though the calendar is editable</span></span></code></pre></figure>
+<p>Other fields do the same: <code>title</code> and <code>url</code> become &quot;undefined&quot;, <code>allDay: undefined</code> makes a date-only event timed, and <code>color</code> and <code>display</code> hide the calendar&#39;s value. <code>null</code> gives the same with &quot;null&quot;.</p>
+<p>The other objects an app passes have it too:</p>
+<div class="table"><table><thead><tr><th>Object</th><th>Given</th><th>Today</th></tr></thead><tbody><tr><td>Event source</td><td><code>{ events: [], url: undefined }</code></td><td>a JSON feed that fetches &quot;undefined&quot;. The array is ignored</td></tr><tr><td>Event source</td><td><code>{ url: &#39;/feed&#39;, method: undefined }</code></td><td>the request method is &quot;UNDEFINED&quot;</td></tr><tr><td>Resource</td><td>two resources with <code>id: undefined</code></td><td>both get the id &quot;undefined&quot;, and one replaces the other</td></tr><tr><td>Resource</td><td><code>eventEditable: undefined</code></td><td>its events can&#39;t be edited</td></tr><tr><td>Dragged-in data</td><td><code>create: undefined</code> or <code>null</code></td><td>no event is created</td></tr></tbody></table></div>
+<section class="box open" id="p3-null-fields">
+<p class="box-title"><span class="tag">Open</span> Is a known field given as <code>null</code> or <code>undefined</code> the same as not given? For which objects?</p><ul>
+<li><strong>(a) Events only.</strong></li>
+<li><strong>(b) Everything an app passes, except dragged-in <code>create</code> (the plan&#39;s proposal).</strong> Events, event sources, resources, resource sources, <code>select()</code> and dragged-in data.</li>
+<li><strong>(c) Everything, <code>create</code> too.</strong> Then <code>create: null</code> or <code>undefined</code> adds an event and fires <code>eventReceive</code>, where today it adds nothing.</li>
+</ul>
+<p>Why <code>create</code> is apart: every other fix turns a wrong value into a missing one. That one would turn &quot;no event&quot; into &quot;an event&quot;.</p>
+</section><h3 id="phase-4-does-views-keep-joining"><a href="#phase-4-does-views-keep-joining">Phase 4: does <code>views</code> keep joining?</a> <a class="chip open" href="#p4-views-join">1 to decide</a></h3>
+<p>You decided that <code>setOption</code> replaces, and that joining is for plugins against the developer&#39;s options. By the same logic a <code>views</code> entry would replace the root value, as in v6. Today it joins, for class, content and lifecycle options.</p>
+<p>Copied theme components depend on that. They pass the theme as props, not as a plugin, and each theme sets some class options both at the root and in a view:</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>A copied theme component, in outline</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">&#x3C;</span><span style="--shiki-light:#024C1A;--shiki-dark:#7EE787">FullCalendar</span></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">  listItemEventClass</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">=</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'theme-top'</span></span>
+<span class="line"><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">  views</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">={</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">    dayGrid: { listItemEventClass: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'theme-dayGrid'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  }</span><span style="--shiki-light:#A0111F;--shiki-dark:#FF7B72">}</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">/></span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span>An event in dayGrid, with joining</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>theme-top theme-dayGrid</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span>With views replacing</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>theme-dayGrid</span></span></code></pre></figure>
+</div><p>The theme&#39;s root class is gone from that view, with no error. Each of the five themes has 6 to 9 class options set at both levels.</p>
+<section class="box open" id="p4-views-join">
+<p class="box-title"><span class="tag">Open</span> Does a <code>views</code> entry keep joining the root value in v7?</p><ul>
+<li><strong>Yes (the plan and the review).</strong> An exception with a reason. <code>setOption</code> still replaces: <code>setOption(&#39;eventClass&#39;, &#39;b&#39;)</code> replaces the developer&#39;s value at the root and in <code>views</code>.</li>
+<li><strong>No, replace in v7.</strong> Breaks every copied theme component already in an app&#39;s repository. It would need the fork tool to be able to rewrite an existing fork first, so it&#39;s a v8 change or an opt-in.</li>
+</ul>
+<p>Nothing else in the plan depends on this.</p>
+</section><h3 id="phase-4-asking-again-after-a-failed-fetch"><a href="#phase-4-asking-again-after-a-failed-fetch">Phase 4: asking again after a failed fetch</a> <a class="chip open" href="#p4-failed-fetch">1 to decide</a></h3>
+<p>A source remembers the dates of its last answer, and a failure counts as an answer.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// lazyFetching is on, which is the default</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 1. the month view asks for June, and the request fails</span></span>
+<span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// 2. the user switches to a week inside June</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">changeView</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'dayGridWeek'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Nothing is asked. The week has no events.</span></span>
+<span class="line"><span>refetchEvents() is the only retry.</span></span></code></pre></figure>
+<section class="box open" id="p4-failed-fetch">
+<p class="box-title"><span class="tag">Open</span> After a failed fetch, should a move to dates inside the ones that failed ask again?</p><ul>
+<li><strong>Yes (step 8, 12 B).</strong> A failure leaves nothing asked. The next navigation or option change asks, a <code>gotoDate</code> to the date already in view included. Nothing retries by itself: a failure moves no dates.</li>
+<li><strong>No.</strong> Step 8 is dropped. A move inside dates that failed doesn&#39;t ask, by navigation as today and by an option alike.</li>
+</ul>
+<p>This is the one step that changes what navigation requests. In random runs that fail fetches on purpose, 5 of 100 differ from today, each by a request for dates whose last fetch failed.</p>
+</section><h2 id="phase-1-event-placement"><a href="#phase-1-event-placement">Phase 1: event placement</a> <a class="chip open" href="#p1-list-view">4 to decide</a></h2>
+<p>The stacking algorithm stays as it is. The plan adds tests, replaces TimeGrid&#39;s adapter with one that gives the same result, and makes a DayGrid row&#39;s placement one function.</p>
+<h3 id="the-list-view-step"><a href="#the-list-view-step">The list view step</a> <a class="chip open" href="#p1-list-view">1 to decide</a></h3>
+<p>The plan first had a step that builds each day&#39;s events directly in the list view, where today each event is tested against each day.</p>
+<div class="table"><table><thead><tr><th>Days</th><th>Events</th><th>Now</th><th>Direct</th></tr></thead><tbody><tr><td>7</td><td>1,000</td><td>0.16 ms</td><td>0.22 ms</td></tr><tr><td>31</td><td>1,000</td><td>0.37 ms</td><td>0.10 ms</td></tr><tr><td>365</td><td>1,000</td><td>1.09 ms</td><td>0.07 ms</td></tr><tr><td>365</td><td>10,000</td><td>12.2 ms</td><td>0.71 ms</td></tr></tbody></table></div>
+<section class="box open" id="p1-list-view">
+<p class="box-title"><span class="tag">Open</span> Drop that step?</p><p>It saves a millisecond in the largest ordinary case, it&#39;s no easier to read, and it has nothing to do with placement. Your rule is that a speed-only change needs to improve readability too. The review agrees.</p>
+</section><h3 id="a-hidden-event-that-sorts-before-a-shown-one"><a href="#a-hidden-event-that-sorts-before-a-shown-one">A hidden event that sorts before a shown one</a> <a class="chip open" href="#p1-hidden-order">1 to decide</a></h3>
+<p>A DayGrid row with room for one row of events and the &quot;+more&quot; link. Four events in title order, over two days:</p>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span>What a row shows today</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>           Day 1        Day 2</span></span>
+<span class="line"><span>A          [ A ]</span></span>
+<span class="line"><span>B          hidden ..... hidden</span></span>
+<span class="line"><span>C          hidden       [ C ]</span></span>
+<span class="line"><span>D          hidden ..... hidden</span></span>
+<span class="line"><span>           +3 more      +2 more</span></span></code></pre></figure>
+<p>On day 2, C shows while B, which comes before it, is hidden. A took the only row on day 1, and when A ends, the free space on day 2 goes to C&#39;s second day. Order isn&#39;t strict by default (<code>eventOrderStrict</code>), so this is allowed.</p>
+<section class="box open" id="p1-hidden-order">
+<p class="box-title"><span class="tag">Open</span> Is that a bug to ticket?</p><p>A new test (U2) pins this result so that no step changes it by accident. The review sees no ticket in it. Say if you do.</p>
+</section><h3 id="a-test-of-dom-that-nobody-sees"><a href="#a-test-of-dom-that-nobody-sees">A test of DOM that nobody sees</a> <a class="chip open" href="#p1-wrapper-test">1 to decide</a></h3>
+<p>A DayGrid row with <code>dayMaxEvents: true</code> mounts some events invisibly, to measure them. How many is a rule of its own: it starts at 8, grows when the row has room, and doesn&#39;t shrink again when the row does.</p>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span>The new browser test (B2)</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>dayGridWeek, 14 events on one day, dayMaxEvents: true</span></span>
+<span class="line"><span>  800px container            14 show</span></span>
+<span class="line"><span>  shrunk to 200px            fewer show, 14 still mounted</span></span>
+<span class="line"><span>  dayMaxEvents: 3            3 mounted</span></span>
+<span class="line"><span>  back to true, still 200px  14 mounted</span></span></code></pre></figure>
+<section class="box open" id="p1-wrapper-test">
+<p class="box-title"><span class="tag">Open</span> Keep a test that counts hidden wrappers?</p><ul>
+<li><strong>Keep (the plan).</strong> It&#39;s the rule itself, and step 3 moves the code around it.</li>
+<li><strong>Drop it.</strong> The rule then rests on the code comment alone.</li>
+</ul>
+</section><h3 id="a-zero-height-event-removes-a-rows-limit"><a href="#a-zero-height-event-removes-a-rows-limit">A zero-height event removes a row&#39;s limit</a> <a class="chip open" href="#p1-zero-height">1 to decide</a></h3>
+<p>That same count is worked out by dividing the row&#39;s height by an event&#39;s height. If one event wrapper measures 0px tall, the result is infinite, and it stays so. The row then mounts every event it has.</p>
+<p>Nothing shows wrongly, because the pixel limits still apply. A row with hundreds of events gets slow. Phase 1 leaves it exactly as it is.</p>
+<section class="box open" id="p1-zero-height">
+<p class="box-title"><span class="tag">Open</span> File it as its own ticket?</p></section><h2 id="phase-2-the-time-axis"><a href="#phase-2-the-time-axis">Phase 2: the time axis</a> <a class="chip open" href="#p2-cut-slots">7 to decide</a></h2>
+<p>Today&#39;s code keeps running where today is right. The plan fixes slots that are missing, miscounted or can&#39;t be clicked on a timeline, a TimeGrid whose slots don&#39;t divide its hours, and a view with no valid date.</p>
+<p>Every item here is proposed by the plan and agreed by the review. They are yours because each changes what a calendar shows.</p>
+<h3 id="a-slot-that-sticks-out-of-the-view"><a href="#a-slot-that-sticks-out-of-the-view">A slot that sticks out of the view</a> <a class="chip open" href="#p2-cut-slots">1 to decide</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>A timeline of March 2026</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weeks</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">1</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">  { title: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'A'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, start: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-03-30'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">]</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>4 slots, ending March 29.</span></span>
+<span class="line"><span>A isn't drawn.</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>5 slots. The last is March 29 to April 4,</span></span>
+<span class="line"><span>drawn whole.</span></span>
+<span class="line"><span>A is drawn.</span></span>
+<span class="line"><span>Only March 29, 30 and 31 can be clicked.</span></span></code></pre></figure>
+</div><p>The same today: ten weeks from January 11 in month slots draws January and February, and March 1 to 21 isn&#39;t drawn. And in January with 7-day slots, the last slot is January 29 to February 5 and nothing in it can be clicked, selected or dropped on.</p>
+<section class="box open" id="p2-cut-slots">
+<p class="box-title"><span class="tag">Open</span> Draw the slot whole, and leave the view&#39;s dates alone?</p><ul>
+<li><strong>Yes (the plan).</strong> <code>datesSet</code>, the fetch range, the title and navigation don&#39;t move. The first week slot of a month already works this way.</li>
+<li><strong>Grow the view to the slots.</strong> March becomes March 1 to April 5. That changes all four, and neighboring pages overlap. Two existing <code>it.fails</code> tests expect this fix. They would be replaced.</li>
+</ul>
+</section><h3 id="a-hidden-day-inside-a-slot-of-several-days"><a href="#a-hidden-day-inside-a-slot-of-several-days">A hidden day inside a slot of several days</a> <a class="chip open" href="#p2-shared-slot">1 to decide</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>A timeline of two weeks from a Monday</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">days</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">2</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weekends</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Friday is drawn in the first half of its</span></span>
+<span class="line"><span>Friday-and-Saturday slot.</span></span>
+<span class="line"><span>The other half is empty.</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>Friday fills the slot.</span></span></code></pre></figure>
+</div><p>With a <code>snapDuration</code> it&#39;s worse today, and it&#39;s the bug in #6925, open since 2022: the slots are miscounted, days land in the wrong slot, and a click can report the hidden day.</p>
+<section class="box open" id="p2-shared-slot">
+<p class="box-title"><span class="tag">Open</span> Should a slot be shared by its shown days, with a <code>snapDuration</code> or without?</p><p>One rule is simpler than two, and it&#39;s what #6925 asks for. It changes how such a calendar looks without a snap, where nothing is broken today. An event only on the hidden day is no longer drawn in the empty half.</p>
+</section><h3 id="dates-inside-a-month-or-year-slot"><a href="#dates-inside-a-month-or-year-slot">Dates inside a month or year slot</a> <a class="chip open" href="#p2-month-slots">1 to decide</a></h3>
+<p>A date inside a month slot is placed as if every month had 30 days. In a year of month slots, August 31 is placed 7% into September. Events aren&#39;t affected, because they&#39;re rounded to whole slots first. The now indicator is, with <code>nowIndicatorSnap: false</code>.</p>
+<p>A <code>slotDuration</code> of mixed units, such as <code>{ months: 1, days: 15 }</code>, has the same arithmetic at every boundary, and there it loses events: 118 of 15,653 in the comparison.</p>
+<section class="box open" id="p2-month-slots">
+<p class="box-title"><span class="tag">Open</span> Leave this unfixed in phase 2?</p><p>Two versions of the plan tried to fix it and both moved edges that are right today. One case is a line a few pixels off with a non-default option. The other loses events, on a <code>slotDuration</code> nobody is known to use. What phase 2 does fix: a month slot that the range cuts can be clicked.</p>
+</section><h3 id="a-click-in-a-last-slot-that-is-cut-short"><a href="#a-click-in-a-last-slot-that-is-cut-short">A click in a last slot that is cut short</a> <a class="chip open" href="#p2-last-slot-click">1 to decide</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'10:15'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'00:30'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>A click at 10:00 selects 10:00 to 10:30,</span></span>
+<span class="line"><span>past the maximum.</span></span>
+<span class="line"><span>An event at 10:00 is drawn 40px below</span></span>
+<span class="line"><span>the 10:00 line.</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>A click at 10:00 selects 10:00 to 10:15.</span></span>
+<span class="line"><span>A click on or below the 10:15 line does</span></span>
+<span class="line"><span>nothing.</span></span>
+<span class="line"><span>An event at 10:00 is on the 10:00 line.</span></span></code></pre></figure>
+</div><section class="box open" id="p2-last-slot-click">
+<p class="box-title"><span class="tag">Open</span> Is that the right result for a click?</p><p>The misplaced event is a v7 regression and is fixed either way. It doesn&#39;t need an odd maximum: <code>slotMinTime: &#39;07:30&#39;</code> with one-hour slots draws a 23:30 event 48px low.</p>
+</section><h3 id="what-the-api-reports-with-no-valid-date"><a href="#what-the-api-reports-with-no-valid-date">What the API reports with no valid date</a> <a class="chip open" href="#p2-no-valid-date">1 to decide</a></h3>
+<p>A calendar can have no date to show, for example when <code>validRange</code> holds only hidden days. Today that throws (#7930). After, the view draws its days, all disabled.</p>
+<section class="box open" id="p2-no-valid-date">
+<p class="box-title"><span class="tag">Open</span> What should <code>view.activeStart</code>, <code>view.activeEnd</code> and <code>datesSet</code> report then?</p><ul>
+<li><strong>Both the current range&#39;s start (the plan).</strong> The range is empty. The types don&#39;t change, and an app that loads data for the range loads nothing.</li>
+<li><strong><code>null</code>.</strong> Truer, but it changes public types in a minor release.</li>
+</ul>
+</section><h3 id="a-visiblerange-of-only-hidden-days"><a href="#a-visiblerange-of-only-hidden-days">A <code>visibleRange</code> of only hidden days</a> <a class="chip open" href="#p2-visible-range-hidden">1 to decide</a></h3>
+<section class="box open" id="p2-visible-range-hidden">
+<p class="box-title"><span class="tag">Open</span> Should that stay an error?</p><p>The app asked for dates that can&#39;t be shown, and there&#39;s no range to fall back on. Today it throws from deep inside with an unhelpful message. <code>validRange</code> is different: there the view has dates and none of them is valid.</p>
+</section><h3 id="7930-waits-for-phase-4"><a href="#7930-waits-for-phase-4">#7930 waits for phase 4</a> <a class="chip open" href="#p2-7930-order">1 to decide</a></h3>
+<p>The fix for a view with no valid date is phase 2&#39;s last step. Fixed alone, a calendar that gets a valid date back through <code>setOption</code> would show no events until the next navigation, because today an option that moves the dates fetches nothing. Phase 4 fixes that.</p>
+<section class="box open" id="p2-7930-order">
+<p class="box-title"><span class="tag">Open</span> Build phase 4&#39;s fix first?</p><p>So the order I&#39;d build in is phase 1, phase 4, phase 2, with phase 3 at any point.</p>
+</section><h2 id="phase-3-event-editing"><a href="#phase-3-event-editing">Phase 3: event editing</a> <a class="chip open" href="#p3-api-moves-locked">5 to decide</a></h2>
+<p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
+<h3 id="the-api-and-an-event-that-isnt-editable"><a href="#the-api-and-an-event-that-isnt-editable">The API and an event that isn&#39;t editable</a> <a class="chip open" href="#p3-api-moves-locked">1 to decide</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// an all-day event, January 5 to 7, with editable: false</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">event.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">moveDates</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">({ days: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">1</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> })</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">event.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setStart</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-04'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">event.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setEnd</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-09'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span></code></pre></figure>
+<figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>No change, for all three. eventChange fires anyway.</span></span>
+<span class="line"><span>setEnd(null), setAllDay(false), setProp and setExtendedProp do work.</span></span></code></pre></figure>
+<p><code>startEditable: false</code> and <code>durationEditable: false</code> each block some of the calls. In a group, <code>moveDates</code> on one event leaves a locked group member behind.</p>
+<section class="box open" id="p3-api-moves-locked">
+<p class="box-title"><span class="tag">Open</span> Should the API&#39;s date methods move an event with <code>editable: false</code>?</p><p>The code&#39;s own comment says &quot;HACK. always allow API to mutate events&quot;. <code>editable</code> is about what the user can drag. It&#39;s the same in v6.1.22, so it&#39;s old, and still a behaviour change.</p>
+</section><h3 id="an-event-in-a-resource-that-isnt-loaded"><a href="#an-event-in-a-resource-that-isnt-loaded">An event in a resource that isn&#39;t loaded</a> <a class="chip open" href="#p3-unloaded-resource">1 to decide</a></h3>
+<p>With the scheduler, a drag is checked once per resource. An event whose resource isn&#39;t in the store is never checked.</p>
+<div class="table"><table><thead><tr><th>The event&#39;s <code>resourceIds</code></th><th>Resources loaded</th><th>A drag that every check refuses</th></tr></thead><tbody><tr><td><code>[&#39;a&#39;]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[&#39;zz&#39;]</code></td><td>a, b</td><td><strong>allowed</strong></td></tr></tbody></table></div>
+<p>It shows in a view without resources while <code>resources</code> is still being fetched, and for events whose resource was never given.</p>
+<section class="box open" id="p3-unloaded-resource">
+<p class="box-title"><span class="tag">Open</span> How should such an event be checked?</p><ul>
+<li><strong>Call the callbacks for it, with the <code>resource</code> property left out (the plan and the review).</strong></li>
+<li><strong>Check it as if it had no resource,</strong> with no extra call.</li>
+</ul>
+<p>A selection in a resource that was removed stays unchecked either way. That one is pinned, not changed.</p>
+</section><h3 id="selections-and-events-in-a-view-without-resources"><a href="#selections-and-events-in-a-view-without-resources">Selections and events in a view without resources</a> <a class="chip open" href="#p3-no-resource-view">1 to decide</a></h3>
+<p>In dayGrid, timeGrid or list, with the scheduler plugin and <code>selectOverlap: false</code>:</p>
+<div class="table"><table><thead><tr><th>Selecting over</th><th>Today</th></tr></thead><tbody><tr><td>an event in no resource</td><td>refused</td></tr><tr><td>an event in resource a</td><td><strong>allowed</strong></td></tr></tbody></table></div>
+<p>Events are the same: one with a resource can&#39;t be dropped on one without, and the other way round it can. Without the scheduler plugin every one of these is refused.</p>
+<section class="box open" id="p3-no-resource-view">
+<p class="box-title"><span class="tag">Open</span> Leave that, and pin it?</p><p>It may be intended: something with no resource doesn&#39;t collide with something in one. Changing it is a behaviour change nobody asked for.</p>
+</section><h3 id="the-warning-for-setprop-resourceid"><a href="#the-warning-for-setprop-resourceid">The warning for <code>setProp(&#39;resourceId&#39;)</code></a> <a class="chip open" href="#p3-setprop-warning">1 to decide</a></h3>
+<p><code>setProp(&#39;resourceId&#39;, …)</code> and <code>setProp(&#39;resourceIds&#39;, …)</code> are refused, with a warning that says to use <code>setExtendedProp</code>. The right method is <code>setResources</code>.</p>
+<section class="box open" id="p3-setprop-warning">
+<p class="box-title"><span class="tag">Open</span> Name <code>setResources</code> in the warning, for 60 B more in the scheduler?</p><p>One warning per refused call, for both fields, with no change event.</p>
+</section><h3 id="drag-and-resize"><a href="#drag-and-resize">Drag and resize</a> <a class="chip open" href="#p3-drag-resize">1 to decide</a></h3>
+<p>An earlier outline restructured the drag and resize classes. The plan leaves them alone.</p>
+<section class="box open" id="p3-drag-resize">
+<p class="box-title"><span class="tag">Open</span> Leave the drag and resize classes as they are?</p><p>The six fixes don&#39;t need it. Say so if you want that step back.</p>
+</section><h2 id="phase-4-the-data-lifecycle"><a href="#phase-4-the-data-lifecycle">Phase 4: the data lifecycle</a> <a class="chip open" href="#p4-theme-props">4 to decide</a></h2>
+<p><code>setOption</code> replaces. An option that moves the dates fetches for them. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
+<h3 id="setoption-on-a-copied-theme-component"><a href="#setoption-on-a-copied-theme-component"><code>setOption</code> on a copied theme component</a> <a class="chip open" href="#p4-theme-props">1 to decide</a></h3>
+<p>A theme given as a plugin keeps its values when <code>setOption</code> replaces the developer&#39;s. The shadcn and MUI components, and the React, Preact, Angular and Vue forks, pass the theme as props. The calendar can&#39;t tell those from the app&#39;s own.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>On a calendar from a copied theme component</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'eventClass'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'b'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span></code></pre></figure>
+<div class="pair"><figure class="code result"><figcaption><span class="kind">Output today</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>theme-top theme-dayGrid b</span></span></code></pre></figure>
+<figure class="code wanted"><figcaption><span class="kind">Output after</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>b</span></span></code></pre></figure>
+</div><p><code>setOption(&#39;views&#39;, map)</code> likewise replaces the whole map, the theme&#39;s part with it.</p>
+<section class="box open" id="p4-theme-props">
+<p class="box-title"><span class="tag">Open</span> Accept that?</p><ul>
+<li><strong>Accept (the plan and the review).</strong> The docs for the shadcn, MUI and fork pages say: a <code>setOption</code> for a class option, or for <code>views</code>, replaces the theme&#39;s values for it, so pass the value as a prop to the component.</li>
+<li><strong>Hold the <code>setOption</code> change</strong> until those components pass their theme as a plugin. That can&#39;t reach copies that already exist.</li>
+</ul>
+</section><h3 id="a-timezone-change-and-resources"><a href="#a-timezone-change-and-resources">A <code>timeZone</code> change and resources</a> <a class="chip open" href="#p4-timezone-resources">1 to decide</a></h3>
+<p>A <code>timeZone</code> change fetches events again. It doesn&#39;t fetch resources, though a <code>resources</code> function is given the zone. Same today.</p>
+<section class="box open" id="p4-timezone-resources">
+<p class="box-title"><span class="tag">Open</span> Should it fetch resources again?</p><p>Not in this plan. For sources that take a range.</p>
+</section><h3 id="recurring-events-drawn-before-a-fetch-answers"><a href="#recurring-events-drawn-before-a-fetch-answers">Recurring events drawn before a fetch answers</a> <a class="chip open" href="#p4-early-occurrences">1 to decide</a></h3>
+<p>With <code>progressiveEventRendering</code> off, which is the default, the view keeps drawing what it drew before, until every source has answered. After phase 4, an option that moves the dates can draw a recurring event&#39;s occurrences on the new dates before the answer, where navigation draws nothing or fewer. It happens when the view goes back to dates it has shown.</p>
+<p>Each row is what is drawn while the last request is out:</p>
+<div class="table"><table><thead><tr><th>Sequence</th><th>7.2.0, by <code>gotoDate</code></th><th>After, by <code>visibleRange</code></th></tr></thead><tbody><tr><td>A daily RRULE: June 1, June 4, June 1, June 4</td><td>June 4</td><td>June 4, 5, 6</td></tr><tr><td>A recurring event beside a function source: July, August, back to July</td><td>nothing</td><td>July 1, 2, 3</td></tr><tr><td><code>refetchEvents()</code> in August, then to July</td><td>nothing</td><td>July 1, 2, 3</td></tr><tr><td>July&#39;s request fails, August&#39;s fails, back to July</td><td>nothing</td><td>July 1, 2, 3</td></tr></tbody></table></div>
+<p>Six more sequences draw the same on both. None draws fewer. The extra days are the ones the view showed the last time it was on those dates, and the ones both draw with progressive rendering on. After the answer, both draw the same.</p>
+<section class="box open" id="p4-early-occurrences">
+<p class="box-title"><span class="tag">Open</span> Accept it?</p><ul>
+<li><strong>Accept (0 B).</strong> Tests put it on record.</li>
+<li><strong>Make the option&#39;s path match navigation.</strong> Two ways were tried:<ul>
+<li>A limit on what the view keeps drawing: 70 B (116 B). <strong>Rejected.</strong> It hides occurrences the release draws: after one day forward and one back, a day is missing.</li>
+<li>Expanding again when a wait starts: 147 B (232 B). It calls the recurrence plugins again for a store that is only being held, and was shown for the rules probed, not for any recurrence plugin. Not proposed.</li>
+</ul>
+</li>
+</ul>
+</section><h3 id="what-the-third-review-asked-for"><a href="#what-the-third-review-asked-for">What the third review asked for</a> <a class="chip open" href="#p4-third-review">1 to decide</a></h3>
+<p>The third review found ways to lose a source, or leave <code>loading</code> on, after an app&#39;s own code throws. Its fixes are 146 B (153 B). With them the standard bundle still ends 8 B smaller than before the phase, and 32 B smaller with the resource plugin.</p>
+<div class="table"><table><thead><tr><th>Part</th><th>Size</th><th>Without it</th></tr></thead><tbody><tr><td>A source whose fetch function throws has failed</td><td>42 B / 30 B</td><td>a source lost when added; dates that can&#39;t be reached</td></tr><tr><td>The same for a <code>resources</code> function</td><td>0 / 35 B</td><td>the same</td></tr><tr><td>A failed answer&#39;s source is settled</td><td>28 B / 20 B</td><td><code>loading</code> stays on after <code>eventDataTransform</code> throws</td></tr><tr><td>Answers are kept through a dropped action</td><td>26 B / 18 B</td><td>an answer is lost, and <code>loading</code> stays on</td></tr><tr><td>The events&#39; zone is put back</td><td>16 B / 2 B</td><td>a rejected zone change still changes the times of events added after</td></tr><tr><td>Errors thrown by effects are kept</td><td>14 B / 9 B</td><td>one error hides an earlier one</td></tr></tbody></table></div>
+<p>The parts don&#39;t add up exactly, because they share code.</p>
+<section class="box open" id="p4-third-review">
+<p class="box-title"><span class="tag">Open</span> Keep all of it?</p><ul>
+<li><strong>Keep all (the plan).</strong></li>
+<li><strong>Drop the two that guard the rarest cases,</strong> if the bytes matter more: answers kept through a dropped action (26 B), and the <code>resources</code> function (35 B, scheduler only).</li>
+</ul>
+</section><h2 id="outside-the-plans"><a href="#outside-the-plans">Outside the plans</a> <a class="chip open" href="#x-edge-starts">6 to decide</a></h2>
+<p>Places where the branch already differs from 7.2.0, or already costs bytes, from earlier phases. Running the plans again on 7.2.0 found them. Nobody chose them.</p>
+<h3 id="recurring-events-at-the-views-edge-while-a-request-is-out"><a href="#recurring-events-at-the-views-edge-while-a-request-is-out">Recurring events at the view&#39;s edge, while a request is out</a> <a class="chip open" href="#x-edge-starts">1 to decide</a></h3>
+<p>7.2.0 keeps a recurring event&#39;s starts from just outside the dates it expanded for. The branch keeps only the occurrences that touch the dates. It shows only while a request is out, with progressive rendering off.</p>
+<figure class="code app"><figcaption><span class="kind">App code</span><span>A three-day view of June 1</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// a daily 09:00 event in an array, beside a function source</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">gotoDate</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-05-31'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)   </span><span style="--shiki-light:#66707B;--shiki-dark:#8B949E">// the function hasn't answered yet</span></span></code></pre></figure>
+<div class="table"><table><thead><tr><th></th><th>7.2.0 draws</th><th>The branch draws</th></tr></thead><tbody><tr><td>to May 31</td><td>May 31, June 1, 2</td><td>June 1, 2</td></tr><tr><td>to June 2, back to June 1</td><td>June 1, 2, 3</td><td>June 2, 3</td></tr><tr><td>a daily RRULE, to June 4</td><td>June 4</td><td>nothing</td></tr></tbody></table></div>
+<p>Once the request answers or fails, both draw the same days.</p>
+<section class="box open" id="x-edge-starts">
+<p class="box-title"><span class="tag">Open</span> What to do about it?</p><p>The branch draws fewer correct occurrences than the release, for the length of a request. Your rule is that a view never misses a correct one. The cost of a fix isn&#39;t measured.</p>
+</section><h3 id="a-negative-part-day-count"><a href="#a-negative-part-day-count">A negative part-day count</a> <a class="chip open" href="#x-negative-part-day">1 to decide</a></h3>
+<p>The branch&#39;s date code and 7.2.0&#39;s round a count like −1.5 days differently. Two places show it:</p>
+<ul>
+<li><strong><code>slotMinTime: { days: -0.5 }</code> on a one-day timeline:</strong> 48 slots from the day before on 7.2.0, 24 on the branch. If you say yes to <a href="#slot-bound-days">the slot bound question</a>, both become &quot;12 hours before midnight&quot; and this one goes away.</li>
+<li><strong>Right-to-left, a pointer one bit short of a slot&#39;s edge, with a snap of part of a day:</strong> 7.2.0 reports a day earlier than the branch. 335 of 3,611,888 hits. The branch&#39;s date is the cell&#39;s own slot.</li>
+</ul>
+<section class="box open" id="x-negative-part-day">
+<p class="box-title"><span class="tag">Open</span> Keep the branch&#39;s rounding?</p><p>The branch&#39;s answer is the better one in the second case, and the first is settled by the other question.</p>
+</section><h3 id="setoption-name-undefined-on-a-plain-option"><a href="#setoption-name-undefined-on-a-plain-option"><code>setOption(name, undefined)</code> on a plain option</a> <a class="chip open" href="#x-setoption-undefined">1 to decide</a></h3>
+<figure class="code app"><figcaption><span class="kind">App code</span><span></span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'weekends'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">undefined</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span>
+<span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">calendar.</span><span style="--shiki-light:#622CBC;--shiki-dark:#D2A8FF">setOption</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">(</span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'firstDay'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">undefined</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">)</span></span></code></pre></figure>
+<div class="table"><table><thead><tr><th></th><th>7.2.0</th><th>The branch</th></tr></thead><tbody><tr><td><code>weekends</code></td><td><code>false</code></td><td><code>undefined</code></td></tr><tr><td><code>eventDisplay</code></td><td>the string <code>&quot;undefined&quot;</code></td><td><code>undefined</code></td></tr><tr><td><code>firstDay</code></td><td>throws, and the calendar stops responding</td><td><code>undefined</code></td></tr></tbody></table></div>
+<p>Neither falls back to the option&#39;s default. That is an older ticket (<code>bugs/options-explicitly-undefined.md</code> in the architecture repo), and it&#39;s the same at creation on both.</p>
+<section class="box open" id="x-setoption-undefined">
+<p class="box-title"><span class="tag">Open</span> Keep the branch&#39;s behaviour until that ticket is done?</p><p>The branch&#39;s is the harmless one of the two. The right fix is the default, and belongs to that ticket.</p>
+</section><h3 id="a-resource-named-constructor"><a href="#a-resource-named-constructor">A resource named <code>constructor</code></a> <a class="chip open" href="#x-proto-resource">1 to decide</a></h3>
+<p>The ids <code>constructor</code>, <code>toString</code>, <code>valueOf</code> and <code>__proto__</code> are names every JavaScript object already has.</p>
+<div class="table"><table><thead><tr><th></th><th>7.2.0</th><th>The branch</th></tr></thead><tbody><tr><td>Such a resource is given</td><td>dropped without a warning</td><td>kept</td></tr><tr><td>An event names it</td><td>throws</td><td>throws</td></tr><tr><td>It&#39;s loaded, with no event in it</td><td>fine: it isn&#39;t there</td><td><strong>throws on every drag and selection</strong></td></tr></tbody></table></div>
+<p>Phase 3 fixes the throws for <code>constructor</code>, <code>toString</code> and <code>valueOf</code>, so those resources work, with their rows and events. Left over, on the branch: a loaded <code>__proto__</code> resource breaks <code>getResources()</code>, <code>getResourceById(&#39;constructor&#39;)</code> throws when no such resource is loaded, and a <code>constructor</code> resource&#39;s children show when <code>resourcesInitiallyExpanded</code> is off.</p>
+<section class="box open" id="x-proto-resource">
+<p class="box-title"><span class="tag">Open</span> Fix the rest before the branch lands?</p><p>Rare, but a crash, and one of the three is new on the branch.</p>
+</section><h3 id="an-events-array-is-read-twice"><a href="#an-events-array-is-read-twice">An <code>events</code> array is read twice</a> <a class="chip open" href="#x-events-read-twice">1 to decide</a></h3>
+<p>The branch reads each event input a second time, for the copy it keeps to match later arrays. 7.2.0 reads it once. Only an input with a getter can tell: a <code>title</code> getter that gives &quot;A&quot; and then &quot;B&quot; is the event &quot;A&quot; on 7.2.0 and &quot;B&quot; on the branch.</p>
+<section class="box open" id="x-events-read-twice">
+<p class="box-title"><span class="tag">Open</span> Leave it?</p><p>No real app is known to do this.</p>
+</section><h3 id="preact-10-code-in-the-vanilla-bundle"><a href="#preact-10-code-in-the-vanilla-bundle">Preact 10 code in the vanilla bundle</a> <a class="chip open" href="#x-preact10-switch">1 to decide</a></h3>
+<p>Since 7.2.0 the vanilla bundle ships Preact 11, and the Preact packages accept 10 or 11. The branch&#39;s small React-API module now carries code for both. About 400 B of it, by estimate, is for Preact 10 only and never runs in the vanilla bundle.</p>
+<section class="box open" id="x-preact10-switch">
+<p class="box-title"><span class="tag">Open</span> Add a build-time switch that drops it from the vanilla bundle?</p><ul>
+<li><strong>Yes.</strong> One constant that the vanilla build sets, so the Preact 10 branches are removed. The Preact packages keep both.</li>
+<li><strong>No.</strong> One build path, about 400 B more in the vanilla bundle.</li>
+</ul>
+</section>
+<footer><a href="4-daylight-saving.html"><small>Previous</small>Daylight saving</a><span></span></footer>
+</main>
+<script>
+// marks the section being read in the sidebar, and closes the small-screen menu on a jump
+const links = new Map([...document.querySelectorAll('nav .current ul a')].map((a) => [a.hash.slice(1), a]))
+const headings = [...document.querySelectorAll('main h2')]
+
+function markCurrent() {
+  let current = headings[0]
+  for (const heading of headings) {
+    if (heading.getBoundingClientRect().top < innerHeight * 0.3) {
+      current = heading
+    }
+  }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+    current = headings[headings.length - 1]
+  }
+  for (const [id, link] of links) {
+    link.classList.toggle('reading', current && id === current.id)
+  }
+}
+
+addEventListener('scroll', markCurrent, { passive: true })
+addEventListener('resize', markCurrent)
+document.querySelector('nav').addEventListener('click', (ev) => {
+  if (ev.target.closest('a')) {
+    document.getElementById('menu').checked = false
+  }
+})
+markCurrent()
+</script>
+</body>
+</html>

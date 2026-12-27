@@ -10,8 +10,9 @@ Beyond plain Markdown:
 - ::: pair                            two code blocks side by side
 - [[decisions]]                       a list of the document's decisions
 - [[progress]]                        how many are still open in each document
+- [[standalone]]                      the document isn't part of the port in `workflow.md`
 
-`workflow.md` is added to the end of every document.
+`workflow.md` is added to the end of every document that isn't standalone.
 */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { Marked } from 'marked'
@@ -38,9 +39,12 @@ const inline = (s) => new Marked().parseInline(s)
 const slug = (s) => s.toLowerCase().replace(/<[^>]+>|`|&#39;|&quot;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const docs = readdirSync(here).filter((name) => /^\d-.*\.md$/.test(name)).sort().map((name) => {
-  const source = `${read(name)}\n${read('workflow.md')}`
+  const own = read(name)
+  const isStandalone = own.includes('[[standalone]]')
+  const source = isStandalone ? own.replace('[[standalone]]', '') : `${own}\n${read('workflow.md')}`
   return {
     source,
+    isStandalone,
     number: name[0],
     file: name.replace(/\.md$/, '.html'),
     title: source.match(/^# (.+)$/m)[1],
@@ -48,10 +52,11 @@ const docs = readdirSync(here).filter((name) => /^\d-.*\.md$/.test(name)).sort()
   }
 })
 
-const openTotal = docs.reduce((sum, doc) => sum + doc.openCount, 0)
+const portedDocs = docs.filter((doc) => !doc.isStandalone)
+const openTotal = portedDocs.reduce((sum, doc) => sum + doc.openCount, 0)
 const countText = (count) => count ? `${count} open ${count === 1 ? 'decision' : 'decisions'}` : 'All decided'
 
-function renderBoxes(source) {
+function renderBoxes(source, isStandalone) {
   const decisions = []
 
   let text = source.replace(/^::: (\w+) ?(.*)$/gm, (_whole, type, rest) => {
@@ -96,12 +101,12 @@ function renderBoxes(source) {
   }
 
   const html = text
-    .replace('[[decisions]]', renderList(true) + renderList(false) +
+    .replace('[[decisions]]', renderList(true) + renderList(false) + (isStandalone ? '' :
       'Record answers here, not in the plan files. Those get updated once, after all four documents are decided. ' +
-      '[How that works](#how-decisions-get-recorded).\n')
+      '[How that works](#how-decisions-get-recorded).\n'))
     .replace('[[progress]]', `<section class="box ${openTotal ? 'open' : 'decided'}">\n` +
       `<p class="box-title">${openTotal ? `Not ready to port: ${countText(openTotal)} left` : 'Ready to port: everything is decided'}</p>\n\n` +
-      docs.map((doc) => `- [${doc.title}](${doc.file}): ${countText(doc.openCount).toLowerCase()}`).join('\n') +
+      portedDocs.map((doc) => `- [${doc.title}](${doc.file}): ${countText(doc.openCount).toLowerCase()}`).join('\n') +
       '\n\n</section>\n')
 
   return { html, decisions }
@@ -191,7 +196,7 @@ function renderDoc(doc, index) {
       },
     },
   })
-  const { html: source, decisions } = renderBoxes(doc.source)
+  const { html: source, decisions } = renderBoxes(doc.source, doc.isStandalone)
   const { html: body, byHeading } = markHeadings(marked.parse(source), decisions)
   const renderNavDecisions = (id) => byHeading[id] ? `<ul class="nav-decisions">${byHeading[id].map((decision) => (
     `<li><a class="${decision.isOpen ? 'open' : 'decided'}" href="#${decision.id}"><span class="sr">${decision.isOpen ? 'To decide: ' : 'Decided: '}</span>${inline(decision.title)}</a></li>`
