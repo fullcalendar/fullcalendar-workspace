@@ -89,12 +89,19 @@ The `-02:00` pulls the view's range back to 22:00 on March 31. An event anywhere
 
 At the end of the month this doesn't happen today, and phase 2 makes sure it still won't.
 
-::: open p2-edge-hours | Should extra hours past midnight outside the view be empty? | leave them in phase 2, and decide "empty" later as its own change
+::: decided p2-edge-hours | Do a day's extra hours past midnight belong to that day, for `validRange` and for the view's edge? | yes: they are live and show events when their own day is valid
 
-- **Leave both (the plan's proposal).** Nothing changes. Two `it.fails` tests put both cases on record. Any first slot that phase 2 restores (for example, a week slot whose first day is hidden) will get the second form too.
-- **Make them empty.** A separate step, after phase 2's slot fixes: clip events at `validRange` and at the view's first day. The review favours this, and agrees it doesn't belong in phase 2.
+**The rule (decided December 27, 2026).** `slotMinTime` and `slotMaxTime` extend a day. The extra hours belong to the day whose column or row they are in, not to the calendar date they fall on.
 
-Neither option loses an event that belongs in the view. The question is whether an event from outside `validRange`, or from the day before the view, should show.
+- **A valid day's extra hours are live.** In the first form above, the "24:00" and "25:00" slots of January 5 are not greyed out, can be clicked and dropped on, and E is drawn. Today they are greyed out and E is drawn anyway.
+- **An invalid day's extra hours are dead,** though they fall on a valid date. With `validRange: { start: '2026-01-05' }` and `slotMaxTime: '26:00'`, January 4's column is greyed out all the way down, and an event at 01:00 on January 5 shows in January 5's own column only.
+- **The second form follows from the same rule.** With `slotMinTime: '-02:00'`, the hours from 22:00 on March 31 belong to April 1. An event at 23:00 on March 31 is in the view. The event at noon is not, so its bar goes away.
+
+**Why.** `validRange` is always whole days: a start or end given with a time of day is rounded outward to the day (run on the branch, and the same code is in 7.2.0). So "which days are valid" is a clean question, and each day keeps all of its hours. People who extend a day past midnight describe it that way: #7826 ("events between 00:00 and 02:00 would appear on the current day's calendar, not the next day's"), #2806, #6394 and #7934, where business hours past midnight were fixed in 6.1.19 on the same reading.
+
+**What was considered.** Leaving today's behaviour (greyed out, with the event), and the strict reading (greyed out and empty), which takes away events that night-time calendars show today.
+
+**Still to do.** The time axis plan doesn't have this step yet. It touches three things: which slots are greyed out, which hits are accepted, and the validation of a drag or selection, which today compares against `validRange` by calendar date. Its size isn't measured. It gets written into the plan and reviewed before it's built.
 
 :::
 
