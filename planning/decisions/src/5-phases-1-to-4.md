@@ -133,6 +133,20 @@ A click in the first slot reports 12:00.
 
 :::
 
+The 24 slots of that TimeGrid, six to a box. Today the label on a slot and the time drawn in it are 12 hours apart:
+
+<div class="night">
+<div><b>Slots</b><span>1 to 6</span><span>7 to 12</span><span>13 to 18</span><span>19 to 24</span></div>
+<div><b>Label, and a click's time</b><span>00:00 … 02:30</span><span>03:00 … 05:30</span><span>06:00 … 08:30</span><span>09:00 … 11:30</span></div>
+<div><b>Where events are drawn</b><span class="twice">12:00 … 14:30</span><span class="twice">15:00 … 17:30</span><span class="twice">18:00 … 20:30</span><span class="twice">21:00 … 23:30</span></div>
+<div><b>A, 09:00 to 10:00</b><span class="wrong">drawn here, on the top edge</span><span class="none">&nbsp;</span><span class="none">&nbsp;</span><span class="none">(the 09:00 label is here)</span></div>
+</div>
+
+<div class="night">
+<div><b>After: label, click and drawing</b><span class="ok">12:00 … 14:30</span><span class="ok">15:00 … 17:30</span><span class="ok">18:00 … 20:30</span><span class="ok">21:00 … 23:30</span></div>
+<div><b>A</b><span class="x7 none">not in the view: it's before noon</span></div>
+</div>
+
 On a timeline, the same option draws **no slots at all** today. After, it draws 12.
 
 The zero-height event also breaks stacking. With six events in a certain order and `slotEventOverlap: false`, two of them are drawn over each other for an hour today.
@@ -198,7 +212,12 @@ The size of refusing isn't measured. It's a check in one function.
 
 ### Phase 3: the order the overlap and allow callbacks are asked
 
-When a drag or a selection is validated, `eventOverlap` and `selectOverlap` are called once for each other event, and `eventAllow` once for each event of a group that moves. **The branch already calls them in a different order from 7.2.0,** before any step of this phase. The decision is always the same for a function that looks only at its arguments. Only a function that keeps state between calls, or logs them, can tell.
+Before a drag or a selection is accepted, the calendar asks the app's callbacks about it:
+
+- `eventOverlap` or `selectOverlap` is called once for each event already on the calendar that the drag or selection would land on. With three events underneath, that's three calls.
+- `eventAllow` is called once for each event that moves. That's more than one call when the dragged event is in a group, because the whole group moves.
+
+The question is the order of those calls. **The branch already calls them in a different order from 7.2.0,** before any step of this phase. The decision is always the same for a function that looks only at its arguments. Only a function that keeps state between calls, or logs them, can tell.
 
 The cause: 7.2.0 gives every instance a counter as its id, new at every fetch and every navigation, and walks them in number order. The branch keeps an event's id across fetches, so that its `EventApi` object survives, and that id isn't a number for an occurrence.
 
@@ -350,14 +369,14 @@ It saves a millisecond in the largest ordinary case, it's no easier to read, and
 
 A DayGrid row with room for one row of events and the "+more" link. Four events in title order, over two days:
 
-```text result What a row shows today
-           Day 1        Day 2
-A          [ A ]
-B          hidden ..... hidden
-C          hidden       [ C ]
-D          hidden ..... hidden
-           +3 more      +2 more
-```
+<div class="night">
+<div><b>&nbsp;</b><span>Day 1</span><span>Day 2</span></div>
+<div><b>A, day 1 only</b><span class="event">A</span><span class="none">&nbsp;</span></div>
+<div><b>B, both days</b><span class="off">hidden</span><span class="off">hidden</span></div>
+<div><b>C, both days</b><span class="off">hidden</span><span class="event">C</span></div>
+<div><b>D, both days</b><span class="off">hidden</span><span class="off">hidden</span></div>
+<div><b>The link</b><span>+3 more</span><span>+2 more</span></div>
+</div>
 
 On day 2, C shows while B, which comes before it, is hidden. A took the only row on day 1, and when A ends, the free space on day 2 goes to C's second day. Order isn't strict by default (`eventOrderStrict`), so this is allowed.
 
@@ -427,6 +446,21 @@ Only March 29, 30 and 31 can be clicked.
 
 :::
 
+March 1, 2026 is a Sunday, so the week slots line up with the month's start and not with its end:
+
+<div class="night">
+<div><b>Week slots</b><span>Mar 1 to 7</span><span>Mar 8 to 14</span><span>Mar 15 to 21</span><span>Mar 22 to 28</span><span>Mar 29 to Apr 4</span></div>
+<div><b>Today</b><span class="ok">drawn</span><span class="ok">drawn</span><span class="ok">drawn</span><span class="ok">drawn</span><span class="wrong">no slot. A is lost</span></div>
+<div><b>After</b><span class="ok">drawn</span><span class="ok">drawn</span><span class="ok">drawn</span><span class="ok">drawn</span><span class="ok">drawn whole, with A</span></div>
+</div>
+
+Inside that last slot, after:
+
+<div class="night">
+<div><b>Day</b><span>Mar 29</span><span>Mar 30</span><span>Mar 31</span><span>Apr 1</span><span>Apr 2</span><span>Apr 3</span><span>Apr 4</span></div>
+<div><b>Click, select, drop</b><span class="ok">yes</span><span class="ok">yes</span><span class="ok">yes</span><span class="off">no</span><span class="off">no</span><span class="off">no</span><span class="off">no</span></div>
+</div>
+
 The same today: ten weeks from January 11 in month slots draws January and February, and March 1 to 21 isn't drawn. And in January with 7-day slots, the last slot is January 29 to February 5 and nothing in it can be clicked, selected or dropped on.
 
 ::: open p2-cut-slots | Draw the slot whole, and leave the view's dates alone? | yes
@@ -456,6 +490,14 @@ Friday fills the slot.
 ```
 
 :::
+
+The first week's three slots. Saturday is hidden, but today it still takes half of its slot:
+
+<div class="night">
+<div><b>Slot</b><span class="wide">Monday and Tuesday</span><span class="wide">Wednesday and Thursday</span><span class="wide">Friday and Saturday</span></div>
+<div><b>Today</b><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wrong">empty</span></div>
+<div><b>After</b><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="wide ok">Fri</span></div>
+</div>
 
 With a `snapDuration` it's worse today, and it's the bug in #6925, open since 2022: the slots are miscounted, days land in the wrong slot, and a click can report the hidden day.
 
@@ -502,6 +544,15 @@ An event at 10:00 is on the 10:00 line.
 ```
 
 :::
+
+The third slot is drawn 30 minutes tall, though only its first 15 minutes are inside the maximum:
+
+<div class="night">
+<div><b>Slot</b><span class="wide">09:00</span><span class="wide">09:30</span><span class="wide">10:00</span></div>
+<div><b>Real time</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span>10:00 to 10:15</span><span class="off">past 10:15</span></div>
+<div><b>A click today selects</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span class="wide wrong">10:00 to 10:30, from either half</span></div>
+<div><b>A click after selects</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span class="ok">10:00 to 10:15</span><span class="off">nothing</span></div>
+</div>
 
 ::: open p2-last-slot-click | Is that the right result for a click? | yes
 
@@ -729,6 +780,16 @@ calendar.gotoDate('2026-05-31')   // the function hasn't answered yet
 | to May 31 | May 31, June 1, 2 | June 1, 2 |
 | to June 2, back to June 1 | June 1, 2, 3 | June 2, 3 |
 | a daily RRULE, to June 4 | June 4 | nothing |
+
+The first row, as days. The view moves back one day while a request is out:
+
+<div class="night">
+<div><b>Day</b><span>May 31</span><span>June 1</span><span>June 2</span><span>June 3</span></div>
+<div><b>The view before</b><span class="none">&nbsp;</span><span>in view</span><span>in view</span><span>in view</span></div>
+<div><b>The view after</b><span>in view</span><span>in view</span><span>in view</span><span class="none">&nbsp;</span></div>
+<div><b>7.2.0 draws</b><span class="event">09:00</span><span class="event">09:00</span><span class="event">09:00</span><span class="none">&nbsp;</span></div>
+<div><b>The branch draws</b><span class="wrong">missing</span><span class="event">09:00</span><span class="event">09:00</span><span class="none">&nbsp;</span></div>
+</div>
 
 Once the request answers or fails, both draw the same days.
 
