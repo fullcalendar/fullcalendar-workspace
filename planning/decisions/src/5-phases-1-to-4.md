@@ -201,21 +201,35 @@ So Temporal refuses any duration object with a fraction, including `hours`.
 
 **The risk is in the time units.** `{ hours: 1.5 }` works correctly today and an app may well use it. A fraction of a day or more is undocumented and already broken.
 
-::: open slot-bound-days | What should a `days` slot bound mean, and are fractional durations allowed? | one reading now; refuse fractions of a day or more now; refuse the rest in v8
+::: decided slot-bound-days | What should a slot bound with a `days` part mean, and are fractions allowed? | one reading in every reader: days × 24 hours from the day's midnight; nothing is refused in v7
 
-Two parts.
+**The rule (decided December 27, 2026).** A slot bound is turned into one number once, where the option is read: milliseconds after the day's midnight, as days × 24 hours plus the time part. Every reader then computes "this day's midnight plus that number".
 
-**One reading for a bound.** `{ days: 1, hours: 2 }` means 26 hours everywhere, just like `'26:00'`. Option getters and a custom view's `info.dateProfile` still return the bound as written. Both plans and both reviews say yes. No documented form changes.
+| Input | Means |
+|---|---|
+| `{ days: 1, hours: 2 }`, `'1.02:00'` | `'26:00'` |
+| `{ days: -1, hours: 22 }` | `'-02:00'` |
+| `{ days: 0.5 }` | `'12:00'` |
+| `'09:00'`, `'26:00'`, `'-02:00'`, `{ hours: 26 }` | the same as today |
 
-**Fractions.**
+**How the three readers differ today,** for a day D:
 
-- **Refuse a fraction in `years`, `months`, `weeks` and `days` now, and in the time units in v8 (my pick).** The first group has no working use to break. The second does, so it waits for the move to Temporal's parsing, with a changelog note.
-- **Refuse every fraction now (your inclination, taken literally).** Matches Temporal at once. `{ hours: 1.5 }` stops working in a minor release.
-- **Refuse none.** Then `{ days: 0.5 }` becomes noon under the one reading, and the other three items above stay as they are.
+| Reader | What it computes | `{ days: 1, hours: 2 }` | `{ days: 0.5 }` |
+|---|---|---|---|
+| Column dates, slot labels, click times | D 00:00 plus whole days plus the time part. A fraction of a day is dropped | D+1 02:00 | D 00:00 |
+| Slot count, where events are positioned | days × 24 hours plus the time part, against the time since D 00:00 | D+1 02:00 | D 12:00 |
+| Range that events are clipped to | the view's edge plus the time part only. The days are ignored | D 04:00 | D 00:00 |
 
-Not settled by this: **how** a fraction is refused (a warning with the option's default, or a thrown error). I'd decide that during implementation, after checking what an unparseable string does to each option today. Dropping the fraction silently is not an option: `{ weeks: 0.5 }` would become a slot of zero length.
+The first two already agree for whole days. The third is wrong: it ignores the days, and it adds the time to an edge that was already widened for it, so `'26:00'` clips events at 04:00 the next day. That is the same line as [the first question's bug](#p2-edge-hours). The third reader becomes "midnight plus the offset" for each day, like the others, so the two fixes are one.
 
-The size of refusing isn't measured. It's a check in one function.
+**What is accepted in v7.** Everything that is accepted today. The option is meant to be a time, so `days`, `weeks`, `months` and `years` are not documented, but they are not refused, because apps may rely on them. Months and years count as 30 and 365 days, silently. No fraction is refused anywhere in v7.
+
+**For v8,** as tickets in the architecture repo's `planning/features/`:
+
+- `time-only-slot-bounds.md`: these two options take a time, not a duration.
+- `integer-duration-input.md`: duration inputs refuse fractions, as Temporal does.
+
+**Not checked:** days × 24 hours is exact on a TimeGrid column, which has no daylight-saving hours. The timeline's timed axis on a daylight-saving day hasn't been run with a `days` bound.
 
 :::
 
@@ -832,7 +846,7 @@ When adding a negative fractional day count like −0.5 or −1.5 days, 7.2.0 an
 
 ::: open x-negative-part-day | Keep the branch's rounding for negative fractional days? | yes
 
-The branch's date is the right one in the second case, and the first is settled by [the slot bound question](#slot-bound-days). If fractions of a day are refused there, neither case can happen and this question is closed.
+The branch's date is the right one in the second case. The first is settled: [the slot bound question](#slot-bound-days) is decided, so `{ days: -0.5 }` means 12 hours before midnight on both. The second stays possible, because v7 still accepts a fractional `snapDuration`.
 
 :::
 
