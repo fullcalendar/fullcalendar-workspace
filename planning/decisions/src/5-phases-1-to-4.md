@@ -407,7 +407,9 @@ An earlier draft of the plan optimized the list view by bucketing events directl
 | 365 | 1,000 | 1.09 ms | 0.07 ms |
 | 365 | 10,000 | 12.2 ms | 0.71 ms |
 
-::: open p1-list-view | Drop the list-view speed optimization? | yes, drop it
+::: decided p1-list-view | Drop the list-view speed optimization? | Yes, drop it
+
+**Decided 2026-12-28.** The optimization is not built.
 
 It saves about 1 ms in the largest ordinary case (1,000 events across a year), is no easier to read, and has nothing to do with event placement. Your rule is that a speed-only change needs to improve readability too. The review agrees.
 
