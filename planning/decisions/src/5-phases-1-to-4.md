@@ -464,10 +464,16 @@ dayGridWeek, 14 events on one day, dayMaxEvents: true
   back to true, still 200px  14 mounted
 ```
 
-::: open p1-wrapper-test | Keep a browser test that counts hidden DayGrid event wrappers? | yes, keep it
+::: decided p1-wrapper-test | Keep a browser test that counts hidden DayGrid event wrappers? | Yes, keep it
 
-- **Keep it (the plan).** It guards the mounting-capacity rule itself, and the DayGrid row refactor moves the code around it.
-- **Drop it.** No user sees hidden wrappers directly, so the rule would rest on the code comment alone.
+**Decided 2026-12-28.** The test stays. Hidden wrappers are an implementation detail, but counting them is the stable form of a performance test.
+
+A DayGrid row mounts a fixed number of event wrappers before it measures anything: 8 to start, more when the row's height suggests more will fit, and never fewer afterwards. The number isn't taken from the events' measured heights, because that would be a feedback loop. The count can go wrong in two directions, and both are performance problems that no user-visible assertion catches:
+
+- **Too many:** a row with hundreds of events mounts them all. Nothing looks wrong, but it is slow.
+- **Too few:** the row mounts a few, measures, finds space, mounts more, and measures again. The result looks right, but it takes several passes.
+
+A timing test for either would be flaky. The wrapper count is exact and gives the same answer on every run, so it stands in for one.
 
 :::
 
