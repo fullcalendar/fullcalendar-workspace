@@ -371,26 +371,24 @@ Copied theme components already in an app's repository keep working unchanged.
 
 ### Phase 4: asking again after a failed fetch
 
-An event source remembers the date range of its last fetch, and today a failed fetch still counts as fetched.
+With `lazyFetching` on (the default), an event source remembers the date range it last asked for, and moving to dates inside that range asks the server nothing. Today a failed request still counts as having asked:
 
-```ts app
-// lazyFetching is on, which is the default
-// 1. the month view asks for June, and the request fails
-// 2. the user switches to a week inside June
-calendar.changeView('dayGridWeek')
-```
+1. The month view asks for June. The request fails, and no events show.
+2. The user switches to the week view of June 8–14.
+3. That week is inside June, so nothing is asked. The week is empty too.
+4. The same goes for any move inside June, even once the server is healthy again.
 
-```text result
-Nothing is asked. The week has no events.
-refetchEvents() is the only retry.
-```
+Today the only ways out are `refetchEvents()`, or navigating outside June.
 
-::: open p4-failed-fetch | After a failed fetch, should moving inside that failed date range retry fetching? | yes
+::: decided p4-failed-fetch | After a failed fetch, should moving inside that failed date range retry fetching? | Yes
 
-- **Yes (12 B more).** A failed fetch clears the source's recorded fetch range. The next navigation or date-option change fetches again, including `gotoDate` to the date already in view. Nothing retries automatically on its own: a failure itself does not trigger a new request.
-- **No.** Keep today's behaviour. Moving within dates whose last fetch failed does not refetch, whether triggered by navigation or by changing a date option.
+**Decided 2026-12-28.** A failed request doesn't count as having asked. After a failure the source remembers no range, so the next navigation or date-option change asks again. In the example, step 2 sends a request for the week. This is a bug fix. 12 B more.
 
-This is the only change in phase 4 that alters what navigation fetches. In 100 random test runs with simulated fetch failures, 5 differ from today, each by retrying dates whose last fetch failed.
+- **Nothing retries by itself.** A request is sent only when the user navigates, a date option changes, or the app refetches.
+- **Nothing changes when requests succeed.**
+- **One side effect:** after a failure, navigating to the dates already in view (`gotoDate` with the current date, say) asks again, where it normally asks nothing.
+
+In 100 random test runs with simulated fetch failures, 5 differ from today, each by asking again for dates whose last fetch failed.
 
 :::
 
