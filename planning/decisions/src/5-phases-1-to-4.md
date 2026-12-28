@@ -430,9 +430,25 @@ A DayGrid week row with room for one event row and the "+more" link. Four events
 
 On day 2, C shows while B, which sorts before it, is hidden. A took the only visible row on day 1, and when A ends, the free space on day 2 goes to C's second day. Because `eventOrderStrict` is `false` by default, this is allowed.
 
-::: open p1-hidden-order | Is a hidden event sorting before a shown DayGrid event a bug to ticket? | no, keep it and keep the test
+::: decided p1-hidden-order | Is a hidden event sorting before a shown DayGrid event a bug to ticket? | No. Keep it and keep the test
 
-A new unit test pins this behaviour so the refactor doesn't change it by accident. The review sees no ticket in it. Say if you do.
+**Decided 2026-12-28.** Not a bug and no ticket. A new unit test pins the behaviour so the refactor doesn't change it by accident.
+
+Why C wins: C takes the free space on day 2 first. Then the "+more" links, first day 1's and then day 2's, push B out of the bottom row.
+
+It is common, not a corner case. Over 20,000 random week rows (3 to 14 events, room for 1 to 4 event rows plus the link), 12,182 had a link, and 5,694 of those had a day where a hidden event sorts before a shown one. Filling gaps with whatever fits is what non-strict order does.
+
+A fix was tried on a copy of the placement code: an event about to be hidden on some days takes the place of a later-sorted event showing on those days. About 25 lines.
+
+| Over the 20,000 rows | Today | With the fix |
+|---|---|---|
+| Rows with a hidden-before-shown day | 5,694 | 408 |
+| Rows whose layout changed | | 6,409 |
+| Events cut into pieces | 25,702 | 34,072 |
+| Events drawn on two different rows in one week | 563 | 2,924 |
+| Events with at least some part showing | 137,301 | 135,986 |
+
+The fix chops whole bars to show one-day pieces of earlier events, changes half of all rows with a link, and still leaves 408 rows with the inversion. One fix design was tried, on random data. Re-running placement once the link positions are known was not tried.
 
 :::
 
