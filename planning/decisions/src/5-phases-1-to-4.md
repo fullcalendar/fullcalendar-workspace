@@ -296,13 +296,34 @@ Other objects an app passes have the same bug:
 | Resource | `eventEditable: undefined` | its events can't be edited |
 | External drag data (`Draggable`) | `create: undefined` or `null` | no event is created |
 
-::: open p3-null-fields | Is a known field given as `null` or `undefined` the same as not given? For which objects? | (b) all inputs except external drag `create`
+::: decided p3-null-fields | Is a known field given as `null` or `undefined` the same as not given? For which objects? | Yes, for every known field of every input, `create` included
 
-- **(a) Events only.**
-- **(b) Everything an app passes, except external drag `create` (the plan's proposal).** Events, event sources, resources, resource sources, `select()`, and dragged-in data.
-- **(c) Everything, `create` too.** Then `create: null` or `undefined` adds an event and fires `eventReceive`, where today it adds nothing.
+**Decided 2026-12-28.** One rule for all input parsing: a known field given as `null` or `undefined` is treated as not given, whatever type the field accepts. It applies to events, event sources, resources, resource sources, `select()`, and dragged-in data.
 
-Why `create` is a special case: every other fix turns a broken value into a missing one. Changing `create` would turn "drop only, no event" into "create an event".
+There is no exception for `create` on dragged-in data. Today `create: null` or `create: undefined` adds no event, because the value goes through `Boolean()` before the default applies. The docs say `create` is "`true` by default" and that `eventReceive` fires when it "is not `false`", so today's behaviour contradicts them and is treated as a bug.
+
+```app
+new Draggable(el, {
+  eventData: {
+    title: 'my event',
+    create: options.shouldCreate, // undefined if never set
+  },
+})
+```
+
+| `eventData` contains | Event added today | Event added after |
+|---|---|---|
+| no `create` key | yes | yes |
+| `create: true` | yes | yes |
+| `create: false` | no | no |
+| `create: undefined` or `null` | no | **yes**, and `eventReceive` fires |
+
+What follows:
+
+- The plan's special-case line for `create` goes away; the line is `refined.create ?? true`.
+- The changelog gets a line for the `create` change.
+- A plugin's refiner is no longer called with `null` or `undefined`.
+- Calendar options are not covered by this rule. See "`setOption(name, undefined)`" below.
 
 :::
 
