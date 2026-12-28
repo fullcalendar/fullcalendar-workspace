@@ -356,12 +356,16 @@ theme-dayGrid
 
 If `views` replaces instead of joining, the theme's root class silently disappears from that view. Each of the five themes has 6 to 9 class options set at both levels.
 
-::: open p4-views-join | Does a `views` entry keep joining the root value in v7? | yes
+::: decided p4-views-join | Does a `views` entry keep joining the root value? | Yes, and by design, not as a stopgap
 
-- **Yes (the plan and the review).** Keep joining for `views` as an explicit exception. `setOption` still replaces: `setOption('eventClass', 'b')` replaces the developer's value at both the root and inside `views`.
-- **No, replace in v7.** Breaks every copied theme component already in an app's repository. Changing this safely requires the fork tool to rewrite existing forks first, so it belongs in v8 or behind an opt-in.
+**Decided 2026-12-28.** A `views` entry joins the root value for the options that join. This is the intended design and not an exception waiting for v8: a view's settings add to the calendar's the way a plugin's do. Replacing in `views` is not planned for any version.
 
-Nothing else in the plan depends on this.
+The rule as it now stands:
+
+- **Joins:** a plugin's value, the calendar's own defaults, the developer's root value, and the developer's `views` entries.
+- **Replaces:** `setOption`. `setOption('eventClass', 'b')` replaces the developer's value, at the root and inside `views`.
+
+Copied theme components already in an app's repository keep working unchanged.
 
 :::
 
