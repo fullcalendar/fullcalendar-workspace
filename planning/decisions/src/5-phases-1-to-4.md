@@ -483,7 +483,9 @@ That mounted-event capacity (from `dayMaxEvents: true`) is worked out by dividin
 
 Nothing shows wrongly, because the pixel limits still apply. A row with hundreds of events gets slow. Phase 1 leaves it exactly as it is.
 
-::: open p1-zero-height | File a separate ticket for a 0px event removing the DayGrid mount limit? | yes
+::: decided p1-zero-height | File a separate ticket for a 0px event removing the DayGrid mount limit? | Yes, ticket written
+
+**Decided 2026-12-28.** It gets its own ticket and the placement step leaves the code as it is. The ticket is `planning/bugs/daygrid-zero-height-mount-limit.md` in the `fullcalendar-architecture` repository.
 
 :::
 
