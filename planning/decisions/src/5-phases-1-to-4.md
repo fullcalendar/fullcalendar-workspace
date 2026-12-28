@@ -537,10 +537,11 @@ Inside that last slot, after:
 
 Other slot sizes hit the same bug today: a 10-week timeline starting January 11 with 1-month slots draws only January and February, leaving out March 1 to 21. And in January with 7-day slots, the last slot is January 29 to February 5, and nothing in it can be clicked, selected, or dropped on.
 
-::: open p2-cut-slots | When a timeline slot sticks past the view's end, draw it whole and keep the view's dates? | yes
+::: decided p2-cut-slots | When a timeline slot sticks past the view's end, draw it whole and keep the view's dates? | Yes
 
-- **Yes (the plan).** `datesSet`, the fetch range, the title, and navigation don't move. The first week slot of a month already works this way. Two existing `it.fails` tests expect the other fix below, so they would be replaced.
-- **Grow the view to the slots.** March becomes March 1 to April 5. That changes all four values above, and neighboring pages overlap. (This matches the two existing `it.fails` tests.)
+**Decided 2026-12-28.** The slot is drawn whole and the view's dates stay as they are. `datesSet`, the fetch range, the title, and navigation don't move. The first week slot of a month already works this way.
+
+Two existing `it.fails` tests expect the other fix (growing the view to the slots, so March becomes March 1 to April 5). They are replaced.
 
 :::
 
