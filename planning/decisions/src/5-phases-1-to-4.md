@@ -302,7 +302,7 @@ Other objects an app passes have the same bug:
 
 There is no exception for `create` on dragged-in data. Today `create: null` or `create: undefined` adds no event, because the value goes through `Boolean()` before the default applies. The docs say `create` is "`true` by default" and that `eventReceive` fires when it "is not `false`", so today's behaviour contradicts them and is treated as a bug.
 
-```app
+```ts app
 new Draggable(el, {
   eventData: {
     title: 'my event',
