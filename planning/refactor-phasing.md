@@ -122,6 +122,10 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
 - It stops at slot units. Pixels stay the multiplication they are today, and become FullGrid's `edge`
   later. That is exactly the contract FullGrid's plan asks of the calendar.
 - It fixes the two axis bugs from phase 0.
+- [Decided day grouping and precision](time-axis-plan.md#slot-precision-and-day-grouping).
+  In v7 Timeline counts visible days except for day multiples of seven. Add `slotPrecision` to
+  Timeline and TimeGrid, preserving legacy automatic indicator behavior. In v8 remove the
+  counting exception and `nowIndicatorSnap`.
 - `timeline-date-profile.ts` (695 lines) splits into option checks, the choice of intervals and
   formats, and the slots themselves.
 - With it, the date-side leftovers: an empty active range (#7930), and MultiMonth's month profiles.

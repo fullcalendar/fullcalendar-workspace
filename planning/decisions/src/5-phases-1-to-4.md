@@ -493,7 +493,7 @@ Nothing shows wrongly, because the pixel limits still apply. A row with hundreds
 
 Where today's code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where `slotDuration` doesn't evenly divide the visible hours; and a view with no valid date.
 
-Every item here is proposed by the plan and agreed on by the review. They are listed here because each changes what a calendar shows or reports.
+Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.
 
 ### A slot that sticks out of the view
 
@@ -547,44 +547,48 @@ Two existing `it.fails` tests expect the other fix (growing the view to the slot
 
 ### A hidden day inside a slot of several days
 
-```ts app A timeline of two weeks from a Monday
+```ts app A timeline of two weeks from Monday, January 5, 2026
 slotDuration: { days: 2 },
 weekends: false,
 ```
 
-::: pair
+Today the calendar keeps Friday and Saturday because Friday is visible. It drops Sunday and Monday because Sunday is hidden. Saturday’s event can appear and Monday’s can disappear. Changing only `snapDuration` can change the drawing.
 
-```text result
-Friday is drawn in the first half of its
-Friday-and-Saturday slot.
-The other half is empty.
-```
+::: decided p2-shared-slot | How should Timeline group days when weekends are hidden? | Count visible days. In v7, keep calendar spans for multiples of seven.
 
-```text wanted
-Friday fills the slot.
-```
-
-:::
-
-The first week's three slots. Saturday is hidden, but today it still takes half of its slot:
+**Decided 2026-12-28.** Pair Friday with Monday. Ten weekdays fill five equal columns. A hidden day takes no width. Keeping the old pairs would either double the width of Friday and Monday or leave a weekend gap.
 
 <div class="night">
-<div><b>Slot</b><span class="wide">Monday and Tuesday</span><span class="wide">Wednesday and Thursday</span><span class="wide">Friday and Saturday</span></div>
-<div><b>Today</b><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span class="wrong">empty</span></div>
-<div><b>After</b><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span class="wide ok">Fri</span></div>
+<div><b>Slot starts</b><span>Mon 5</span><span>Wed 7</span><span>Fri 9</span><span>Tue 13</span><span>Thu 15</span></div>
+<div><b>Days shown</b><span>5 + 6</span><span>7 + 8</span><span class="ok">9 + 12</span><span>13 + 14</span><span>15 + 16</span></div>
 </div>
 
-With a `snapDuration` it's worse today, and it's the bug in #6925, open since 2022: the slots are miscounted, days land in the wrong slot, and a click can report the hidden day.
+- **v7** keeps `{ days: 7 }`, `{ days: 14 }` and other positive multiples of seven anchored to the view start. Each seven calendar days contributes five weekdays here, as expected in [#6925](https://github.com/fullcalendar/fullcalendar/issues/6925).
+- **v8** counts visible days for every `{ days: N }`. Seven visible days run January 5–9 and 12–13. Column two starts Wednesday the 14th.
+- **Both versions** align `{ weeks: 1 }` to `firstDay`. Use it with `slotPrecision: 'day'` for weekly columns with one-day bars. Changing `snapDuration` changes interaction steps only.
 
-::: open p2-shared-slot | Should a multi-day timeline slot be shared only by its shown days, with or without `snapDuration`? | yes
+#### Display precision
 
-One rule is simpler than two, and it's what #6925 asks for. Without `snapDuration`, this changes how such calendars look even though nothing is broken today: Friday fills the slot, and an event only on the hidden day is no longer drawn in the empty half.
+Timeline, Resource Timeline and TimeGrid get `slotPrecision` in v7. It controls event bars and the now indicator. The stored dates stay the same.
+
+| Value | Drawing |
+|---|---|
+| `'auto'` (default in v7 and v8) | Exact on timed axes. Otherwise use the named unit. A two-day slot retains day detail, a week rounds to weeks. |
+| `'slot'` | Round outward to whole slots. |
+| `'day'` | Round outward to days on day or larger axes. Keep timed axes precise. |
+| `'time'` | Position at actual times, including within a day. |
+
+**v7** deprecates `nowIndicatorSnap` and keeps its default of `'auto'`. When both options are automatic, preserve the current indicator and timer. With explicit precision, an automatic indicator follows it. Explicit `true` or `false` retains the legacy override.
+
+**v8** removes `nowIndicatorSnap`. The line always follows display precision. Use the actual clock for past and future status independently of drawing. With one-hour Timeline slots at 10:35, the default line stays at 10:00 in v7 and moves to 10:35 in v8.
+
+[Calendar examples](../timeline-hidden-days.html) · [Implementation plan](../time-axis-plan.md#slot-precision-and-day-grouping)
 
 :::
 
 ### Dates inside a month or year slot
 
-Inside a month or year timeline slot, fractional dates are positioned as if every month had 30 days. In a year view of 1-month slots, August 31 lands 7% into September. Events aren't affected because they round to whole slots first, but the now indicator is shifted when `nowIndicatorSnap: false`.
+Inside a month or year timeline slot, fractional dates are positioned as if every month had 30 days. In a year view of 1-month slots, August 31 lands 7% into September. The existing default rounds events to whole slots first. The now indicator shifts when `nowIndicatorSnap: false`. The new day and time precision modes will need real calendar boundaries before they can show detail inside these slots.
 
 A mixed-unit `slotDuration`, such as `{ months: 1, days: 15 }`, hits that same 30-day arithmetic at every slot boundary, where it loses events: 118 of 15,653 in random test runs.
 

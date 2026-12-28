@@ -1,6 +1,6 @@
 # The time axes, in slot units (2026-12-23)
 
-Status: a proposal, revised three times after review
+Status: phase 2 implementation plan. [Slot precision and day grouping](#slot-precision-and-day-grouping) decided 2026-12-28, after three reviews
 ([time-axis-plan-review-1.md](time-axis-plan-review-1.md),
 [time-axis-plan-review-2.md](time-axis-plan-review-2.md),
 [time-axis-plan-review-3.md](time-axis-plan-review-3.md)). The third review's verdict is "ready with
@@ -27,17 +27,14 @@ Two earlier versions of this plan replaced the arithmetic with a new model. Both
 arithmetic changing results that are right today, by one bit, and a floor (`eventMinWidth`,
 `eventMinHeight`) turning that bit into a different layout. So this version is smaller:
 
-**Where today's result is right, today's code runs, untouched. A new path is taken only where today
-is wrong and a bug below says so.**
+Keep the existing arithmetic for unchanged axes. Steps 0–6 cover geometry and default rendering.
+Step 6a adds the public precision option. The earlier reviews and prototype results predate the
+decision below.
 
-- **Timeline's timed axis is not edited.** It was rewritten in 7.1.0, 40 specs pin it, and no bug
-  here is in it.
-- **Timeline's day axis keeps its snap table and the function that reads it.** What changes is what
-  the slots and the table are built from: a slot is there if *any* of its days is shown, not only its
-  first, and the axis's end rounds up. On every axis where that gives the same slots and the same
-  table as today, nothing downstream can differ, because nothing downstream is edited.
-- **One new path:** a slot written in whole days or weeks with a hidden day inside is shared by its
-  shown days. That is #6925.
+- **Timeline's timed axis** retains its DST-aware slots and exact projection.
+- **Timeline's day axis** groups visible days independently of snaps. Calendar weeks and the v7
+  multiples-of-seven exception keep their calendar boundaries. B1 and B3 change the grouping,
+  and B4 rounds up the axis end without extending the view.
 - **TimeGrid keeps its projection, with one number changed:** the denominator is the slats' real
   span. Where the slot divides the hours that is the same integer as today's. Where it doesn't, the
   result is exactly what today's code gives on the axis whose maximum is the last slat's end.
@@ -47,8 +44,8 @@ is wrong and a bug below says so.**
 Left out, and why (details below):
 
 - **B6** (a date inside a month or year slot is placed by 30-day months) is **not fixed here.** Its
-  fix is inside the one function every day-axis coordinate passes through. Only the now indicator
-  with snapping off, and the first scroll, see it.
+  existing projection remains a separate question for the default path. New precision modes need
+  exact calendar boundaries. See step 6a before enabling those modes on month and year axes.
 - **Mixed-unit slots** (`{ months: 1, days: 15 }`), **slots of part days** (`{ days: 2.5 }`) and
   **snaps of part of a day** get no new rules. The first two keep today's rough arithmetic. The
   third fall back to the slot.
@@ -57,14 +54,82 @@ Left out, and why (details below):
 This fixes the two bugs the second pass reported, three that lose events (B3, B4, and B9's
 `slotMaxTime` form), and four smaller ones.
 
-The third review kept this model and upheld the one dispute (TimeGrid's minimum-height floor: one
-floor, no new placement rule). It asked for five local changes. All five are applied as it stated
-them: see the next section.
+The third review upheld one minimum-height floor for TimeGrid. Its five changes are recorded
+under [What the third review changed](#what-the-third-review-changed).
 
 **Size.** Earlier versions counted on deleting the table and one of the two projections. This one
-keeps both, so expect the scheduler bundle to grow a little: the shared-slot path, the hit's cut, and
-#7930's guards. Each step measures it. This phase is for correctness and for handing FullGrid what it
+keeps both. Measure the cost of the date map, precision options, hit clipping and #7930 guards
+at each step. This phase is for correctness and for handing FullGrid what it
 will ask for, not for bytes.
+
+## Slot precision and day grouping
+
+**Decided 2026-12-28** ([decision record](decisions/5-phases-1-to-4.html#p2-shared-slot),
+[calendar examples](timeline-hidden-days.html)). This replaces the reviewed proposal to keep
+every original pair and stretch Friday and Monday into separate columns.
+
+### What each option owns
+
+- `slotDuration` forms the columns of Timeline and Resource Timeline or the rows of TimeGrid.
+- **`slotPrecision: 'auto' | 'slot' | 'day' | 'time'`** is a new v7 option on all three.
+  The default is `'auto'` in both releases. It sets the displayed extent of events and the position
+  of the now indicator. Stored event dates, fetch ranges and public date values stay intact.
+- `snapDuration` sets interaction steps. Varying it alone must leave slot membership, header and
+  body widths, event positions and the indicator unchanged. Resolve hits from the displayed axis.
+
+| Precision | Event bounds | Indicator when following precision |
+|---|---|---|
+| `'auto'` | Keep existing event rounding. Exact on timed axes, otherwise the unit written in the duration (day, week, month or year). | Start of that unit, or actual time on timed axes. |
+| `'slot'` | Expand to full slots touched. An exclusive end on a boundary stays there. | Start of the containing slot. |
+| `'day'` | Whole visible days on day or coarser axes, respecting `nextDayThreshold`. Exact on timed axes. | Start of the day, or actual time on timed axes. |
+| `'time'` | Actual times, including fractions of days. | Actual time. |
+
+In a two-day column a one-day bar fills half under `'auto'` and all under `'slot'`. On a 12-hour
+TimeGrid the default shows actual appointment times. `'slot'` fills the shift. In a calendar week,
+`'auto'` fills the week, `'day'` shows Wednesday alone, and `'time'` can show just Wednesday afternoon.
+
+### Indicator compatibility
+
+| v7 `nowIndicatorSnap` | v7 `slotPrecision` | Result |
+|---|---|---|
+| `'auto'` (default) | `'auto'` (default) | Preserve the legacy indicator rule and update cadence, including hourly Timeline. |
+| `'auto'` | `'slot'`, `'day'` or `'time'` | Follow the chosen precision. |
+| Explicit `true` or `false` | Any | Honor legacy unit snapping or exact tracking respectively. Only the indicator has this override. |
+
+Deprecate `nowIndicatorSnap` in v7. An omitted value and an explicit `'auto'` are identical.
+With hourly Timeline slots at 10:35, the default event at 10:15–10:45 keeps those edges and the
+line stays at 10:00. Opt into `'time'` for a 10:35 line. Preserve v7's default hook values and
+timer behavior as well as the pixels.
+
+In v8 remove `nowIndicatorSnap`. The line always follows precision, moving to 10:35 by default
+in that example. Derive past/future state from actual now independently of the line's coordinate.
+Keep the same event defaults. An app that used a separate indicator override should review it
+during migration, since conflicting event and indicator precision will no longer be selectable.
+
+### Day grouping on Timeline
+
+| Duration | v7 | v8 |
+|---|---|---|
+| Positive whole `{ days: N }`, N not divisible by seven | N visible days | N visible days |
+| `{ days: 7 }`, `{ days: 14 }` and other positive multiples of seven | N calendar days from the view start | N visible days |
+| `{ weeks: 1 }` | Calendar week aligned to `firstDay` | Same |
+
+Use the unit as specified (`specifiedWeeks`). Converting seven days to one week would also
+change alignment and automatic rounding. The v7 exception affects counting only. All columns
+remain equal width. In day and week columns, visible days split the available width equally.
+Starting Monday January 5, 2026 with weekends hidden, two-day columns hold 5+6, 7+8, 9+12,
+13+14 and 15+16. Seven-day columns start on January 5 and 12 in v7, January 5 and 14 in v8.
+The change to non-week multiples can move events and headers in v7.
+
+For [#6925](https://github.com/fullcalendar/fullcalendar/issues/6925), recommend this configuration
+in both releases. Set `firstDay` to match the desired week boundary.
+
+```ts
+slotDuration: { weeks: 1 },
+slotPrecision: 'day',
+snapDuration: { days: 1 },
+weekends: false,
+```
 
 ## Run again on 7.2.0
 
@@ -273,10 +338,10 @@ Three more forms of the same miscount:
 - **A snap of months that starts on a hidden day.** 2026 in quarter slots with month snaps and
   weekends hidden: February, March, August and November start on a weekend, their snaps are hidden,
   and 4 slots are counted as 2.67.
-- **With no `snapDuration`, the count is right and the hidden day keeps an empty share.** Two weeks
-  from a Monday in 2-day slots with weekends hidden: Friday is drawn in the first half of its slot
-  and the second half, Saturday's, is empty. Nothing breaks. It is the same "7 where there are 5"
-  that #6925 describes, and the fix changes it. Question 3 for Adam.
+- **With no `snapDuration`,** a two-day slot starting on Friday can show Saturday's event even
+  with weekends hidden. The next pair starts on Sunday and loses Monday (B3). With daily snaps,
+  Monday can appear beside Friday while a click below Monday reports Saturday. See the
+  [branch screenshots](timeline-hidden-days.html).
 
 ### B2. TimeGrid: a slot that doesn't divide the visible hours
 
@@ -486,9 +551,9 @@ it still doesn't (part 4).
   3,611,888 hits, all with such a snap ("Run again on 7.2.0"). Not caused here and not changed here.
 - **A header label's width is divided by `slotsPerLabel`** even when the label spans fewer slots (the
   10:00 label above one 15-minute slot). That is pixel sizing, held for FullGrid.
-- Two known bugs in the same file have `it.fails` specs already and are not part of this plan: #7026
-  (`slotDuration: { days: 14 }` isn't aligned to weeks) and #4937 (`slotHeaderInterval` of a month
-  over day slots). Both are in the option checks, which step 3 makes one function.
+- For #7026, day durations retain the view start. Replace the `it.fails` expectation that
+  `slotDuration: { days: 14 }` must align to `firstDay` with a passing distinction between days
+  and weeks. The separate `slotHeaderInterval` question and #4937 remain outside this change.
 
 ## What earlier plans settled
 
@@ -568,12 +633,15 @@ the old profile staying (`visible-range/date-profile-locks.ts:289`).
 
 ### Which path each axis takes
 
+This table covers default precision. Step 6a describes explicit modes.
+
 | Axis | Path | Bug |
 |---|---|---|
 | Timeline, timed (slots shorter than a day) | **Today's. No function is edited:** `buildTimeAxis`, `computeMsSlotCoverage`, `msToCoord`, `sliceMoments`, `slot.range`. A hit's dates are today's lines, moved. | none |
 | Timeline, day axis: the same slots and the same table as today | **Today's.** `computeDateSnapCoverage`, `dateToCoord` and `computeSegHorizontals` are not edited, and they are given the same numbers. | none |
-| A slot written in whole days or weeks, with a hidden day inside | **New:** its shown days share it. | B1, #6925 |
-| A slot whose first day is hidden and another isn't | The slot exists. Arithmetic today's. | B3 |
+| Whole-day groups crossing hidden dates | Accumulate visible days, including across weekends. | B1, B3 |
+| Calendar weeks and v7 day multiples of seven | Keep the calendar span and divide it among visible days. | B1, #6925 |
+| A calendar span whose first day is hidden and another isn't | The slot exists. | B3 |
 | A snap of months that starts on a hidden day | The snap counts. Arithmetic today's. | B1 |
 | The slot count | `slots.length`. | B1 |
 | The range ends inside a week, month or year | One more slot. Arithmetic today's. | B4 |
@@ -587,8 +655,8 @@ the old profile staying (`visible-range/date-profile-locks.ts:289`).
 "The same slots and the same table" is the test of unchanged geometry, and step 4 runs it: the old
 builder and the new one, side by side, on random options. Equal means all of: the slots, the table,
 both counts, the range, the snap in effect, the snaps per slot, and no slot with `shownBefore`. Where
-the two profiles are equal, nothing after them is edited, so nothing after them can differ. Where they aren't, the step names which bug
-above made the difference, and a difference with no bug stops it.
+the profiles are equal, verify identical downstream results. Otherwise account for each change
+by the new grouping rule or a listed bug.
 
 ### 1. A slot bound has one reading
 
@@ -676,149 +744,56 @@ becomes what `'-24:00'` is today, that included.
 
 ### 2. Timeline's day axis: what the slots and the table are built from
 
-The profile keeps every field it has. A slot gains one:
+Build the slot boundaries before doing any snap arithmetic. Keep the existing projection on
+unchanged axes. The following replaces the prototype's fixed stride for every day slot.
+
+1. **Classify the duration.** Only positive whole-day durations without a month, year or time
+   component qualify. Preserve the distinction between explicit weeks and days. Exclude explicit
+   weeks and, in v7 only, multiples of seven from visible-day counting. Keep existing single-day
+   behavior. Mixed and fractional slots stay on the old path.
+2. **Visible-day groups.** Walk civil dates with `addDays` and the generator's `isHiddenDay`.
+   Start each column at its first shown date. Close it after N shown dates, skipping intervening
+   hidden dates. For Friday + Monday, the column starts Friday and ends Tuesday exclusive.
+   A partial last group still occupies a full column. Reserve the remaining positions without
+   extending the view or searching indefinitely for future visible dates. No hit in that padding.
+3. **Fixed calendar spans.** Step weeks from the aligned week boundary and v7 seven-day multiples
+   from the view start. Keep the nominal start even when hidden. Include a slot if any of its days
+   is visible (B3). For weeks, months and years include a final partial slot (B4). In day and week
+   slots give hidden days zero width. Preserve the existing month/year projection by default (B6).
+4. **Index by actual dates.** For a regrouped axis keep ordered slot starts, exclusive ends and
+   the visible dates in each group. A prefix count (`shownBefore`) can map each civil boundary to
+   the number of shown days before it. Use the same map in both directions. Once a hidden day has
+   shifted the grouping, even later columns with no hidden day can have different start dates.
+   Use the actual starts for headers, keys, scroll and slicing throughout that axis.
+5. **Count.** `slotCnt = slots.length`. Keep the legacy snap table where its indexing still applies,
+   including calendar snaps starting on hidden days. A snap of part of a day still falls back to the
+   slot. Do not divide a snap count by a nominal duration to infer the number of columns.
+
+**Where a date falls.** In `computeDateSlotCoverage`, look up the containing column by its actual
+boundaries on regrouped axes. The old snap table cannot locate the Monday half of a Friday column.
+Use the same projection for fixed day/week spans with hidden dates. The denominator is N for
+visible-day groups, including a partial last group, and the shown count of the full span for
+fixed day/week columns. Keep calendar slots that straddle the view whole per B5.
 
 ```ts
-// timeline/timeline-date-profile.ts
-export interface TimelineSlot {
-  key: string
-  date: PlainMs
-  range?: ZonedRange // a timed slot's moments, as today
-  isMajor: boolean
-  // Only on a slot of whole days with a hidden day inside: how many of its days are shown before
-  // each of its days, and, last, how many it holds
-  shownBefore?: number[]
-}
+// In a mapped column. A hidden day contributes zero, including its fractional part.
+const before = shownBefore[dayIndex]
+const dayWidth = shownBefore[dayIndex + 1] - before
+return slotIndex + (before + dayWidth * dayFraction) / capacity
 ```
 
-Today two loops walk the axis, one stepping `slotDuration` and one stepping `snapDuration`, and each
-asks whether the day it stands on is hidden. One loop replaces them, and asks about the whole slot:
+Use exact integers for full column edges. A hidden gap between columns collapses to their common
+edge. At either end clamp to the covered extent, excluding empty padding. The slicer's visibility
+guard compares the two mapped endpoints, so a hidden-only event at day precision has no segment.
+For unchanged axes retain `computeDateSnapCoverage(...) / snapsPerSlot` in its original order and
+verify equal results for different valid snap choices. Never use that shortcut on regrouped axes.
+Keep `dateToCoord` as coverage times slot width.
 
-```ts
-// in buildTimelineDateProfile, for a day axis
-// whole days only: a slot of 2.5 days steps two days and divides by 2.5, and keeps today's arithmetic
-const isDaySlots = !slotDuration.years && !slotDuration.months && isInt(slotDuration.days) && slotDuration.days > 0
-let normalizedEnd = normalizeDate(dateProfile.renderRange.end, tDateProfile, dateEnv)
-let snapCnt = 0
+Share `countShownBefore(slot, date)` between projection and hit clipping. For a civil midnight
+read its prefix count. For an interior time interpolate between neighboring counts as above.
+Clamp to zero before the first day and the final count after the last day.
 
-if (normalizedEnd < startOfDay(dateProfile.renderRange.end)) { // the range ends inside a week, month or year (B4)
-  normalizedEnd = dateEnv.add(normalizedEnd, createDuration(1, largeUnit))
-}
-
-for (let date = normalizedStart; date < normalizedEnd;) {
-  const end = dateEnv.add(date, slotDuration)
-  const shownBefore = [0]
-  let shown = 0
-
-  for (let day = date; day < end; day = addDays(day, 1)) {
-    if (!dateProfileGenerator.isHiddenDay(day)) {
-      shown += 1
-    }
-
-    shownBefore.push(shown)
-  }
-
-  for (let i = 0; i < snapsPerSlot; i += 1) {
-    snapDiffToIndex.push(shown ? snapCnt + i : snapCnt - 0.5) // x.5 marks a hidden snap, as today
-  }
-
-  if (shown) { // a slot is there if any of its days is shown (B3)
-    const slot = buildSlot(markerKey(date), date)
-
-    if (isDaySlots && shown < shownBefore.length - 1) { // B1
-      slot.shownBefore = shownBefore
-    }
-
-    slots.push(slot)
-    snapCnt += snapsPerSlot
-  }
-
-  date = end
-}
-
-tDateProfile.slotCnt = slots.length
-```
-
-What it changes, and nothing else:
-
-- **A slot exists if any of its days is shown** (B3). Today: if its first is.
-- **Every shown slot has `snapsPerSlot` entries in the table,** so `snapCnt` is always
-  `slots.length * snapsPerSlot` and `slotCnt` is `slots.length` (B1's count). Today a snap is counted
-  by its own first day, and the table stops at the range's end, not the last slot's.
-- **The end rounds up** to the week, month or year (B4).
-- **A snap of part of a day is refused** where the snaps are worked out: `snapsPerSlot` is `null`, so
-  the slot is the snap, as for a snap that doesn't divide the slot.
-- **Only a slot of whole days is shared.** Run: five days from January 5 in slots of 2.5 days with
-  Thursday hidden. The slots are January 5, 7 and 9, and the table is `[0, 1, 2]`, today and here. No
-  slot gets `shownBefore`, so the January 9 event is at 160 to 200 px, as today, and every position on
-  the axis has today's bits.
-
-On an axis with nothing hidden inside a slot, no first day hidden, and a range that ends on a slot,
-this builds what today's two loops build: the same slots, the same table, the same counts. In B1's
-calendar it builds two slots and `[0, 1, 2, 3]` where today has `[0, 0.5, 1, 2]`. In finding 1's it
-builds `[0, 0.5, 1]`, as today.
-
-**Where a date falls.** `computeDateSnapCoverage` is not edited. One function is added below it, and
-`dateToCoord` calls it in place of doing the division itself:
-
-```ts
-// timeline/slot-coverage.ts
-
-// How many slots come before a date, on a day axis
-export function computeDateSlotCoverage(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
-  const { slots, snapsPerSlot } = tDateProfile
-  const snapCoverage = computeDateSnapCoverage(date, tDateProfile, dateEnv)
-  const slotIndex = Math.floor(snapCoverage / snapsPerSlot)
-  const slot = slots[slotIndex]
-
-  if (slot && slot.shownBefore) { // its shown days share it (B1)
-    return slotIndex + countShownBefore(slot, date) / slot.shownBefore[slot.shownBefore.length - 1]
-  }
-
-  return snapCoverage / snapsPerSlot // today's line, from dateToCoord
-}
-
-// The slot's shown days before a date. A time inside a shown day counts its share of the day
-function countShownBefore(slot: TimelineSlot, date: PlainMs): number {
-  const { shownBefore } = slot
-  const dayDiff = (date - slot.date) / 864e5
-
-  if (dayDiff <= 0) {
-    return 0
-  }
-
-  const dayIndex = Math.floor(dayDiff)
-
-  if (dayIndex >= shownBefore.length - 1) {
-    return shownBefore[shownBefore.length - 1]
-  }
-
-  return shownBefore[dayIndex] + (shownBefore[dayIndex + 1] - shownBefore[dayIndex]) * (dayDiff - dayIndex)
-}
-```
-
-```ts
-// timeline/timeline-positioning.ts, dateToCoord's day half. Was: snapCoverage / snapsPerSlot * slotWidth
-return computeDateSlotCoverage(date, tDateProfile, dateEnv) * slotWidth
-```
-
-On a slot with no `shownBefore` that is the same division and the same multiplication, in the same
-order, as today.
-
-On a shared slot there is no result today worth keeping, and three things have to hold. Each was
-checked:
-
-- **A slot's start is its index, exactly.** It comes from the table, which holds whole numbers.
-- **A date at or past its last shown day is `index + 1`, exactly:** `held / held`. So an event that
-  ends on a hidden day at the slot's end meets the next slot's event at the same number.
-- **A hidden day has no width, and a shown one has.**
-
-`computeSegHorizontals`, `msToCoord`, the two now indicators and the scroll code are not edited. The
-day slicer's guard ("is the span entirely hidden?") compares `computeDateSlotCoverage` at its two
-ends, so an event on a hidden day inside a shared slot makes no seg, as on day slots today.
-
-For FullGrid, the first half of `dateToCoord` gets a name. It is today's two branches and no new
-arithmetic:
+For FullGrid, expose both branches through one projection:
 
 ```ts
 // How many slots come before a date
@@ -829,22 +804,17 @@ export function dateToSlot(date: PlainMs, dateEnv: DateEnv, tDateProfile: Timeli
 }
 ```
 
-**Worked examples,** run with the prototype. Positions are in slots.
+**Acceptance examples for the new grouping.** Positions are in slots. The earlier prototype
+kept the original pairs, so these expectations need new tests.
 
-B1's calendar:
+In B1's four-day window (Monday through Thursday, Tuesday hidden), the first column holds
+Monday and Wednesday. Thursday fills half of the second column and the other half is outside
+the view. Monday, Tuesday, Wednesday, Thursday and the Friday boundary fall at 0, 0.5, 0.5, 1
+and 1.5. The axis has two full columns. At 75% of column one a daily snap picks Wednesday.
 
-| | Today | Proposed |
-|---|---|---|
-| Slots | Monday, Wednesday | Monday (holds 1 of 2 days), Wednesday |
-| Monday, Tuesday, Wednesday, Thursday, Friday | 0, 0.5, 0.5, 1, 1.5 | 0, 1, 1, 1.5, 2 |
-| Slot 0, fraction 0.75 | Tuesday (hidden) | Monday |
-| Slot count | 1.5 | 2 |
-
-Monday fills its slot, because it is all the slot holds.
-
-#6925's calendar (7-day slots, day snaps, weekends hidden, from a Monday): each slot holds 5 of 7.
-Tuesday is at 0.2 where today has 0.143, and Friday's end at 1 where today has 0.714. A hit at half a
-slot is Wednesday, where today's is Thursday, and at 0.9 it is Friday, where today's is Sunday.
+For #6925 in v7, seven calendar days starting Monday span five visible weekdays. Tuesday
+starts at 0.2. Friday ends at 1. With daily snaps the middle picks Wednesday and 90% picks
+Friday. In v8 use a calendar week with day precision for the same result.
 
 2026 in quarter slots with month snaps: the same table, so February 1 at 1/3 and March 1 at 2/3, the
 same bits as today. With weekends hidden: today counts 2.67 slots. Proposed: 4 slots, February 1 at
@@ -853,8 +823,8 @@ same bits as today. With weekends hidden: today counts 2.67 slots. Proposed: 4 s
 2026 in month slots with weekends hidden: 12 slots where today has 8. An event on February 10 is
 drawn. August 31 stays 7% into September (B6).
 
-A month of week slots with weekends hidden: 5 slots where today has none. An event on Monday January 5
-fills its week's slot.
+January 2026 in Sunday-aligned week slots with weekends hidden has five slots where today it has
+none. Under automatic precision a Monday January 5 event fills its week's slot.
 
 ### 3. Timeline: which date a position means
 
@@ -884,6 +854,11 @@ export function slotToSnap(
 
   if (!slot) {
     return null
+  }
+
+  // Regrouped day slots use the visible-day map described below, including after a skipped day.
+  if (tDateProfile.usesVisibleDayGroups) {
+    return hitVisibleDayGroup(slot, fraction, tDateProfile, dateProfile)
   }
 
   const localSnapIndex = Math.floor(fraction * snapsPerSlot) // today's line
@@ -965,6 +940,16 @@ export function slotToSnap(
 }
 ```
 
+**`hitVisibleDayGroup` contract (proposed implementation, separate from the API decision).** For a group of capacity N, find
+`floor(fraction * N)` in the column's ordered visible dates. Reject padding or an inactive date.
+A one-day snap returns that date up to the next civil midnight. With the default whole-column
+snap, the Friday–Monday pair returns Friday through Tuesday exclusive. For a smaller integral
+day snap, group visible positions by that step within the column. Return the first included
+date through the day after the last, clipped to active and render bounds. Return the matching
+visible indices as `start` and `end` with `of: N`. Hidden interior dates remain inside a single
+contiguous date range. No position starts a hit on a hidden day. Exercise this contract in
+both directions. The code below the early return covers calendar spans and unchanged axes.
+
 Read by case:
 
 - **A timed slot:** today's lines. Nothing else applies to it.
@@ -981,11 +966,12 @@ Read by case:
     the drawing it would have no cell and couldn't be picked. With `validRange.start` on January 31
     in a year of month slots, the cell is the last 1/31 of the slot, and a pointer at 99 of 100 px
     gets January 31. The same for August 31 and December 31, in both directions.
-- **A shared slot:** the pointer picks the shown day drawn under it, then the snap that day is in. So
-  where the drawing changed, hits follow it. This is the one place a hit that is valid today can
-  change: eight days from Monday January 5, 4-day slots, 2-day snaps, Tuesday hidden, 40% into the
-  first slot. Today Monday to Wednesday. Proposed Wednesday to Friday, because Monday now ends at a
-  third and Wednesday is drawn there. Whether a day can be picked is tested with whole numbers.
+- **A fixed calendar span with hidden days:** look up the visible date under the pointer,
+  then its calendar snap. In a seven-calendar-day column with weekends hidden, a daily snap
+  at 90% picks Friday. The following Monday belongs to the next column.
+- **A visible-day group:** derive both the date and its rectangle from the visible-day map.
+  With Tuesday hidden, four-day groups and two-day snaps, 40% into the first column lands
+  on Wednesday in the Monday + Wednesday snap.
 
 The pixel half is today's `computeTimelineHitData`, with the snap's cell in place of the snap index:
 
@@ -1024,6 +1010,8 @@ Examples, run:
 | 2026, month slots, `validRange.end` Feb 2 | February, 1% in | Feb 1 to Mar 1, thrown away | Feb 1, the first 1/28 |
 
 ### 4. Timeline: slicing and flags
+
+This section describes the compatibility path with automatic precision. See step 6a for overrides.
 
 - **The timed slicer (`sliceMoments`) is not edited.**
 - **The day slicer** is today's, with two changes, and one more to what it is given (below). Its guard compares `computeDateSlotCoverage`. And
@@ -1095,9 +1083,10 @@ Run, March 2026 in week slots with `slotMaxTime: '26:00'`:
 
 ### 5. Header cells and slot hooks
 
-`cellRows` is built as today. A cell's key, text, `data-date`, `isToday` and the hook's `date` come
-from the slot's own date, its first day, shown or not, so a recovered slot lines up with its
-neighbors.
+Use the slot's own start for the key, text, `data-date`, `isToday` and hook `date`. For calendar
+spans this is the nominal start even if hidden. For visible-day groups use the first visible date
+(Friday for Friday + Monday). Derive spans from the grouped columns. Do not infer a new label
+from elapsed calendar days across a skipped weekend.
 
 Two things read a different day, on a day axis: **the slot's first shown day in the active range.**
 
@@ -1105,7 +1094,7 @@ Two things read a different day, on a day axis: **the slot's first shown day in 
   first week slot of a month that starts midweek is marked disabled though its days can be seen and,
   after step 6, picked. `isPast` and `isFuture` are off for a disabled slot (`timeline/slot-meta.ts:31`)
   and so come on for a slot this enables, still judged by the slot's own date.
-- **A nav link** goes to that day. A slot of Sunday and Monday with Sundays hidden links to Monday.
+- **A nav link** goes to that day. A week starting on hidden Sunday links to Monday.
   January in 7-day slots with `validRange.start` on January 3: the first header links to January 3,
   not January 1. A disabled slot has no link, as today.
 
@@ -1335,7 +1324,9 @@ reading.
 
 ## Checked with a prototype
 
-The model above was written as a prototype and run against today's functions in Node. The scripts are
+**Historical results.** The reviewed prototype kept calendar pairs and did not have `slotPrecision`.
+It was run against today's functions in Node. These numbers do not validate the December 28
+grouping or the new precision options. Repeat the comparisons with the revised expectations. The scripts are
 in the scratchpad, not the repository. The steps run the same comparisons against the real code.
 Nothing here was run in a browser.
 
@@ -1497,6 +1488,10 @@ Two things to know for that adapter:
 
 ## Where the line runs
 
+The file boundaries below cover the original geometry work. Step 6a additionally touches the
+shared option types, view adapters, event projections and indicator policy. Keep the legacy paths
+for automatic precision.
+
 | File | Changes now (the calendar's half) | Held for FullGrid (untouched) |
 |---|---|---|
 | `datelib/duration.ts`, `store/CalendarStore.ts` | `toTimeOfDay` and its two memos | |
@@ -1520,7 +1515,9 @@ Two things to know for that adapter:
 
 ## What stays
 
-- Every public option and its value, `CalendarApi` and the view object's types, and the rendered DOM
+For v7 with automatic precision, apart from the listed bug fixes and new day grouping, preserve
+
+- Every existing public option and its value, `CalendarApi` and the view object's types, and the rendered DOM
   and class names, except in the calendars the bugs above describe.
 - Every event coordinate, to the bit, and everything placement makes of it, on every axis today gets
   right.
@@ -1531,7 +1528,7 @@ Two things to know for that adapter:
 - `normalizeRange`, and so how an event is rounded on week, month and year slots.
 - Where a date falls inside a month or year slot, and everything about a mixed-unit one.
 - The automatic choice of `slotDuration`, `slotHeaderInterval` and header formats, and its warnings.
-- Slot keys and header cell keys, so nothing remounts.
+- Slot and header keys on unchanged axes. Regrouped columns follow their actual first dates.
 - `DateProfileGenerator`, its steps and its memo key.
 
 ## Alternatives considered
@@ -1588,6 +1585,10 @@ Every comparison named in a step is exact, on every number, and runs through the
    - Each bug as `it.fails`, in a browser where it shows:
      - B1: the canvas as wide as its slats; a click reporting a shown day; #6925's calendar, with
        five days to a slot; quarter slots with month snaps and weekends hidden.
+     - B1/B3: two weeks from January 5, weekends hidden. Check all five pairs, including
+       Friday + Monday, the missing Monday event, a Saturday-only event and the next header
+       on Tuesday. Repeat with default and daily snaps, comparing the actual grid lines and bars.
+       Pin v7 seven- and fourteen-day groups from a Wednesday, contrasted with aligned week slots.
      - B2: an event's top on its line; `scrollTime` and the now indicator on theirs; a selection
        ending at `slotMaxTime`; no hit below the maximum line. Geometry added to
        `time-slots/slot-duration.ts`'s odd counts.
@@ -1680,17 +1681,19 @@ Every comparison named in a step is exact, on every number, and runs through the
      week, month or year are drawn (B4), and that every shown day can be picked (B5).
 
    Timed axes are not edited, and the DST specs must pass unchanged. Expected DOM changes: calendars
-   with a hidden day inside a slot of several days; the canvas width where slots were miscounted
+   regrouped across hidden days, including subsequent headers and keys; the canvas width where slots were miscounted
    (three days in 2-day slots with day snaps: 2 slots wide, was 1.5, and that expectation and its
    snapshot change here); slots that start on a hidden day; event end classes on week, month and year
    slots with hidden days.
 5. **Timeline: which date a position means** (part 3, without the cut). `computeSnapRange` becomes
    `slotToSnap`. Fixes B1's click. Through `computeTimelineHitData`, against the old function:
    - timed hits equal, the pinned dead areas included;
-   - on a slot that holds all its days, a hit that is valid today is equal, rect included. The one
+   - on unchanged geometry, a hit that is valid today is equal, rect included. The one
      exception: the right-to-left edge hit that reports a hidden day today;
-   - on a shared slot, hits are not compared with today's. Every shown day is reached from the
-     middle of where it is drawn, and the hit holds it.
+   - on regrouped axes and fixed spans with hidden days, hit each active day at its center.
+     Exercise Friday and Monday independently with daily snaps and together with default snaps,
+     hidden weekdays, RTL, a partially filled last column and a range cut. Check the date and
+     rectangle. No hidden day can be the start of a hit.
 6. **The ends of the range** (B4, B5; parts 2, 3, 4 and 5). Four changes, together:
    - the axis's end rounds up;
    - on an axis extended that way, the event framing stops at the render range's end, before events
@@ -1720,8 +1723,33 @@ Every comparison named in a step is exact, on every number, and runs through the
    - every snap with a day that can be picked is reached by a pointer inside its cell, the cell
      worked out apart from the code. A snap that can be picked and can't be reached fails the step.
 
-   Its own step because Adam may choose the other fix (question 2), which is a change to the date
-   profile and not to the axis.
+   Decided 2026-12-28. Keep the view dates unchanged and draw the full edge slots.
+
+**6a. Display precision in v7** (after steps 2 and 6).
+
+- Add the option to the shared public types, refiners and defaults. Resolve the policy once for
+  both Timeline views and TimeGrid. Keep alignment separate from event rounding. Feed the same
+  display boundaries to screen and print placement, background events and drag mirrors.
+  Preserve original data for hooks and edits. Apply rounding before overlap placement and
+  minimum pixel sizes. Do not change the step used to select, drag or resize.
+- For `'slot'` use actual boundaries, including regrouped columns and DST transitions. For `'day'`
+  on a week, bypass whole-week expansion. For `'time'` preserve actual endpoints before the
+  day slicer would discard the hours. Round only for display. Resolve the indicator according
+  to the v7 precedence table, including on view and option changes.
+- Validate exact positioning inside months and years before shipping. Use actual calendar
+  boundaries for fine detail, including leap February, August 31, hidden dates, quarter slots
+  and calendar systems with varying month lengths. The 30-day approximation in B6 cannot
+  serve this path. The separate B6 question concerns changing the existing default projection.
+- Check all four modes with each indicator override and with both options omitted. Pin the
+  10:35 example, timer wakeups, `isPast` and `isFuture`, weekly Wednesday and 12-hour shift
+  examples, a boundary end, overlaps after expansion, DST, RTL and option updates. Confirm
+  that changing only `snapDuration` preserves the drawing. Compare v7 defaults to the baseline.
+
+**v8 migration (outside the v7 implementation).** Remove the compatibility branch for day multiples
+of seven, the deprecated option and its override logic. Keep the display defaults for events.
+Test that January 14 starts the second seven-visible-day slot, that week alignment still honors
+`firstDay` and that actual past/future status is independent of rounding the indicator.
+
 7. **MultiMonth's month profiles** (part 9). Both versions run on random profiles (months, hidden days,
    `fixedWeekCount`, `showNonCurrentDates`, `validRange`) and on generators that override
    `skipHiddenDays` and ones that override `trimHiddenDays`, and must be equal. No DOM change.
@@ -1738,14 +1766,13 @@ Every comparison named in a step is exact, on every number, and runs through the
    option and by props, for events and for resources.
 
 Steps 1 and 7 depend on nothing else here. Step 2 depends on nothing else either. Steps 3 to 6 are in
-order. Step 8 depends on phase 4, not on the others.
+order. Step 6a follows steps 2 and 6. Step 8 depends on phase 4, not on the others.
 
 ## Risks
 
 - **A changed formula changes the last bit of a coordinate, and a floor turns that into a layout.**
-  This is what the last two versions got wrong. Now the day axis's formula is not edited, the timed
-  axis's isn't either, and TimeGrid's has one operand changed to a number that is equal wherever
-  today is right. The comparisons in steps 2, 4, 5 and 6 are exact, include placement results, and
+  This is what the last two versions got wrong. The unchanged day and timed paths keep their formulas.
+  TimeGrid changes one operand, equal wherever today's result is right. The comparisons in steps 2, 4, 5 and 6 are exact, include placement results, and
   run against the real code. The DOM snapshots round to 0.1 px, so they would not catch a bit; the
   comparisons do.
 - **The builder is where the risk moved.** If the new loop makes a different table on an axis today
@@ -1755,8 +1782,8 @@ order. Step 8 depends on phase 4, not on the others.
   timed function is edited. A hit's timed lines move into `slotToSnap` unchanged.
 - **Hidden days from a custom generator.** The builder and `slotToSnap` must read
   `dateProfileGenerator.isHiddenDay`, not the option, so an override applies as it does today.
-- **Render-hook counts.** B3 and B4 add slots that weren't drawn, so slot hooks run more in those
-  calendars. Everywhere else the counts must not rise.
+- **Render-hook counts.** B1 can regroup columns and B3 and B4 recover missing slots. Expect
+  different slot hook counts there. Everywhere else the counts must not rise.
 - **Walking a slot's days.** The builder now looks at every day of every slot, once, where today it
   looks at one. A year of month slots is 365 checks.
 - **B1's fix changes what some calendars look like,** more than the count: a slot with a hidden day
@@ -1781,14 +1808,15 @@ order. Step 8 depends on phase 4, not on the others.
 
 - B1 to B5, B8 and B9 fixed as far as the answers below allow, each with a spec that failed before.
   B7 fixed in step 8. B6 and B10 on record as `it.fails`.
-- No other DOM change in the snapshots, and no render-hook count higher outside the fixed calendars.
-- Every event coordinate, and every placement result, equal to the bit on the axes today gets right,
+- With default options, no other DOM change in the snapshots, and no render-hook count higher outside the fixed calendars.
+- Every event coordinate and placement result equal to the bit on unchanged axes with default precision,
   in the comparisons against the real code.
 - No pointer over a shown, active day without a hit, no snap that can be picked and can't be
   reached, and no event with a shown day in the view left undrawn, outside slots of mixed units or
   part days.
 - No event from after the view's last day drawn in a slot that sticks out past it.
-- No file in the "held" column changes beyond the lines listed.
+- No file in the "held" column changes beyond the lines listed. Step 6a passes the precision and
+  compatibility matrix. No new option changes the dates stored on an event.
 - min+gzip measured at every step against step 0. Expect a small rise in the scheduler bundle, and in
   the standard one by step 1's function and step 8's guards.
 
@@ -1798,13 +1826,15 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 - **The release's changelog:** B1 (#6925), B2, B3, B4, B5, B8, B9 and #7930 as fixes, naming the
   options that show them.
-- **`date-display/slotDuration.md`:** on a timeline, a slot of several whole days is shared equally by
-  its shown days. In a time grid, a slot that doesn't divide the visible hours leaves the last one partly
-  unused.
+- **`date-display/slotDuration.md`:** document visible-day grouping, the v7 exception for
+  multiples of seven and the v8 migration to `{ weeks: 1 }` with `slotPrecision: 'day'` for
+  weekly columns. In TimeGrid, the final slot can be partly unused.
+- **`slotPrecision` and `nowIndicatorSnap`:** document the four modes, v7 defaults and precedence,
+  deprecation, and the v8 hourly indicator change. Include the #6925 configuration above.
 - **`date-display/slotMaxTime.md`, `slotMinTime.md`:** the same note for the time grid, that a
   selection never ends past `slotMaxTime`, and that a bound is a time of day however the Duration is
   written (half a day is noon; a month counts as 30 days).
-- **`date-display/hiddenDays.md`, `weekends.md`:** timeline slots of a week or longer.
+- **`date-display/hiddenDays.md`, `weekends.md`:** Friday + Monday, seven days versus a week.
 - **`event-dragging-resizing/snapDuration.md`:** on a timeline, a snap starts on its first shown day
   and stops at the valid range; a snap of part of a day is not used.
 - **The event render hooks' `isStart` and `isEnd`:** on week, month and year slots, a hidden day at
@@ -1830,9 +1860,7 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
    step of its own after step 6: the event framing stops at the valid range and at the view's first
    day.
 
-### Both sides agree. Say if you don't
-
-The plan proposes each of these and the review agrees.
+### Decided 2026-12-28
 
 2. **B4 and B5: a slot that sticks out of the view is cut, and the view's dates don't change.** The
    slot is drawn whole, as the first week slot of a month is today, and only its days inside the view
@@ -1840,11 +1868,12 @@ The plan proposes each of these and the review agrees.
    `datesSet`, the fetch range, the title and navigation don't move. The existing `it.fails` specs
    expect the other fix, where the active range grows to the slots (March 1 to April 5). That
    changes all four and makes neighboring pages overlap, and those two specs are replaced.
-3. **A slot of several days with a hidden day inside is shared by its shown days, with a
-   `snapDuration` or without.** Today, without one, Friday is drawn in half of its
-   Friday-and-Saturday slot and the other half is empty. After, Friday fills it. That is what #6925
-   asks for with snaps, and one rule is simpler than two. It changes how those calendars look, and
-   an event only on the hidden day is no longer drawn in the empty half.
+3. **Visible-day grouping and `slotPrecision`.** [Decision and release rules](#slot-precision-and-day-grouping).
+   Friday and Monday share a two-day column. In v7 only, day multiples of seven retain their
+   calendar span. Preserve the hourly indicator when both options are automatic in v7.
+
+### Remaining recommendations from the review
+
 4. **B6 is left alone, with `it.fails` specs.** A now indicator a few pixels off inside a month slot
    with snapping off, and events lost on slots of mixed units (`{ months: 1, days: 15 }`) or part
    days (`{ days: 2.5 }`). What is fixed here is the hit: a month the range cut can be picked.
@@ -1861,8 +1890,8 @@ The plan proposes each of these and the review agrees.
 
 ## For a last look
 
-The third review was the last full one. Its five blockers are applied as stated, so by its own terms
-nothing here needs another pass. Two things in this revision it has not seen, both described under
+The reviews predate the new grouping and precision decision. Recheck the date map and its inverse,
+the v7 timer behavior and month/year detail. Two earlier changes also postdate review, described under
 "What the third review changed":
 
 1. The framing's cut is taken only on an axis whose end was extended, with the mixed-unit case that
