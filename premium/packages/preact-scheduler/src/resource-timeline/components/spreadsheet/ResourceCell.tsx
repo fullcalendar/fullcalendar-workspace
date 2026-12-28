@@ -10,7 +10,7 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, createElement, memo, useMemo, type Ref } from 'react'
+import { type ReactNode, memo, useMemo, type Ref } from 'react'
 import { getResourceApi } from '../../../resource/api/ResourceApi'
 import { Resource } from '../../../resource/resource'
 import { ResourceIndent } from './ResourceIndent'
@@ -28,18 +28,17 @@ export interface ResourceCellProps extends AriaCellInput {
   hasChildren: boolean
   isExpanded: boolean
   innerHeightRef?: Ref<number>
-  width: number | undefined
+  width: number | string | undefined
   indentWidth: number | undefined
   borderStart: boolean
   borderBottom?: boolean
-  forPrint?: boolean
 }
 
 const INNER_STYLE = { isolation: 'isolate' } as const // TODO: className
 
 export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps) {
   let context = useViewContext()
-  let { colSpec, forPrint } = props
+  let { colSpec } = props
 
   let renderProps = useMemo(() => refineRenderProps({
     resource: props.resource,
@@ -66,67 +65,66 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     }
   })
 
-  return createElement(
-    forPrint ? 'td' : 'div',
-    {
-      ...buildAriaCellAttrs(props),
-      role: colSpec.isMain ? 'rowheader' : getAriaCellRole(props),
-      'data-resource-id': props.resource.id,
-      ref: renderHookEl.ref,
-      className: joinClassNames(
+  return (
+    <div
+      {...buildAriaCellAttrs(props)}
+      role={colSpec.isMain ? 'rowheader' : getAriaCellRole(props)}
+      data-resource-id={props.resource.id}
+      ref={renderHookEl.ref}
+      className={joinClassNames(
         renderHookEl.className,
         classNames.noMargin,
         classNames.noPadding,
-        !forPrint && classNames.flexCol,
+        classNames.flexCol,
         classNames.alignStart,
-        forPrint && context.options.resourceRowClass,
         classNames.borderlessTop,
         classNames.borderlessEnd,
         !props.borderStart && classNames.borderlessStart,
         !props.borderBottom && classNames.borderlessBottom,
         classNames.crop,
-      ),
-      style: forPrint ? undefined : {
+      )}
+      style={{
         minWidth: 0,
         width: props.width,
-      },
-    },
-    <div
-      ref={innerElRef}
-      className={joinClassNames(
-        classNames.noShrink,
-        classNames.whiteSpaceNoWrap,
-        classNames.flexRow,
-      )}
-      style={INNER_STYLE}
+      }}
     >
-      {colSpec.isMain && Boolean(props.indent) && (
-        <ResourceIndent
-          level={props.indent}
-          indentWidth={props.indentWidth}
-          className={classNames.z2}
-        >
-          {props.hasChildren && (
-            <ResourceExpander
-              isExpanded={props.isExpanded}
-              onExpanderClick={onExpanderClick}
-            />
-          )}
-        </ResourceIndent>
-      )}
-      <CustomContent
-        tag="div"
+      <div
+        ref={innerElRef}
         className={joinClassNames(
-          generateClassName(colSpec.cellInnerClass, renderProps),
-          classNames.z1,
+          classNames.noShrink,
+          classNames.whiteSpaceNoWrap,
+          classNames.flexRow,
         )}
-        renderProps={renderProps}
-        revision={getRevision(renderProps)}
-        generatorName="resourceCellContent"
-        generator={colSpec.cellContent}
-        fallback={renderResourceInner}
-      />
-    </div>,
+        style={INNER_STYLE}
+      >
+        {colSpec.isMain && Boolean(props.indent) && (
+          <ResourceIndent
+            level={props.indent}
+            indentWidth={props.indentWidth}
+            className={classNames.z2}
+          >
+            {props.hasChildren && (
+              <ResourceExpander
+                isExpanded={props.isExpanded}
+                onExpanderClick={onExpanderClick}
+              />
+            )}
+          </ResourceIndent>
+        )}
+        <CustomContent
+          tag="div"
+          className={joinClassNames(
+            generateClassName(colSpec.cellInnerClass, renderProps),
+            classNames.z1,
+          )}
+          renderProps={renderProps}
+          revision={getRevision(renderProps)}
+          generatorName="resourceCellContent"
+          generator={colSpec.cellContent}
+          fallback={renderResourceInner}
+        />
+      </div>
+    </div>
   )
 })
 

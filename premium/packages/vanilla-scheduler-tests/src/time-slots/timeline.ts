@@ -349,8 +349,8 @@ describe('timeline time slots', () => {
 
         try {
           const slotHeaderEl = getSlotEl(calendar.el, '2020-08-09T00:00:00', 'slotHeader')
-          const cropEl = slotHeaderEl.closest('th')!
-          expect(cropEl).not.toBeNull() // print renders a table
+          expect(slotHeaderEl.closest('table')).not.toBeNull() // print renders a table
+          const cropEl = slotHeaderEl.closest('.fg-port')!
           expectCloseTo(slotHeaderEl.getBoundingClientRect().left, cropEl.getBoundingClientRect().left, 1)
         } finally {
           calendar.trigger('_afterprint')

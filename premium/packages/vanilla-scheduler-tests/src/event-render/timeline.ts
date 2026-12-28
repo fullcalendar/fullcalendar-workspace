@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CalendarOptions, EventInput } from 'fullcalendar'
-import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { createCalendarElement, initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { getEventEls, isElVisible, queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { getRectCenter, pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import {
   clickExpander, expectElSpansSlots, expectElSpansTimes, getBackgroundEventEls, getResourceAreaRows,
-  getResourceLane, getSlotLanes,
+  getResourceLane, getSlotLanes, getTimeScroller,
 } from '../lib/models/timeline-layout'
 import { DST_TIMELINE_OPTIONS, FALL_BACK_0200_SLOT, FALL_BACK_SECOND_0130_SLOT, SPRING_FORWARD_DAY } from '../lib/dst'
 
@@ -341,6 +341,63 @@ describe('event rendering in timeline', () => {
       expectNoOverlap(visibleEventEls)
     })
 
+    it('keeps the body of a timeline as tall as its events when navigating', async () => {
+      const calendar = initCalendar({
+        initialView: 'timelineDay',
+        initialDate: '2018-12-13',
+        height: 'auto',
+        events: Array.from({ length: 10 }, () => ({ start: '2018-12-10', end: '2018-12-20' })),
+      })
+      await waitForSettle()
+      const height = getTimeScroller(calendar.el).offsetHeight
+      expect(height).toBeGreaterThan(110)
+
+      calendar.next()
+      await waitForSettle()
+      expect(getEventEls(calendar.el)).toHaveLength(10)
+      expect(getTimeScroller(calendar.el).offsetHeight).toBe(height)
+    })
+
+    // it has a minimum width, but the time comes first
+    it.each([
+      ['timelineDay', 30],
+      ['timelineDay', 150],
+      ['resourceTimelineDay', 30],
+      ['resourceTimelineDay', 150],
+    ])('ends a short event with the time of a %s, with slotMinWidth %i', async (initialView, slotMinWidth) => {
+      const el = createCalendarElement()
+      el.style.width = '600px'
+      const calendar = initCalendar({
+        initialView,
+        initialDate: '2024-01-03',
+        slotMinTime: '09:00',
+        slotMaxTime: '12:00',
+        slotMinWidth,
+        resources: [{ id: 'a', title: 'a' }],
+        events: [{ id: '1', resourceId: 'a', title: 'long title', start: '2024-01-03T11:58:00', end: '2024-01-03T12:00:00' }],
+      }, el)
+      await waitForSettle()
+
+      const [eventEl] = getEventEls(calendar.el, '1')
+      const lastSlotEl = getSlotLanes(calendar.el).at(-1)!
+      expect(eventEl.offsetWidth).toBeLessThan(30) // eventMinWidth
+      expect(Math.abs(eventEl.getBoundingClientRect().right - lastSlotEl.getBoundingClientRect().right)).toBeLessThanOrEqual(1)
+    })
+
+    it('renders a timeline without any slots, when each week starts on a hidden day', async () => {
+      const calendar = initCalendar({
+        initialView: 'timeline',
+        initialDate: '2018-12-13',
+        duration: { weeks: 8 },
+        slotDuration: { weeks: 1 },
+        firstDay: 0,
+        weekends: false,
+      })
+      await waitForSettle()
+      expect(getSlotLanes(calendar.el)).toHaveLength(0)
+      expect(isElVisible(queryPart(calendar.el, 'tableBody')!)).toBe(true)
+    })
+
     // https://github.com/fullcalendar/fullcalendar/issues/5792
     it('grows the body of a timeline without resources to fit its events', async () => {
       const calendar = initCalendar({
@@ -353,7 +410,7 @@ describe('event rendering in timeline', () => {
 
       const eventEls = getEventEls(calendar.el)
       expect(eventEls).toHaveLength(10)
-      const bodyEl = queryPart(calendar.el, 'tableBody')!
+      const bodyEl = getTimeScroller(calendar.el)
       const eventsBottom = Math.max(...eventEls.map((el) => el.getBoundingClientRect().bottom))
       const eventsTop = Math.min(...eventEls.map((el) => el.getBoundingClientRect().top))
       expect(eventsBottom - eventsTop).toBeGreaterThan(110) // taller than contentHeight

@@ -9,6 +9,22 @@ Pixel geometry along the timeline's time axis: slot width, date-to-coordinate, s
 and the reverse, coordinate-to-hit
 */
 
+// undefined until the labels are measured
+export function computeSlotMinWidth(slotsPerLabel: number, slotMinWidth: number | undefined, labelInnerWidth: number): number
+export function computeSlotMinWidth(
+  slotsPerLabel: number,
+  slotMinWidth: number | undefined,
+  labelInnerWidth: number | undefined,
+): number | undefined
+export function computeSlotMinWidth(
+  slotsPerLabel: number,
+  slotMinWidth: number | undefined,
+  labelInnerWidth: number | undefined,
+): number | undefined {
+  return slotMinWidth ??
+    (labelInnerWidth != null ? Math.ceil((labelInnerWidth + 1) / slotsPerLabel) : undefined)
+}
+
 /*
 TODO: DRY with computeSlatHeight?
 */
@@ -27,9 +43,7 @@ export function computeSlotWidth(
     return [undefined, undefined, false]
   }
 
-  if (slatMinWidth == null) {
-    slatMinWidth = Math.ceil((labelInnerWidth + 1) / slatsPerLabel)
-  }
+  slatMinWidth = computeSlotMinWidth(slatsPerLabel, slatMinWidth, labelInnerWidth)
 
   const slatTryWidth = viewportWidth / slatCnt
   let slotLiquid: boolean
@@ -148,7 +162,8 @@ export function msToCoord( // pixels
  * `end - start`, where an ulp cannot render anyway.
  *
  * The one derived endpoint is a seg stretched to `segMinWidth`, which has no
- * projected end to keep.
+ * projected end to keep. It never stretches past the end of the axis, where
+ * there's no time to show, so a short seg there stays narrower than the minimum.
  */
 export function computeSegHorizontals(
   seg: TimelineRange,
@@ -175,7 +190,7 @@ export function computeSegHorizontals(
     let end = endCoord - clipStart
 
     if (segMinWidth && end - start < segMinWidth) {
-      end = start + segMinWidth
+      end = Math.max(end, Math.min(start + segMinWidth, tDateProfile.slotCnt * slotWidth - clipStart))
     }
 
     return { start, end }

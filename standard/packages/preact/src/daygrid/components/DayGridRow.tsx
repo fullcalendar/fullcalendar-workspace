@@ -71,7 +71,7 @@ export interface DayGridRowProps {
   showDayNumbers: boolean
   showWeekNumbers?: boolean
   forPrint: boolean
-  tableMode?: boolean // real tr/td markup, independent of print placement behavior
+  isPrintWeek?: boolean // a week on paper, not TimeGrid's all-day row. see DayGridCell
   borderBottom?: boolean
   className?: string
   role?: string
@@ -105,7 +105,7 @@ re-rendering after size changes. See seg-placement-adapter and print-adapter
 */
 export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   const context = useViewContext()
-  const { cells, tableMode } = props
+  const { cells } = props
   const { options } = context
 
   const [, setRenderCount] = useState(0) // to re-render after measuring
@@ -249,7 +249,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   const fullWeekStr = buildDateStr(context, weekDateMarker, 'week')
   const fillsByCol: ReactElement[][] = cells.map(() => [])
 
-  // Table mode gives this theme-positioned node a row-wide canvas hosted by the first cell.
   const weekNumberNode = (props.showWeekNumbers && !props.cellIsMicro) ? (
     <InlineWeekNumber
       attrs={{
@@ -270,24 +269,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
       renderProps={weekNumberRenderProps}
     />
   ) : null
-
-  if (tableMode && weekNumberNode) {
-    fillsByCol[0].push(
-      <div
-        key="week-number"
-        className={joinClassNames(
-          classNames.fillY,
-          classNames.start0,
-          classNames.pointerEventsNone,
-        )}
-        style={{
-          width: computeSpanWidth(props, 0, cells.length),
-        }}
-      >
-        {weekNumberNode}
-      </div>,
-    )
-  }
 
   appendFillSegs(
     props,
@@ -314,10 +295,8 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
     DAY_GRID_HIGHLIGHT_Z_CLASS,
   )
 
-  const RowTag = tableMode ? 'tr' : 'div'
-
   return (
-    <RowTag
+    <div
       role={props.role as any /* !!! */}
       aria-label={
         props.role === 'row' // HACK
@@ -327,20 +306,19 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
       className={joinClassNames(
         options.dayRowClass,
         props.className,
-        tableMode && classNames.borderless,
-        !tableMode && classNames.flexRow,
-        !tableMode && classNames.rel, // origin for the inline week number
-        !tableMode && classNames.borderlessX,
-        !tableMode && classNames.borderlessTop,
-        (!tableMode && !props.borderBottom) && classNames.borderlessBottom,
+        classNames.flexRow,
+        classNames.rel, // origin for the inline week number
+        classNames.borderlessX,
+        classNames.borderlessTop,
+        !props.borderBottom && classNames.borderlessBottom,
         classNames.isolate,
       )}
       style={{
-        flexBasis: tableMode ? undefined : props.basis,
+        flexBasis: props.basis,
       }}
       ref={handleRootEl}
     >
-      {!tableMode && weekNumberNode}
+      {weekNumberNode}
       {props.cells.map((cell, col) => {
         const printPopover = printPlan
           ? buildDayGridPopoverSegs(
@@ -386,8 +364,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
             isNarrow={props.cellIsNarrow}
             isMicro={props.cellIsMicro}
             borderStart={Boolean(col)}
-            borderBottom={props.borderBottom}
-            tableMode={tableMode}
+            isPrintWeek={props.isPrintWeek}
 
             // content
             fills={fillsByCol[col]}
@@ -416,7 +393,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
           />
         )
       })}
-    </RowTag>
+    </div>
   )
 })
 
@@ -473,7 +450,7 @@ function renderMirrorFgSegs(
         )}
         style={{
           top,
-          width: computeSpanWidth(props, seg.start, seg.end),
+          width: computeSpanWidth(seg.start, seg.end),
         }}
         heightRef={null}
       >
@@ -534,7 +511,7 @@ function renderLevelFgSegs(
           // HACK: a slice with no top is hidden but stays mounted so its height can be measured. Pinning its bottom
           // to the cell's keeps its box from hanging past the last row, which made the grid scroll (#7581)
           bottom: top == null ? 0 : undefined,
-          width: computeSpanWidth(props, slice.start, slice.end),
+          width: computeSpanWidth(slice.start, slice.end),
         }}
         heightRef={sliceHeightRefMap.createRef(key)}
       >
@@ -612,7 +589,7 @@ function renderPrintBandSlots(
             DAY_GRID_EVENT_Z_CLASS,
           )}
           style={{
-            width: computeSpanWidth(props, slice.start, slice.end),
+            width: computeSpanWidth(slice.start, slice.end),
           }}
           heightRef={printSegHeightRefMap.createRef(sliceKey)}
         >
@@ -634,16 +611,12 @@ function renderPrintBandSlots(
   })
 }
 
-function computeSpanWidth(props: DayGridRowProps, start: number, end: number) {
+function computeSpanWidth(start: number, end: number) {
   const span = end - start
   const percentWidth = `${span * 100}%`
 
   // Flex cells have uniform inner widths, so spans must add crossed borders.
-  // Fixed-table cells have uniform outer widths; the borderless first cell's inner
-  // width already includes that space, so no border compensation is needed.
-  const crossedBorderWidth = props.tableMode && start === 0
-    ? 0
-    : Math.max(0, span - 1) * COL_BORDER_WIDTH
+  const crossedBorderWidth = Math.max(0, span - 1) * COL_BORDER_WIDTH
 
   return crossedBorderWidth
     ? `calc(${percentWidth} + ${crossedBorderWidth}px)`
@@ -668,7 +641,7 @@ function appendFillSegs(
         aria-hidden // fills, including bg events, are decorative. hidden from screen readers
         className={joinClassNames(classNames.fillY, classNames.start0, zClassName)}
         style={{
-          width: computeSpanWidth(props, seg.start, seg.end),
+          width: computeSpanWidth(seg.start, seg.end),
         }}
       >
         {fillType === 'bg-event' ?

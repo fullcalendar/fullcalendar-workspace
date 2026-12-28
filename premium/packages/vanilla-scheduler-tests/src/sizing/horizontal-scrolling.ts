@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import classNames from 'fullcalendar/protected-styles'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
@@ -11,15 +10,17 @@ live outside the scrolling columns and must be kept in sync with them.
 */
 describe('timeGrid sizing with horizontal scrolling', () => {
   /*
-  The header's rows are split between the fixed first column and the scrolling columns. Their heights,
-  grouped by row index: [fixed part, scrolling part] each.
+  The header's rows are split between the fixed first column and the scrolling columns. Their cells'
+  heights, grouped by row index, with the first column's first.
   */
   function getHeaderRowHeightsByIndex(root: HTMLElement): { [rowIndex: string]: number[] } {
     const rowEls = Array.from(queryPart(root, 'tableHeader')!.querySelectorAll<HTMLElement>('[role=row][aria-rowindex]'))
     const heightsByRowIndex: { [rowIndex: string]: number[] } = {}
 
     for (const rowEl of rowEls) {
-      (heightsByRowIndex[rowEl.getAttribute('aria-rowindex')!] ||= []).push(rowEl.getBoundingClientRect().height)
+      (heightsByRowIndex[rowEl.getAttribute('aria-rowindex')!] ||= []).push(
+        ...Array.from(rowEl.querySelectorAll('[role=cell], [role=columnheader]')).map((el) => el.getBoundingClientRect().height),
+      )
     }
     return heightsByRowIndex
   }
@@ -29,9 +30,11 @@ describe('timeGrid sizing with horizontal scrolling', () => {
 
     expect(Object.keys(heightsByRowIndex)).toEqual(rowIndexes)
     for (const heights of Object.values(heightsByRowIndex)) {
-      expect(heights).toHaveLength(2) // the first column's part, and the scrolling part
+      expect(heights.length).toBeGreaterThan(1) // the first column's cell, and the scrolling ones
       expect(heights[0]).toBeGreaterThan(0)
-      expect(heights[0]).toBeCloseTo(heights[1], 0)
+      for (const height of heights) {
+        expect(height).toBeCloseTo(heights[0], 0)
+      }
     }
   }
 
@@ -95,7 +98,11 @@ describe('timeGrid sizing with horizontal scrolling', () => {
       const calendar = initCalendar({ ...options, height })
       await waitForSettle()
 
-      expect(calendar.el.querySelector(`.${classNames.footerScrollbarSticky}`) !== null).toBe(isSticky)
+      const stickyBottomEls = Array.from(calendar.el.querySelectorAll('*')).filter((el) => {
+        const { position, bottom } = getComputedStyle(el)
+        return position === 'sticky' && bottom === '0px'
+      })
+      expect(stickyBottomEls).toHaveLength(isSticky ? 1 : 0)
     })
   })
 })

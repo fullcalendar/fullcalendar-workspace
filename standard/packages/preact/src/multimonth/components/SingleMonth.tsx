@@ -25,7 +25,7 @@ import { useDayTableSegs } from '../../day-table/useDayTableSegs'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { computeViewBorderless } from '../../views/view-borderless'
 import { SingleMonthInfo, SingleMonthHeaderInfo } from '../info-types'
-import { DayGridLayoutPrint } from '../../daygrid/components/DayGridLayoutPrint'
+import { DayGridLayoutGrid } from '../../daygrid/components/DayGridLayoutGrid'
 
 export interface SingleMonthProps extends ViewProps {
   todayRange: DayRange
@@ -134,7 +134,12 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
   const dateSelectionSegs = forPrint ? [] : slicedProps.dateSelectionSegs
   const eventDrag = forPrint ? null : slicedProps.eventDrag
   const eventResize = forPrint ? null : slicedProps.eventResize
-  const tableMode = forPrint && !props.hasLateralSiblings
+  const tableDisplayInfo = {
+    borderlessX,
+    borderlessTop,
+    borderlessBottom,
+    multiMonthColumns: props.colCount || 0,
+  }
 
   const hasNavLink = options.navLinks && props.colCount > 1
   const headerRenderProps: SingleMonthHeaderInfo = {
@@ -197,40 +202,36 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
             {joinDateTimeFormatParts(dateEnv.formatToParts(monthStartDate, props.titleFormat))}
           </div>
         </div>
-        {tableMode ? (
-          <DayGridLayoutPrint
-            dateProfile={props.dateProfile}
-            todayRange={props.todayRange}
-            cellRows={dayTableModel.cellRows}
-            headerTiers={[rowConfig]}
-            showHeader
-            headerElRef={handleTableHeaderEl}
-            fgEventSegs={slicedProps.fgEventSegs}
-            bgEventSegs={slicedProps.bgEventSegs}
-            businessHourSegs={businessHourSegs}
-            eventSelection={slicedProps.eventSelection}
-            dayMaxEventRows
-            borderlessX={borderlessX}
-            borderlessTop={borderlessTop}
-            borderlessBottom={borderlessBottom}
-            multiMonthColumns={props.colCount || 0}
-            visibleWidth={gridWidth}
-            cellIsNarrow={cellIsNarrow}
-            cellIsMicro={cellIsMicro}
-            rowHeightRefMap={rowHeightRefMap}
-            style={{
-              marginTop: titleStickyBottom != null ? -titleStickyBottom : undefined,
-            }}
-          />
+        {(forPrint && !props.hasLateralSiblings) ? (
+          <div className={generateClassName(options.tableClass, tableDisplayInfo)}>
+            <DayGridLayoutGrid
+              dateProfile={props.dateProfile}
+              todayRange={props.todayRange}
+              cellRows={dayTableModel.cellRows}
+              forPrint
+
+              // header content
+              hasHeader
+              headerTiers={[rowConfig]}
+
+              // body content
+              fgEventSegs={slicedProps.fgEventSegs}
+              bgEventSegs={slicedProps.bgEventSegs}
+              businessHourSegs={businessHourSegs}
+              dateSelectionSegs={dateSelectionSegs}
+              eventDrag={eventDrag}
+              eventResize={eventResize}
+              eventSelection={slicedProps.eventSelection}
+              dayMaxEvents={undefined}
+              dayMaxEventRows
+              multiMonthColumns={props.colCount || 0}
+              printDensity={{ cellIsNarrow, cellIsMicro }}
+            />
+          </div>
         ) : (
           <div // the daygrid table
             className={joinClassNames(
-              generateClassName(options.tableClass, {
-                borderlessX,
-                borderlessTop,
-                borderlessBottom,
-                multiMonthColumns: props.colCount || 0,
-              }),
+              generateClassName(options.tableClass, tableDisplayInfo),
               classNames.flexCol,
             )}
             style={{
@@ -241,11 +242,8 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
               ref={handleTableHeaderEl}
               className={joinClassNames(
                 generateClassName(options.tableHeaderClass, {
+                  ...tableDisplayInfo,
                   isSticky: isTitleAndHeaderSticky,
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: props.colCount || 0,
                 }),
                 classNames.flexCol,
                 isTitleAndHeaderSticky && classNames.sticky,
@@ -274,12 +272,7 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
             </div>
             <div
               className={joinClassNames(
-                generateClassName(options.tableBodyClass, {
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: props.colCount || 0,
-                }),
+                generateClassName(options.tableBodyClass, tableDisplayInfo),
                 classNames.flexCol,
                 isAspectRatio && classNames.rel,
                 isTitleAndHeaderSticky && classNames.z1,
@@ -294,7 +287,6 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
                 todayRange={props.todayRange}
                 cellRows={dayTableModel.cellRows}
                 className={isAspectRatio ? classNames.fill : ''}
-                forPrint={forPrint && !props.hasLateralSiblings}
                 dayMaxEventRows={
                   (forPrint && props.hasLateralSiblings)
                     ? 1 // for side-by-side multimonths, limit to one row

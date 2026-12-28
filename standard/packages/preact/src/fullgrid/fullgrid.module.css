@@ -1,0 +1,374 @@
+:global(.fg) {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: start;
+}
+:global(.fg) *,
+:global(.fg) *::before,
+:global(.fg) *::after {
+  box-sizing: border-box;
+}
+:global(.fg-screen) {
+  --fg-tail: 0px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+:global(.fg-section),
+:global(.fg-rails) {
+  display: flex;
+  position: relative;
+}
+/* The stationary section owns decorative edges. Its height describes the rows
+   inside, so a thicker frame never takes space from them. */
+:global(.fg) :global(.fg-section) {
+  box-sizing: content-box !important;
+}
+:global(.fg-rails) {
+  overflow: hidden;
+}
+/* Only the body touching the rails can use the space between them.
+   Grow the viewport and its sheet together to preserve the shared Y limit. */
+:global(.fg-body)[data-tail] > :global(.fg-extend) {
+  --fg-tail: var(--fg-rail-height);
+  height: calc(100% + var(--fg-tail));
+}
+:global(.fg-body)[data-unified] > :global(.fg-extend) {
+  --fg-tail: var(--fg-rail-height);
+}
+:global(.fg-split-rails) {
+  height: var(--fg-rail-height);
+  background: transparent;
+  pointer-events: none;
+}
+:global(.fg-split-rails) > :global(.fg-rail) {
+  pointer-events: auto;
+}
+:global(.fg-sticky-rails) {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+:global(.fg-rail) {
+  flex: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+:global(.fg-y) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  overflow-y: scroll;
+  overflow-x: hidden;
+}
+/* The space the grid is given. Nothing inside can change it. */
+:global(.fg-ruler) {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* The measured child then has the size of the root's content box. */
+  padding: inherit;
+}
+:global(.fg-ruler) > div {
+  height: 100%;
+}
+/* Before the first measurement the browser shares an assigned height. */
+:global(.fg-fill) {
+  display: flex;
+  flex-direction: column;
+}
+:global(.fg-fill) > * {
+  flex: none;
+}
+:global(.fg-gauge) {
+  position: absolute;
+  visibility: hidden;
+  overflow: scroll;
+  width: 90px;
+  height: 90px;
+}
+/* A border here would shrink one pane's client area and break the shared axis. */
+:global(.fg) :is(:global(.fg-port), :global(.fg-rail), :global(.fg-y)) {
+  border: 0 !important;
+}
+:global(.fg-port) {
+  flex: none;
+  overflow-x: auto;
+  overflow-anchor: none;
+  position: relative;
+}
+:global(.fg-port):not(:global(.fg-native)) {
+  scrollbar-width: none;
+}
+:global(.fg-port):not(:global(.fg-native))::-webkit-scrollbar {
+  display: none;
+}
+/* No pane needs its own horizontal scroller. The section scrolls all of them,
+   so rows can't separate and the browser owns the scrollbar. The grid row takes
+   the height of the content, which a flex line would limit to the viewport. */
+:global(.fg-section)[data-joined] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  grid-auto-rows: max-content;
+  overflow: hidden scroll;
+  overflow-anchor: none;
+}
+/* It scrolls in neither direction. Clipping keeps sticky content attached to
+   the scroller around it. */
+:global(.fg-port)[data-still] {
+  overflow: clip;
+}
+:global(.fg-sheet),
+:global(.fg-print-lane) {
+  position: relative;
+}
+:global(.fg-sheet) {
+  min-height: 100%;
+}
+:global(.fg-bottom-filler) {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+/* The room beside the columns, above or below a body's scrollbar. */
+:global(.fg-end-filler) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+}
+:global(.fg-sticky) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+:global(.fg-axis) {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+:global(.fg-subrow) {
+  position: absolute;
+}
+:global(.fg-cell),
+:global(.fg-lane) {
+  position: absolute;
+  overflow: clip;
+}
+:global(.fg-subrow) > :global(.fg-cell) {
+  inset-block: 0;
+}
+/* The content of a bare grid fills its box and crops itself. */
+:global(.fg-bare) :is(:global(.fg-cell), :global(.fg-lane)) {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-content: stretch;
+  overflow: visible;
+}
+:global(.fg-bare) :is(:global(.fg-cell), :global(.fg-lane)) > * {
+  grid-area: 1 / 1;
+}
+:global(.fg-bare),
+:global(.fg-bare) :global(.fg-pane-divider),
+:global(.fg-bare) :global(.fg-section) > :global(.fg-port)[data-still] {
+  overflow: visible;
+}
+/* One row at its natural height. Everything shares a single grid area and moves
+   sideways from there, so the browser sizes the row across cells and panes. */
+:global(.fg-flow) > :global(.fg-port),
+:global(.fg-flow) :is(:global(.fg-sheet), :global(.fg-list), :global(.fg-subrow):not(:global(.fg-probe))) {
+  display: grid;
+  grid-template-columns: 100%;
+}
+:global(.fg-flow) :is(:global(.fg-list), :global(.fg-subrow):not(:global(.fg-probe)), :global(.fg-cell):not(:global(.fg-probe)), :global(.fg-lane):not(:global(.fg-probe))) {
+  position: relative;
+  grid-area: 1 / 1;
+}
+:global(.fg-flow) :is(:global(.fg-cell), :global(.fg-lane)) {
+  grid-template-rows: auto;
+}
+/* Stretching already fills the row. Safari would hold on to the old height. */
+:global(.fg-flow) > :global(.fg-port) > :global(.fg-sheet) {
+  min-height: 0;
+}
+:global(.fg-flow) :global(.fg-subrow) > :global(.fg-cell) {
+  inset-block: auto;
+}
+:global(.fg-flow) :is(:global(.fg-back), :global(.fg-axis)) {
+  height: 100%;
+}
+/* A theme can style all four sides. Clear every side the logical row and
+   column don't own, including the outermost ones. */
+:global(.fg) [data-fg-edge]:not([data-fg-edge~='top']) {
+  border-block-start-width: 0 !important;
+}
+:global(.fg) [data-fg-edge]:not([data-fg-edge~='bottom']) {
+  border-block-end-width: 0 !important;
+}
+:global(.fg) [data-fg-edge]:not([data-fg-edge~='start']) {
+  border-inline-start-width: 0 !important;
+}
+:global(.fg) [data-fg-edge]:not([data-fg-edge~='end']) {
+  border-inline-end-width: 0 !important;
+}
+/* Empty copies of a border owner. They sit in the same theme context and
+   report the thickness of the lines that survive. */
+:global(.fg-probes) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+:global(.fg) :global(.fg-probe) {
+  position: absolute;
+  inset: auto;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+}
+/* A natural copy of a divider. Its own box decides the shared thickness. */
+:global(.fg-strip-probe) {
+  position: absolute;
+  width: max-content;
+}
+:global(.fg-cell) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+:global(.fg-inner) {
+  flex: none;
+  white-space: nowrap;
+}
+:global(.fg-pre) {
+  white-space: pre;
+}
+/* A fit label keeps its natural width inside a wider cell. As inline content it
+   still follows the cell's text alignment. */
+:global(.fg-fit) {
+  display: block;
+  align-content: center;
+}
+:global(.fg-fit):global(.fg-merged) {
+  align-content: start;
+}
+:global(.fg-fit) > :global(.fg-inner) {
+  display: inline-block;
+  vertical-align: top;
+  width: max-content;
+}
+:global(.fg-merged) {
+  justify-content: start;
+}
+:global(.fg-merged) :global(.fg-inner) {
+  position: sticky;
+  top: 0;
+}
+:global(.fg-back) {
+  overflow: clip;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+}
+/* Dividers are separate boxes between scrollports. With the default size the
+   theme's border, padding and content decide their thickness. */
+:global(.fg-divider),
+:global(.fg-pane-divider) {
+  flex: none;
+  overflow: clip;
+}
+:global(.fg-hidden) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:global(.fg) :is(:global(.fg-cell), :global(.fg-lane), :global(.fg-axis)):focus-visible {
+  z-index: 1;
+}
+/* A printed bare grid. Its table only stacks rows and repeats the head. Inside a
+   row everything is a flex line, which every engine breaks across pages. */
+:global(.fg-paper) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  print-color-adjust: exact;
+}
+:global(.fg-paper) > table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:global(.fg-paper) > table > * > tr > td {
+  padding: 0 !important;
+  border: 0 !important;
+  vertical-align: top;
+}
+/* Positioned content would cover a head that repeats. */
+:global(.fg-paper) > table > thead[data-fg-once] {
+  display: table-row-group;
+}
+:global(.fg-paper) :global(.fg-row) {
+  display: flex;
+  position: relative;
+  z-index: 1;
+}
+:global(.fg-paper) :is(:global(.fg-row) > *, :global(.fg-sheet), :global(.fg-lane), :global(.fg-cell)) {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+:global(.fg-paper) :is(:global(.fg-port), :global(.fg-cell), :global(.fg-lane), :global(.fg-row) :global(.fg-sheet)) {
+  display: flex;
+  flex-direction: row;
+  justify-content: start;
+  overflow: visible;
+}
+:global(.fg-paper) :global(.fg-sheet) {
+  min-height: 0;
+}
+:global(.fg-paper) :is(:global(.fg-port), :global(.fg-cell), :global(.fg-lane), :global(.fg-row) :global(.fg-sheet)) > :not(:global(.fg-sheet), :global(.fg-lane), :global(.fg-cell)) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+:global(.fg-paper) :global(.fg-port)[data-fg-crop] {
+  overflow: clip;
+}
+/* Firefox loses the height of every repeated head. The grid crops the rest. */
+:global(.fg-paper) :global(.fg-back) {
+  inset-block-end: -5%;
+}
+:global(.fg-paper) :global(.fg-back) > :global(.fg-sheet) {
+  height: 100%;
+}
+/* Separate borders keep the masks meaningful. A collapsed table would draw a
+   suppressed line again from the neighboring cell. */
+:global(.fg-print) {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  print-color-adjust: exact;
+}
+:global(.fg-print) :is(th, td) {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+:global(.fg-print) :global(.fg-pre) {
+  white-space: pre-wrap;
+}
+:global(.fg-print) tr {
+  break-inside: avoid;
+}
+

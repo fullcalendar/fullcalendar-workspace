@@ -4,7 +4,7 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, type Ref, createElement } from 'react'
+import { type ReactNode, type Ref } from 'react'
 import { Group, createGroupId, isGroupsEqual } from '../../../resource/resource-hierarchy'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
@@ -24,7 +24,6 @@ export interface ResourceGroupHeaderCellProps extends AriaCellInput {
 
   // position
   height?: number // does NOT include the border
-  forPrint?: boolean
 }
 
 /*
@@ -36,7 +35,6 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
   props: ResourceGroupHeaderCellProps,
 ) {
   let context = useViewContext()
-  let { forPrint } = props
   let renderProps: ResourceGroupHeaderInfo = {
     fieldValue: props.group.value,
     view: context.viewApi,
@@ -57,65 +55,61 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
     })
   })
 
-  return createElement(
-    forPrint ? 'td' : 'div',
-    {
-      ...(forPrint ? {
-        colSpan: props.colSpan,
-      } : {
-        ...buildAriaCellAttrs(props),
-        role: 'rowheader',
-        'aria-colspan': props.colSpan,
-      }),
-      ref: renderHookEl.ref,
-      className: joinClassNames(
+  return (
+    <div
+      {...buildAriaCellAttrs(props)}
+      role='rowheader'
+      aria-colspan={props.colSpan}
+      ref={renderHookEl.ref}
+      className={joinClassNames(
         renderHookEl.className,
-        !forPrint && classNames.liquid, // expand to whole row
+        classNames.liquid, // expand to whole row
         classNames.noMargin,
         classNames.noPadding,
-        !forPrint && classNames.flexCol,
+        classNames.flexCol,
         classNames.alignStart, // h-align
         classNames.crop,
         classNames.contentBox,
         classNames.borderlessX,
         classNames.borderlessTop,
         !props.borderBottom && classNames.borderlessBottom,
-      ),
-      style: forPrint ? undefined : {
-        height: props.height,
-      },
-    },
-    <div
-      ref={innerElRef}
-      className={joinClassNames(
-        classNames.noShrink,
-        classNames.whiteSpaceNoWrap,
-        classNames.flexRow,
       )}
-      style={INNER_STYLE}
+      style={{
+        height: props.height,
+      }}
     >
-      <ResourceIndent
-        level={1}
-        indentWidth={props.indentWidth}
-        className={classNames.z2}
-      >
-        <ResourceExpander
-          isExpanded={props.isExpanded}
-          onExpanderClick={onExpanderClick}
-        />
-      </ResourceIndent>
-      <CustomContent
-        tag="div"
+      <div
+        ref={innerElRef}
         className={joinClassNames(
-          generateClassName(spec.labelInnerClass, renderProps),
-          classNames.z1,
+          classNames.noShrink,
+          classNames.whiteSpaceNoWrap,
+          classNames.flexRow,
         )}
-        renderProps={renderProps}
-        generatorName="resourceGroupHeaderContent"
-        generator={spec.labelContent}
-        fallback={renderCellInner}
-      />
-    </div>,
+        style={INNER_STYLE}
+      >
+        <ResourceIndent
+          level={1}
+          indentWidth={props.indentWidth}
+          className={classNames.z2}
+        >
+          <ResourceExpander
+            isExpanded={props.isExpanded}
+            onExpanderClick={onExpanderClick}
+          />
+        </ResourceIndent>
+        <CustomContent
+          tag="div"
+          className={joinClassNames(
+            generateClassName(spec.labelInnerClass, renderProps),
+            classNames.z1,
+          )}
+          renderProps={renderProps}
+          generatorName="resourceGroupHeaderContent"
+          generator={spec.labelContent}
+          fallback={renderCellInner}
+        />
+      </div>
+    </div>
   )
 }, {
   // also the spec, which holds the render hooks. unlike a class, a memo that skips a render keeps the

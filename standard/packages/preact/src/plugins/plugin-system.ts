@@ -33,7 +33,7 @@ function refinePluginDef(input: PluginInput): PluginDef {
     initialView: input.initialView || '',
     elementDraggingImpl: input.elementDraggingImpl,
     optionChangeHandlers: input.optionChangeHandlers || {},
-    scrollerSyncerClass: input.scrollerSyncerClass || null,
+    hasScrollGrid: input.hasScrollGrid || false,
     listenerRefiners: input.listenerRefiners || {},
     optionRefiners: input.optionRefiners || {},
     dataOptionRefiners: input.dataOptionRefiners || {},
@@ -72,7 +72,7 @@ export function buildPluginHooks(pluginDefs: PluginInput[], globalDefs: PluginIn
     initialView: '',
     elementDraggingImpl: null,
     optionChangeHandlers: {},
-    scrollerSyncerClass: null,
+    hasScrollGrid: false,
     listenerRefiners: {},
     optionRefiners: {},
     dataOptionRefiners: {},
@@ -139,7 +139,7 @@ function combineHooks(hooks0: PluginHooks, hooks1: PluginHooks): PluginHooks {
     initialView: hooks0.initialView || hooks1.initialView, // put earlier plugins FIRST
     elementDraggingImpl: hooks0.elementDraggingImpl || hooks1.elementDraggingImpl, // "
     optionChangeHandlers: { ...hooks0.optionChangeHandlers, ...hooks1.optionChangeHandlers },
-    scrollerSyncerClass: hooks0.scrollerSyncerClass || hooks1.scrollerSyncerClass,
+    hasScrollGrid: hooks0.hasScrollGrid || hooks1.hasScrollGrid,
     listenerRefiners: { ...hooks0.listenerRefiners, ...hooks1.listenerRefiners },
     optionRefiners: { ...hooks0.optionRefiners, ...hooks1.optionRefiners },
     dataOptionRefiners: { ...hooks0.dataOptionRefiners, ...hooks1.dataOptionRefiners },

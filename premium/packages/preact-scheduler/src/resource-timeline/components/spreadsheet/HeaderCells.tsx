@@ -1,19 +1,15 @@
-import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext, useAfterSize, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
-import { memo, useRef, useState, type Ref } from 'react'
+import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, useLatest, useViewContext } from '@fullcalendar/preact/protected-api'
+import { memo, useState } from 'react'
 import type { ProcessedColSpec } from '../../col-options'
 import { HeaderCell } from './HeaderCell'
 
 export interface HeaderCellsProps {
   colSpecs: ProcessedColSpec[]
-  colWidths: number[] | undefined
+  colWidths: (number | string)[] | undefined
   indent?: boolean // only for the 'main' cell
   indentWidth: number | undefined
   rowIndex?: number // 0-based
   cellIdPrefix?: string
-  forPrint?: boolean
-
-  // refs
-  innerHeightRef?: Ref<number>
 
   // handlers
   onColResize?: (colIndex: number, newWidth: number) => void
@@ -23,22 +19,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
   const { pluginHooks } = useViewContext()
   const propsRef = useLatest(props)
 
-  // reports the tallest cell's inner height
-  const reportedInnerHeightRef = useRef<number | undefined>(undefined)
-  const scheduleInnerHeights = useAfterSize(() => {
-    let max = 0
-
-    for (const innerHeight of refMaps.innerHeightRefMap.current.values()) {
-      max = Math.max(max, innerHeight)
-    }
-
-    if (reportedInnerHeightRef.current !== max) {
-      reportedInnerHeightRef.current = max
-      setRef(props.innerHeightRef, max)
-    }
-  })
-
-  const [refMaps] = useState(() => {
+  const [resizerElRefMap] = useState(() => {
     const colDraggings: { [index: string]: ElementDragging } = {}
 
     // dragging a column's resizer resizes the column
@@ -52,7 +33,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
 
         dragging.emitter.on('dragstart', () => {
           isRtl = computeElIsRtl(resizerEl)
-          startWidth = propsRef.current.colWidths[colIndex]
+          startWidth = propsRef.current.colWidths[colIndex] as number
 
           // because gets weird with auto-scrolling time area
           dragging.setAutoScrollEnabled(false)
@@ -75,7 +56,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
       return null
     }
 
-    const resizerElRefMap = new RefMap<number, HTMLDivElement>((resizerEl, index) => {
+    return new RefMap<number, HTMLDivElement>((resizerEl, index) => {
       if (!resizerEl) {
         const dragging = colDraggings[index]
 
@@ -91,17 +72,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
         }
       }
     })
-    return {
-      resizerElRefMap,
-      innerHeightRefMap: new RefMap<number, number>(scheduleInnerHeights),
-    }
   })
-  const { resizerElRefMap, innerHeightRefMap } = refMaps
-
-  useIsomorphicLayoutEffect(() => () => {
-    reportedInnerHeightRef.current = undefined
-    setRef(propsRef.current.innerHeightRef, null)
-  }, [])
 
   const { colSpecs } = props
   const colWidths = props.colWidths || []
@@ -116,13 +87,11 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
           cellColIndex={props.cellIdPrefix ? colIndex : undefined}
           width={colWidths[colIndex]}
           colSpec={colSpec}
-          resizer={colIndex < colSpecs.length - 1}
+          resizer={Boolean(props.onColResize) && colIndex < colSpecs.length - 1}
           indent={colSpec.isMain && props.indent}
           resizerElRef={resizerElRefMap.createRef(colIndex)}
-          innerHeightRef={innerHeightRefMap.createRef(colIndex)}
           borderStart={Boolean(colIndex)}
           indentWidth={props.indentWidth}
-          forPrint={props.forPrint}
         />
       ))}
     </>

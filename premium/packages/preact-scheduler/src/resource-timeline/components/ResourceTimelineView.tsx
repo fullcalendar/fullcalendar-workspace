@@ -19,7 +19,7 @@ import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
 import { ResourceViewProps } from '../../resource/view-props'
 import { buildTimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../../timeline/timeline-positioning'
+import { clampScrollX, computeSlotMinWidth, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '../col-positioning'
@@ -87,9 +87,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   /* spreadsheet col widths */
 
   const spreadsheetColWidthConfigs = colWidthOverrides || initialColWidthConfigs
-  const [spreadsheetColWidths, spreadsheetCanvasWidth] = spreadsheetClientWidth != null
+  const [spreadsheetColWidths] = spreadsheetClientWidth != null
     ? pixelizeDimConfigs(spreadsheetColWidthConfigs, spreadsheetClientWidth)
-    : [undefined, undefined]
+    : [undefined]
 
   /* table hierarchy */
 
@@ -156,6 +156,12 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     readPosition: (scroller) => ({ x: scroller.x }),
   })
 
+  // the grid hands out its scroller once it's measured, after this component's commit
+  const [handleTimeScroller] = useState(() => (scroller: ScrollerInterface | null) => {
+    timeScrollerRef.current = scroller
+    timeScroll.handleScroller()
+  })
+
   useIsomorphicLayoutEffect(() => {
     timeScroll.handleGeometry()
   }, [dateProfile, slotWidth, timeCanvasWidth, maxHScroll])
@@ -219,6 +225,8 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   const baseProps: ResourceTimelineLayoutProps = {
     className: props.className,
+    labelId: props.labelId,
+    labelStr: props.labelStr,
     tDateProfile,
     dateProfile,
     rowModel,
@@ -238,7 +246,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   }
 
   // where the screen was scrolled to. a reset this render causes isn't applied until its effects
-  function computePrintTimeCanvasClipStart(): number {
+  function computePrintTimeScrollX(): number {
     const target = (options.scrollTimeReset && timeScroll.isResetPending(dateProfile))
       ? { logical: options.scrollTime }
       : timeScroll.getTarget()
@@ -259,22 +267,21 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
         <ResourceTimelineLayoutPrint
           {...baseProps}
           spreadsheetWidthConfig={spreadsheetWidthConfig}
-          timeCanvasClipStart={computePrintTimeCanvasClipStart()}
+          timeScrollX={computePrintTimeScrollX()}
         />
       ) : (
         <ResourceTimelineLayoutNormal
+          maxHScroll={maxHScroll}
           {...baseProps}
-          labelId={props.labelId}
-          labelStr={props.labelStr}
           fallbackBusinessHours={fallbackBusinessHours}
           slotLiquid={slotLiquid}
           timeClientWidthRef={handleTimeClientWidth}
           slotInnerWidthRef={handleSlotInnerWidth}
           initialSpreadsheetWidthConfig={spreadsheetWidthConfig}
-          spreadsheetCanvasWidth={spreadsheetCanvasWidth}
+          slotMinWidth={computeSlotMinWidth(tDateProfile.slotsPerLabel, options.slotMinWidth, slotInnerWidth)}
+          spreadsheetColWidthConfigs={spreadsheetColWidthConfigs}
           timeScroll={timeScroll}
-          timeScrollerRef={timeScrollerRef}
-          maxHScroll={maxHScroll}
+          timeScrollerRef={handleTimeScroller}
           entityScrollRef={entityScrollRef}
 
           // refs

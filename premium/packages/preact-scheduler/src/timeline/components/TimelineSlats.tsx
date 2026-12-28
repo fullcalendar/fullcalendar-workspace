@@ -15,7 +15,6 @@ export interface TimelineSlatsProps extends SlotMetaProps {
   // dimensions
   height?: number
   slotWidth: number | undefined
-  clipStart?: number
 }
 
 export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsProps) {
@@ -37,7 +36,7 @@ export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsPro
       style={{
         height: props.height,
         width: (props.slotWidth ?? 0) * slots.length,
-        insetInlineStart: -(props.clipStart ?? 0),
+        insetInlineStart: 0,
       }}
     >
       {slots.map((slot, i) => {

@@ -3,7 +3,6 @@ import { parseFieldSpecs } from '@fullcalendar/preact/protected-api'
 import { buildResourceHierarchy } from '../../../preact-scheduler/src/resource/resource-hierarchy'
 import {
   buildRows,
-  buildTableGroupColCells,
   computeRowGeometry,
   findRowAt,
   isResourceRow,
@@ -405,32 +404,6 @@ describe('ResourceTimeline rows', () => {
       const [stretchedHeights, stretchedTops] = computeRowGeometry(model, () => 18, 583, 0)
 
       expect([72, 218, 364, 510].map((y) => findRowAt(stretchedHeights, stretchedTops, y))).toEqual([0, 1, 2, 3])
-    })
-  })
-
-  describe('buildTableGroupColCells', () => {
-    const model = buildModel(FOUR_ROOMS, BUILDING_AND_FLOOR)
-    const summarize = (rowCnt: number) => buildTableGroupColCells(model.groupCols, rowCnt)
-      .map((cells) => cells.map((cell) => cell && [cell.group.value, cell.rowSpan]))
-
-    it('puts each cell in its first row', () => {
-      expect(summarize(4)).toEqual([
-        [['A', 3], [1, 2]],
-        [null, null],
-        [null, [2, 1]],
-        [['B', 1], [1, 1]],
-      ])
-    })
-
-    it('cuts row spans at the last row, and leaves out cells that start after it', () => {
-      expect(summarize(2)).toEqual([
-        [['A', 2], [1, 2]],
-        [null, null],
-      ])
-      expect(summarize(1)).toEqual([
-        [['A', 1], [1, 1]],
-      ])
-      expect(summarize(0)).toEqual([])
     })
   })
 })

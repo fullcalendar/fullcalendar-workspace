@@ -1,4 +1,4 @@
-import { createElement, memo, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { joinClassNames } from '../../util/html'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { useViewOptions } from '../../context/useGranularContexts'
@@ -21,30 +21,29 @@ import classNames from '../../styles.module.css'
 import { MoreLinkTrigger } from '../../more-link/MoreLinkContainer'
 import { resolveDayGridPlacementMode } from '../seg-placement-adapter'
 
-export interface DayGridRowsProps {
-  dateProfile: DateProfile
-  todayRange: DayRange
-  cellRows: DayTableCell[][]
-  forPrint: boolean
-  tableMode?: boolean // real table markup, unlike print-rendered TimeGrid all-day rows
-  className?: string
-
-  dayMaxEvents?: number | boolean
-  dayMaxEventRows?: number | boolean
-  // NOTE: the forPrint prop is a bit muddled in meaning
-
-  // content
+// what a grid of days shows, in all of its rows
+export interface DayGridContentProps {
   fgEventSegs: (DayGridRange & EventRangeProps)[]
   bgEventSegs: (DayGridRange & EventRangeProps)[]
   businessHourSegs: (DayGridRange & EventRangeProps)[]
   dateSelectionSegs: (DayGridRange & EventRangeProps)[]
   eventDrag: SlicedEventInteraction<DayGridRange> | null
   eventResize: SlicedEventInteraction<DayGridRange> | null
+}
+
+export interface DayGridRowsProps extends DayGridContentProps {
+  dateProfile: DateProfile
+  todayRange: DayRange
+  cellRows: DayTableCell[][]
+  className?: string
+
+  dayMaxEvents?: number | boolean
+  dayMaxEventRows?: number | boolean
+
   eventSelection: string
 
   // dimensions
   colWidth?: number // enforced only by fixed/pannable layouts
-  width?: number | string // a CSS value
   visibleWidth?: number // for row min-height
   cellIsNarrow: boolean
   cellIsMicro: boolean
@@ -55,10 +54,10 @@ export interface DayGridRowsProps {
 
 export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   let options = useViewOptions()
-  let { cellRows, tableMode } = props
+  let { cellRows } = props
   let rowCount = cellRows.length
   let [moreLinkHeight, setMoreLinkHeight] = useState<number | undefined>(undefined)
-  let rootElRef = useRef<HTMLElement | null>(null)
+  let rootElRef = useRef<HTMLDivElement | null>(null)
 
   // HACKy way of syncing RefMap results with prop
   let latestRowHeightRefMapRef = useLatest(props.rowHeightRefMap)
@@ -69,21 +68,10 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   // Will cause rows to not be reused across months
   let firstCellKey = cellRows[0]?.[0]?.key || ''
 
-  let fgEventSegsByRow = useMemo(() => splitSegsByRow(props.fgEventSegs, rowCount), [props.fgEventSegs, rowCount])
-  let bgEventSegsByRow = useMemo(() => splitAllDaySegsByRow(props.bgEventSegs, rowCount), [props.bgEventSegs, rowCount])
-  let businessHourSegsByRow = useMemo(
-    () => splitSegsByRow(props.businessHourSegs, rowCount),
-    [props.businessHourSegs, rowCount],
-  )
-  let dateSelectionSegsByRow = useMemo(
-    () => splitSegsByRow(props.dateSelectionSegs, rowCount),
-    [props.dateSelectionSegs, rowCount],
-  )
-  let eventDragByRow = useMemo(() => splitInteractionByRow(props.eventDrag, rowCount), [props.eventDrag, rowCount])
-  let eventResizeByRow = useMemo(() => splitInteractionByRow(props.eventResize, rowCount), [props.eventResize, rowCount])
+  let rowContents = useDayGridRowContents(props, rowCount)
 
   let isHeightAuto = getIsHeightAuto(options)
-  let rowHeightsRedistribute = !props.forPrint && !isHeightAuto
+  let rowHeightsRedistribute = !isHeightAuto
 
   let rowBasis = computeRowBasis(
     props.visibleWidth,
@@ -92,7 +80,7 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
     options,
   )
 
-  const needsMoreLinkProbe = !props.forPrint && resolveDayGridPlacementMode(
+  const needsMoreLinkProbe = resolveDayGridPlacementMode(
     props.dayMaxEvents,
     props.dayMaxEventRows,
   ) === 'auto'
@@ -151,20 +139,12 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
 
   return (
     <>
-      {createElement(
-        tableMode ? 'tbody' : 'div',
-        {
-          role: 'rowgroup',
-          className: joinClassNames(
-            props.className,
-            // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
-            // https://stackoverflow.com/a/60256345
-            !tableMode && !props.forPrint && classNames.flexCol,
-          ),
-          style: tableMode ? undefined : { width: props.width },
-          ref: rootElRef,
-        },
-        cellRows.map((cells, row) => (
+      <div
+        role='rowgroup'
+        className={joinClassNames(props.className, classNames.flexCol)}
+        ref={rootElRef}
+      >
+        {cellRows.map((cells, row) => (
           <DayGridRow
             key={firstCellKey + ':' + cells[0].key}
             role="row"
@@ -175,21 +155,15 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
             cellIsMicro={props.cellIsMicro}
             showDayNumbers={rowCount > 1}
             showWeekNumbers={rowCount > 1 && options.weekNumbers}
-            forPrint={props.forPrint}
-            tableMode={tableMode}
+            forPrint={false}
             borderBottom={row < rowCount - 1}
 
             // if not auto-height, distribute height of container somewhat evently to rows
             className={rowHeightsRedistribute ? classNames.grow : undefined}
 
             // content
-            fgEventSegs={fgEventSegsByRow[row]}
-            bgEventSegs={bgEventSegsByRow[row]}
-            businessHourSegs={businessHourSegsByRow[row]}
-            dateSelectionSegs={dateSelectionSegsByRow[row]}
+            {...rowContents[row]}
             eventSelection={props.eventSelection}
-            eventDrag={eventDragByRow[row]}
-            eventResize={eventResizeByRow[row]}
             dayMaxEvents={props.dayMaxEvents}
             dayMaxEventRows={props.dayMaxEventRows}
 
@@ -201,8 +175,8 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
             // refs
             heightRef={rowHeightRefMap.createRef(cells[0].key)}
           />
-        )),
-      )}
+        ))}
+      </div>
       {/* Intrinsic width: row more-link height must not depend on text wrapping. */}
       {needsMoreLinkProbe && (
         <MoreLinkTrigger
@@ -225,6 +199,33 @@ const PROBE_ATTRS = {
 
 // Utils
 // -------------------------------------------------------------------------------------------------
+
+/*
+What each row shows
+*/
+export function useDayGridRowContents(props: DayGridContentProps, rowCount: number) {
+  const fgEventSegs = useMemo(() => splitSegsByRow(props.fgEventSegs, rowCount), [props.fgEventSegs, rowCount])
+  const bgEventSegs = useMemo(() => splitAllDaySegsByRow(props.bgEventSegs, rowCount), [props.bgEventSegs, rowCount])
+  const businessHourSegs = useMemo(
+    () => splitSegsByRow(props.businessHourSegs, rowCount),
+    [props.businessHourSegs, rowCount],
+  )
+  const dateSelectionSegs = useMemo(
+    () => splitSegsByRow(props.dateSelectionSegs, rowCount),
+    [props.dateSelectionSegs, rowCount],
+  )
+  const eventDrag = useMemo(() => splitInteractionByRow(props.eventDrag, rowCount), [props.eventDrag, rowCount])
+  const eventResize = useMemo(() => splitInteractionByRow(props.eventResize, rowCount), [props.eventResize, rowCount])
+
+  return fgEventSegs.map((_, row) => ({
+    fgEventSegs: fgEventSegs[row],
+    bgEventSegs: bgEventSegs[row],
+    businessHourSegs: businessHourSegs[row],
+    dateSelectionSegs: dateSelectionSegs[row],
+    eventDrag: eventDrag[row],
+    eventResize: eventResize[row],
+  }))
+}
 
 function isSegAllDay(seg: EventRangeProps): boolean {
   return seg.eventRange.def.allDay

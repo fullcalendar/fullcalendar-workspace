@@ -5,21 +5,17 @@ import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { RefMap } from '../../util/RefMap'
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
-import { Ruler } from '../../scrollgrid/Ruler'
 import { ViewContainer } from '../../views/ViewContainer'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { joinClassNames } from '../../util/html'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
+import { assertDayMinWidth } from '../../scrollgrid/layout-options'
+import { useDayScroller } from '../../scrollgrid/useDayScroller'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
-import { useMeasuredState } from '../../layout/useMeasuredState'
-import { memo, useRef } from 'react'
-import { DayGridLayoutNormal } from './DayGridLayoutNormal'
-import { DayGridLayoutPannable } from './DayGridLayoutPannable'
-import { DayGridLayoutPrint } from './DayGridLayoutPrint'
-import { DayGridScreenLayoutProps } from './daygrid-layout-props'
-import { computeDayGridColumns } from '../../day-table/column-sizing'
+import { memo, useRef, useState } from 'react'
+import { DayGridLayoutGrid } from './DayGridLayoutGrid'
 import { computeTopFromDate } from '../../day-table/grid-positions'
 import { RowConfig } from '../../day-table/header-tier'
 import classNames from '../../styles.module.css'
@@ -49,8 +45,7 @@ export interface DayGridLayoutProps {
 }
 
 /*
-The shell of the DayGrid layouts. Chooses between print, pannable (dayMinWidth) and normal, and owns
-what they share: the width measurements, which print reuses from the screen, and the initial scroll.
+The shell of the DayGrid layout. Owns the initial scroll
 */
 export const DayGridLayout = memo(function DayGridLayout(props: DayGridLayoutProps) {
   const context = useViewContext()
@@ -70,7 +65,7 @@ export const DayGridLayout = memo(function DayGridLayout(props: DayGridLayoutPro
       className={joinClassNames(
         props.className,
         !props.forPrint && classNames.flexCol,
-        !props.forPrint && generateClassName(options.tableClass, {
+        generateClassName(options.tableClass, {
           borderlessX,
           borderlessTop,
           borderlessBottom,
@@ -87,20 +82,18 @@ export const DayGridLayout = memo(function DayGridLayout(props: DayGridLayoutPro
 Inside the ViewContainer, so measurements re-render only this, as when the layouts held them
 */
 function DayGridLayoutBody(props: DayGridLayoutProps) {
+  const { pluginHooks } = useViewContext()
   const options = useViewOptions()
-  const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
+  const { forPrint } = props
 
-  // measured on screen. kept while printing, which doesn't measure. print uses totalWidth for row
-  // min-heights (see the roadmap's phase 7 catch)
-  const [totalWidth, handleTotalWidth] = useMeasuredState()
-  const [clientWidth, handleClientWidth] = useMeasuredState()
+  assertDayMinWidth(options, pluginHooks)
 
   const scrollerRef = useRef<ScrollerInterface | null>(null) // the body scroller
-  const xScrollerRef = useRef<ScrollerInterface | null>(null) // pannable's syncer
+  const [dayScrollerRef, handleDayScroller] = useDayScroller(props.dateProfile, options.scrollTimeReset)
   const rowHeightRefMapRef = useRef<RefMap<string, number>>(null)
   const scroll = useInitialScroll({
     scrollerRef,
-    resetXScrollerRef: xScrollerRef,
+    resetXScrollerRef: dayScrollerRef,
     isEnabled: !props.forPrint,
     createInitial: () => props.dateProfile.currentDate,
     resetKey: props.dateProfile,
@@ -116,80 +109,49 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
       }
     },
     isUserScroll: (isDevice) => isDevice,
+    readPosition: (scroller) => ({ y: scroller.y }), // the days have their own scroller
+  })
+  // the grid hands out its scroller once it's measured, after this component's commit
+  const [handleBodyScroller] = useState(() => (scroller: ScrollerInterface | null) => {
+    scrollerRef.current = scroller
+    scroll.handleScroller()
   })
   rowHeightRefMapRef.current ??= new RefMap<string, number>(() => {
-    afterSize(scroll.handleGeometry)
+    // after the commit that uses the heights, when the scroller has its new range, but before the paint
+    afterSize(() => queueMicrotask(scroll.handleGeometry))
   })
   const rowHeightRefMap = rowHeightRefMapRef.current
 
-  const colCount = props.cellRows[0].length
-  const columns = computeDayGridColumns(
-    colCount,
-    // print has no scroller, so no client width. its cells were never narrow, so keep that
-    props.forPrint ? undefined : clientWidth,
-    options.dayMinWidth,
-    options,
-  )
-
-  if (props.forPrint) {
-    return (
-      <DayGridLayoutPrint
-        dateProfile={props.dateProfile}
-        todayRange={props.todayRange}
-        cellRows={props.cellRows}
-        headerTiers={props.headerTiers}
-        showHeader={Boolean(options.dayHeaders)}
-        fgEventSegs={props.fgEventSegs}
-        bgEventSegs={props.bgEventSegs}
-        businessHourSegs={props.businessHourSegs}
-        eventSelection={props.eventSelection}
-        dayMaxEventRows={options.dayMaxEventRows}
-        borderlessX={borderlessX}
-        borderlessTop={borderlessTop}
-        borderlessBottom={borderlessBottom}
-        multiMonthColumns={0}
-        visibleWidth={totalWidth}
-        cellIsNarrow={columns.cellIsNarrow}
-        cellIsMicro={columns.cellIsMicro}
-        rowHeightRefMap={rowHeightRefMap}
-      />
-    )
-  }
-
-  const screenLayoutProps: DayGridScreenLayoutProps = {
-    dateProfile: props.dateProfile,
-    todayRange: props.todayRange,
-    cellRows: props.cellRows,
-    headerTiers: props.headerTiers,
-    fgEventSegs: props.fgEventSegs,
-    bgEventSegs: props.bgEventSegs,
-    businessHourSegs: props.businessHourSegs,
-    dateSelectionSegs: props.dateSelectionSegs,
-    eventDrag: props.eventDrag,
-    eventResize: props.eventResize,
-    eventSelection: props.eventSelection,
-    totalWidth,
-    clientWidth,
-    cellIsNarrow: columns.cellIsNarrow,
-    cellIsMicro: columns.cellIsMicro,
-    clientWidthRef: handleClientWidth,
-    scrollerRef,
-    rowHeightRefMap,
-  }
-
   return (
-    <>
-      {options.dayMinWidth
-        ? (
-          <DayGridLayoutPannable
-            {...screenLayoutProps}
-            canvasWidth={columns.canvasWidth}
-            appliedColWidth={columns.appliedColWidth}
-            xScrollerRef={xScrollerRef}
-          />
-        )
-        : <DayGridLayoutNormal {...screenLayoutProps} />}
-      <Ruler widthRef={handleTotalWidth} />
-    </>
+    <DayGridLayoutGrid
+      dateProfile={props.dateProfile}
+      todayRange={props.todayRange}
+      cellRows={props.cellRows}
+      forPrint={forPrint}
+
+      // header content
+      hasHeader={Boolean(options.dayHeaders)}
+      headerTiers={props.headerTiers}
+
+      // body content
+      fgEventSegs={props.fgEventSegs}
+      bgEventSegs={props.bgEventSegs}
+      businessHourSegs={props.businessHourSegs}
+      dateSelectionSegs={forPrint ? NO_SEGS : props.dateSelectionSegs}
+      eventDrag={forPrint ? null : props.eventDrag}
+      eventResize={forPrint ? null : props.eventResize}
+      eventSelection={props.eventSelection}
+      dayMaxEvents={forPrint ? undefined : options.dayMaxEvents}
+      dayMaxEventRows={options.dayMaxEventRows}
+      multiMonthColumns={0}
+
+      // refs
+      scrollerRef={handleBodyScroller}
+      dayScrollerRef={handleDayScroller}
+      onScrollRange={scroll.handleRange}
+      rowHeightRefMap={rowHeightRefMap}
+    />
   )
 }
+
+const NO_SEGS = []

@@ -1,36 +1,38 @@
 import { joinClassNames } from '../../util/html'
 import { memo } from 'react'
+import { RowConfig } from '../../day-table/header-tier'
 import classNames from '../../styles.module.css'
-import { DayGridHeaderRows, DayGridHeaderRowsProps } from './DayGridHeaderRows'
+import { DayGridHeaderRow } from './DayGridHeaderRow'
 
-export interface DayGridHeaderProps extends Omit<DayGridHeaderRowsProps, 'tableMode'> {
-  className?: string
-  width?: number
+export interface DayGridHeaderProps {
+  headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
+  cellIsNarrow: boolean
+  cellIsMicro: boolean
+  colWidth?: number
+  viewportWidth?: number
 }
 
-/*
-Used only for screen rendering. Print places DayGridHeaderRows directly inside a table header.
-*/
 export const DayGridHeader = memo(function DayGridHeader(props: DayGridHeaderProps) {
+  const { headerTiers } = props
+
   return (
     <div
       role='rowgroup'
-      className={joinClassNames(
-        props.className,
-        classNames.flexCol,
-        props.width == null && classNames.liquid,
-      )}
-      style={{
-        width: props.width,
-      }}
+      className={joinClassNames(classNames.flexCol, classNames.liquid)}
     >
-      <DayGridHeaderRows
-        headerTiers={props.headerTiers}
-        colWidth={props.colWidth}
-        viewportWidth={props.viewportWidth}
-        cellIsNarrow={props.cellIsNarrow}
-        cellIsMicro={props.cellIsMicro}
-      />
+      {headerTiers.map((rowConfig, i) => (
+        <DayGridHeaderRow
+          {...rowConfig}
+          key={i}
+          role='row'
+          borderBottom={i < headerTiers.length - 1}
+          colWidth={props.colWidth}
+          viewportWidth={props.viewportWidth}
+          cellIsNarrow={props.cellIsNarrow}
+          cellIsMicro={props.cellIsMicro}
+          rowLevel={headerTiers.length - i - 1}
+        />
+      ))}
     </div>
   )
 })

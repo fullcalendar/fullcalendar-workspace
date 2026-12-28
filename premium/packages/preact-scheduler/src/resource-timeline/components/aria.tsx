@@ -13,6 +13,7 @@ export interface AriaProxyRowsProps {
   resourceColCnt: number
   superHeaderRowSpan: number
   hasNesting: boolean
+  isAllExpanded?: boolean // in print, which has the rows under a collapsed row too
 }
 
 export function buildAriaCellId(prefix: string, rowIndex: number, colIndex: number): string {
@@ -65,6 +66,7 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
     resourceColCnt,
     superHeaderRowSpan,
     hasNesting,
+    isAllExpanded,
   } = props
   const totalHeaderRowSpan = 1 + superHeaderRowSpan
   const resourceHeaderCellIds = Array.from({ length: resourceColCnt }, (_value, colIndex) => {
@@ -102,7 +104,7 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
             aria-rowindex={rowIndex}
             aria-level={hasNesting ? 1 + row.depth : undefined}
             aria-expanded={isEntityGroup(row.entity) || row.hasChildren
-              ? row.isExpanded
+              ? isAllExpanded || row.isExpanded
               : undefined}
             aria-owns={Array.from(ariaRow.colIndices)
               .sort((colIndex0, colIndex1) => colIndex0 - colIndex1)
@@ -119,8 +121,8 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
 // Only mounted cells are included, and cells from different panes accumulate on the same logical row.
 export function buildAriaBodyRows(
   rows: Row[], // every shown row, rendered or not
-  groupColPositions: ItemPosition<GroupCell>[][],
-  rowPositions: ItemPosition<Row>[],
+  groupColPositions: Pick<ItemPosition<GroupCell>, 'item'>[][],
+  rowPositions: Pick<ItemPosition<Row>, 'item'>[],
   groupColCnt: number,
   resourceColCnt: number,
 ): AriaBodyRow[] {

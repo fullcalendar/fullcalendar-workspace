@@ -28,7 +28,7 @@ export interface ResourceSubrowProps {
   innerHeightRef?: Ref<number>
 
   // sizing
-  colWidths: number[] | undefined
+  colWidths: (number | string)[] | undefined
   indentWidth: number | undefined
 
   // positioning
@@ -36,9 +36,6 @@ export interface ResourceSubrowProps {
   height?: number
 }
 
-/*
-For screen-only
-*/
 export const ResourceSubrow = memoWithEquality(function ResourceSubrow(props: ResourceSubrowProps) {
   const options = useViewOptions()
   const { resource, resourceFields, colSpecs } = props

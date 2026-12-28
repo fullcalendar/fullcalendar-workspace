@@ -27,7 +27,6 @@ const DEFAULT_SLAT_LABEL_FORMAT = createFormatter({
 export interface TimeGridSlatHeaderProps extends TimeSlatMeta {
   // dimensions
   height?: number
-  liquidHeight?: boolean
   borderTop: boolean
   isNarrow: boolean
 
@@ -55,7 +54,6 @@ export const TimeGridSlatHeader = memo(function TimeGridSlatHeader(props: TimeGr
   )
 
   let className = joinClassNames(
-    props.liquidHeight && classNames.liquid,
     classNames.flexRow,
     classNames.alignStart,
     classNames.noMargin,

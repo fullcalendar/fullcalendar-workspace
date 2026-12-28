@@ -40,6 +40,23 @@ export function getSlotTop(root: ParentNode, time: string): number {
 The nearest ancestor that scrolls vertically.
 */
 export function getVerticalScroller(el: Element): HTMLElement {
+  const scrollerEl = findVerticalScroller(el)
+
+  if (!scrollerEl) {
+    throw new Error('No vertical scroller')
+  }
+  return scrollerEl
+}
+
+/*
+Whether the grid around an element has more height than it shows. If it doesn't, it might not have a scroller.
+*/
+export function overflowsVertically(el: Element): boolean {
+  const scrollerEl = findVerticalScroller(el)
+  return Boolean(scrollerEl) && scrollerEl!.scrollHeight > scrollerEl!.clientHeight
+}
+
+function findVerticalScroller(el: Element): HTMLElement | null {
   for (let ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
     const { overflowY } = getComputedStyle(ancestor)
 
@@ -48,5 +65,5 @@ export function getVerticalScroller(el: Element): HTMLElement {
     }
   }
 
-  throw new Error('No vertical scroller')
+  return null
 }

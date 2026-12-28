@@ -4,7 +4,7 @@ import bnLocale from 'fullcalendar/locales/bn'
 import { createCalendarElement, initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
 import { queryPart, queryParts } from '../lib/models/events'
-import { getVerticalScroller } from '../lib/models/slots'
+import { getVerticalScroller, overflowsVertically } from '../lib/models/slots'
 import { waitForSettle } from '../lib/settle'
 
 function getDayNumberText(model: DayGridModel, date: string): string {
@@ -155,8 +155,10 @@ describe('dayGrid day cells', () => {
       })
       await waitForSettle()
 
-      const scrollerEl = getVerticalScroller(queryParts(calendar.el, 'dayCell')[0])
-      expect(scrollerEl.scrollHeight > scrollerEl.clientHeight).toBe(overflows)
+      const cellEls = queryParts(calendar.el, 'dayCell')
+      const lastCellBottom = cellEls[cellEls.length - 1].getBoundingClientRect().bottom
+      expect(overflowsVertically(cellEls[0])).toBe(overflows)
+      expect(lastCellBottom > calendar.el.getBoundingClientRect().bottom + 1).toBe(overflows)
     })
   })
 
@@ -181,6 +183,30 @@ describe('dayGrid day cells', () => {
       expect(scrollerEl.scrollTop > 0).toBe(scrolls)
       expect(Math.abs(cellEl.getBoundingClientRect().top - scrollerEl.getBoundingClientRect().top)).toBeLessThan(1)
     })
+  })
+
+  it('scrolls once the calendar gets shorter than weeks that fit exactly', async () => {
+    const el = createCalendarElement()
+    el.style.height = '150px'
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth',
+      initialDate: '2019-04-01',
+      headerToolbar: false,
+      height: '100%',
+    }, el)
+    await waitForSettle()
+    const cellEl = queryParts(calendar.el, 'dayCell')[0]
+    const scrollerEl = getVerticalScroller(cellEl)
+    const missingHeight = scrollerEl.scrollHeight - scrollerEl.clientHeight
+    expect(missingHeight).toBeGreaterThan(0)
+
+    el.style.height = `${150 + missingHeight}px`
+    await waitForSettle()
+    expect(overflowsVertically(cellEl)).toBe(false)
+
+    el.style.height = '150px'
+    await waitForSettle()
+    expect(overflowsVertically(cellEl)).toBe(true)
   })
 
   it('maps clicks to the right day after the container resizes', async () => {

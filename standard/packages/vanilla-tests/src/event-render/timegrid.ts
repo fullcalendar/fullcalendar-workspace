@@ -268,6 +268,21 @@ describe('timeGrid event rendering', () => {
       expect(getVisibleEventEls(calendar.el)[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(39)
     })
 
+    // it has a minimum height, but the time comes first
+    it('ends a short event with the last slot', async () => {
+      const calendar = initCalendar({
+        ...options,
+        eventMinHeight: 40,
+        events: [{ start: '2017-08-10T23:58:00', end: '2017-08-11T00:00:00' }],
+      })
+      await waitForSettle()
+
+      const { bottom, height } = getVisibleEventEls(calendar.el)[0].getBoundingClientRect()
+      const slotEls = queryParts(calendar.el, 'slotLane')
+      expect(height).toBeLessThan(40)
+      expect(Math.abs(bottom - slotEls[slotEls.length - 1].getBoundingClientRect().bottom)).toBeLessThanOrEqual(1)
+    })
+
     it('puts events side by side when their eventMinHeight makes them collide', async () => {
       const calendar = initCalendar({
         ...options,

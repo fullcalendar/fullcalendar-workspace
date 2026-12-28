@@ -1,383 +1,357 @@
-import { CssDimValue, joinClassNames } from '@fullcalendar/preact/public-api'
+import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   generateClassName,
-  RefMap,
+  Grid,
   ViewContainer,
   computeViewBorderless,
-  useReportedSize,
   useViewContext,
   warn,
-  useAfterSize,
+  type GridPane,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo } from 'react'
+import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
-import { DimConfig, serializeDimConfig } from '../col-positioning'
-import { buildTableGroupColCells, isResourceRow } from '../rows'
+import { DimConfig, toGridBasis } from '../col-positioning'
+import { isResourceRow, type ResourceRow, type Row } from '../rows'
+import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
 import { GroupLane } from './lane/GroupLane'
-import { ResourcePrintRow } from './ResourcePrintRow'
+import { ResourcePrintLane } from './lane/ResourcePrintLane'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
+import { ResourceGroupSubrow } from './spreadsheet/ResourceGroupSubrow'
+import { ResourceSubrow } from './spreadsheet/ResourceSubrow'
 import { HeaderCells } from './spreadsheet/HeaderCells'
 import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
-import { computeResourceTimelineHeaderHeight } from '../header-height'
 
 export interface ResourceTimelineLayoutPrintProps extends ResourceTimelineLayoutProps {
-  // Overall resource-area width, preserving its percentage and pixel components for liquid print CSS.
   spreadsheetWidthConfig: DimConfig
-  timeCanvasClipStart: number // the screen's horizontal scroll, for simulating it
+  timeScrollX: number // the screen's horizontal scroll. where the paper starts
 }
 
+/*
+The ResourceTimeline layout for print, on FullGrid. Every row is one of the grid's, as tall as its
+content. Pages break between them, and within one only when it's taller than a page. Nothing is virtualized
+*/
 export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutPrint(props: ResourceTimelineLayoutPrintProps) {
   const context = useViewContext()
-  const [, setRenderCount] = useState(0)
-  const [headerHeight, setHeaderHeight] = useState<number | undefined>(undefined)
-  const [dividerWidth, setDividerWidth] = useState<number | undefined>(undefined)
-  // the header rows' heights. a change re-renders, after size
-  const scheduleRerender = useAfterSize(() => {
-    setRenderCount(incrementCounter)
-  })
-  const [timelineHeaderRowInnerHeightMap] = useState(() => new RefMap<number, number>(scheduleRerender))
-  const [dataGridHeaderRowInnerHeightMap] = useState(() => new RefMap<boolean, number>(scheduleRerender))
-  const handleHeaderEl = useReportedSize({
-    watchHeight: true,
-    onSize(_width, height) {
-      setHeaderHeight(height)
-    },
-  })
-  const handleDividerProbeEl = useReportedSize({
-    watchWidth: true,
-    onSize(width) {
-      setDividerWidth(width)
-    },
-  })
-
-  let { dateProfile } = props
-  let { options, viewSpec } = context
+  const { options, viewSpec } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
-
-  const { tDateProfile, todayRange, nowDate } = props
-  const { slotWidth, timeCanvasWidth } = props
-  const { splitProps, bgSlicedProps, timeCanvasClipStart } = props
-  const { superHeaderRendering, groupColCnt, colSpecs } = props
-
+  const { dateProfile, tDateProfile, nowDate, nowMs, todayRange } = props
+  const { splitProps, bgSlicedProps, superHeaderRendering, groupColCnt, colSpecs } = props
+  const { spreadsheetWidthConfig, spreadsheetColWidths, timeScrollX } = props
   const { cellRows } = tDateProfile
-  const headerContentHeight = computeResourceTimelineHeaderHeight(
-    dataGridHeaderRowInnerHeightMap.current,
-    timelineHeaderRowInnerHeightMap.current,
-    Boolean(superHeaderRendering),
-    cellRows.length,
+  const slotWidth = props.slotWidth ?? ESTIMATED_SLOT_WIDTH
+  const timeCanvasWidth = props.timeCanvasWidth ?? slotWidth * tDateProfile.slotCnt
+
+  // every row, collapsed ones too
+  const { rows, groupCols, hasNesting } = props.rowModel
+  const { printMaxRows } = options
+  const printRows = useMemo(() => {
+    if (rows.length > printMaxRows) {
+      warn(`Rows truncated for print. Only included the first ${printMaxRows} rows.`)
+
+      return rows.slice(0, printMaxRows)
+    }
+
+    return rows
+  }, [rows, printMaxRows])
+  const isRowLast = (rowIndex: number) => rowIndex === printRows.length - 1
+
+  // each group column's cell beside every row
+  const groupCellsByRow = useMemo(
+    () => groupCols.map((cells) => cells.flatMap((cell) => rows.slice(cell.start, cell.end).map(() => cell))),
+    [groupCols, rows],
   )
+
+  // rows for screen readers and tagged PDFs, as on screen. a group column's cell is in its first row
+  const cellIdPrefix = `${context.baseId}rt`
+  const superHeaderRowSpan = superHeaderRendering ? 1 : 0
+  const totalHeaderRowSpan = 1 + superHeaderRowSpan
+  const getAriaProps = (row: Row, colIndex: number) => ({
+    cellIdPrefix,
+    cellRowIndex: 1 + totalHeaderRowSpan + row.index,
+    cellColIndex: colIndex,
+    inTreeGrid: hasNesting,
+  })
+  const ariaBodyRows = useMemo(() => buildAriaBodyRows(
+    rows,
+    groupCols.map((cells) => cells.filter((cell) => cell.start < printRows.length).map((item) => ({ item }))),
+    printRows.map((item) => ({ item })),
+    groupColCnt,
+    colSpecs.length,
+  ), [rows, groupCols, printRows, groupColCnt, colSpecs.length])
+
+  // the screen's proportions, or equal ones when it wasn't measured
+  const colFracs = useMemo(() => {
+    const total = (spreadsheetColWidths || []).reduce((sum, width) => sum + width, 0)
+
+    return colSpecs.map((_colSpec, i) => total ? spreadsheetColWidths[i] / total : 1 / colSpecs.length)
+  }, [spreadsheetColWidths, colSpecs])
+  const colWidths = colFracs.map((frac) => `${frac * 100}%`)
+
+  const { resourceColumnDividerClass } = options
+  const panes = useMemo((): GridPane<Row>[] => [
+    {
+      id: 'resources',
+      width: toGridBasis(spreadsheetWidthConfig),
+      columns: colFracs.map((frac, colIndex) => ({
+        id: String(colIndex),
+        width: { basis: 0, grow: frac },
+        mergeBy: groupCellsByRow[colIndex] && ((row: Row) => groupCellsByRow[colIndex][row.index].key),
+      })),
+      dividerAfter: { className: joinClassNames(resourceColumnDividerClass) },
+    },
+    {
+      id: 'time',
+      columns: [{ id: 'slots', width: timeCanvasWidth }],
+      printStart: timeScrollX,
+    },
+  ], [spreadsheetWidthConfig, colFracs, groupCellsByRow, resourceColumnDividerClass, timeCanvasWidth, timeScrollX])
+
   const tableDisplayInfo = {
     borderlessX,
     borderlessTop,
     borderlessBottom,
     multiMonthColumns: 0,
   }
-  const headerDividerClassName = generateClassName(options.slotHeaderDividerClass, {
+  const headerDividerClass = generateClassName(options.slotHeaderDividerClass, {
     inTableHeader: true,
     options: { dayMinWidth: options.dayMinWidth },
   })
-  // every row, collapsed ones too
-  const { rows, groupCols, hasNesting } = props.rowModel
-  let printRows = rows
 
-  if (printRows.length > options.printMaxRows) {
-    printRows = printRows.slice(0, options.printMaxRows)
-    warn(`Rows truncated for print. Only included the first ${options.printMaxRows} rows.`)
-  }
-
-  const groupColCellRows = useMemo(
-    () => buildTableGroupColCells(groupCols, printRows.length),
-    [groupCols, printRows.length],
-  )
-  const resourceColWidths = computeResourceColWidths(
-    props.spreadsheetWidthConfig,
-    props.spreadsheetColWidths,
-    colSpecs.length,
-  )
-  const dividerWidthOr0 = dividerWidth ?? 0
-  const timelineViewportInsetStart = serializeDimConfig({
-    pixels: props.spreadsheetWidthConfig.pixels + dividerWidthOr0,
-    frac: props.spreadsheetWidthConfig.frac,
-  })
-  const timelineHeaderCell = (
-    <th
-      rowSpan={superHeaderRendering ? 2 : undefined}
-      className={joinClassNames(
-        classNames.noPadding,
-        classNames.borderless,
-        classNames.crop,
-      )}
-    >
-      <div
-        className={joinClassNames(classNames.rel, classNames.flexCol)}
-        style={{
-          width: timeCanvasWidth,
-          height: headerContentHeight,
-          insetInlineStart: -timeCanvasClipStart,
-        }}
-      >
-        {cellRows.map((cells, rowIndex) => {
-          const rowLevel = cellRows.length - rowIndex - 1
-          return (
-            <TimelineHeaderRow
-              key={rowLevel}
-              className={classNames.grow}
-              dateProfile={props.dateProfile}
-              tDateProfile={tDateProfile}
-              nowDate={nowDate}
-              nowMs={props.nowMs}
-              todayRange={todayRange}
-              rowLevel={rowLevel}
-              cells={cells}
-              slotWidth={slotWidth}
-              innerHeighRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
-            />
-          )
-        })}
-      </div>
-    </th>
-  )
-  // the spreadsheet's column headers, in the super header's second row or beside the time header
-  const headerCells = (
-    <HeaderCells
-      colSpecs={colSpecs}
-      colWidths={undefined}
-      indent={hasNesting}
+  // a resource's cells for some of the columns
+  const renderResourceCells = (row: ResourceRow, rowIndex: number, colStartIndex: number, colEndIndex: number, widths: string[]) => (
+    <ResourceSubrow
+      cellIdPrefix={cellIdPrefix}
+      cellRowIndex={1 + totalHeaderRowSpan + row.index}
+      inTreeGrid={hasNesting}
+      resource={row.entity}
+      resourceFields={row.resourceFields}
+      indent={row.depth + Number(hasNesting) /* in a tree, room for the expander */}
+      hasChildren={row.hasChildren}
+      isExpanded={row.isExpanded}
+      colStartIndex={colStartIndex}
+      colSpecs={colSpecs.slice(0, colEndIndex)}
+      colWidths={widths}
+      borderStart={false}
+      borderBottom={!isRowLast(rowIndex)}
       indentWidth={props.indentWidth}
-      innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(false)}
-      forPrint
-    />
-  )
-  const headerDividerCell = (
-    <th
-      rowSpan={superHeaderRendering ? 2 : undefined}
-      className={joinClassNames(options.resourceColumnDividerClass)}
     />
   )
 
   return (
     <ViewContainer
       viewSpec={viewSpec}
+      attrs={{
+        role: getAriaTableRole(hasNesting),
+        'aria-rowcount': totalHeaderRowSpan + props.rowModel.totalCnt,
+        'aria-colcount': colSpecs.length + 1,
+        'aria-label': props.labelStr,
+        'aria-labelledby': props.labelId,
+      }}
       className={joinClassNames(
         props.className,
-        classNames.rel,
-        classNames.crop,
-        classNames.isolate,
+        generateClassName(options.tableClass, tableDisplayInfo),
       )}
     >
-      <div
-        ref={handleDividerProbeEl}
-        className={joinClassNames(
-          options.resourceColumnDividerClass,
-          classNames.offscreen,
-        )}
+      <AriaProxyRows
+        cellIdPrefix={cellIdPrefix}
+        bodyRows={ariaBodyRows}
+        resourceColCnt={colSpecs.length}
+        superHeaderRowSpan={superHeaderRowSpan}
+        hasNesting={hasNesting}
+        isAllExpanded
       />
-
-      <div
-        className={joinClassNames(
-          classNames.abs,
-          classNames.crop,
-          classNames.end0,
-          classNames.pointerEventsNone,
-          classNames.z0,
-        )}
-        style={{
-          top: headerHeight ?? 0,
-          // Compensates for Firefox miscomputing absolute height with repeated print headers.
-          bottom: '-5%',
-          insetInlineStart: timelineViewportInsetStart,
-        }}
-      >
-        <TimelineSlats
-          dateProfile={dateProfile}
-          tDateProfile={tDateProfile}
-          nowDate={nowDate}
-          nowMs={props.nowMs}
-          todayRange={todayRange}
-          slotWidth={slotWidth}
-          clipStart={timeCanvasClipStart}
-        />
-        <TimelineBg
-          tDateProfile={tDateProfile}
-          nowMs={props.nowMs}
-          todayRange={todayRange}
-          bgEventSegs={bgSlicedProps.bgEventSegs}
-          businessHourSegs={props.hasResourceBusinessHours
-            ? null
-            : bgSlicedProps.businessHourSegs}
-          dateSelectionSegs={null}
-          eventResizeSegs={null}
-          slotWidth={slotWidth}
-          clipStart={timeCanvasClipStart}
-        />
-      </div>
-
-      <table
-        className={joinClassNames(
-          generateClassName(options.tableClass, tableDisplayInfo),
-          classNames.printTable,
-          classNames.rel,
-          classNames.z1,
-        )}
-      >
-        <colgroup>
-          {colSpecs.map((_colSpec, colIndex) => (
-            <col
-              key={colIndex}
-              style={{ width: resourceColWidths?.[colIndex] }}
-            />
-          ))}
-          <col style={{ width: dividerWidth }} />
-          <col />
-        </colgroup>
-        <thead
-          ref={handleHeaderEl}
-          className={generateClassName(options.tableHeaderClass, {
-            ...tableDisplayInfo,
-            isSticky: false,
-          })}
+      <Grid print bare panes={panes} direction={options.direction}>
+        <Grid.Group
+          kind='head'
+          className={generateClassName(options.tableHeaderClass, { ...tableDisplayInfo, isSticky: false })}
         >
-          {superHeaderRendering ? (
-            <>
-              <tr>
-                <SuperHeaderCell
-                  renderHooks={superHeaderRendering}
-                  indent={hasNesting && !groupColCnt /* group-cols are leftmost, making expander alignment irrelevant */}
-                  colSpan={colSpecs.length}
-                  indentWidth={props.indentWidth}
-                  innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(true)}
-                  forPrint
-                />
-                {headerDividerCell}
-                {timelineHeaderCell}
-              </tr>
-              <tr>
-                {headerCells}
-              </tr>
-            </>
-          ) : (
-            <tr>
-              {headerCells}
-              {headerDividerCell}
-              {timelineHeaderCell}
-            </tr>
-          )}
-          {/* Header-divider strip, interleaved with the resource-column divider. */}
-          <tr>
-            <th
-              colSpan={colSpecs.length}
-              className={joinClassNames(classNames.noPadding, headerDividerClassName)}
-            />
-            {/* Prevent the divider cell's vertical padding from increasing the header-border row height. */}
-            <th
-              className={joinClassNames(
-                options.resourceColumnDividerClass,
-                classNames.noPaddingY,
-              )}
-            />
-            <th className={joinClassNames(classNames.noPadding, headerDividerClassName)} />
-          </tr>
-        </thead>{/* Header END */}
-        {/* Body START */}
-        <tbody
-          className={generateClassName(options.tableBodyClass, tableDisplayInfo)}
-        >
-          {/* BODY ROWS */}
-          {printRows.map((printRow, rowIndex0) => { // index is 0-based
-            const isNotLast = rowIndex0 < printRows.length - 1
+          <Grid.Head
+            height='content'
+            views={{
+              resources: {
+                paneLane: () => (
+                  <div className={classNames.flexCol}>
+                    {Boolean(superHeaderRendering) && (
+                      <div
+                        className={joinClassNames(
+                          options.resourceHeaderRowClass,
+                          classNames.flexRow,
+                          classNames.grow,
+                          classNames.borderlessX,
+                          classNames.borderlessTop,
+                        )}
+                      >
+                        <SuperHeaderCell
+                          cellIdPrefix={cellIdPrefix}
+                          cellRowIndex={1}
+                          cellColIndex={0}
+                          renderHooks={superHeaderRendering}
+                          indent={hasNesting && !groupColCnt /* group-cols are leftmost, making expander alignment irrelevant */}
+                          colSpan={colSpecs.length}
+                          indentWidth={props.indentWidth}
+                        />
+                      </div>
+                    )}
+                    <div
+                      className={joinClassNames(
+                        options.resourceHeaderRowClass,
+                        classNames.flexRow,
+                        classNames.grow,
+                        classNames.borderless,
+                      )}
+                    >
+                      <HeaderCells
+                        colSpecs={colSpecs}
+                        colWidths={colWidths}
+                        indent={hasNesting}
+                        indentWidth={props.indentWidth}
+                        rowIndex={superHeaderRowSpan}
+                        cellIdPrefix={cellIdPrefix}
+                      />
+                    </div>
+                  </div>
+                ),
+              },
+              time: {
+                paneLane: () => (
+                  <div className={joinClassNames(classNames.flexCol, classNames.rel)}>
+                    {/* for screen reader users. zero-height */}
+                    <div
+                      {...buildAriaCellAttrs({ cellIdPrefix, cellRowIndex: 1, cellColIndex: colSpecs.length })}
+                      role='columnheader'
+                      aria-rowspan={totalHeaderRowSpan}
+                      className={classNames.srOnly}
+                    >
+                      {options.eventsHint}
+                    </div>
 
-            if (isResourceRow(printRow)) {
-              const resource = printRow.entity
+                    {/* for sighted users */}
+                    <div aria-hidden className={joinClassNames(classNames.flexCol, classNames.grow)}>
+                      {cellRows.map((cells, rowIndex) => {
+                        const rowLevel = cellRows.length - rowIndex - 1
 
-              return (
-                <ResourcePrintRow
-                  {...splitProps[resource.id]}
-                  key={resource.id}
-                  row={printRow}
-                  indent={printRow.depth + Number(hasNesting) /* in a tree, room for the expander */}
-                  groupColCells={groupColCellRows[rowIndex0]}
-                  rowIndex={rowIndex0}
-                  rowCount={printRows.length}
-                  isNotLast={isNotLast}
-                  dateProfile={dateProfile}
-                  tDateProfile={tDateProfile}
-                  nowMs={props.nowMs}
-                  todayRange={todayRange}
-                  colSpecs={colSpecs}
-                  groupColCnt={groupColCnt}
-                  timeCanvasClipStart={timeCanvasClipStart}
-                  slotWidth={slotWidth}
-                  indentWidth={props.indentWidth}
-                  businessHours={props.hasResourceBusinessHours
-                    ? splitProps[resource.id].businessHours
-                    : null}
-                  dateSelection={null}
-                  eventDrag={null}
-                  eventResize={null}
-                />
-              )
-            } else {
-              const group = printRow.entity
+                        return (
+                          <TimelineHeaderRow
+                            key={rowLevel}
+                            className={joinClassNames(classNames.grow, classNames.contentBox)}
+                            dateProfile={dateProfile}
+                            tDateProfile={tDateProfile}
+                            nowDate={nowDate}
+                            nowMs={nowMs}
+                            todayRange={todayRange}
+                            rowLevel={rowLevel}
+                            cells={cells}
+                            slotWidth={slotWidth}
+                          />
+                        )
+                      })}
+                    </div>
+                  </div>
+                ),
+              },
+            }}
+          />
+          {/* the line under the header, up to the divider between the panes on both sides */}
+          <Grid.Head
+            id='head-divider'
+            height='content'
+            views={{
+              resources: { paneLane: () => <div className={headerDividerClass} /> },
+              time: { paneLane: () => <div className={headerDividerClass} /> },
+            }}
+          />
+        </Grid.Group>
+        <Grid.Group kind='body' className={generateClassName(options.tableBodyClass, tableDisplayInfo)}>
+          <Grid.Body<Row>
+            id='body'
+            rows={printRows}
+            rowKey='key'
+            rowHeight='content'
+            rowClassName={classNames.breakInsideAvoid}
+            views={{
+              resources: groupColCnt ? {
+                // every row is a resource
+                cell({ row, index, column }) {
+                  const colIndex = Number(column.id)
+                  const groupCell = groupCellsByRow[colIndex]?.[row.index]
 
-              return (
-                <tr
-                  key={printRow.key}
-                  className={classNames.breakInsideAvoid}
-                >
+                  return groupCell ? (
+                    <ResourceGroupSubrow
+                      {...getAriaProps(row, colIndex)}
+                      rowSpan={Math.min(groupCell.end, printRows.length) - groupCell.start}
+                      colSpec={colSpecs[colIndex]}
+                      fieldValue={groupCell.group.value}
+                      borderStart={Boolean(colIndex)}
+                      borderBottom={groupCell.end < printRows.length}
+                    />
+                  ) : renderResourceCells(row as ResourceRow, index, colIndex, colIndex + 1, colSpecs.map(() => '100%'))
+                },
+              } : {
+                rowLane: ({ row, index }) => isResourceRow(row) ? (
+                  renderResourceCells(row, index, 0, colSpecs.length, colWidths)
+                ) : (
                   <ResourceGroupHeaderCell
-                    group={group}
-                    isExpanded={printRow.isExpanded}
-                    colSpan={props.colSpecs.length}
-                    borderBottom={isNotLast}
+                    {...getAriaProps(row, 0)}
+                    group={row.entity}
+                    isExpanded={row.isExpanded}
+                    colSpan={colSpecs.length}
+                    borderBottom={!isRowLast(index)}
                     indentWidth={props.indentWidth}
-                    forPrint
                   />
-                  <td
-                    className={joinClassNames(options.resourceColumnDividerClass)}
+                ),
+              },
+              time: {
+                background: () => (
+                  <>
+                    <TimelineSlats
+                      dateProfile={dateProfile}
+                      tDateProfile={tDateProfile}
+                      nowDate={nowDate}
+                      nowMs={nowMs}
+                      todayRange={todayRange}
+                      slotWidth={slotWidth}
+                    />
+                    <TimelineBg
+                      tDateProfile={tDateProfile}
+                      nowMs={nowMs}
+                      todayRange={todayRange}
+                      bgEventSegs={bgSlicedProps.bgEventSegs}
+                      businessHourSegs={props.hasResourceBusinessHours ? null : bgSlicedProps.businessHourSegs}
+                      dateSelectionSegs={null}
+                      eventResizeSegs={null}
+                      slotWidth={slotWidth}
+                    />
+                  </>
+                ),
+                rowLane: ({ row, index }) => isResourceRow(row) ? (
+                  <ResourcePrintLane
+                    {...getAriaProps(row, colSpecs.length)}
+                    {...splitProps[row.entity.id]}
+                    resource={row.entity}
+                    dateProfile={dateProfile}
+                    tDateProfile={tDateProfile}
+                    nowMs={nowMs}
+                    todayRange={todayRange}
+                    slotWidth={props.slotWidth}
+                    borderBottom={!isRowLast(index)}
+                    businessHours={props.hasResourceBusinessHours ? splitProps[row.entity.id].businessHours : null}
+                    dateSelection={null}
+                    eventDrag={null}
+                    eventResize={null}
                   />
-                  <GroupLane
-                    group={group}
-                    borderBottom={isNotLast}
-                    forPrint
-                  />
-                </tr>
-              )
-            }
-          })}
-        </tbody>
-      </table>
+                ) : (
+                  <GroupLane {...getAriaProps(row, colSpecs.length)} group={row.entity} borderBottom={!isRowLast(index)} />
+                ),
+              },
+            }}
+          />
+        </Grid.Group>
+      </Grid>
     </ViewContainer>
   )
 })
-
-function incrementCounter(n: number): number {
-  return n + 1
-}
-
-function computeResourceColWidths(
-  totalConfig: DimConfig,
-  pixelWidths: number[] | undefined,
-  colCnt: number,
-): CssDimValue[] {
-  let ratios: number[] | undefined
-
-  if (pixelWidths) {
-    const pixelTotal = pixelWidths.reduce((total, width) => total + width, 0)
-
-    if (pixelTotal) {
-      ratios = pixelWidths.map((width) => width / pixelTotal)
-    }
-  }
-
-  // Use equal proportions when screen-resolved column widths are not yet available.
-  ratios ??= Array.from({ length: colCnt }, () => 1 / colCnt)
-
-  return ratios.map((ratio) => serializeDimConfig({
-    pixels: totalConfig.pixels * ratio,
-    frac: totalConfig.frac * ratio,
-  }))
-}

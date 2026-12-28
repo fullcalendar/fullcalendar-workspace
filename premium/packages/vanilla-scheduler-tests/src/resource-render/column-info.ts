@@ -135,19 +135,19 @@ describe('resource area column info', () => {
     })
     await waitForSettle()
 
-    function checkColumns(groupCellTag: string) {
+    function checkColumns() {
       expect(getResourceColumnHeaders(calendar.el).map(getText)).toEqual(['building 1', 'occupancy 2', 'title 0'])
       const groupCellEls = queryParts(calendar.el, 'resourceCell').filter((el) => !el.hasAttribute('data-resource-id'))
-      expect(groupCellEls[0].tagName).toBe(groupCellTag)
       expect(groupCellEls.map(getText)).toEqual(['building 1', 'occupancy 2'])
       expect(getResourceCells(calendar.el, 'a').map(getText)).toEqual(['title 0'])
     }
 
-    checkColumns('DIV')
+    checkColumns()
     calendar.trigger('_beforeprint')
     try {
       await waitForSettle()
-      checkColumns('TD')
+      expect(calendar.el.querySelector('table')).not.toBeNull()
+      checkColumns()
     } finally {
       calendar.trigger('_afterprint')
     }

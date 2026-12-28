@@ -70,8 +70,9 @@ export function computeFgSegVerticals(
       let height = endCoord - startCoord
 
       if (eventMinHeight != null && height < eventMinHeight) {
-        height = eventMinHeight
-        endCoord = startCoord + height
+        // never past the last slot, where there's no time to show
+        endCoord = Math.max(endCoord, Math.min(startCoord + eventMinHeight, totalHeight))
+        height = endCoord - startCoord
       }
 
       res.push({

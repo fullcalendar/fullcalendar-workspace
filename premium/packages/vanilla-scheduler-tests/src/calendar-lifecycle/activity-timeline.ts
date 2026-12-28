@@ -112,6 +112,29 @@ describe.skipIf(!isForceReact)('timeline scroll position across a hidden <Activi
     }, { navigateWhileHidden: true })
   })
 
+  it('keeps the height of a timeline that is as tall as its events', async () => {
+    const containerEl = createContainer()
+    const renderer = createActivityRenderer(containerEl, {
+      ...baseProps,
+      plugins: basePlugins,
+      initialView: 'timelineDay',
+      height: 'auto',
+      events: Array.from({ length: 8 }, (_, i) => ({ title: `event ${i}`, start: '2024-01-03' })),
+    })
+    root = renderer.root
+
+    renderer.render('visible')
+    await waitForSettle()
+    const { height } = containerEl.getBoundingClientRect()
+    expect(height).toBeGreaterThan(150)
+
+    renderer.render('hidden')
+    await waitForSettle()
+    renderer.render('visible')
+    await waitForSettle()
+    expect(containerEl.getBoundingClientRect().height).toBeCloseTo(height, 0)
+  })
+
   async function testScrollAcrossActivity(calendarOptions: object, {
     isStrict = false,
     scrollsDown = false, // also scrolls down, through the resources

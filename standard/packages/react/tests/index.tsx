@@ -143,8 +143,8 @@ it('won\'t rerender events if nothing changed', function() {
 
 // https://github.com/fullcalendar/fullcalendar/issues/8119
 it('preserves day-grid hit detection when Strict Mode replays mount lifecycles', async () => {
-  const elements = new Set<Element>()
-  let deliver: (entries: unknown[]) => void
+  // the calendar has one observer, and its grid another
+  const observers: { elements: Set<Element>, deliver: (entries: unknown[]) => void }[] = []
   let dayGrid: HitTarget
   let rowEl: HTMLElement
   let unmount: (() => void) | undefined
@@ -153,16 +153,18 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
 
   vi.resetModules()
   vi.stubGlobal('ResizeObserver', class {
-    constructor(callback: typeof deliver) {
-      deliver = callback
+    elements = new Set<Element>()
+
+    constructor(deliver: (entries: unknown[]) => void) {
+      observers.push({ elements: this.elements, deliver })
     }
 
     observe(el: Element) {
-      elements.add(el)
+      this.elements.add(el)
     }
 
     unobserve(el: Element) {
-      elements.delete(el)
+      this.elements.delete(el)
     }
   })
 
@@ -193,10 +195,12 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
     ).unmount
 
     act(() => {
-      deliver(Array.from(elements, (target) => ({
-        target,
-        borderBoxSize: [{ inlineSize: 700, blockSize: 100 }],
-      })))
+      for (const { elements, deliver } of observers) {
+        deliver(Array.from(elements, (target) => ({
+          target,
+          borderBoxSize: [{ inlineSize: 700, blockSize: 100 }],
+        })))
+      }
     })
 
     const firstHit = dayGrid.queryHit(false, 50, 50, 700, 600)!
@@ -206,7 +210,7 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
     expect(findComponentProps(rowEl, 'moreLinkHeight').moreLinkHeight).toBe(100) // a DayGridRow's prop
 
     unmount()
-    expect(elements.has(rowEl)).toBe(false)
+    expect(observers.some(({ elements }) => elements.has(rowEl))).toBe(false)
   } finally {
     unmount?.()
     getClientRects.mockRestore()

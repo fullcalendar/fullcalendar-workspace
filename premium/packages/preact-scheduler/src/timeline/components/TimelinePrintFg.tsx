@@ -35,7 +35,6 @@ export interface TimelinePrintFgProps {
 
   // dimensions
   slotWidth: number | undefined
-  timeCanvasClipStart?: number
 }
 
 export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrintFgProps) {
@@ -59,7 +58,6 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
           eventSelection={props.eventSelection}
           dateSpanProps={props.dateSpanProps}
           renderProps={props.renderProps}
-          timeCanvasClipStart={props.timeCanvasClipStart}
         />
       ))}
       {moreLinkBand && (
@@ -73,7 +71,6 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
           eventSelection={props.eventSelection}
           dateSpanProps={props.dateSpanProps}
           renderProps={props.renderProps}
-          timeCanvasClipStart={props.timeCanvasClipStart}
         />
       )}
     </div>
@@ -88,7 +85,6 @@ interface TimelinePrintBandBaseProps {
   eventSelection: string
   dateSpanProps?: Dictionary
   renderProps?: Dictionary
-  timeCanvasClipStart?: number
 }
 
 export interface TimelinePrintEventBandProps extends TimelinePrintBandBaseProps {
@@ -122,7 +118,7 @@ export function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
             )}
             style={{
               top: 0,
-              insetInlineStart: slice.start - (props.timeCanvasClipStart ?? 0),
+              insetInlineStart: slice.start,
               width: slice.end - slice.start,
             }}
             heightRef={props.heightRefMap.createRef(sourceSeg.key)}
@@ -166,7 +162,7 @@ export function TimelinePrintMoreLinkBand(props: TimelinePrintMoreLinkBandProps)
           className={classNames.abs}
           style={{
             top: 0,
-            insetInlineStart: group.start - (props.timeCanvasClipStart ?? 0),
+            insetInlineStart: group.start,
             width: group.end - group.start,
           }}
           heightRef={props.heightRefMap.createRef(group.key)}

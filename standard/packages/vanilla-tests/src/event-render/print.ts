@@ -44,11 +44,11 @@ describe('event DOM order for printing', () => {
 })
 
 /*
-While printing, dayGrid renders a real <table>, which takes over tableClass and the table part from
-the screen layout's container.
+While printing, dayGrid renders a real <table>, inside the same container as on screen, which keeps
+tableClass and the table part.
 */
 describe('dayGrid table while printing', () => {
-  it('has one table part, the printed table, with tableClass', async () => {
+  it('has one table part, around the printed table, with tableClass', async () => {
     const calendar = initCalendar({ initialView: 'dayGridMonth', initialDate: '2019-04-08', tableClass: 'my-table' })
     await waitForSettle()
 
@@ -56,7 +56,8 @@ describe('dayGrid table while printing', () => {
     await waitForSettle()
 
     const tableEls = queryParts(calendar.el, 'table')
-    expect(tableEls.map((el) => el.tagName)).toEqual(['TABLE'])
+    expect(tableEls).toHaveLength(1)
+    expect(tableEls[0].querySelectorAll('table')).toHaveLength(1)
     expect(tableEls[0].classList).toContain('my-table')
     expect(calendar.el.querySelectorAll('.my-table')).toHaveLength(1)
   })

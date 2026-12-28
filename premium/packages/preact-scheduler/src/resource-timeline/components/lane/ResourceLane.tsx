@@ -122,7 +122,6 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
       // ref
       heightRef={heights.handleEventsHeight}
     />,
-    false,
     handleTopEl,
     handleBottomEl,
   )
@@ -231,37 +230,31 @@ export function renderResourceLaneInner(
   clipStart: number | undefined,
   clipEnd: number | undefined,
   events: ReactNode,
-  forPrint: boolean,
   topElRef?: Ref<HTMLElement>,
   bottomElRef?: Ref<HTMLElement>,
 ): ReactNode {
   const { options, renderProps, eventRenderProps, slicedProps } = lane
-  const bg = (
-    <TimelineBg
-      tDateProfile={axis.tDateProfile}
-      nowMs={axis.nowMs}
-      todayRange={axis.todayRange}
-
-      // content
-      bgEventSegs={slicedProps.bgEventSegs}
-      businessHourSegs={slicedProps.businessHourSegs}
-      dateSelectionSegs={forPrint ? null : slicedProps.dateSelectionSegs}
-      eventResizeSegs={(!forPrint && slicedProps.eventResize) ? slicedProps.eventResize.segs : null}
-      renderProps={eventRenderProps}
-
-      // dimensions
-      slotWidth={axis.slotWidth}
-
-      // virtualization (screen), or the screen's horizontal scroll (print)
-      clipStart={clipStart}
-      clipEnd={clipEnd}
-    />
-  )
-  const content = (
+  return (
     <>
-      {forPrint
-        ? <div className={joinClassNames(classNames.fill, classNames.crop)}>{bg}</div>
-        : bg}
+      <TimelineBg
+        tDateProfile={axis.tDateProfile}
+        nowMs={axis.nowMs}
+        todayRange={axis.todayRange}
+
+        // content
+        bgEventSegs={slicedProps.bgEventSegs}
+        businessHourSegs={slicedProps.businessHourSegs}
+        dateSelectionSegs={slicedProps.dateSelectionSegs}
+        eventResizeSegs={slicedProps.eventResize ? slicedProps.eventResize.segs : null}
+        renderProps={eventRenderProps}
+
+        // dimensions
+        slotWidth={axis.slotWidth}
+
+        // virtualization
+        clipStart={clipStart}
+        clipEnd={clipEnd}
+      />
       <CustomContent
         tag='div'
         elRef={topElRef}
@@ -291,8 +284,6 @@ export function renderResourceLaneInner(
       />
     </>
   )
-
-  return forPrint ? <div className={classNames.rel}>{content}</div> : content
 }
 
 /*

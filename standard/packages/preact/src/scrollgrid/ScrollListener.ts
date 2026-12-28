@@ -5,11 +5,6 @@ import { config } from '../plugins/global-config'
 // ms without scroll events after which a scroll has ended. Settable for tests
 config.scrollEndWait = 500
 
-/*
-NOTE: detection is complicated (w/ touch and wheel) because ScrollerSyncer needs to know about it,
-but are we sure we can't just ignore programmatic scrollTo() calls with a flag? and determine the
-the scroll-master simply by who was the newest scroller? Does passive:true do things asynchronously?
-*/
 export interface ScrollListener {
   emitter: Emitter<{
     scrollStart: (isDevice: boolean) => void
@@ -20,8 +15,19 @@ export interface ScrollListener {
   destroy(): void
 }
 
+/*
+Where scrolls come from, for a grid whose position isn't one element's
+*/
+export interface ScrollSource {
+  watch: (handler: (isResize: boolean) => void) => () => void // replaces the element's own scroll events
+  isScrollTarget: (el: Element) => boolean // whether pressing the element could scroll
+}
+
 // a closure so its private state minifies
-export function createScrollListener(el: HTMLElement): ScrollListener {
+export function createScrollListener(
+  el: HTMLElement,
+  source?: ScrollSource,
+): ScrollListener {
   const emitter: ScrollListener['emitter'] = new Emitter()
 
   // scroll-end detection waits a long while (config.scrollEndWait), so tests don't wait on it by default
@@ -39,7 +45,11 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
   let isTouch = false
   let isWheel = false
 
-  el.addEventListener('scroll', handleScroll, { passive: true })
+  const unwatchScroll = source?.watch(handleAnyScroll)
+
+  if (!source) {
+    el.addEventListener('scroll', handleScroll, { passive: true })
+  }
   el.addEventListener('wheel', handleWheel, { passive: true })
   el.addEventListener('mousedown', handleMouseDown)
   el.addEventListener('mouseup', handleMouseUp)
@@ -50,6 +60,7 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
     emitter,
     endScroll,
     destroy() {
+      unwatchScroll?.()
       el.removeEventListener('scroll', handleScroll, { passive: true } as AddEventListenerOptions)
       el.removeEventListener('wheel', handleWheel, { passive: true } as AddEventListenerOptions)
       el.removeEventListener('mousedown', handleMouseDown)
@@ -83,6 +94,10 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
     }
   }
 
+  function isScrollTarget(ev: Event) {
+    return !source || source.isScrollTarget(ev.target as Element)
+  }
+
   function getIsDevice() {
     return isWheel || isMouse || isTouch
   }
@@ -91,16 +106,17 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
   // ----------------------------------------------------------------------------------------------
 
   function handleScroll() {
+    handleAnyScroll(false)
+  }
+
+  // the device doesn't cause what a new size does, even if it's down
+  function handleAnyScroll(isResize: boolean) {
     isScrollRecent = true
 
-    if (isMouseDown) {
-      isMouse = true
-    }
-    if (isTouchDown) {
-      isTouch = true
-    }
-    if (isWheelRecent) {
-      isWheel = true
+    if (!isResize) {
+      isMouse ||= isMouseDown
+      isTouch ||= isTouchDown
+      isWheel ||= isWheelRecent
     }
 
     startScroll()
@@ -128,8 +144,8 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
     isWheelRecent = false
   }
 
-  function handleMouseDown() {
-    isMouseDown = true
+  function handleMouseDown(ev: MouseEvent) {
+    isMouseDown = isScrollTarget(ev)
   }
 
   function handleMouseUp() {
@@ -137,8 +153,8 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
   }
 
   // will fire *before* the scroll event is fired (might not cause a scroll!)
-  function handleTouchStart() {
-    isTouchDown = true
+  function handleTouchStart(ev: TouchEvent) {
+    isTouchDown = isScrollTarget(ev)
   }
 
   function handleTouchEnd() {

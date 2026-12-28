@@ -8,14 +8,19 @@ import {
   Hit,
   InitialScroll,
   RefMap,
-  Ruler,
-  Scroller,
   ScrollerInterface,
   setRef,
-  FooterScrollbar,
   ViewContainer,
   generateClassName,
   computeViewBorderless,
+  computeElIsRtl,
+  createGridScroller,
+  Grid,
+  type GridHandle,
+  type GridLayout,
+  type GridPane,
+  type GridSurface as Surface,
+  type PointerDragEvent,
   useHitTarget,
   useLatest,
   useMeasuredState,
@@ -24,8 +29,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
-import { memo, useRef, useState, type Ref, type RefObject } from 'react'
-import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
+import { memo, useMemo, useRef, useState, type Ref, type RefObject } from 'react'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
 import { TimelineHeaderCellData, TimelineSlot, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
@@ -35,7 +39,7 @@ import { TimelineNowIndicatorLine } from '../../timeline/components/TimelineNowI
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { computeTimelineHitData } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
-import { DimConfig } from '../col-positioning'
+import { DimConfig, resizeDimConfig, toGridBasis, type SiblingDimConfig } from '../col-positioning'
 import {
   computeRowGeometry,
   findRowAt,
@@ -47,7 +51,6 @@ import {
 } from '../rows'
 import { GroupLane } from './lane/GroupLane'
 import { ResourceLane } from './lane/ResourceLane'
-import { ResizableTwoCol } from './ResizableTwoCol'
 import { BodySection } from './spreadsheet/BodySection'
 import { HeaderCells } from './spreadsheet/HeaderCells'
 import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
@@ -62,17 +65,15 @@ import {
   useResourceTimelineScroll,
 } from './useResourceTimelineScroll'
 import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
-import { computeResourceTimelineHeaderHeight } from '../header-height'
 import { computePaneFill } from '../pane-fill'
 
 interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps {
-  labelId: string | undefined
-  labelStr: string | undefined
 
   fallbackBusinessHours: EventStore
 
   slotLiquid: boolean
-  spreadsheetCanvasWidth: number | undefined
+  slotMinWidth: number | undefined // undefined until the labels are measured
+  spreadsheetColWidthConfigs: SiblingDimConfig[]
 
   spreadsheetClientWidthRef?: Ref<number>
   timeClientWidthRef: Ref<number>
@@ -87,18 +88,17 @@ interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps 
 
   // scroll, owned by the view, because print replaces this layout
   timeScroll: InitialScroll<Duration>
-  timeScrollerRef: Ref<ScrollerInterface | null> // the time syncer, for timeScroll
+  timeScrollerRef: Ref<ScrollerInterface | null> // the time pane's, for timeScroll
   maxHScroll: number | undefined // with the estimated slot width until measured, as the slot virtualizer
   entityScrollRef: RefObject<EntityScroll> // the resource the body is scrolled to. mutated in place
 }
 
 export type { EntityScroll } from './useResourceTimelineScroll'
 
-
 /*
-The ResourceTimeline layout: a spreadsheet and a time area side by side, each with header, body and
-footer scrollers, rows virtualized. Composes:
-- useScrollerSyncers-like effects for its three syncers (below)
+The ResourceTimeline layout, on FullGrid: a spreadsheet pane and a time pane side by side, with one
+header row and one body row. FullGrid owns the panes, their sizes, the scrolling and the scrollbars.
+The body's rows are virtualized here, because their heights and anchoring depend on the scroll. Composes:
 - useWindowScrollTracking, for height:auto
 - useResourceTimelineScroll, the time and entity (resource) scroll, with the scroll slack
 - the Virtualizer render-time caches (rows, slots, group columns, header rows)
@@ -133,22 +133,12 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // measurements
   // (useMeasuredState: see it for why null and repeats are ignored)
-  const [spreadsheetBottomScrollbarWidth, setSpreadsheetBottomScrollbarWidth] = useMeasuredState()
-  const [timeTotalWidth, setTimeTotalWidth] = useMeasuredState()
   const [timeClientHeight, setTimeClientHeight] = useMeasuredState()
-  // its own, not the view's: a new layout (after print) renders on its first measurement, and doesn't
-  // size the scrollbar filler from the old one's
-  const [timeClientWidth, setTimeClientWidth] = useMeasuredState()
-  const [timeBottomScrollbarWidth, setTimeBottomScrollbarWidth] = useMeasuredState()
+  // its own, not the view's: a new layout (after print) renders on its first measurement
+  const [, setTimeClientWidth] = useMeasuredState()
 
   // refs
   const bodyElRef = useRef<HTMLDivElement | null>(null)
-  const spreadsheetHeaderScrollerRef = useRef<Scroller | null>(null)
-  const spreadsheetBodyScrollerRef = useRef<Scroller | null>(null)
-  const spreadsheetFooterScrollerRef = useRef<Scroller | null>(null)
-  const timeHeaderScrollerRef = useRef<Scroller | null>(null)
-  const timeBodyScrollerRef = useRef<Scroller | null>(null)
-  const timeFooterScrollerRef = useRef<Scroller | null>(null)
 
   // the latest render's geometry, for the handlers and the virtualizers. see ResourceTimelineGeometry
   const geometryRef = useRef<ResourceTimelineGeometry>({
@@ -157,7 +147,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     heights: [],
     tops: [],
     maxVScroll: undefined,
-    headerHeight: undefined,
   })
   geometryRef.current = { ...geometryRef.current, props }
 
@@ -192,37 +181,11 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   })
   const { virtualizers, setVirtualizerViewportSize } = virtualizerKit
 
-  // the three syncers, created first on each mount, so the scroll finds them
-  const [syncers] = useState<ResourceTimelineSyncers>(() => ({ time: null, body: null, spreadsheet: null }))
-  useIsomorphicLayoutEffect(() => {
-    syncers.time = new ScrollerSyncer(true) // horizontal=true
-    syncers.body = new ScrollerSyncer() // horizontal=false
-    syncers.spreadsheet = new ScrollerSyncer(true) // horizontal=true
-    setRef(props.timeScrollerRef, syncers.time)
-
-    return () => {
-      setRef(props.timeScrollerRef, null)
-      syncers.time.destroy()
-      syncers.body.destroy()
-      syncers.spreadsheet.destroy()
-    }
-  }, [])
-  useIsomorphicLayoutEffect(() => { // every commit
-    syncers.time.handleChildren([
-      timeHeaderScrollerRef.current,
-      timeBodyScrollerRef.current,
-      timeFooterScrollerRef.current,
-    ])
-    syncers.body.handleChildren([
-      spreadsheetBodyScrollerRef.current,
-      timeBodyScrollerRef.current,
-    ])
-    syncers.spreadsheet.handleChildren([
-      spreadsheetHeaderScrollerRef.current,
-      spreadsheetBodyScrollerRef.current,
-      spreadsheetFooterScrollerRef.current,
-    ])
-  })
+  // they attach once the grid is measured
+  const [syncers] = useState<ResourceTimelineSyncers>(() => ({
+    time: createGridScroller({ pane: 'time' }),
+    body: createGridScroller({ section: 'body' }),
+  }))
 
   const windowTracker = useWindowScrollTracking(
     getIsHeightAuto(context.options),
@@ -246,19 +209,27 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const propsRef = useLatest(props)
   const [handlers] = useState(() => {
     let slotInnerWidth: number | undefined
+    let spreadsheetClientWidth: number | undefined
 
     const handlers = {
+      // what each pane shows, whenever it changes
+      handleLayout({ panes, heights }: GridLayout) {
+        spreadsheetClientWidth = panes.resources.width
+        handlers.handleSpreadsheetClientWidth(spreadsheetClientWidth)
+        handlers.handleTimeClientWidth(panes.time.width)
+
+        if (heights.body != null) { // no height of its own with height:auto
+          handlers.handleTimeClientHeight(heights.body)
+        }
+
+        queueMicrotask(propsRef.current.timeScroll.handleRange) // once the grid can scroll there
+      },
+      getSpreadsheetClientWidth() {
+        return spreadsheetClientWidth
+      },
       handleSpreadsheetClientWidth(spreadsheetClientWidth: number) {
         if (isActiveRef.current) {
           setRef(propsRef.current.spreadsheetClientWidthRef, spreadsheetClientWidth)
-        }
-      },
-      handleSpreadsheetBottomScrollbarWidth(spreadsheetBottomScrollbarWidth: number) {
-        setSpreadsheetBottomScrollbarWidth(spreadsheetBottomScrollbarWidth)
-      },
-      handleTimeTotalWidth(timeTotalWidth: number) {
-        if (isActiveRef.current) {
-          setTimeTotalWidth(timeTotalWidth)
         }
       },
       handleTimeClientWidth(timeClientWidth: number) {
@@ -282,9 +253,13 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
           }
         }
       },
-      handleTimeBottomScrollbarWidth(timeBottomScrollbarWidth: number) {
-        if (isActiveRef.current) {
-          setTimeBottomScrollbarWidth(timeBottomScrollbarWidth)
+      handleReady(grid: GridHandle | null) {
+        syncers.time.attach(grid)
+        syncers.body.attach(grid)
+        setRef(propsRef.current.timeScrollerRef, grid && syncers.time)
+
+        if (grid) {
+          scroll.applyEntityScroll()
         }
       },
       handleSlotInnerWidths() {
@@ -309,40 +284,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   })
   const { headerRowInnerWidthMap } = handlers
 
-  // the header rows' and the rows' heights
-  const [heightRefMaps] = useState(() => {
-    // re-renders only when the header's height changes. a header row reporting its height again (after
-    // an <Activity> hide and show, which reports null first) re-adds it with the same height
-    const handleHeaderHeights = () => {
-      if (isActiveRef.current) {
-        const { superHeaderRendering, tDateProfile } = propsRef.current
-        const headerHeight = computeResourceTimelineHeaderHeight(
-          heightRefMaps.dataGridHeaderRowInnerHeightMap.current,
-          heightRefMaps.timelineHeaderRowInnerHeightMap.current,
-          Boolean(superHeaderRendering),
-          tDateProfile.cellRows.length,
-        )
-
-        if (headerHeight !== geometryRef.current.headerHeight) {
-          rerender()
-        }
-      }
-    }
-    const handleHeaderRowHeightChange = () => {
-      if (isActiveRef.current) {
-        afterSize(handleHeaderHeights)
-      }
-    }
-    const heightRefMaps = {
-      timelineHeaderRowInnerHeightMap: new RefMap<number, number>(handleHeaderRowHeightChange),
-      dataGridHeaderRowInnerHeightMap: new RefMap<boolean, number>(handleHeaderRowHeightChange),
-    }
-    return heightRefMaps
-  })
-  const {
-    timelineHeaderRowInnerHeightMap,
-    dataGridHeaderRowInnerHeightMap,
-  } = heightRefMaps
   const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll // row heights
 
   useIsomorphicLayoutEffect(() => () => {
@@ -460,19 +401,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   /* table positions */
 
-  // does not include bottom border between header and body
-  const headerHeight = computeResourceTimelineHeaderHeight(
-    dataGridHeaderRowInnerHeightMap.current,
-    timelineHeaderRowInnerHeightMap.current,
-    Boolean(superHeaderRendering),
-    tDateProfile.cellRows.length,
-  )
-  geometryRef.current = { ...geometryRef.current, headerHeight }
-
-  let endScrollbarWidth = (timeTotalWidth != null && timeClientWidth != null)
-    ? timeTotalWidth - timeClientWidth
-    : undefined
-
   scroll.updateEstimatedRowHeight()
 
   // totalBodyHeight is the height WITHIN the scrollers
@@ -526,23 +454,11 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   // Only paint vertical fills/lines that are in view
   // Big performance impact for very tall virtualized lists
   // NOTE: could be zero rows and groups!
-  const [
-    yFillTop,
-    yFillBottom,
-    yFillHeight,
-    maxVScroll,
-    spreadsheetBottomFiller,
-    timelineBottomFiller,
-    spreadsheetNeedsBottomFiller,
-    timelineNeedsBottomFiller,
-  ] = computePaneFill(
+  const [yFillTop, yFillHeight, maxVScroll] = computePaneFill(
     allowVerticalScrolling,
-    options.expandRows,
     computeShift(rowPositions),
     totalBodyHeight,
     timeClientHeight,
-    spreadsheetBottomScrollbarWidth,
-    timeBottomScrollbarWidth,
   )
   geometryRef.current = { ...geometryRef.current, maxVScroll }
 
@@ -552,10 +468,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   /* */
 
-  const { timeCanvasWidth } = props
   const slotWidth = props.slotWidth ?? ESTIMATED_SLOT_WIDTH
 
-  const { spreadsheetColWidths, spreadsheetCanvasWidth } = props
 
   /* event display */
 
@@ -565,9 +479,123 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   const { hasResourceBusinessHours, fallbackBusinessHours } = props
 
+  // slotLiquid:true implies that slots are expanding bigger than their min, and that there are NOT any
+  // horizontal scrollbars. if so, then no worries about sticky-event-titles. if so, we're able to apply
+  // cropping to prevent event hover-resizers and whatnot from bleeding out of the canvas and causing
+  // horizontal scrollbars when there normally wouldn't be any
+  const slotLiquidClass = props.slotLiquid && classNames.crop
+
   const enableNowIndicator = // TODO: DRY
     options.nowIndicator &&
     isNowInTimelineRange(props.nowDate, props.dateProfile, props.tDateProfile)
+
+  /* panes */
+
+  const [widthOverride, setWidthOverride] = useState<DimConfig | undefined>(undefined)
+  const spreadsheetWidthConfig = widthOverride || props.initialSpreadsheetWidthConfig
+  const { spreadsheetColWidthConfigs, slotMinWidth } = props
+  const slotCnt = tDateProfile.slotCnt
+  const { resourceColumnDividerClass } = options
+
+  // dragging the divider resizes the spreadsheet
+  const latestWidthRef = useLatest({
+    config: spreadsheetWidthConfig,
+    resizedConfigRef: props.spreadsheetResizedWidthConfigRef,
+  })
+  const [initDividerDragging] = useState(() => (gridEl: HTMLElement) => {
+    const ElementDraggingImpl = contextRef.current.pluginHooks.elementDraggingImpl
+    const dragging = ElementDraggingImpl && new ElementDraggingImpl(gridEl, '.fg-pane-divider')
+
+    if (dragging) {
+      let isRtl: boolean
+      let viewWidth: number // both panes
+      let origWidth: number
+      let origConfig: DimConfig
+      let newConfig: DimConfig | undefined
+
+      dragging.emitter.on('dragstart', (pev: PointerDragEvent) => {
+        isRtl = computeElIsRtl(gridEl)
+        viewWidth = gridEl.offsetWidth - (pev.subjectEl as HTMLElement).offsetWidth
+        origWidth = handlers.getSpreadsheetClientWidth()
+        origConfig = latestWidthRef.current.config
+        newConfig = undefined
+
+        dragging.setAutoScrollEnabled(false) // because gets weird with auto-scrolling time area
+      })
+
+      dragging.emitter.on('dragmove', (pev: PointerDragEvent) => {
+        const newWidth = Math.min(
+          origWidth + pev.deltaX * (isRtl ? -1 : 1),
+          viewWidth,
+        )
+        newConfig = resizeDimConfig(origConfig, newWidth, viewWidth)
+        setWidthOverride(newConfig)
+      })
+
+      dragging.emitter.on('dragend', () => {
+        if (newConfig) {
+          setRef(latestWidthRef.current.resizedConfigRef, newConfig)
+        }
+      })
+    }
+
+    return dragging
+  })
+
+  const [handleReady] = useState(() => {
+    let dragging: ReturnType<typeof initDividerDragging> | null = null
+
+    return (grid: GridHandle | null) => {
+      dragging?.destroy()
+      dragging = grid && initDividerDragging(grid.root)
+      handlers.handleReady(grid)
+    }
+  })
+
+  const panes = useMemo((): GridPane<any>[] => [
+    {
+      id: 'resources',
+      width: toGridBasis(spreadsheetWidthConfig),
+      columns: spreadsheetColWidthConfigs.map((config, colIndex) => ({
+        id: String(colIndex),
+        width: { basis: toGridBasis(config), min: config.min, grow: config.grow },
+      })),
+      dividerAfter: {
+        className: joinClassNames(
+          resourceColumnDividerClass,
+          classNames.rel, // for hitX
+          classNames.cursorColResizer,
+        ),
+        content: () => <div className={joinClassNames(classNames.hitXSkinny, classNames.z1)} />,
+      },
+    },
+    {
+      id: 'time',
+      // estimated until measured, because whether it scrolls sideways changes the height left for the rows
+      columns: [{ id: 'slots', width: { min: (slotMinWidth ?? ESTIMATED_SLOT_WIDTH) * slotCnt, grow: 1 } }],
+    },
+  ], [spreadsheetWidthConfig, spreadsheetColWidthConfigs, slotMinWidth, slotCnt, resourceColumnDividerClass])
+
+  const tableHeaderClass = joinClassNames(
+    generateClassName(options.tableHeaderClass, {
+      isSticky: tableHeaderSticky,
+      borderlessX,
+      borderlessTop,
+      borderlessBottom,
+      multiMonthColumns: 0,
+    }),
+    classNames.flexCol,
+  )
+  const tableBodyClass = generateClassName(options.tableBodyClass, {
+    borderlessX,
+    borderlessTop,
+    borderlessBottom,
+    multiMonthColumns: 0,
+  })
+  const buildSlotHeaderDividerClass = (inTableHeader: boolean) => generateClassName(options.slotHeaderDividerClass, {
+    inTableHeader,
+    options: { dayMinWidth: options.dayMinWidth },
+  })
 
   return (
     <ViewContainer
@@ -597,77 +625,58 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         superHeaderRowSpan={superHeaderRowSpan}
         hasNesting={hasNesting}
       />
-      <ResizableTwoCol
-        initialStartWidthConfig={props.initialSpreadsheetWidthConfig}
-        resizedWidthConfigRef={props.spreadsheetResizedWidthConfigRef}
+      <Grid
+        bare
+        panes={panes}
+        direction={options.direction}
+        height={allowVerticalScrolling ? 'auto' : undefined}
         className={allowVerticalScrolling ? classNames.liquid : ''}
-
-        /* spreadsheet
-        --------------------------------------------------------------------------------- */
-
-        startClassName={joinClassNames(classNames.flexCol, classNames.isolate)}
-        startContent={
-          <>
-
-            {/* spreadsheet HEADER
-            ---------------------------------------------------------------------------- */}
-            <div
-              role="presentation"
-              className={joinClassNames(
-                generateClassName(options.tableHeaderClass, {
-                  isSticky: tableHeaderSticky,
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: 0,
-                }),
-                classNames.flexCol,
-                tableHeaderSticky && classNames.tableHeaderSticky,
-                classNames.z1,
-              )}
-            >
-              <div
-                className={joinClassNames(
-                  classNames.flexCol,
-                  classNames.contentBox,
-                )}
-                style={{
-                  height: headerHeight,
-                }}
-              >
-                {Boolean(superHeaderRendering) && (
-                  <div
-                    role="presentation"
-                    className={joinClassNames(
-                      options.resourceHeaderRowClass,
-                      classNames.flexRow,
-                      classNames.grow,
-                      classNames.borderlessX,
-                      classNames.borderlessTop,
+        stickyScrollbar={footerScrollbarSticky}
+        onReady={handleReady}
+        onLayout={handlers.handleLayout}
+      >
+        <div
+          className={joinClassNames(
+            classNames.flexCol,
+            tableHeaderSticky && classNames.tableHeaderSticky,
+            classNames.z1,
+          )}
+        >
+          <Grid.Head
+            height='content'
+            fillerClassName={() => joinClassNames(
+              generateClassName(options.fillerClass, { inTableHeader: true }),
+              classNames.borderlessY,
+              classNames.borderlessEnd,
+            )}
+            views={{
+              resources: {
+                paneLane: ({ x, layout }) => (
+                  <div role="presentation" className={tableHeaderClass}>
+                    {Boolean(superHeaderRendering) && (
+                      <div
+                        role="presentation"
+                        className={joinClassNames(
+                          options.resourceHeaderRowClass,
+                          classNames.flexRow,
+                          classNames.grow,
+                          classNames.borderlessX,
+                          classNames.borderlessTop,
+                          classNames.stickyS, // it labels every column, so it doesn't scroll with them
+                        )}
+                        style={{ width: layout?.panes.resources.width }}
+                      >
+                        <SuperHeaderCell
+                          cellIdPrefix={cellIdPrefix}
+                          cellRowIndex={1}
+                          cellColIndex={0}
+                          renderHooks={superHeaderRendering}
+                          indent={hasNesting && !groupColCnt /* group-cols are leftmost, making expander alignment irrelevant */}
+                          colSpan={colSpecs.length}
+                          indentWidth={props.indentWidth}
+                        />
+                      </div>
                     )}
-                  >
-                    <SuperHeaderCell
-                      cellIdPrefix={cellIdPrefix}
-                      cellRowIndex={1}
-                      cellColIndex={0}
-                      renderHooks={superHeaderRendering}
-                      indent={hasNesting && !groupColCnt /* group-cols are leftmost, making expander alignment irrelevant */}
-                      innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(true)}
-                      colSpan={colSpecs.length}
-                      indentWidth={props.indentWidth}
-                    />
-                  </div>
-                )}
-                <Scroller
-                  horizontal
-                  hideScrollbars
-                  className={joinClassNames(classNames.flexCol, classNames.grow)}
-                  ref={spreadsheetHeaderScrollerRef}
-                >
-                  <div
-                    className={joinClassNames(classNames.flexCol, classNames.grow)}
-                    style={{ minWidth: spreadsheetCanvasWidth }}
-                  >
                     <div
                       role="presentation"
                       className={joinClassNames(
@@ -679,435 +688,299 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                     >
                       <HeaderCells
                         colSpecs={colSpecs}
-                        colWidths={spreadsheetColWidths}
+                        colWidths={getColWidths(x)}
                         indent={hasNesting}
                         indentWidth={props.indentWidth}
                         rowIndex={superHeaderRowSpan}
                         cellIdPrefix={cellIdPrefix}
-
-                        // refs
-                        innerHeightRef={dataGridHeaderRowInnerHeightMap.createRef(false)}
                         onColResize={props.onColResize}
                       />
                     </div>
                   </div>
-                </Scroller>
-              </div>
-              <div
-                className={generateClassName(options.slotHeaderDividerClass, {
-                  inTableHeader: true,
-                  options: { dayMinWidth: options.dayMinWidth },
-                })}
-              />
-            </div>
+                ),
+              },
+              time: {
+                paneLane: () => (
+                  <div role="presentation" className={joinClassNames(tableHeaderClass, classNames.rel)}>
+                    {/* for screen reader users. zero-height */}
+                    <div
+                      {...buildAriaCellAttrs({
+                        cellIdPrefix,
+                        cellRowIndex: 1,
+                        cellColIndex: colSpecs.length,
+                      })}
+                      role="columnheader"
+                      aria-rowspan={totalHeaderRowSpan}
+                      className={classNames.srOnly}
+                    >
+                      {options.eventsHint}
+                    </div>
 
-            {/* spreadsheet BODY
-            ---------------------------------------------------------------------------- */}
-            <Scroller
-              vertical={allowVerticalScrolling}
-              horizontal
-              hideScrollbars
-              className={joinClassNames(
-                generateClassName(options.tableBodyClass, {
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: 0,
-                }),
-                classNames.flexCol,
-                classNames.rel, // for Ruler.fillStart
-                allowVerticalScrolling && classNames.liquid,
-                classNames.z0,
-              )}
-              ref={spreadsheetBodyScrollerRef}
-              clientWidthRef={handlers.handleSpreadsheetClientWidth}
-            >
-              <BodySection
-                cellIdPrefix={cellIdPrefix}
-                inTreeGrid={hasNesting}
-                groupRowPositions={groupRowPositions}
-                resourceRowPositions={resourceRowPositions}
-                groupColPositions={groupColPositions}
-                displayedRowCnt={displayedRowCnt}
-                colWidths={spreadsheetColWidths}
-                colSpecs={colSpecs}
-                rowInnerHeightRefMap={dataGridEntityInnerHeightMap}
-                headerRowSpan={totalHeaderRowSpan}
-                indentWidth={props.indentWidth}
-                canvasWidth={spreadsheetCanvasWidth}
-                canvasHeight={totalBodyHeight}
-              />
-              {spreadsheetNeedsBottomFiller && (
-                <div
-                  className={joinClassNames(
-                    generateClassName(options.fillerClass, { inTableHeader: false }),
-                    classNames.borderlessX,
-                    classNames.borderlessBottom,
-                  )}
-                  style={{ minHeight: spreadsheetBottomFiller }}
-                />
-              )}
-            </Scroller>
+                    {/* for sighted users */}
+                    <div // the canvas
+                      aria-hidden
+                      className={joinClassNames(
+                        classNames.rel, // origin for now-indicator
+                        classNames.flexCol,
+                        classNames.grow,
+                        slotLiquidClass,
+                      )}
+                    >
+                      {cellRows.map((cells, rowIndex) => {
+                        const rowLevel = cellRows.length - rowIndex - 1
 
-            {/* spreadsheet FOOTER scrollbar
-            ----------------------------------------------------------------------------
-            Not just for footerScrollbarSticky:true,
-            also just for normal horizontal scrolling,
-            because we need to hide the vertical scrollbar, but can't solely show the horizontal one
-            */}
-            <FooterScrollbar
-              isSticky={footerScrollbarSticky}
-              canvasWidth={spreadsheetCanvasWidth}
-              scrollerRef={spreadsheetFooterScrollerRef}
-              scrollbarWidthRef={handlers.handleSpreadsheetBottomScrollbarWidth}
-            />
-          </>
-        }
+                        const headerCellPositions = timeHeaderVirtualizers[rowIndex].computePositions(cells, virtualizationDisabled, forcedTimeScroll)
+                        const shift = computeShift(headerCellPositions)
+                        if (shift) {
+                          timeHeaderVirtualizers[rowIndex].computePositions(cells, virtualizationDisabled, forcedTimeScroll)
+                        }
 
-        /* time-area (TODO: try to make this DRY-er with TimelineView???)
-        --------------------------------------------------------------------------------- */
-
-        endClassName={joinClassNames(classNames.flexCol, classNames.isolate)}
-        endContent={
-          <>
-
-            {/* time-area HEADER
-            ---------------------------------------------------------------------------- */}
-            <div
-              className={joinClassNames(
-                generateClassName(options.tableHeaderClass, {
-                  isSticky: tableHeaderSticky,
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: 0,
-                }),
-                classNames.flexCol,
-                tableHeaderSticky && classNames.tableHeaderSticky,
-                classNames.z1,
-              )}
-            >
-              <Scroller
-                ref={timeHeaderScrollerRef}
-                horizontal
-                hideScrollbars
-                className={joinClassNames(
-                  classNames.flexRow,
-                  classNames.contentBox,
-                )}
-                style={{
-                  height: headerHeight,
-                }}
-              >
-                {/* for screen reader users. zero-height */}
-                <div role="presentation">
-                  <div
-                    {...buildAriaCellAttrs({
-                      cellIdPrefix,
-                      cellRowIndex: 1,
-                      cellColIndex: colSpecs.length,
-                    })}
-                    role="columnheader"
-                    aria-rowspan={totalHeaderRowSpan}
-                    className={classNames.srOnly}
-                  >
-                    {options.eventsHint}
+                        return (
+                          <TimelineHeaderRow
+                            key={rowIndex}
+                            className={joinClassNames(classNames.rel, classNames.grow, classNames.contentBox)}
+                            dateProfile={props.dateProfile}
+                            tDateProfile={tDateProfile}
+                            nowDate={props.nowDate}
+                            nowMs={props.nowMs}
+                            todayRange={props.todayRange}
+                            rowLevel={rowLevel}
+                            cells={cells}
+                            slotWidth={slotWidth}
+                            innerWidthRef={headerRowInnerWidthMap.createRef(rowIndex)}
+                            insetInlineStart={shift && shift[0]}
+                            width={shift ? (shift[1] - shift[0]) : undefined}
+                            cellStartIndex={shift && shift[2]}
+                            cellCount={headerCellPositions.length}
+                          />
+                        )
+                      })}
+                      {enableNowIndicator && (
+                        // TODO: make this positioned WITHIN padding
+                        <TimelineNowIndicatorArrow
+                          tDateProfile={tDateProfile}
+                          nowMs={props.nowMs}
+                          slotWidth={slotWidth}
+                        />
+                      )}
+                    </div>
                   </div>
-                </div>
+                ),
+              },
+            }}
+          />
+          {/* the line under the header, up to the divider between the panes on both sides */}
+          <Grid.Head
+            id='head-divider'
+            height='content'
+            fillerClassName={() => buildSlotHeaderDividerClass(false)}
+            views={{
+              resources: { paneLane: () => <div className={buildSlotHeaderDividerClass(true)} /> },
+              time: { paneLane: () => <div className={buildSlotHeaderDividerClass(false)} /> },
+            }}
+          />
+        </div>
 
-                {/* for sighted users */}
-                <div // the canvas
-                  aria-hidden
-                  className={joinClassNames( // TODO: DRY
-                    classNames.rel, // origin for now-indicator
-                    classNames.flexCol,
-                    timeCanvasWidth == null && classNames.liquid,
-
-                    // slotLiquid:true implies that slots are expanding bigger than their min,
-                    // and that there are NOT any horizontal scrollbars. if so, then no worries
-                    // about sticky-event-titles. if so, we're able to apply cropping to prevent
-                    // event hover-resizers and whatnot from bleeding out of the canvas and causing
-                    // horizontal scrollbars when there normally wouldn't be any
-                    props.slotLiquid && classNames.crop,
-                  )}
-                  style={{ minWidth: timeCanvasWidth }}
-                >
-                  {cellRows.map((cells, rowIndex) => {
-                    const rowLevel = cellRows.length - rowIndex - 1
-
-                    const headerCellPositions = timeHeaderVirtualizers[rowIndex].computePositions(cells, virtualizationDisabled, forcedTimeScroll)
-                    const shift = computeShift(headerCellPositions)
-                    if (shift) {
-                      timeHeaderVirtualizers[rowIndex].computePositions(cells, virtualizationDisabled, forcedTimeScroll)
-                    }
-
-                    return (
-                      <TimelineHeaderRow
-                        key={rowIndex}
-                        className={joinClassNames(classNames.rel, classNames.grow)}
-                        dateProfile={props.dateProfile}
+        <div className={joinClassNames(classNames.flexCol, classNames.z0)}>
+          <Grid.Body
+            id='body'
+            rows={BODY_ROWS}
+            rowKey='key'
+            rowHeight={Math.max(totalBodyHeight, 1)} // a row can't be empty
+            height={allowVerticalScrolling ? FILL : undefined}
+            fillerClassName={() => joinClassNames(
+              generateClassName(options.fillerClass, { inTableHeader: false }),
+              classNames.borderlessX,
+              classNames.borderlessBottom,
+            )}
+            views={{
+              resources: {
+                paneLane: ({ x }) => (
+                  <div role="presentation" className={tableBodyClass}>
+                    <BodySection
+                      cellIdPrefix={cellIdPrefix}
+                      inTreeGrid={hasNesting}
+                      groupRowPositions={groupRowPositions}
+                      resourceRowPositions={resourceRowPositions}
+                      groupColPositions={groupColPositions}
+                      displayedRowCnt={displayedRowCnt}
+                      colWidths={getColWidths(x)}
+                      colSpecs={colSpecs}
+                      rowInnerHeightRefMap={dataGridEntityInnerHeightMap}
+                      headerRowSpan={totalHeaderRowSpan}
+                      indentWidth={props.indentWidth}
+                    />
+                  </div>
+                ),
+              },
+              time: {
+                paneLane: () => (
+                  <div
+                    role="presentation"
+                    className={joinClassNames(
+                      tableBodyClass,
+                      classNames.rel, // origin for the rows, slots, and anything else in them
+                      slotLiquidClass,
+                    )}
+                    // the slots continue below the rows
+                    style={{ minHeight: allowVerticalScrolling ? timeClientHeight : undefined }}
+                    ref={bodyElRef}
+                  >
+                    <div
+                      // roving-origin for anything that fills y-axis,
+                      // like slots or non-resource bg events
+                      // is ZERO-width, but has defined top/bottom
+                      className={classNames.abs}
+                      style={{
+                        top: yFillTop,
+                        height: yFillHeight,
+                        bottom: yFillHeight == null ? 0 : undefined,
+                        insetInlineStart: slotDateShift?.[0],
+                      }}
+                    >
+                      <TimelineSlats
+                        dateProfile={dateProfile}
                         tDateProfile={tDateProfile}
                         nowDate={props.nowDate}
                         nowMs={props.nowMs}
                         todayRange={props.todayRange}
-                        rowLevel={rowLevel}
-                        cells={cells}
+                        slatStartIndex={slotDateShift?.[2]}
+                        slatCount={slotDatePositions.length}
                         slotWidth={slotWidth}
-                        innerWidthRef={headerRowInnerWidthMap.createRef(rowIndex)}
-                        innerHeighRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
-                        insetInlineStart={shift && shift[0]}
-                        width={shift ? (shift[1] - shift[0]) : undefined}
-                        cellStartIndex={shift && shift[2]}
-                        cellCount={headerCellPositions.length}
                       />
-                    )
-                  })}
-                  {enableNowIndicator && (
-                    // TODO: make this positioned WITHIN padding
-                    <TimelineNowIndicatorArrow
-                      tDateProfile={tDateProfile}
-                      nowMs={props.nowMs}
-                      slotWidth={slotWidth}
-                    />
-                  )}
-                </div>
-
-                {Boolean(endScrollbarWidth) && (
-                  <div
-                    className={joinClassNames(
-                      generateClassName(options.fillerClass, { inTableHeader: true }),
-                      classNames.borderlessY,
-                      classNames.borderlessEnd,
-                    )}
-                    style={{ minWidth: endScrollbarWidth }}
-                  />
-                )}
-              </Scroller>
-              <div
-                className={generateClassName(options.slotHeaderDividerClass, {
-                  inTableHeader: false,
-                  options: { dayMinWidth: options.dayMinWidth },
-                })}
-              />
-            </div>
-
-            {/* time-area BODY (w/ events)
-            ---------------------------------------------------------------------------- */}
-            <Scroller
-              vertical={
-                allowVerticalScrolling &&
-                // infer whether scrolling would happen. prevents clientHeight thrashing due to horizontal scrollbars
-                (totalBodyHeight != null && timeClientHeight != null && totalBodyHeight > timeClientHeight)
-              }
-              horizontal
-              hideScrollbars={footerScrollbarSticky /* FYI, this view is never print */}
-              className={joinClassNames(
-                generateClassName(options.tableBodyClass, {
-                  borderlessX,
-                  borderlessTop,
-                  borderlessBottom,
-                  multiMonthColumns: 0,
-                }),
-                classNames.flexCol,
-                classNames.rel, // for Ruler.fillStart
-                allowVerticalScrolling && classNames.liquid,
-                classNames.z0,
-              )}
-              ref={timeBodyScrollerRef}
-              clientWidthRef={handlers.handleTimeClientWidth}
-              clientHeightRef={
-                allowVerticalScrolling
-                  ? handlers.handleTimeClientHeight
-                  : undefined // for when height:auto, which will have dynamic height and needlessly fire ResizeObserver
-              }
-              bottomScrollbarWidthRef={
-                allowVerticalScrolling
-                  ? handlers.handleTimeBottomScrollbarWidth
-                  : undefined // for when height:auto, which will have dynamic height and needlessly fire ResizeObserver
-              }
-            >
-              <div // canvas that expands to height of scroller (at least)
-                className={joinClassNames(
-                  classNames.rel, // origin for canvas?
-                  classNames.grow,
-                  classNames.flexCol,
-
-                  // slotLiquid:true implies that slots are expanding bigger than their min,
-                  // and that there are NOT any horizontal scrollbars. if so, then no worries
-                  // about sticky-event-titles. if so, we're able to apply cropping to prevent
-                  // event hover-resizers and whatnot from bleeding out of the canvas and causing
-                  // horizontal scrollbars when there normally wouldn't be any
-                  props.slotLiquid && classNames.crop,
-                )}
-                style={{
-                  minWidth: timeCanvasWidth,
-                  minHeight: totalBodyHeight,
-                }}
-                ref={bodyElRef}
-              >
-                <div
-                  // roving-origin for anything that fills y-axis,
-                  // like slots or non-resource bg events
-                  // is ZERO-width, but has defined top/bottom
-                  className={classNames.abs}
-                  style={{
-                    top: yFillTop,
-                    height: yFillHeight,
-                    bottom: yFillHeight == null ? 0 : undefined,
-                    insetInlineStart: slotDateShift?.[0],
-                  }}
-                >
-                  <TimelineSlats
-                    dateProfile={dateProfile}
-                    tDateProfile={tDateProfile}
-                    nowDate={props.nowDate}
-                    nowMs={props.nowMs}
-                    todayRange={props.todayRange}
-                    slatStartIndex={slotDateShift?.[2]}
-                    slatCount={slotDatePositions.length}
-                    slotWidth={slotWidth}
-                  />
-                  <TimelineBg
-                    tDateProfile={tDateProfile}
-                    nowMs={props.nowMs}
-                    todayRange={props.todayRange}
-
-                    // content
-                    bgEventSegs={bgSlicedProps.bgEventSegs}
-                    businessHourSegs={hasResourceBusinessHours ? null : bgSlicedProps.businessHourSegs}
-                    dateSelectionSegs={bgSlicedProps.dateSelectionSegs}
-                    eventResizeSegs={(bgSlicedProps.eventResize ? bgSlicedProps.eventResize.segs : null)}
-
-                    // dimensions
-                    slotWidth={props.slotWidth}
-
-                    // virtualization
-                    clipStart={slotDateShift?.[0]}
-                    clipEnd={slotDateShift?.[1]}
-                  />
-                  {enableNowIndicator && (
-                    <TimelineNowIndicatorLine
-                      tDateProfile={tDateProfile}
-                      nowMs={props.nowMs}
-                      slotWidth={slotWidth}
-                      clipStart={slotDateShift?.[0]}
-                    />
-                  )}
-                </div>
-                <div
-                  // roving-origin for all types of resource(-group)-rows
-                  // is ZERO-height, always fixed to top, but has definet x-coordinate and width
-                  role="presentation"
-                  className={classNames.abs}
-                  style={{
-                    top: 0,
-                    insetInlineStart: slotDateShift?.[0],
-                    width: slotDateShift ? (slotDateShift[1] - slotDateShift[0]) : undefined,
-                  }}
-                >
-                  {groupRowPositions.map((rowPosition) => {
-                    const group = rowPosition.item.entity
-                    const groupKey = rowPosition.key
-
-                    return (
-                      <div
-                        key={groupKey}
-                        role="presentation"
-                        className={joinClassNames(
-                          classNames.fillX,
-                          classNames.flexRow,
-                        )}
-                        style={{
-                          top: rowPosition.start,
-                        }}
-                      >
-                        <GroupLane
-                          cellIdPrefix={cellIdPrefix}
-                          inTreeGrid={hasNesting}
-                          cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
-                          cellColIndex={colSpecs.length}
-                          group={group}
-                          borderBottom={rowPosition.index < displayedRowCnt - 1}
-                          innerHeightRef={timeEntityInnerHeightMap.createRef(groupKey)}
-                          height={rowPosition.size}
-                        />
-                      </div>
-                    )
-                  })}
-
-                  {resourceRowPositions.map((rowPosition) => {
-                    const resource = rowPosition.item.entity
-
-                    return (
-                      <ResourceLane
-                        {...splitProps[resource.id]}
-                        key={resource.id /* TODO: use rowPosition.key? */}
-                        role="presentation"
-                        cellIdPrefix={cellIdPrefix}
-                        inTreeGrid={hasNesting}
-                        cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
-                        cellColIndex={colSpecs.length}
-                        className={classNames.fillX}
-                        resource={resource}
-                        dateProfile={dateProfile}
+                      <TimelineBg
                         tDateProfile={tDateProfile}
                         nowMs={props.nowMs}
                         todayRange={props.todayRange}
-                        businessHours={resource.businessHours || fallbackBusinessHours}
-                        borderBottom={rowPosition.index < displayedRowCnt - 1}
 
-                        // ref
-                        heightRef={timeEntityInnerHeightMap.createRef(resource.id)}
+                        // content
+                        bgEventSegs={bgSlicedProps.bgEventSegs}
+                        businessHourSegs={hasResourceBusinessHours ? null : bgSlicedProps.businessHourSegs}
+                        dateSelectionSegs={bgSlicedProps.dateSelectionSegs}
+                        eventResizeSegs={(bgSlicedProps.eventResize ? bgSlicedProps.eventResize.segs : null)}
 
                         // dimensions
                         slotWidth={props.slotWidth}
-
-                        // position
-                        top={rowPosition.start}
-                        height={rowPosition.size}
 
                         // virtualization
                         clipStart={slotDateShift?.[0]}
                         clipEnd={slotDateShift?.[1]}
                       />
-                    )
-                  })}
-                </div>
-                {timelineNeedsBottomFiller && (
-                  <div
-                    className={joinClassNames(
-                      generateClassName(options.fillerClass, { inTableHeader: false }),
-                      classNames.borderlessX,
-                      classNames.borderlessBottom,
-                      classNames.fillX,
-                    )}
-                    style={{
-                      top: yFillBottom,
-                      minHeight: timelineBottomFiller,
-                    }}
-                  />
-                )}
-              </div>
-            </Scroller>
+                      {enableNowIndicator && (
+                        <TimelineNowIndicatorLine
+                          tDateProfile={tDateProfile}
+                          nowMs={props.nowMs}
+                          slotWidth={slotWidth}
+                          clipStart={slotDateShift?.[0]}
+                        />
+                      )}
+                    </div>
+                    <div
+                      // roving-origin for all types of resource(-group)-rows
+                      // is ZERO-height, always fixed to top, but has definet x-coordinate and width
+                      role="presentation"
+                      className={classNames.abs}
+                      style={{
+                        top: 0,
+                        insetInlineStart: slotDateShift?.[0],
+                        width: slotDateShift ? (slotDateShift[1] - slotDateShift[0]) : undefined,
+                      }}
+                    >
+                      {groupRowPositions.map((rowPosition) => {
+                        const group = rowPosition.item.entity
+                        const groupKey = rowPosition.key
 
-            {/* time-area FOOTER
-            ---------------------------------------------------------------------------- */}
-            {Boolean(footerScrollbarSticky) && (
-              <FooterScrollbar
-                isSticky
-                canvasWidth={timeCanvasWidth}
-                scrollbarWidthRef={handlers.handleTimeBottomScrollbarWidth}
-                scrollerRef={timeFooterScrollerRef}
-              />
-            )}
+                        return (
+                          <div
+                            key={groupKey}
+                            role="presentation"
+                            className={joinClassNames(
+                              classNames.fillX,
+                              classNames.flexRow,
+                            )}
+                            style={{
+                              top: rowPosition.start,
+                            }}
+                          >
+                            <GroupLane
+                              cellIdPrefix={cellIdPrefix}
+                              inTreeGrid={hasNesting}
+                              cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
+                              cellColIndex={colSpecs.length}
+                              group={group}
+                              borderBottom={rowPosition.index < displayedRowCnt - 1}
+                              innerHeightRef={timeEntityInnerHeightMap.createRef(groupKey)}
+                              height={rowPosition.size}
+                            />
+                          </div>
+                        )
+                      })}
 
-            <Ruler widthRef={handlers.handleTimeTotalWidth} />
-          </>
-        }
-      />
+                      {resourceRowPositions.map((rowPosition) => {
+                        const resource = rowPosition.item.entity
+
+                        return (
+                          <ResourceLane
+                            {...splitProps[resource.id]}
+                            key={resource.id /* TODO: use rowPosition.key? */}
+                            role="presentation"
+                            cellIdPrefix={cellIdPrefix}
+                            inTreeGrid={hasNesting}
+                            cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
+                            cellColIndex={colSpecs.length}
+                            className={classNames.fillX}
+                            resource={resource}
+                            dateProfile={dateProfile}
+                            tDateProfile={tDateProfile}
+                            nowMs={props.nowMs}
+                            todayRange={props.todayRange}
+                            businessHours={resource.businessHours || fallbackBusinessHours}
+                            borderBottom={rowPosition.index < displayedRowCnt - 1}
+
+                            // ref
+                            heightRef={timeEntityInnerHeightMap.createRef(resource.id)}
+
+                            // dimensions
+                            slotWidth={props.slotWidth}
+
+                            // position
+                            top={rowPosition.start}
+                            height={rowPosition.size}
+
+                            // virtualization
+                            clipStart={slotDateShift?.[0]}
+                            clipEnd={slotDateShift?.[1]}
+                          />
+                        )
+                      })}
+                    </div>
+                  </div>
+                ),
+              },
+            }}
+          />
+        </div>
+      </Grid>
     </ViewContainer>
   )
 })
+
+const BODY_ROWS = [{ key: 'rows' }]
+const FILL = { grow: 1 }
+
+// the same array for the same axis, for memoized components
+const colWidthsByAxis = new WeakMap<Surface['x'], number[]>()
+
+function getColWidths(x: Surface['x']): number[] {
+  let widths = colWidthsByAxis.get(x)
+
+  if (!widths) {
+    widths = Array.from({ length: x.count }, (_, i) => x.edge(i + 1) - x.edge(i))
+    colWidthsByAxis.set(x, widths)
+  }
+
+  return widths
+}
 
 function incrementCounter(n: number): number {
   return n + 1

@@ -28,7 +28,7 @@ export interface ResourceGroupSubrowProps extends AriaCellInput {
 }
 
 /*
-Screen-only row wrapper for a vertically spanning resource-group cell.
+Row wrapper for a vertically spanning resource-group cell.
 */
 export const ResourceGroupSubrow = memo(function ResourceGroupSubrow(props: ResourceGroupSubrowProps) {
   const options = useViewOptions()

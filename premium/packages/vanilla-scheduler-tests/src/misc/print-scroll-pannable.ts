@@ -44,6 +44,23 @@ describe('scroll position across printing, with dayMinWidth', () => {
     await testScrollAcrossPrint(calendar, 'slotLane')
   })
 
+  it('keeps the days the user scrolled a timeGrid to', async () => {
+    const calendar = initCalendar({ ...options, initialView: 'timeGridWeek', scrollTime: '00:00', dayMinWidth: 200 })
+    await waitForSettle()
+    const scrollerEl = getScrollerEl(calendar, 'slotLane')
+    await wheelScroll(scrollerEl, 80, 120)
+    const { scrollLeft, scrollTop } = scrollerEl
+    expect(scrollLeft).toBeGreaterThan(0)
+
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+
+    const newScrollerEl = getScrollerEl(calendar, 'slotLane')
+    expect([newScrollerEl.scrollLeft, newScrollerEl.scrollTop]).toEqual([scrollLeft, scrollTop])
+  })
+
   async function testScrollAcrossPrint(calendar: Calendar, partInScroller: string) {
     await waitForSettle()
     const scrollerEl = getScrollerEl(calendar, partInScroller)

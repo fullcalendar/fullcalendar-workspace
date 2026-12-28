@@ -8,7 +8,7 @@ fails if any went up.
 
 Usage:
   node scripts/bin/dom-snapshot.js record <label> [--only <substring>]
-  node scripts/bin/dom-snapshot.js compare <labelA> <labelB> [--stat]
+  node scripts/bin/dom-snapshot.js compare <labelA> <labelB> [--stat] [--semantic]
   node scripts/bin/dom-snapshot.js list
 
 `record` runs the fixtures in premium/packages/vanilla-scheduler-tests/src/dom-snapshot/ (the spec) and
@@ -19,6 +19,8 @@ builds, as for the test suites. The runtime (preact or react) is detected from t
 Vitest binds local ports, so run it outside a sandbox that blocks them.
 `compare` takes labels with or without the runtime suffix. Without a suffix, it compares every
 runtime recorded under both labels. Exits 1 if anything differs.
+With --semantic, it ignores how elements are laid out: inline styles, structural classnames, and
+wrappers that carry nothing else. For comparing layouts built on FullGrid to the ones they replace.
 */
 import { join } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
@@ -31,6 +33,13 @@ const snapshotsDir = join(rootDir, '.dom-snapshots')
 const pkgDir = join(rootDir, 'premium/packages/vanilla-scheduler-tests')
 const specFilter = 'src/dom-snapshot/dom-snapshot.ts'
 
+// What a layout may change without changing the calendar. FullGrid's elements have fg-* classnames, and
+// data-* attributes for its CSS. The core's own hashed classnames are structural, and are renamed whenever
+// one is added. Themes' (fc-<theme>-<hash>) and the fixtures' semantic ones stay
+const STRUCTURAL_CLASS = /^(fc-[A-Za-z0-9]{2}|fg|fg-.*)$/
+const STRUCTURAL_ATTRS = /^(style|tabindex|dir|data-(section|joined|unified|scrollable|tail|narrow|fg-.*))$/
+const FULLGRID_PLUMBING = /class="[^"]*\bfg-(ruler|gauge|rails|probes)\b/
+
 const [command, ...args] = process.argv.slice(2)
 
 if (command === 'record') {
@@ -41,7 +50,7 @@ if (command === 'record') {
   list()
 } else {
   console.error('Usage: node scripts/bin/dom-snapshot.js record <label> [--only <substring>]')
-  console.error('       node scripts/bin/dom-snapshot.js compare <labelA> <labelB> [--stat]')
+  console.error('       node scripts/bin/dom-snapshot.js compare <labelA> <labelB> [--stat] [--semantic]')
   console.error('       node scripts/bin/dom-snapshot.js list')
   process.exit(1)
 }
@@ -178,6 +187,7 @@ async function record(args) {
 
 function compare(args) {
   const isStat = args.includes('--stat')
+  const isSemantic = args.includes('--semantic')
   const [labelA, labelB] = args.filter((arg) => !arg.startsWith('--'))
 
   if (!labelA || !labelB) {
@@ -220,10 +230,7 @@ function compare(args) {
         onlyA.push(file)
       } else if (!filesA.includes(file)) {
         onlyB.push(file)
-      } else if (
-        readFileSync(join(snapshotsDir, dirA, file), 'utf8') !==
-        readFileSync(join(snapshotsDir, dirB, file), 'utf8')
-      ) {
+      } else if (readSnapshot(dirA, file, isSemantic) !== readSnapshot(dirB, file, isSemantic)) {
         changed.push(file)
       }
     }
@@ -248,8 +255,8 @@ function compare(args) {
         // git exits 1 when files differ, which isn't an error here
         const res = spawnSync('git', [
           'diff', '--no-index', '--no-color', '--unified=3',
-          join(snapshotsDir, dirA, file),
-          join(snapshotsDir, dirB, file),
+          getSnapshotPath(dirA, file, isSemantic),
+          getSnapshotPath(dirB, file, isSemantic),
         ], { encoding: 'utf8' })
 
         process.stdout.write('\n' + res.stdout)
@@ -266,6 +273,78 @@ function compare(args) {
   }
 
   process.exit(hasDiffs ? 1 : 0)
+}
+
+/*
+Rewrites a serialized snapshot (one tag or text per line, two spaces per level) to only what a user,
+a screen reader or a theme can tell apart
+*/
+function toSemantic(html) {
+  const outLines = []
+  const stack = [] // open elements: whether each was kept
+  let skipDepth = 0 // within plumbing
+
+  for (const rawLine of html.split('\n')) {
+    const line = rawLine.trim()
+    const isClose = line.startsWith('</')
+    const isOpen = !isClose && line.startsWith('<')
+    const isLeaf = isOpen && (/<\/[\w-]+>$/.test(line) || /^<(img|br|hr|input)\b/.test(line))
+
+    if (skipDepth) {
+      skipDepth += isClose ? -1 : isOpen && !isLeaf ? 1 : 0
+      continue
+    }
+    if (isOpen && FULLGRID_PLUMBING.test(line)) {
+      skipDepth = isLeaf ? 0 : 1
+      continue
+    }
+    if (isClose) {
+      if (stack.pop()) {
+        outLines.push('  '.repeat(stack.filter(Boolean).length) + line)
+      }
+      continue
+    }
+
+    let outLine = line
+    if (isOpen) {
+      outLine = line.replace(/^<[^>]*>/, (tag) => tag.replace(/ ([\w-]+)="([^"]*)"/g, (_attr, name, value) => {
+        if (name === 'class') {
+          value = value.split(' ').filter((className) => !STRUCTURAL_CLASS.test(className)).join(' ')
+        }
+        return !value && name === 'class' || STRUCTURAL_ATTRS.test(name) ? '' : ` ${name}="${value}"`
+      }))
+    }
+
+    // an empty element is hidden from screen readers either way
+    outLine = outLine.replace(/^<div aria-hidden="true"(.*><\/div>)$/, '<div$1')
+
+    const isKept = outLine !== '<div>' && outLine !== '<div></div>'
+    if (line && isKept) {
+      outLines.push('  '.repeat(stack.filter(Boolean).length) + outLine)
+    }
+    if (isOpen && !isLeaf) {
+      stack.push(isKept)
+    }
+  }
+
+  return outLines.join('\n') + '\n'
+}
+
+function readSnapshot(dir, file, isSemantic) {
+  const html = readFileSync(join(snapshotsDir, dir, file), 'utf8')
+  return isSemantic ? toSemantic(html) : html
+}
+
+// for git diff
+function getSnapshotPath(dir, file, isSemantic) {
+  if (!isSemantic) {
+    return join(snapshotsDir, dir, file)
+  }
+
+  const semanticDir = join(snapshotsDir, '.semantic', dir)
+  mkdirSync(semanticDir, { recursive: true })
+  writeFileSync(join(semanticDir, file), readSnapshot(dir, file, true))
+  return join(semanticDir, file)
 }
 
 /*

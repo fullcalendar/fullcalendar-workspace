@@ -21,8 +21,6 @@ export interface BodySectionProps {
   rowInnerHeightRefMap: RefMap<string, number>
   headerRowSpan: number
   indentWidth: number | undefined
-  canvasWidth: number | undefined
-  canvasHeight: number | undefined
 }
 
 /*
@@ -38,10 +36,6 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
   return (
     <div
       className={classNames.flexRow}
-      style={{
-        minWidth: props.canvasWidth,
-        minHeight: props.canvasHeight,
-      }}
     >
       {props.groupColPositions.map((groupCellPositions, colIndex) => (
         <div

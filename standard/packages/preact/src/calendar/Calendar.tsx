@@ -98,7 +98,7 @@ export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef
           <div
             dir={isRtl ? 'rtl' : undefined}
             className={className}
-            style={{ height: options.height }}
+            style={{ height: forPrint ? undefined : options.height /* paper would crop at it */ }}
             data-color-scheme={options.colorScheme || undefined}
           >
             <CalendarInner {...data} baseId={baseId} forPrint={forPrint} />

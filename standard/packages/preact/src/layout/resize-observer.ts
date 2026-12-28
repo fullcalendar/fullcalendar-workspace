@@ -20,6 +20,7 @@ type SizeConfig = { // internal only
 
 const configMap = new Map<Element, SizeConfig>()
 const afterSizeCallbacks = new Set<() => void>()
+const mountCallbacks = new Set<() => void>() // join afterSizeCallbacks in the next batch of size reports
 
 let isHandling = false
 let isStalling = false
@@ -36,6 +37,42 @@ export function afterSize(callback: () => void) {
       isStalling = false
       flushAfterSize()
     })
+  }
+}
+
+/*
+Like afterSize, for work that other code might also request while committing: joins the current batch of
+size reports, or else runs right after the current task, before the next paint. While mounting, it waits
+for the batch that the new elements are about to cause, also before the next paint
+*/
+export function withSizes(callback: () => void, isMounting?: boolean) {
+  if (isHandling) {
+    afterSize(callback)
+  } else if (isMounting && globalResizeObserver) {
+    mountCallbacks.add(callback)
+
+    // there might not be a batch, if everything unmounted again
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (mountCallbacks.delete(callback)) {
+          callback()
+        }
+      })
+    })
+  } else {
+    queueMicrotask(callback)
+  }
+}
+
+/*
+Commits what the callback sets, before the next paint. Within a batch of size reports, that's the
+batch's own commit
+*/
+export function flushSizes(callback: () => void) {
+  if (isHandling) {
+    callback()
+  } else {
+    flushSync(callback)
   }
 }
 
@@ -128,6 +165,11 @@ const globalResizeObserver = typeof ResizeObserver !== 'undefined' && new Resize
       config.callback(width, height)
     }
   }
+
+  for (const callback of mountCallbacks) {
+    afterSizeCallbacks.add(callback)
+  }
+  mountCallbacks.clear()
 
   flushSync(() => {
     flushAfterSize()

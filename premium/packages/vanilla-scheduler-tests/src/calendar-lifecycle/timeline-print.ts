@@ -57,4 +57,50 @@ describe('timeline print', () => {
     await waitForSettle()
     expect(calls).toEqual(['cell unmount', 'lane unmount', 'cell mount', 'lane mount'])
   })
+
+  // merged group cells next to several rows, and the rows under a collapsed row, which print has too
+  it('gives every resource timeline cell a row in the accessibility tree', async () => {
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineDay',
+      initialDate: '2020-08-09',
+      resourcesInitiallyExpanded: false,
+      resourceColumns: [
+        { field: 'building', headerContent: 'Building', group: true },
+        { field: 'title', headerContent: 'Room' },
+      ],
+      resources: [
+        { id: 'a', building: 'North', title: 'A' },
+        { id: 'a1', building: 'North', title: 'A1', parentId: 'a' },
+        { id: 'b', building: 'North', title: 'B' },
+        { id: 'c', building: 'South', title: 'C' },
+      ],
+    })
+    const getExpanded = () => calendar.el.querySelector('[role="row"][aria-expanded]')?.getAttribute('aria-expanded')
+    await waitForSettle()
+    expect(getExpanded()).toBe('false')
+
+    calendar.trigger('_beforeprint')
+    try {
+      await waitForSettle()
+
+      const tableEl = calendar.el.querySelector('[role="treegrid"]')!
+      const rowEls = Array.from(tableEl.querySelectorAll('[role="row"]'))
+      const ownedEls = rowEls.flatMap((rowEl) => (
+        rowEl.getAttribute('aria-owns')!.split(' ').map((id) => document.getElementById(id))
+      ))
+      const cellEls = Array.from(tableEl.querySelectorAll(
+        '[role="columnheader"], [role="rowheader"], [role="gridcell"]',
+      ))
+
+      expect(rowEls).toHaveLength(1 + 4)
+      expect(cellEls).toHaveLength(3 + 2 + 4 * 2)
+      expect(new Set(ownedEls)).toEqual(new Set(cellEls))
+      expect(ownedEls).toHaveLength(cellEls.length)
+      expect(getExpanded()).toBe('true')
+    } finally {
+      calendar.trigger('_afterprint')
+    }
+    await waitForSettle()
+    expect(getExpanded()).toBe('false')
+  })
 })

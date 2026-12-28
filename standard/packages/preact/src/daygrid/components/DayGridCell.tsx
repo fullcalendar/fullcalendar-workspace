@@ -28,7 +28,6 @@ import {
   type Ref,
   type RefObject,
   type ReactNode,
-  createElement,
   memo,
   useMemo,
   useRef,
@@ -50,8 +49,7 @@ export interface DayGridCellProps {
   isNarrow: boolean
   isMicro: boolean
   borderStart: boolean
-  borderBottom?: boolean
-  tableMode?: boolean
+  isPrintWeek?: boolean // has a min-height, and plain blocks, which grow when a page breaks between events
 
   // content
   fills: ReactNode
@@ -82,7 +80,6 @@ export interface DayGridCellProps {
 export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   const context = useViewContext()
   const { options, dateEnv } = context
-  const { tableMode } = props
   const rootElRef = useRef<HTMLElement | null>(null)
   const handleBodyEl = useBodyHeights(rootElRef, props.headerHeightRef, props.mainHeightRef)
 
@@ -105,15 +102,14 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
     classNames.borderlessTop,
     classNames.borderlessEnd,
     !props.borderStart && classNames.borderlessStart,
-    !(tableMode && props.borderBottom) && classNames.borderlessBottom,
-    !tableMode && props.width == null && classNames.liquid,
-    !tableMode && classNames.flexCol,
+    classNames.borderlessBottom,
+    props.width == null && classNames.liquid,
+    !props.isPrintWeek && classNames.flexCol,
     classNames.rel,
     classNames.noMargin,
     classNames.noPadding,
   )
-  const CellTag = tableMode ? 'td' : 'div'
-  const cellStyle = tableMode ? undefined : { width: props.width }
+  const cellStyle = { width: props.width }
 
   const hasNavLink = options.navLinks
   const { viewApi } = context
@@ -143,7 +139,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
 
   if (dateMeta.isDisabled) {
     return (
-      <CellTag
+      <div
         role='cell'
         aria-disabled
         className={joinClassNames(
@@ -154,7 +150,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
         style={cellStyle}
       >
         {props.fills}
-      </CellTag>
+      </div>
     )
   }
 
@@ -164,7 +160,6 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
 
   return (
     <DayGridCellEl
-      tag={CellTag}
       elRef={rootElRef}
       className={joinClassNames(props.className, baseClassName)}
       attrs={{
@@ -215,11 +210,9 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
       </div>
       <div
         className={joinClassNames(
-          !tableMode && classNames.flexCol,
-          !tableMode && (
-            props.fgLiquidHeight ? classNames.liquid : classNames.grow
-          ),
-          tableMode && classNames.printCellContentMinHeight,
+          !props.isPrintWeek && classNames.flexCol,
+          props.fgLiquidHeight ? classNames.liquid : classNames.grow,
+          props.isPrintWeek && classNames.printCellContentMinHeight,
         )}
         ref={handleBodyEl}
       >
@@ -351,7 +344,6 @@ function useBodyHeights(
 }
 
 interface DayGridCellElProps {
-  tag: 'td' | 'div'
   elRef: Ref<HTMLElement>
   className: string
   attrs: Record<string, any>
@@ -361,7 +353,7 @@ interface DayGridCellElProps {
 }
 
 // the cell's element, with its dayCell* render hooks. only for enabled days
-function DayGridCellEl({ tag, elRef, className, attrs, style, renderProps, children }: DayGridCellElProps) {
+function DayGridCellEl({ elRef, className, attrs, style, renderProps, children }: DayGridCellElProps) {
   const options = useViewOptions()
   const renderHookEl = useRenderHookEl({
     classGenerator: options.dayCellClass,
@@ -371,15 +363,15 @@ function DayGridCellEl({ tag, elRef, className, attrs, style, renderProps, child
     elRef,
   })
 
-  return createElement(
-    tag,
-    {
-      ...attrs,
-      ref: renderHookEl.ref,
-      className: joinClassNames(renderHookEl.className, className, attrs.className),
-      style,
-    },
-    children,
+  return (
+    <div
+      {...attrs}
+      ref={renderHookEl.ref}
+      className={joinClassNames(renderHookEl.className, className, attrs.className)}
+      style={style}
+    >
+      {children}
+    </div>
   )
 }
 

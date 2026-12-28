@@ -1,5 +1,4 @@
 import type { CssDimValue } from '@fullcalendar/preact/public-api'
-import { fracToCssDim } from '@fullcalendar/preact/protected-api'
 
 export interface DimConfig {
   pixels: number
@@ -107,52 +106,8 @@ export function pixelizeDimConfigs(
   return [pixelDims, preGrowTotal]
 }
 
-export function flexifyDimConfigs(
-  dimConfigs: SiblingDimConfig[],
-  pixelDims: number[],
-): [
-  flexDims: number[],
-  flexGrows: number[],
-  minCanvasDim: CssDimValue,
-] {
-  const flexDims: number[] = []
-  const flexGrows: number[] = []
-
-  let pixelTotal = 0
-  let fracTotal = 0
-
-  for (let i = 0; i < dimConfigs.length; i++) {
-    const dimConfig = dimConfigs[i]
-    const constrainedPixels = Math.max(
-      dimConfig.pixels,
-      dimConfig.min,
-    )
-
-    flexDims.push(constrainedPixels)
-    flexGrows.push(pixelDims[i] - constrainedPixels) // a pixel value, but used as a proportion
-
-    pixelTotal += dimConfig.pixels + (dimConfig.grow ? dimConfig.min : 0)
-    fracTotal += dimConfig.frac // not possible to enforce min for percentage here
-  }
-
-  const minCanvasDim = serializeDimConfig({
-    pixels: pixelTotal,
-    frac: fracTotal,
-  })
-
-  return [flexDims, flexGrows, minCanvasDim]
-}
-
-export function serializeDimConfig(
-  { pixels, frac }: { pixels: number, frac: number },
-): CssDimValue {
-  if (!frac) {
-    return pixels
-  }
-  if (!pixels) {
-    return fracToCssDim(frac)
-  }
-  return `calc(${fracToCssDim(frac)} + ${pixels}px)`
+export function toGridBasis({ frac, pixels }: DimConfig): number | `${number}%` {
+  return frac ? `${frac * 100}%` : pixels
 }
 
 export function resizeSiblingDimConfig(

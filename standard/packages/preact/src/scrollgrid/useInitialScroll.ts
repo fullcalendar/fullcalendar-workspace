@@ -31,6 +31,8 @@ export interface InitialScrollInput<Logical> {
 // all stable
 export interface InitialScroll<Logical> {
   handleGeometry: () => void // call when the measurements `project` uses change
+  handleScroller: () => void // call when scrollerRef changes outside of a commit
+  handleRange: () => void // call when only how far the scroller can scroll changes
   scrollToLogical: (logical: Logical) => void // replaces the target, e.g. for a scroll request
   // replaces the target with where the scroller already is, e.g. recorded during a scroll, before it ends
   setPosition: (position: ScrollCoords) => void
@@ -60,6 +62,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
     current: { logical: input.createInitial() } as ScrollTarget<Logical>,
   }))
   const isPositionPendingRef = useRef(false) // a position target not reached yet
+  const isCutShortRef = useRef(false) // the latest scroll to the target, of either kind, stopped before it
   const appliedPositionRef = useRef<ScrollCoords | null>(null)
   const resetKeyRef = useRef(input.resetKey)
   const wasEnabledRef = useRef(input.isEnabled)
@@ -75,8 +78,10 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
         const coords = project(target.logical)
 
         if (coords) {
-          scroller.scrollTo(clamp ? clamp(coords) : coords)
+          const position = clamp ? clamp(coords) : coords
+          scroller.scrollTo(position)
           appliedPositionRef.current = readPosition(scroller)
+          isCutShortRef.current = !isPositionReached(appliedPositionRef.current, position)
         }
         if (!isGeometryOnly) {
           resetXScrollerRef?.current?.scrollTo({ x: 0 })
@@ -85,7 +90,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
         const position = clamp ? clamp(target.position) : target.position
         scroller.scrollTo(position)
         appliedPositionRef.current = readPosition(scroller)
-        isPositionPendingRef.current = !isPositionReached(appliedPositionRef.current, position)
+        isPositionPendingRef.current = isCutShortRef.current = !isPositionReached(appliedPositionRef.current, position)
       }
     }
   }
@@ -98,6 +103,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   function setTarget(target: ScrollTarget<Logical>) {
     targetRef.current = target
     isPositionPendingRef.current = false
+    isCutShortRef.current = false
     appliedPositionRef.current = null
   }
 
@@ -173,6 +179,16 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   const [scroll] = useState<InitialScroll<Logical>>(() => ({
     handleGeometry() {
       applyTarget(true)
+    },
+    handleScroller() {
+      if (syncListener() && attachedRef.current) {
+        applyTarget(false)
+      }
+    },
+    handleRange() {
+      if (isCutShortRef.current) {
+        applyTarget(true)
+      }
     },
     scrollToLogical(logical: Logical) {
       setTarget({ logical })

@@ -53,12 +53,6 @@ export interface RowModel {
   hasNesting: boolean // some row has rows under it, shown or not
 }
 
-// a group column's cell in a table row: its group, from its first row, spanning its rows
-export interface TableGroupColCell {
-  group: Group
-  rowSpan: number
-}
-
 /*
 The tree's first `groupColCnt` levels are groups shown as columns. Every node under them is a row: a
 resource's, or a deeper group's header. Visits rows under a collapsed row too, because they count in
@@ -202,32 +196,4 @@ export function findRowAt(heights: number[], tops: number[], y: number): number 
   }
 
   return -1
-}
-
-/*
-The group columns' cells, per row, for a table of the first `rowCnt` rows: each cell in its first row,
-its row span cut at the last row, so it never extends past a rendered row
-*/
-export function buildTableGroupColCells(
-  groupCols: GroupCell[][],
-  rowCnt: number,
-): (TableGroupColCell | null)[][] {
-  const rowCells: (TableGroupColCell | null)[][] = []
-
-  for (let rowIndex = 0; rowIndex < rowCnt; rowIndex += 1) {
-    rowCells.push(groupCols.map(() => null))
-  }
-
-  groupCols.forEach((cells, colIndex) => {
-    for (const cell of cells) {
-      if (cell.start < rowCnt) {
-        rowCells[cell.start][colIndex] = {
-          group: cell.group,
-          rowSpan: Math.min(cell.end, rowCnt) - cell.start,
-        }
-      }
-    }
-  })
-
-  return rowCells
 }

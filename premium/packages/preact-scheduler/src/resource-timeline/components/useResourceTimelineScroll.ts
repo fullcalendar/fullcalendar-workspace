@@ -4,8 +4,8 @@ import {
   debounce,
   getIsHeightAuto,
   RefMap,
-  ScrollerSyncerInterface,
   type DateProfile,
+  type GridScroller,
   type InitialScroll,
   type ViewContext,
   useIsomorphicLayoutEffect,
@@ -34,7 +34,6 @@ export interface ResourceTimelineGeometry {
   heights: number[] // by row
   tops: number[] // by row
   maxVScroll: number | undefined
-  headerHeight: number | undefined // the layout's, for skipping re-renders that wouldn't change it
 }
 
 // what the time scroll's position depends on, from a render's props
@@ -46,9 +45,8 @@ export interface TimeScrollGeometry {
 }
 
 export interface ResourceTimelineSyncers {
-  time: ScrollerSyncerInterface | null // horizontal: header, body, footer
-  body: ScrollerSyncerInterface | null // vertical: spreadsheet body, time body
-  spreadsheet: ScrollerSyncerInterface | null // horizontal: header, body, footer
+  time: GridScroller // the time pane's, horizontal
+  body: GridScroller // the body's, vertical
 }
 
 export interface ResourceTimelineVirtualizers {
@@ -60,7 +58,7 @@ export interface ResourceTimelineVirtualizers {
 
 export interface ResourceTimelineScrollInput {
   geometryRef: RefObject<ResourceTimelineGeometry> // written during render, read by the handlers
-  syncers: ResourceTimelineSyncers // created by the layout's mount effect, which runs before this hook's
+  syncers: ResourceTimelineSyncers // at the start until the layout's grid is measured. it then calls applyEntityScroll
   virtualizers: ResourceTimelineVirtualizers
   windowTracker: WindowScrollTracker
   rerender: () => void // re-renders the layout now
@@ -148,7 +146,7 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
         if (
           options.virtualization &&
           getIsVerticalScrolling() &&
-          (!ctrl.isScrolling || !syncers.body?.y) &&
+          (!ctrl.isScrolling || !syncers.body.y) &&
           recentlyMeasuredRowKeys.length
         ) {
           const sortedHeights = recentlyMeasuredRowKeys.map((key) => Math.max(
@@ -388,15 +386,15 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
       // ---------------------------------------------------------------------------------------------
 
       // any scroll, the user's or programmatic. timeScroll records a user's at its end too
-      handleTimeScroll(_isDevice: boolean, x: number) {
+      handleTimeScroll(_isDevice: boolean, x: number, isResize: boolean) {
         ctrl.currentTimeScroll = x
 
         // not timeScroll's own scroll to its target, which stays a time while the slot width is
         // estimated, to be projected again once it's measured. judged by where that scroll actually
-        // left the scroller, which the browser may have clamped
+        // left the scroller, which may have clamped it. nor a resize, which the target outlives
         const { timeScroll } = inputRef.current
         const appliedPosition = timeScroll.getAppliedPosition()
-        if (!appliedPosition || Math.abs(x - appliedPosition.x) >= 1) {
+        if (!isResize && (!appliedPosition || Math.abs(x - appliedPosition.x) >= 1)) {
           timeScroll.setPosition({ x })
         }
 

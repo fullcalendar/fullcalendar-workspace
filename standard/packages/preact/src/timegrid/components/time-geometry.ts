@@ -2,36 +2,6 @@ import { Duration, asRoughMs, createDuration } from '../../datelib/duration'
 import { PlainMs, startOfDay } from '../../datelib/marker'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 
-export function computeSlatHeight(
-  expandRows: boolean,
-  slatCnt: number,
-  explicitSlatMinHeight: number = 0,
-  slatInnerHeight: number | undefined, // from the "inner" i think
-  scrollerHeight: number | undefined,
-): [
-  slatHeight: number | undefined,
-  slatLiquid: boolean,
-] {
-  if (!slatInnerHeight || !scrollerHeight) {
-    return [undefined, false]
-  }
-
-  const slatMinHeight = Math.max(slatInnerHeight + 1, explicitSlatMinHeight)
-  const slatLiquidHeight = scrollerHeight / slatCnt
-  let slatLiquid: boolean
-  let slatHeight: number
-
-  if (expandRows && slatLiquidHeight >= slatMinHeight) {
-    slatLiquid = true
-    slatHeight = slatLiquidHeight
-  } else {
-    slatLiquid = false
-    slatHeight = slatMinHeight
-  }
-
-  return [slatHeight, slatLiquid]
-}
-
 /*
 The day of the column that the now-indicator is drawn within. Usually now's own day, but when slotMaxTime
 extends past midnight, it might only be within the previous day's column (#6394).

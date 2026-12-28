@@ -10,18 +10,18 @@ import { SlicedEventInteraction } from '../../interactions/event-interaction-sta
 import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { ViewContainer } from '../../views/ViewContainer'
-import { afterSize } from '../../layout/resize-observer'
 import { joinClassNames } from '../../util/html'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { memo, useMemo, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewContext } from '../../context/useViewContext'
+import { useDayScroller } from '../../scrollgrid/useDayScroller'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import classNames from '../../styles.module.css'
+import { assertDayMinWidth } from '../../scrollgrid/layout-options'
 import { buildSlatMetas } from '../time-slat-meta'
 import { TimeGridRange } from '../../day-table/time-grid-range'
-import { TimeGridLayoutPannable } from './TimeGridLayoutPannable'
-import { TimeGridLayoutNormal } from './TimeGridLayoutNormal'
+import { TimeGridLayoutGrid } from './TimeGridLayoutGrid'
 import { computeTimeTopFrac } from './time-geometry'
 import { RowConfig } from '../../day-table/header-tier'
 import { computeViewBorderless } from '../../views/view-borderless'
@@ -73,8 +73,7 @@ function buildEmptyInteractionCols<T>(
 }
 
 /*
-The shell of the TimeGrid layouts. Chooses between pannable (dayMinWidth) and normal, and owns the
-scroll to a time: the initial scrollTime, scroll requests, and where the user scrolled to
+The shell of the TimeGrid layout. Owns the scroll to a time: the initial scrollTime, scroll requests, and where the user scrolled to
 */
 export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayoutProps) {
   const context = useViewContext()
@@ -94,7 +93,9 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     [dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotHeaderInterval, options.slotDuration, dateEnv],
   )
 
-  const dayScrollerRef = useRef<ScrollerInterface | null>(null)
+  assertDayMinWidth(options, context.pluginHooks)
+
+  const [dayScrollerRef, handleDayScroller] = useDayScroller(dateProfile, options.scrollTimeReset)
   const timeScrollerRef = useRef<ScrollerInterface | null>(null)
   const slatHeightRef = useRef<number | null>(null)
   const scroll = useInitialScroll<Duration>({
@@ -117,14 +118,19 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
       }
     },
     isUserScroll: (isDevice) => isDevice,
-    // only y. Pannable's time scroller syncs the axis too, which doesn't scroll in x
     readPosition: (scroller) => ({ y: scroller.y }),
+  })
+  // the grid hands out its scroller once it's measured, after this component's commit
+  const [handleTimeScroller] = useState(() => (scroller: ScrollerInterface | null) => {
+    timeScrollerRef.current = scroller
+    scroll.handleScroller()
   })
   const [handleSlatHeight] = useState(() => (slatHeight: number | null) => {
     slatHeightRef.current = slatHeight
 
     if (slatHeight != null) {
-      afterSize(scroll.handleGeometry)
+      // after the commit that changed it, when the scroller has its new range, but before the paint
+      queueMicrotask(scroll.handleGeometry)
     }
   })
 
@@ -177,7 +183,6 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     eventSelection: props.eventSelection,
 
     // refs
-    timeScrollerRef,
     slatHeightRef: handleSlatHeight,
   }
 
@@ -208,15 +213,13 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
       )}
       viewSpec={context.viewSpec}
     >
-      {dayMinWidth ? (
-        <TimeGridLayoutPannable
-          {...commonLayoutProps}
-          dayMinWidth={dayMinWidth}
-          dayScrollerRef={dayScrollerRef}
-        />
-      ) : (
-        <TimeGridLayoutNormal {...commonLayoutProps} />
-      )}
+      <TimeGridLayoutGrid
+        {...commonLayoutProps}
+        dayMinWidth={dayMinWidth}
+        dayScrollerRef={handleDayScroller}
+        timeScrollerRef={handleTimeScroller}
+        onScrollRange={scroll.handleRange}
+      />
     </ViewContainer>
   )
 })

@@ -64,16 +64,6 @@ This will prevent all ancestors from customizing their box size unless they use 
   cursor: not-allowed !important;
 }
 
-.noScrollbars {
-  -ms-overflow-style: none !important; /* IE and Edge */
-  scrollbar-width: none !important; /* Firefox */
-}
-
-/* Hide scrollbar for Chrome, Safari and Opera */
-.noScrollbars::-webkit-scrollbar {
-  display: none !important;
-}
-
 .noShrink {
   flex-shrink: 0 !important;
 }
@@ -243,55 +233,11 @@ This will prevent all ancestors from customizing their box size unless they use 
   min-height: 0 !important;
 }
 
-/*
-TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisions
-*/
-.liquidX {
-  flex-grow: 1 !important;
-  flex-basis: 0 !important;
-  min-width: 0 !important;
-}
-
-/* Semantic Print Table */
-/* ------------------------------------------------------------------------------------------------- */
-
-.printTable {
-  width: 100% !important;
-  table-layout: fixed !important;
-  border: 0 !important;
-  border-collapse: separate !important;
-  border-spacing: 0 !important;
-}
-
-.printTable > thead {
-  /* Both properties are needed for cross-browser repeated headers across printed pages. */
-  break-inside: avoid !important;
-  page-break-inside: avoid !important;
-}
-
-.printTable > tbody {
-  /* Timeline print-layout hack (resource and non-resource): lets shared absolute backgrounds show through. */
-  background: transparent !important;
-}
-
-.printTable > thead > tr > th,
-.printTable > tbody > tr > th,
-.printTable > tbody > tr > td {
-  vertical-align: top !important;
-  font-weight: inherit !important;
-  text-align: inherit !important;
-}
-
 /* Table Utils */
 /* ------------------------------------------------------------------------------------------------- */
 
 .noPadding {
   padding: 0 !important;
-}
-
-.noPaddingY {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
 }
 
 .noMargin {
@@ -331,16 +277,6 @@ TODO: use liquidX/Y elsewhere because frees up min other dimension; less collisi
   overflow: hidden !important;
 }
 
-/*
-TODO: eventually use this on daygrid/timegrid events' inner, time, and title, FOR PRINT
-Needed to prevent wrapping to multiple lines, increasing height, throwing off print-positioning,
-which can't rely on dynamic height detection after print-flag activated.
-*/
-.cropNowrap {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-}
-
 .rel {
   position: relative !important;
 }
@@ -365,28 +301,16 @@ which can't rely on dynamic height detection after print-flag activated.
   bottom: 0 !important;
 }
 
-.fillTop,
 .fillX {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
 }
 
-.fillY,
-.fillStart {
+.fillY {
   position: absolute !important;
   top: 0 !important;
   bottom: 0 !important;
-}
-
-.fillTop {
-  top: 0 !important;
-}
-
-.fillStart {
-  left: 0 !important;
-  right: 0 !important;
-  width: 0 !important;
 }
 
 @media not print {
@@ -448,23 +372,6 @@ Hidden also means not focusable, clickable, or read by screen readers */
 
 .alignEnd {
   align-items: flex-end !important;
-}
-
-/* Footer Scrollbar */
-/* ------------------------------------------------------------------------------------------------- */
-
-.footerScrollbarSticky {
-  position: sticky !important;
-  bottom: 0 !important;
-  z-index: 3 !important;
-}
-
-.footerScrollbar > * {
-  margin-top: -1px !important;
-}
-
-.footerScrollbar > * > * {
-  height: 1px !important;
 }
 
 /* Print Utils */

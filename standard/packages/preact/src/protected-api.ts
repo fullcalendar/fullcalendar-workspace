@@ -128,7 +128,6 @@ export { useLatest } from './hooks/useLatest'
 export { useStableCallback } from './hooks/useStableCallback'
 export { useMeasuredState } from './layout/useMeasuredState'
 export { useAfterSize } from './layout/useAfterSize'
-export { useForwardedElRef } from './hooks/useForwardedElRef'
 export type { NowTimerRunnerOutput as Now } from './now/NowTimerRunner'
 export { useNow } from './now/useNow'
 export type { ReportedSizeInput } from './layout/useReportedSize'
@@ -174,7 +173,6 @@ export { isSegsEqual } from './day-table/useDayTableSegs'
 export { createEventRangeReuse } from './day-table/range-reuse'
 export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
 
-export { Scroller } from './scrollgrid/Scroller'
 
 export type { SliceableProps, SlicedProps, SplittableProps } from './event-segs/slicing'
 export {
@@ -201,10 +199,12 @@ export {
 } from './scrollgrid/layout-options'
 
 // new
-export { ScrollerSyncerInterface, ScrollerInterface } from './scrollgrid/scroller-types'
+export { Scroller } from './scrollgrid/Scroller'
+export { ScrollerInterface } from './scrollgrid/scroller-types'
 export { useInitialScroll } from './scrollgrid/useInitialScroll'
 export type { ScrollTarget, ScrollCoords, InitialScroll } from './scrollgrid/useInitialScroll'
-export { Ruler } from './scrollgrid/Ruler'
+export { createGridScroller, type GridScroller } from './scrollgrid/grid-scroller'
+export { Grid, type GridHandle, type Layout as GridLayout, type Pane as GridPane, type Surface as GridSurface } from './fullgrid'
 
 export { RefMap } from './util/RefMap'
 
@@ -241,7 +241,6 @@ export { CustomRenderingStore } from './render-hook/CustomRenderingStore'
 
 export { CoordRange, SlicedCoordRange } from './event-segs/coord-range'
 
-export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
 
 export { createFormatter } from './datelib/formatting'
 

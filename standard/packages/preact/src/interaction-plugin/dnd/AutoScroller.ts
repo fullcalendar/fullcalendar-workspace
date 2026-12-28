@@ -217,7 +217,9 @@ function queryScrollEls(scrollStartEl: HTMLElement): (Window | HTMLElement)[] {
   return [
     window,
     ...Array.prototype.slice.call(
-      (scrollStartEl.getRootNode() as ParentNode).querySelectorAll(`.${classNames.internalScroller}`),
+      (scrollStartEl.getRootNode() as ParentNode).querySelectorAll(
+        `.${classNames.internalScroller}, .fg-port, .fg-section[data-joined]`,
+      ),
     ),
   ]
 }

@@ -9,7 +9,7 @@ import {
   getMoreLinkEls,
   getVisibleEventEls,
 } from '../lib/models/event-content'
-import { getVerticalScroller } from '../lib/models/slots'
+import { overflowsVertically } from '../lib/models/slots'
 import { waitForSettle } from '../lib/settle'
 
 function getMoreLinkTexts(root: HTMLElement): string[] {
@@ -361,8 +361,7 @@ describe('more-links in dayGrid', () => {
       await waitForSettle()
 
       expect(getMoreLinkEls(calendar.el).length).toBe(1)
-      const scrollerEl = getVerticalScroller(queryParts(calendar.el, 'dayRow')[0])
-      expect(scrollerEl.scrollHeight).toBeLessThanOrEqual(scrollerEl.clientHeight)
+      expect(overflowsVertically(queryParts(calendar.el, 'dayRow')[0])).toBe(false)
     })
 
     it('adjusts more-links when a liquid-height calendar grows and shrinks', async () => {

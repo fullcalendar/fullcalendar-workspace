@@ -22,7 +22,6 @@ export interface TimelineHeaderRowProps {
   width?: number
 
   // ref
-  innerHeighRef?: Ref<number>
   innerWidthRef?: Ref<number>
 
   // dimensions
@@ -60,7 +59,6 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
     }
 
     // TODO: ensure not equal?
-    setRef(props.innerHeighRef, max)
     setInnerHeight(max)
   })
 
@@ -75,7 +73,6 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
 
   useIsomorphicLayoutEffect(() => () => {
     setRef(propsRef.current.innerWidthRef, null)
-    setRef(propsRef.current.innerHeighRef, null)
   }, [])
 
   let { cells, cellStartIndex, cellCount } = props

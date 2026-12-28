@@ -5,11 +5,13 @@ import type { ProcessedColSpec } from '../col-options'
 import { RowModel } from '../rows'
 
 /*
-What ResourceTimelineView gives both its layouts, screen (ResourceTimelineLayoutNormal) and print
-(ResourceTimelineLayoutPrint)
+What ResourceTimelineView gives both its layouts, for the screen (ResourceTimelineLayoutNormal, which
+is virtualized) and for print (ResourceTimelineLayoutPrint)
 */
 export interface ResourceTimelineLayoutProps {
   className?: string
+  labelId: string | undefined
+  labelStr: string | undefined
 
   tDateProfile: TimelineDateProfile
   dateProfile: DateProfile

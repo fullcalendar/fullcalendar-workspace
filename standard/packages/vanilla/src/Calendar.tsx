@@ -72,7 +72,7 @@ export class Calendar extends CalendarApiImpl {
 
                   this.setIsRtl(isRtl)
                   this.setClassName(className)
-                  this.setHeight(options.height)
+                  this.setHeight(forPrint ? '' : options.height) // paper would crop at it
                   this.setColorScheme(options.colorScheme || '')
 
                   return (

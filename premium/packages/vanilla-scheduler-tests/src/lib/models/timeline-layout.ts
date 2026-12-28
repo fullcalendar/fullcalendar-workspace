@@ -23,7 +23,8 @@ export function getSlotLanes(root: HTMLElement): HTMLElement[] {
 
 /*
 The nearest ancestor that scrolls horizontally (overflow-x auto/scroll), ex: the time area's body
-scroller for a slot lane, or the time header's scroller for a slot header.
+scroller for a slot lane, or the time header's scroller for a slot header. The element's pane if everything
+fits, because then nothing scrolls.
 */
 export function getHorizontalScroller(el: HTMLElement): HTMLElement {
   for (let ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
@@ -33,7 +34,13 @@ export function getHorizontalScroller(el: HTMLElement): HTMLElement {
       return ancestor
     }
   }
-  throw new Error('No horizontal scroller')
+
+  const paneEl = el.closest<HTMLElement>('.fg-port')
+
+  if (!paneEl) {
+    throw new Error('No horizontal scroller')
+  }
+  return paneEl
 }
 
 /*
