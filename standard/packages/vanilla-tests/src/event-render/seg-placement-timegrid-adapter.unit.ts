@@ -398,7 +398,7 @@ function issue7879Fixture(): AdapterFixture {
 
 function geometry(result: TimeGridSegPlacementResult) {
   return result.placements.map((p) => [
-    placementId(p), p.levelCoord, p.thickness, p.stackDepth, Boolean(p.stackForward),
+    placementId(p), p.levelCoord, p.thickness, p.stackDepth, p.hasDeeperCollider,
   ])
 }
 

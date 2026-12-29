@@ -2,12 +2,10 @@ import { PlainMs } from '../datelib/marker'
 import { type EventRangeProps } from '../event-segs/event-ranges'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
 import {
-  type HiddenSliceGroup,
-  type SourceSeg,
   buildSegLevels,
   convertSegsToWholeSlices,
   groupLaterallyIntersecting,
-  sortByAxisOrder,
+  compareByAxisOrder,
 } from '../seg-placement/kernel'
 import { findIntersections } from '../seg-placement/span-math'
 import { flatArray } from '../util/array'
@@ -93,7 +91,7 @@ export interface TimeGridSegPlacement {
   levelCoord: number
   thickness: number
   stackDepth: number
-  stackForward: number
+  hasDeeperCollider: boolean
 }
 
 /** One maximal intersecting pixel span of rejected production segs. */
@@ -148,234 +146,95 @@ export function buildTimeGridSegPlacements(
     }
   }
 
-  const layout = layoutTimeGridColumnByMaxLevel(
-    sourceSegs,
-    eventMaxStack ?? Infinity,
-    { orderStrict: eventOrderStrict ?? false },
-  )
+  const { segLevels, excludedSegs } = buildSegLevels(sourceSegs, eventOrderStrict ?? false, eventMaxStack ?? Infinity)
+  const hiddenGroups = groupLaterallyIntersecting(convertSegsToWholeSlices(excludedSegs))
 
   return {
-    placements: layout.domOrderedPlacements.map((placement) => {
-      const seg = placement.sourceSeg
-      return {
-        seg,
-        segVertical: segVerticalBySeg.get(seg)!,
-        levelCoord: placement.levelCoord,
-        thickness: placement.thickness,
-        stackDepth: placement.backwardDepth,
-        stackForward: placement.forwardDepth,
-      }
-    }),
-    hiddenGroups: layout.moreLinkGroups.map((group) => {
-      const groupSegs = group.hiddenSlices.map((slice) => slice.sourceSeg)
-      return {
-        key: group.key,
-        start: group.start,
-        end: group.end,
-        segs: groupSegs,
-      }
-    }),
+    placements: positionTimeGridSegs(segLevels, segVerticalBySeg),
+    hiddenGroups: hiddenGroups.map(({ key, start, end, hiddenSlices }) => ({
+      key,
+      start,
+      end,
+      segs: hiddenSlices.map((slice) => slice.sourceSeg),
+    })),
   }
 }
 
-/** TimeGrid policies that affect dimensionless level construction. */
-interface TimeGridLayoutOptions {
-  /** Preserves the caller's resolved event priority through all collisions. */
-  orderStrict: boolean
-}
-
-/** One visible source with its normalized collision-web geometry. */
-interface TimeGridPlacement<S extends SourceSeg = SourceSeg> {
-  sourceSeg: S
+/** An event in its level, with what the walk in positionTimeGridSegs finds for it. */
+interface TimeGridEntry {
+  sourceSeg: TimeGridSourceSeg
   start: number
   end: number
-  isStart: boolean
-  isEnd: boolean
-  /** Dimensionless kernel level, also the placement's collision-web depth. */
-  levelIndex: number
-  /** Normalized final geometry, replacing the deleted unit-height currency. */
-  levelCoord: number
-  thickness: number
-  levelEndCoord: number
-  /** Longest visible collision chain extending backward from this placement. */
-  backwardDepth: number
-  /** Longest visible collision chain extending forward from this placement. */
-  forwardDepth: number
+  level: number
+  farLevel: number // the shallowest deeper level holding an event it overlaps
+  group: TimeGridGroup
 }
 
-/** Complete reusable output needed to render one TimeGrid column. */
-interface TimeGridColumnLayout<S extends SourceSeg = SourceSeg> {
-  /** Final visible placements in temporal-start/event-order. */
-  domOrderedPlacements: TimeGridPlacement<S>[]
-  /** Tax-free overlay links formed only after level admission has completed. */
-  moreLinkGroups: HiddenSliceGroup<S>[]
+/** Events connected by overlaps, directly or through others. */
+interface TimeGridGroup {
+  levelCount: number
+  mergedInto?: TimeGridGroup
 }
 
 /**
- * Builds, limits, and expands one TimeGrid day/resource column.
+ * Turns levels into columns, in DOM order (start, then event order).
  *
- * TimeGrid rotates the visual meaning of the shared kernel's level structure.
- * A seg's lateral span runs down the time axis, while logical levels proceed
- * across the column. The retained levels become a normalized collision web:
- * connected components get equal base columns, and events widen through empty
- * deeper columns until their first collider.
+ * Events connected by overlaps share equal-width columns: as many as their
+ * deepest level needs. Each event then widens through the deeper columns until
+ * the first one holding an event it overlaps.
  */
-function layoutTimeGridColumnByMaxLevel<S extends SourceSeg>(
-  eventOrderedSegs: readonly S[],
-  maxLevels: number,
-  options: TimeGridLayoutOptions,
-): TimeGridColumnLayout<S> {
-  const { segLevels, excludedSegs } = buildSegLevels(
-    eventOrderedSegs,
-    options.orderStrict,
-    maxLevels,
-  )
-  const placements = positionTimeGridPlacements(segLevels)
-  const moreLinkGroups = groupLaterallyIntersecting(
-    convertSegsToWholeSlices(excludedSegs),
-  )
-
-  return {
-    domOrderedPlacements: sortByAxisOrder(placements),
-    moreLinkGroups,
-  }
-}
-
-/**
- * Turns retained dimensionless levels into normalized placement rectangles.
- *
- * Each connected collision component shares equal-width base columns. An
- * event then expands through consecutive deeper columns until the first one
- * containing a collider. A single intersection sweep supplies component
- * membership, expansion stops, and backward/forward longest-chain depths.
- */
-function positionTimeGridPlacements<S extends SourceSeg>(
-  levels: readonly (readonly S[])[],
-): TimeGridPlacement<S>[] {
-  const placementLevels = levels.map((level, levelIndex) =>
-    level.map((sourceSeg) => ({
+function positionTimeGridSegs(
+  levels: readonly (readonly TimeGridSourceSeg[])[],
+  segVerticalBySeg: ReadonlyMap<TimeGridEventSeg, TimeGridSegVertical>,
+): TimeGridSegPlacement[] {
+  const entryLevels = levels.map((sourceSegs, level) =>
+    sourceSegs.map((sourceSeg): TimeGridEntry => ({
       sourceSeg,
       start: sourceSeg.start,
       end: sourceSeg.end,
-      isStart: sourceSeg.isStart,
-      isEnd: sourceSeg.isEnd,
-      levelIndex,
+      level,
+      farLevel: Infinity,
+      group: { levelCount: level + 1 },
     })),
   )
-  // Level order matters below: every placement precedes its deeper colliders.
-  const placements = flatArray(placementLevels)
-  const collidersByKey = new Map<string, typeof placements>()
-  const parentByKey = new Map(placements.map((placement) => [
-    placement.sourceSeg.key,
-    placement.sourceSeg.key,
-  ]))
+  const entries = flatArray(entryLevels)
 
-  for (const placement of placements) {
-    const colliders: typeof placements = []
-    for (
-      let levelIndex = placement.levelIndex + 1;
-      levelIndex < levels.length;
-      levelIndex += 1
-    ) {
-      colliders.push(...findIntersections(
-        placementLevels[levelIndex],
-        placement,
-      ))
-    }
-    collidersByKey.set(placement.sourceSeg.key, colliders)
-    for (const collider of colliders) {
-      unionPlacementKeys(
-        parentByKey,
-        placement.sourceSeg.key,
-        collider.sourceSeg.key,
-      )
+  for (const entry of entries) {
+    for (let level = entry.level + 1; level < levels.length; level += 1) {
+      for (const collider of findIntersections(entryLevels[level], entry)) {
+        const group = findGroup(entry.group)
+        const colliderGroup = findGroup(collider.group)
+
+        entry.farLevel = Math.min(entry.farLevel, level)
+
+        if (colliderGroup !== group) {
+          colliderGroup.mergedInto = group
+          group.levelCount = Math.max(group.levelCount, colliderGroup.levelCount)
+        }
+      }
     }
   }
 
-  const maxLevelByRoot = new Map<string, number>()
-  for (const placement of placements) {
-    const root = findPlacementRoot(parentByKey, placement.sourceSeg.key)
-    maxLevelByRoot.set(root, Math.max(
-      maxLevelByRoot.get(root) ?? 0,
-      placement.levelIndex,
-    ))
-  }
+  return entries.sort(compareByAxisOrder).map(({ sourceSeg, level, farLevel, group }) => {
+    const { levelCount } = findGroup(group)
 
-  // Longest chains through the collision graph, as dynamic programming over
-  // the adjacency. The passes run in opposite level orders so each dependency
-  // is final before it contributes to the next placement.
-  const backwardDepthByKey = new Map(placements.map((placement) => [
-    placement.sourceSeg.key,
-    0,
-  ]))
-  const forwardDepthByKey = new Map(placements.map((placement) => [
-    placement.sourceSeg.key,
-    0,
-  ]))
-
-  for (const placement of placements) {
-    const depth = backwardDepthByKey.get(placement.sourceSeg.key)! + 1
-    for (const collider of collidersByKey.get(placement.sourceSeg.key)!) {
-      backwardDepthByKey.set(collider.sourceSeg.key, Math.max(
-        backwardDepthByKey.get(collider.sourceSeg.key)!,
-        depth,
-      ))
-    }
-  }
-
-  for (let index = placements.length - 1; index >= 0; index -= 1) {
-    const placement = placements[index]
-    let depth = 0
-    for (const collider of collidersByKey.get(placement.sourceSeg.key)!) {
-      depth = Math.max(
-        depth,
-        forwardDepthByKey.get(collider.sourceSeg.key)! + 1,
-      )
-    }
-    forwardDepthByKey.set(placement.sourceSeg.key, depth)
-  }
-
-  return placements.map((placement) => {
-    const key = placement.sourceSeg.key
-    const levelCount = maxLevelByRoot.get(findPlacementRoot(parentByKey, key))! + 1
-
-    // Expand until the shallowest deeper collider. Colliders always share the
-    // component, so their levels stay within its column count.
-    let farLevel = levelCount
-    for (const collider of collidersByKey.get(key)!) {
-      farLevel = Math.min(farLevel, collider.levelIndex)
-    }
-
-    const levelCoord = placement.levelIndex / levelCount
-    const thickness = (farLevel - placement.levelIndex) / levelCount
     return {
-      ...placement,
-      levelCoord,
-      thickness,
-      levelEndCoord: levelCoord + thickness,
-      backwardDepth: backwardDepthByKey.get(key)!,
-      forwardDepth: forwardDepthByKey.get(key)!,
+      seg: sourceSeg,
+      segVertical: segVerticalBySeg.get(sourceSeg)!,
+      levelCoord: level / levelCount,
+      thickness: (Math.min(farLevel, levelCount) - level) / levelCount,
+      stackDepth: level,
+      hasDeeperCollider: farLevel < levelCount,
     }
   })
 }
 
-function findPlacementRoot(
-  parentByKey: Map<string, string>,
-  key: string,
-): string {
-  const parent = parentByKey.get(key)!
-  if (parent === key) return key
-  const root = findPlacementRoot(parentByKey, parent)
-  parentByKey.set(key, root)
-  return root
-}
+function findGroup(group: TimeGridGroup): TimeGridGroup {
+  while (group.mergedInto) {
+    // halve the path as it is walked, so a long chain is only long once
+    group.mergedInto = group.mergedInto.mergedInto ?? group.mergedInto
+    group = group.mergedInto
+  }
 
-function unionPlacementKeys(
-  parentByKey: Map<string, string>,
-  first: string,
-  second: string,
-): void {
-  const firstRoot = findPlacementRoot(parentByKey, first)
-  const secondRoot = findPlacementRoot(parentByKey, second)
-  if (firstRoot !== secondRoot) parentByKey.set(secondRoot, firstRoot)
+  return group
 }

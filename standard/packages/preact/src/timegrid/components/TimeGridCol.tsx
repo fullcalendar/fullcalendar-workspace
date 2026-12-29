@@ -109,7 +109,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
   if (dateMeta.isDisabled) {
     return (
       <div
-        role='cell'
+        role="cell"
         aria-disabled
         className={joinClassNames(
           generateClassName(options.dayLaneClass, renderProps),
@@ -443,7 +443,7 @@ function computeSegHStyle(options: ViewOptionsRefined, segRect: TimeGridSegPlace
     marginInlineEnd: undefined,
   }
 
-  if (shouldOverlap && segRect.stackForward) {
+  if (shouldOverlap && segRect.hasDeeperCollider) {
     // add padding to the edge so that forward stacked events don't cover the resizer's icon
     props.marginInlineEnd = 10 * 2 // 10 is a guesstimate of the icon's width
   }
