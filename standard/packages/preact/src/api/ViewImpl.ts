@@ -1,3 +1,4 @@
+import { getPublicActiveRange } from '../date-profile/DateProfileGenerator'
 import { DateEnv } from '../datelib/env'
 import { DateTimeRangeFormatPartWithWeek } from '../datelib/formatting-interface'
 import { CalendarData } from '../store/data-types'
@@ -27,11 +28,11 @@ export class ViewImpl implements ViewApi {
   }
 
   get activeStart(): Date {
-    return this.dateEnv.toDate(this.getCurrentData().dateProfile.activeRange.start)
+    return this.dateEnv.toDate(getPublicActiveRange(this.getCurrentData().dateProfile).start)
   }
 
   get activeEnd(): Date {
-    return this.dateEnv.toDate(this.getCurrentData().dateProfile.activeRange.end)
+    return this.dateEnv.toDate(getPublicActiveRange(this.getCurrentData().dateProfile).end)
   }
 
   get currentStart(): Date {

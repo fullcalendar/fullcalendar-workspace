@@ -1,4 +1,4 @@
-import { DateProfile, rangesEqual, DateRange, guid, CalendarContext, startFetch, receiveFetch } from '@fullcalendar/preact/protected-api'
+import { DateProfile, rangesEqual, DateRange, guid, CalendarContext, startFetch, receiveFetch, clearFetch } from '@fullcalendar/preact/protected-api'
 import { ResourceSource } from '../../resource-sources/resource-source'
 import { parseResourceSource } from '../../resource-sources/resource-source-parse'
 import { parseSourceResources } from '../../resource-entries'
@@ -27,6 +27,10 @@ export function reduceResourceSource(
       options.refetchResourcesOnNavigate,
       context,
     )
+  }
+
+  if (source && !dateProfile.activeRange && options.refetchResourcesOnNavigate && !doesSourceIgnoreRange(source)) {
+    source = clearFetch(source)
   }
 
   if (action.type === 'RESET_RESOURCE_SOURCE') { // from the `resources` change handler
@@ -111,7 +115,7 @@ function handleRangeChange(
   context: CalendarContext,
 ): ResourceSource<any> {
   if (
-    refetchResourcesOnNavigate &&
+    activeRange && refetchResourcesOnNavigate &&
     !doesSourceIgnoreRange(source) &&
     (!source.fetchRange || !rangesEqual(source.fetchRange, activeRange))
   ) {
@@ -132,6 +136,9 @@ function fetchSource(
   mayBeEdited = true, // a function may give the same objects again, edited, which is why the app refetched
 ): ResourceSource<any> {
   let sourceDef = getResourceSourceDef(source.sourceDefId)
+  if (!fetchRange && context.options.refetchResourcesOnNavigate && !sourceDef.ignoreRange) {
+    return source
+  }
   let fetchId = guid()
 
   // results come back as actions

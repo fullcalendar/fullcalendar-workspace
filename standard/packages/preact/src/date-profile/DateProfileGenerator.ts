@@ -246,3 +246,9 @@ export function buildDateProfileGenerator(props: DateProfileGeneratorProps): Dat
 
   return new DateProfileGeneratorClass(props)
 }
+
+// Public ranges stay concrete even when the view has no valid day.
+export function getPublicActiveRange(profile: DateProfile): DateRange {
+  const { start } = profile.currentRange
+  return profile.activeRange || { start, end: start }
+}

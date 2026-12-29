@@ -21,7 +21,7 @@ export function sliceDayTableNowIndicator(
   nextDayThreshold: Duration | null,
 ): TimeGridRange[] {
   let activeRange = computeActiveRange(dateProfile, Boolean(nextDayThreshold))
-  let range = intersectRanges({ start: nowDate, end: addMs(nowDate, 1) }, activeRange) // 1ms, protect against null range
+  let range = activeRange && intersectRanges({ start: nowDate, end: addMs(nowDate, 1) }, activeRange) // 1ms, protect against null range
 
   return range
     ? sliceRangeToCoords(range, model.daySeries, model.dayCols, TIME_GRID_TIMED_LANE) as TimeGridRange[]

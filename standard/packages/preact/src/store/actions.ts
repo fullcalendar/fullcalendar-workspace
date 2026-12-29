@@ -1,3 +1,4 @@
+import type { CalendarOptions } from '../options/options'
 import { EventInput } from '../events/event-parse'
 import { DateRange } from '../datelib/date-range'
 import { PlainMs } from '../datelib/marker'
@@ -8,11 +9,11 @@ import { DateSpan } from '../events/date-span'
 import type { DateProfile, DateProfileGenerator } from '../date-profile/DateProfileGenerator'
 
 export type Action =
-  { type: 'IDLE', datesMoved?: boolean } | // catch up once the option changes have settled
+  { type: 'IDLE', datesMoved?: boolean, optionOverrides?: CalendarOptions } | // catch up once the option changes have settled
   { type: 'UPDATE_NOW' } |
 
   { type: 'SET_OPTION', optionName: string, rawOptionValue: any } | // TODO: how to link this to CalendarOptions?
-  { type: 'RESET_OPTIONS' } |
+  { type: 'RESET_OPTIONS', optionOverrides: CalendarOptions, changedOptionNames?: string[] } |
 
   { type: 'PREV' } |
   { type: 'NEXT' } |

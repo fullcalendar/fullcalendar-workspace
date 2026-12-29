@@ -87,6 +87,9 @@ export function expandRecurring(
   context: CalendarContext,
   keepsEdits?: boolean | 'all',
 ): EventStore {
+  if (!framing.range) {
+    return eventStore
+  }
   let { defs, instances } = eventStore
 
   if (keepsEdits !== 'all') {

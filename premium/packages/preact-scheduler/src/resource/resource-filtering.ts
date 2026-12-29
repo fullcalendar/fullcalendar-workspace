@@ -46,6 +46,10 @@ export function filterResourceStore(
     return resourceStore
   }
 
+  if (!activeRange) {
+    return {}
+  }
+
   let instancesInRange = filterEventInstancesInRange(eventStore, activeRange, zone)
   let hasEvents = computeHasEvents(instancesInRange, eventStore.defs)
 

@@ -286,20 +286,22 @@ describe('date profile behavior locks', () => {
       calendar.destroy()
     })
 
-    // a fixed visibleRange that the new day's validRange leaves no date of: the views can't render a
-    // profile with no active range (creating the calendar that day throws, a pre-existing crash), so the
-    // old profile stays, as before the midnight change
-    it('keeps the profile when the rebuilt one would have no valid date', async () => {
-      let { calendar } = await buildCounted({
-        initialView: 'timeGrid',
+    it('enters and leaves a profile with no valid date at midnight', async () => {
+      const events = vi.fn((_info, accept) => accept([]))
+      const { calendar, counts } = await buildCounted({
+        initialView: 'timeGrid', events,
         visibleRange: { start: '2024-03-04', end: '2024-03-09' },
-        validRange: (nowDate) => ({ start: nowDate }),
+        validRange: (nowDate) => day(nowDate) === '2024-03-09' ? { start: nowDate } : {},
       })
-      let dateProfile = calendar.getCurrentData().dateProfile
-
       vi.advanceTimersByTime(24 * 60 * 60 * 1000)
       await waitForSettle()
-      expect(calendar.getCurrentData().dateProfile).toBe(dateProfile)
+      expect(calendar.getCurrentData().dateProfile.activeRange).toBeNull()
+      expect(events).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(24 * 60 * 60 * 1000)
+      await waitForSettle()
+      expect(calendar.getCurrentData().dateProfile.activeRange).not.toBeNull()
+      expect(events).toHaveBeenCalledTimes(2)
+      expect(counts.datesSet).toBe(2)
       calendar.destroy()
     })
 

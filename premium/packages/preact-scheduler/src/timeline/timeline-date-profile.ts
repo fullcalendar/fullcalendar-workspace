@@ -182,6 +182,7 @@ export function buildTimelineDateProfile(
   })
 
   if (tDateProfile.isTimeScale) {
+    tDateProfile.dayBounds = dateProfile.activeRange
     tDateProfile.snapDiffToIndex = []
     tDateProfile.slots = buildTimeAxis(
       buildDayWindows(tDateProfile.normalizedRange, timeWindowMs),
@@ -308,6 +309,9 @@ Time-scale axes include hours past midnight when slotMaxTime is beyond a day (#6
 Day-or-coarser axes ignore slotMinTime/slotMaxTime, so only check the current range for them.
 */
 export function isNowInTimelineRange(nowDate: PlainMs, dateProfile: DateProfile, tDateProfile: TimelineDateProfile): boolean {
+  if (!dateProfile.activeRange) {
+    return false
+  }
   return rangeContainsMarker(dateProfile.currentRange, nowDate) || (
     tDateProfile.isTimeScale &&
     rangeContainsMarker(tDateProfile.normalizedRange, nowDate)

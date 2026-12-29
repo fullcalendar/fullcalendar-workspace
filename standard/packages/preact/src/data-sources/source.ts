@@ -86,3 +86,10 @@ export function startFetch<S extends Source<any>>(source: S, fetchId: string, fe
 export function receiveFetch<S extends Source<any>>(source: S, hasFailed: boolean): S {
   return { ...source, isFetching: false, fetchRange: hasFailed ? null : source.fetchRange }
 }
+
+// Invalidate the request in the same reduction that removes the dates, before any queued reply.
+export function clearFetch<S extends Source<any>>(source: S): S {
+  return source.isFetching || source.latestFetchId || source.fetchRange
+    ? { ...source, isFetching: false, latestFetchId: '', fetchRange: null }
+    : source
+}

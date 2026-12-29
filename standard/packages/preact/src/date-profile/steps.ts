@@ -80,7 +80,8 @@ export function build(
   let isValid
 
   validRange = untrimmedValidRange !== undefined ? untrimmedValidRange : gen.buildValidRange(nowDate)
-  validRange = gen.trimHiddenDays(validRange)
+  const shownValidRange = gen.trimHiddenDays(validRange)
+  validRange = shownValidRange || validRange
 
   if (forceToValid) {
     currentDate = constrainMarkerToRange(currentDate, validRange)
@@ -88,8 +89,12 @@ export function build(
 
   currentInfo = gen.buildCurrentRangeInfo(currentDate, direction)
   isRangeAllDay = /^(year|month|week|day)$/.test(currentInfo.unit)
+  const shownRange = gen.trimHiddenDays(currentInfo.range)
+  if (!shownRange) {
+    throw new Error('Every day in visibleRange is hidden. Check weekends and hiddenDays.')
+  }
   renderRange = gen.buildRenderRange(
-    gen.trimHiddenDays(currentInfo.range),
+    shownRange,
     currentInfo.unit,
     isRangeAllDay,
   )
@@ -101,11 +106,11 @@ export function build(
   }
 
   activeRange = gen.adjustActiveRange(activeRange)
-  activeRange = intersectRanges(activeRange, validRange) // might return null
+  activeRange = shownValidRange ? intersectRanges(activeRange, validRange) : null
 
   // it's invalid if the originally requested date is not contained,
   // or if the range is completely outside of the valid range.
-  isValid = rangesIntersect(currentInfo.range, validRange)
+  isValid = Boolean(shownValidRange) && rangesIntersect(currentInfo.range, validRange)
 
   // HACK: constrain to render-range so `currentDate` is more useful to view rendering
   if (!rangeContainsMarker(renderRange, currentDate)) {

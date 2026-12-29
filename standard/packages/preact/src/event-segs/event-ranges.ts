@@ -43,10 +43,13 @@ ranges should be sliced.
 export function sliceEventStore(
   eventStore: EventStore,
   eventUiBases: EventUiBases,
-  framing: DateValueRange,
+  framing: DateValueRange | null,
   zone: TimeZone,
   nextDayThreshold?: Duration,
 ): { bg: EventRenderRange[], fg: EventRenderRange[] } {
+  if (!framing?.range) {
+    return { bg: [], fg: [] }
+  }
   let { kind, range: framingRange } = framing as GenericDates
   let { defs, instances } = eventStore
   let uiByDefId: { [defId: string]: EventUi } = {}

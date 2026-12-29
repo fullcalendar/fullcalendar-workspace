@@ -57,6 +57,9 @@ export function timeToCoord( // pixels
   tDateProfile: TimelineDateProfile,
   slotWidth: number,
 ): number {
+  if (!dateProfile.activeRange) {
+    return 0
+  }
   let date = dateEnv.add(dateProfile.activeRange.start, time)
 
   if (!tDateProfile.isTimeScale) {
@@ -244,7 +247,7 @@ export function slotToSnap(
 ): TimelineSnap | null {
   const { snapDuration, snapsPerSlot, dayBounds: bounds } = axis
   const slot = axis.slots[index]
-  if (!slot) {
+  if (!slot || bounds === null) {
     return null
   }
   let step = Math.floor(fraction * snapsPerSlot)

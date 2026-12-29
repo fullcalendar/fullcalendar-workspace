@@ -250,8 +250,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   }
 
   function update(newOptionOverrides: CalendarOptions, isRendering = false): CalendarData {
-    optionOverrides = newOptionOverrides
-    actionQueue.push({ type: 'IDLE' }) // ensure reducer gets called
+    actionQueue.push({ type: 'IDLE', optionOverrides: newOptionOverrides }) // ensure reducer gets called
     drainActionQueue(isRendering)
 
     return data
@@ -287,6 +286,12 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   }
 
   function resetOptions(newOptionOverrides: CalendarOptions, changedOptionNames?: string[]) {
+    dispatch({ type: 'RESET_OPTIONS', optionOverrides: newOptionOverrides, changedOptionNames })
+  }
+
+  // Apply each reset in queue order. Two resets in one callback can remove and restore
+  // the same range, invalidating a pending source even though the final dates agree.
+  function applyOptionOverrides(newOptionOverrides: CalendarOptions, changedOptionNames?: string[]) {
     if (changedOptionNames === undefined) {
       optionOverrides = newOptionOverrides
     } else {
@@ -298,8 +303,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       }
       optionsRefiner.invalidate(changedOptionNames)
     }
-
-    dispatch({ type: 'RESET_OPTIONS' })
   }
 
   function subscribe(listener: CalendarStoreListener): () => void {
@@ -351,9 +354,13 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
           const queuedActions = actionQueue.slice()
           const effectCnt = effectQueue.length
-          const givenOptionOverrides = optionOverrides // a callback in the reduction may give others
           const eventTimeZone = calendarApi._eventTimeZone
           const restoreOptions = optionsRefiner.save()
+          if (action.type === 'RESET_OPTIONS') {
+            applyOptionOverrides(action.optionOverrides, action.changedOptionNames)
+          } else if (action.type === 'IDLE' && action.optionOverrides) {
+            optionOverrides = action.optionOverrides
+          }
 
           // An array setter can succeed before its queued transform throws. Let an explicit
           // retry of the same input through the options cache, without retrying on every render.
@@ -395,7 +402,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           if (retryingInputs) {
             retryEventInputs = false
           }
-          reducedOptionOverrides = givenOptionOverrides
+          reducedOptionOverrides = optionOverrides
 
           if ('isThrown' in action && action.isThrown) { // by a source's fetch, which the reduction went on without
             errors.push(action.error)
@@ -539,7 +546,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // A zone refetch can start a wait too. Keep edge occurrences around the last settled
     // dates, even when the option that led to this fetch has already moved the date profile.
     const waiting = computeEventSourcesLoading(newState.eventSources) && !currentViewData.options.progressiveEventRendering
-    if (waiting && displayRange && prevState && (
+    if (waiting && dateProfile.activeRange && displayRange && prevState && (
       !computeEventSourcesLoading(prevState.eventSources) ||
       newState.renderableEventStore !== prevState.renderableEventStore
     )) {
@@ -655,7 +662,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // Adjust currentDate if out of range
     if (
       (action && (action.type === 'PREV' || action.type === 'NEXT')) ||
-      !rangeContainsMarker(dateProfile.activeRange, currentDate)
+      !dateProfile.activeRange || !rangeContainsMarker(dateProfile.activeRange, currentDate)
     ) {
       currentDate = dateProfile.currentRange.start
     }
@@ -681,7 +688,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     ) {
       let untrimmedValidRange = generator.buildValidRange(nowDate)
 
-      if (!isOpenRangeEqual(generator.trimHiddenDays(untrimmedValidRange), dateProfile.validRange)) {
+      if (!isOpenRangeEqual(generator.trimHiddenDays(untrimmedValidRange) || untrimmedValidRange, dateProfile.validRange)) {
         let anchor = getDateProfileAnchor(dateProfile)
         let refreshed = generator.build(
           anchor.date,
@@ -691,14 +698,12 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           untrimmedValidRange,
         )
 
-        if (refreshed.activeRange) {
-          dispatch({
-            type: 'REFRESH_DATE_PROFILE',
-            dateProfile: refreshed,
-            probedDateProfile: dateProfile,
-            dateProfileGenerator: generator,
-          })
-        }
+        dispatch({
+          type: 'REFRESH_DATE_PROFILE',
+          dateProfile: refreshed,
+          probedDateProfile: dateProfile,
+          dateProfileGenerator: generator,
+        })
       }
     }
   }

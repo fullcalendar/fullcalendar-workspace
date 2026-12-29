@@ -11,7 +11,7 @@ import { guid } from '../../util/misc'
 import { CalendarContext } from '../../context/CalendarContext'
 import { CalendarOptions } from '../../options/options'
 import { warn } from '../../util/warn'
-import { receiveFetch, startFetch } from '../../data-sources/source'
+import { clearFetch, receiveFetch, startFetch } from '../../data-sources/source'
 
 export function initEventSources(
   calendarOptions,
@@ -36,6 +36,21 @@ export function reduceEventSources(
   context: CalendarContext,
 ): EventSourceHash {
   let activeRange = dateProfile ? dateProfile.activeRange : null // need this check?
+
+  if (!activeRange) {
+    let cleared: EventSourceHash | undefined
+    for (const id in eventSources) {
+      const source = eventSources[id]
+      if (doesSourceNeedRange(source, context)) {
+        const next = clearFetch(source)
+        if (next !== source) {
+          cleared = cleared || { ...eventSources }
+          cleared[id] = next
+        }
+      }
+    }
+    eventSources = cleared || eventSources
+  }
 
   switch (action.type) {
     case 'ADD_EVENT_SOURCES': // already parsed
@@ -72,7 +87,7 @@ export function reduceEventSources(
     case 'IDLE':
       // an option moved the dates, and what was queued behind it has run: a source left that wasn't asked for
       // them is asked now
-      if (action.datesMoved && dateProfile) {
+      if (action.datesMoved && activeRange) {
         return fetchDirtySources(eventSources, activeRange, false, context)
       }
       return eventSources
@@ -82,7 +97,7 @@ export function reduceEventSources(
     case 'CHANGE_DATE':
     case 'CHANGE_VIEW_TYPE':
     case 'REFRESH_DATE_PROFILE':
-      if (dateProfile) {
+      if (activeRange) {
         return fetchDirtySources(eventSources, activeRange, true, context)
       }
       return eventSources
@@ -169,9 +184,7 @@ function addSources(
     hash[source.sourceId] = source
   }
 
-  if (fetchRange) {
-    hash = fetchSourcesByIds(hash, hash, fetchRange, false, context) // also one that's added again
-  }
+  hash = fetchSourcesByIds(hash, hash, fetchRange, false, context)
 
   return { ...eventSourceHash, ...hash }
 }
@@ -235,7 +248,7 @@ function fetchSourcesByIds(
   for (let sourceId in prevSources) {
     let source = prevSources[sourceId]
 
-    if (sourceIdHash[sourceId]) {
+    if (sourceIdHash[sourceId] && (fetchRange || !doesSourceNeedRange(source, context))) {
       nextSources[sourceId] = fetchSource(source, fetchRange, isRefetch, context)
     } else {
       nextSources[sourceId] = source
