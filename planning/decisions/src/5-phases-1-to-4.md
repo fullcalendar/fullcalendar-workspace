@@ -810,15 +810,9 @@ Both options keep rejecting `setProp` for `resourceId` and `resourceIds`. The di
 
 The plan calls for one warning per refused call, no `eventChange` and a separate commit with a 70 B limit. The 60 B estimate comes from an isolated code comparison.
 
-::: open p3-setprop-warning | Is the corrected warning worth the extra Scheduler code? | A
+::: decided p3-setprop-warning | Is the corrected warning worth the extra Scheduler code? | A. Recommend `setResources` in the warning.
 
-[[A]] Recommend setResources in the warning
-
-Add an estimated 60 compressed bytes to Scheduler. The standard bundle stays the same size.
-
-[[B]] Keep the setExtendedProp warning
-
-Save those bytes and keep pointing developers to a method that cannot move a booking.
+**Decided 2026-12-29.** Keep rejecting `setProp` for both `resourceId` and `resourceIds`. Warn once per call, direct developers to `setResources` and fire no `eventChange`. The estimated cost is 60 compressed bytes in Scheduler only.
 
 :::
 

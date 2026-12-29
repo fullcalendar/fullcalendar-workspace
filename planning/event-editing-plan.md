@@ -887,10 +887,10 @@ parses that object, and parsing an event runs the plugins' member adders on it, 
 own def. The event `setProp` was called on isn't parsed again, and no adder touches it: an event in
 "room B" (a plugin's member) stays in room B. That's in step 1's test.
 
-**Premium's patch stays,** with nothing added: this was disputed in the first review and upheld in
+**Premium's patch stays.** Keeping it was disputed in the first review and upheld in
 the second. Its tests stay too: `setProp('resourceEditable', …)` works (#5166), and
-`setProp('resourceId' | 'resourceIds', …)` is refused with no `eventChange`. The warning's advice for
-those two stays wrong unless Adam wants it fixed (question 6).
+`setProp('resourceId' | 'resourceIds', …)` is refused with no `eventChange`. In a separate Scheduler commit,
+assert that each refused call warns once and recommends `setResources` instead of `setExtendedProp` (D21).
 
 **Size:** 70 B more by snippet (695 B to 765 B). The fix has to add the member list and the call.
 The falsy `allow` is 11 B of it.
@@ -1583,7 +1583,7 @@ step that saves bytes doesn't make room for another.
 | 4a and 4b together, with B6's fix | standard saved 42 B, scheduler saved 1 B. Against B6's fix alone: standard saved 42 B, scheduler 1 B more | measured against a build with B6's fix alone: the two packages' gzip sizes added together not larger, and standard on its own not larger. Over it: the patch-only fallback |
 | 5 | scheduler about 40 B more (not measured) | 80 B |
 | 6 | standard about 30 B more (not measured) | 60 B |
-| The `setResources` warning (question 6), its own commit | scheduler 60 B more | 70 B, and not counted in any step above |
+| The `setResources` warning (D21), its own commit | scheduler 60 B more | 70 B, and not counted in any step above |
 
 The limits for steps 1, 2, 3, 5 and 6 are where to stop and talk, not targets. Step 4's is a rule.
 "B6's fix alone" is built first, on its own branch commit, so there's a number to compare with: by
@@ -1852,9 +1852,9 @@ Each has a proposed answer. "Reviewed" is what the third review said.
    missing ID with `info.resource` omitted. Selections in a removed resource remain unchanged.
 5. **D20, decided 2026-12-29.** For overlap checks an unassigned event spans all resources
    in either direction. Apply the same rule to unassigned selections. Keep disjoint rooms independent.
-6. **The warning for `setProp('resourceId' | 'resourceIds')`** says to use `setExtendedProp`. Name
-   `setResources` in it, once per refused call, for 60 B more in the scheduler? Proposed: yes.
-   Reviewed: yes.
+6. **[D21](decisions/5-phases-1-to-4.html#D21), decided 2026-12-29 — A.** Recommend
+   `setResources` once per refused `setProp` call for either `resourceId` or `resourceIds`.
+   Keep the event unchanged and fire no `eventChange`.
 7. **Drag and resize are not restructured.** Say so if you want that step back. Reviewed: leave the
    classes alone.
 
