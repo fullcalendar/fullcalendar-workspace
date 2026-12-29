@@ -741,13 +741,19 @@ setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 
 ### D19 · Dragging an event before its room has loaded
 
-A booking belongs to Room ZZ. The calendar has loaded Rooms A and B, and ZZ is still on its way. The app’s `eventAllow` callback rejects every drag. In 7.2.0 the user can move this booking anyway.
+The app uses **ordinary `timeGridWeek` with Scheduler installed**. Each column is a day. The 9 am booking has loaded and appears in its day column. Its only assignment is `resourceId: 'zz'`, but the resource list contains only rooms A and B.
+
+The developer enables dragging with `editable: true` and writes `eventAllow: () => false` to reject every drop. Drag the booking to 10 am. In 7.2.0 Scheduler skips the callback for this booking, so the move succeeds.
 
 [[example]]
 
-Scheduler runs the checks once per loaded room assigned to the booking. If none of its rooms have loaded, it runs no checks at all. This can also happen if an ID is permanently missing.
+**Why the view matters.** In `resourceTimeGridWeek`, a booking assigned only to ZZ has no room column and ordinarily won’t appear. A booking assigned to both A and ZZ can appear in A’s column. Scheduler checks A but skips ZZ.
+
+The missing ID can be temporary while resources load, or permanent if the server never returns ZZ. Both choices below restore validation. They differ when two bookings refer to the same missing room.
 
 [[details]]
+
+The [recorded test](../event-editing-plan.md#b4-an-event-in-a-resource-that-isnt-loaded-skips-validation) called Scheduler’s validator directly with a one-day move and a constraint that rejects every move. The 9 am example illustrates the same skipped check using a callback.
 
 | The event's `resourceIds` | Resources loaded | Drag result when every check refuses |
 |---|---|---|
@@ -771,7 +777,7 @@ Avoid extra per-room calls, but two bookings for the same missing room can overl
 
 ### D20 · Selecting time over a meeting with a room
 
-A TimeGrid shows everyone’s meetings together, without room columns. The app has Scheduler installed and disables overlap with `selectOverlap: false` and `eventOverlap: false`. Two identical-looking meetings can still behave differently.
+In ordinary `timeGridWeek` with Scheduler installed, a user tries to select the 9 am hour over an existing meeting. The app sets `selectable: true`, `selectOverlap: false` and `eventOverlap: false`. There are no room columns, so the user can’t see whether the meeting has a room assignment. That invisible difference changes whether the selection succeeds.
 
 [[example]]
 
@@ -802,7 +808,7 @@ The same gesture always gives the same result in this view. Some apps would lose
 
 ### D21 · A warning that sends developers to the wrong method
 
-A developer calls `event.setProp('resourceId', 'b')` to move a meeting to Room B. FullCalendar rejects the call and suggests `setExtendedProp`. Following that advice changes a custom field and leaves the booking in Room A.
+In Scheduler’s `resourceTimeGridDay`, a meeting appears in Room A’s column. A developer wants it in Room B and calls `event.setProp('resourceId', 'b')`. FullCalendar rejects the call and suggests `setExtendedProp`. Following that advice changes a custom field and leaves the meeting in Room A.
 
 [[example]]
 
@@ -826,11 +832,11 @@ Save those bytes and keep pointing developers to a method that cannot move a boo
 
 ### D22 · How much drag and resize code to change
 
-A user drags a meeting while the app updates an option. The calendar can mistake a drop back onto itself for a transfer to another calendar. Phase 3 fixes this by checking whether the source and destination are the same calendar.
+A user drags Review from Monday to Wednesday in the same calendar. While the pointer rests over Wednesday, the app updates `eventColor`. On release, 7.2.0 reports a transfer between calendars. An app that saves moves in `eventDrop` can miss the change entirely.
 
 [[example]]
 
-The fix changes six comparisons in the existing drag code. An earlier proposal also reorganized the classes that track gestures, preview changes and commit them. All the Phase 3 fixes work without that rewrite.
+Phase 3 checks the calendar’s identity in six places so an option update no longer makes it look like a different calendar. An earlier proposal also reorganized the classes that track gestures, preview changes and commit them. All the Phase 3 fixes work without that rewrite.
 
 [[details]]
 
@@ -854,7 +860,7 @@ Make the stages of a gesture more explicit, at the cost of retesting subtle inte
 
 ### D23 · When a theme loses styles after an option change
 
-A developer copies a themed calendar component into a React app. It supplies two CSS classes for events. The app calls `calendar.setOption('eventClass', 'b')` to add a style. The proposed replacement rule leaves only `b`.
+A React app uses a copied theme component in `dayGridMonth`. The component passes event CSS classes as props. The app calls `calendar.setOption('eventClass', 'b')`. In 7.2.0 the theme classes remain alongside `b`. Under the proposed replacement rule, only `b` remains.
 
 [[example]]
 
@@ -878,7 +884,7 @@ Newly generated components could preserve their defaults. The change still would
 
 ### D24 · Changing time zones while rooms are loaded
 
-A booking app asks its server for rooms available on the visible dates in the selected time zone. A user switches from New York to Paris. In 7.2.0 the calendar requests events again but keeps the previous list of rooms.
+A Resource Timeline uses a `resources` function with `refetchResourcesOnNavigate: true`. The server uses the requested dates and time zone to decide which rooms to list. The app changes `timeZone` from New York to Paris. In 7.2.0 events reload, but the room rows still show the New York results.
 
 [[example]]
 
@@ -902,7 +908,7 @@ Apps that need a different list have to call `refetchResources()` themselves.
 
 ### D25 · Showing familiar meetings while the calendar reloads
 
-A daily meeting appears in a three-day view. The app visits June 1–3, then June 4–6, then repeats that sequence. On the last visit, the server is slow. What should users see while they wait?
+A three-day calendar shows a daily recurring meeting. With `progressiveEventRendering` off, the app visits June 1–3, then June 4–6, and repeats the sequence. On the last visit a server request is slow. Should changing `visibleRange` show meetings from the earlier visit while `gotoDate` still leaves some days blank?
 
 [[example]]
 
@@ -938,7 +944,7 @@ Run recurrence calculations again just for the loading state. The prototype adde
 
 ### D26 · When an app error leaves the calendar loading forever
 
-The server returns events, but the app’s `eventDataTransform` throws while processing one of them. Phase 4 already prevents the calendar from freezing. Without an additional fix, the calendar can still wait forever for a request that finished.
+An app shows a spinner until FullCalendar calls `loading(false)`. The server returns events, but the app’s `eventDataTransform` throws while processing one of them. Even with the basic Phase 4 fix for calendar freezes, the spinner can stay on forever.
 
 [[example]]
 
@@ -975,7 +981,7 @@ Places where earlier work on the branch already differs from 7.2.0, or adds byte
 
 ### D27 · A meeting disappears when you go back one day
 
-You’re looking at June 1–3, with a meeting every day at 9 am. Go back one day. The meeting comes from a local list, but another event source is slow. On the refactor branch the newly visible day looks free until that request finishes.
+A three-day calendar shows a daily 9 am meeting from a local array. A second event source fetches data from a slow server. With `progressiveEventRendering` off, the app calls `gotoDate('2026-05-31')` from June 1–3. On the refactor branch May 31 looks free until the server responds, even though the daily meeting is already known.
 
 [[example]]
 
@@ -1012,7 +1018,7 @@ Keep the simpler calculation and allow a brief blank day on slow connections.
 
 ### D28 · A click on the edge of a right-to-left slot
 
-A right-to-left Timeline uses 1½-day slots. A pointer lands just inside the slot for August 12. FullCalendar 7.2.0 reports August 11. The branch reports August 12. The difference appeared in 335 of 3,611,888 tested pointer positions.
+A right-to-left Timeline uses `slotDuration: { days: 1.5 }`. The user clicks just inside the August 12 slot, almost exactly on its edge. FullCalendar 7.2.0 reports August 11. The branch reports August 12. This happened at 335 of 3,611,888 tested pointer positions.
 
 [[example]]
 
@@ -1038,7 +1044,7 @@ Preserve the old arithmetic, including the one-day error at these boundaries.
 
 ### D29 · Clearing an option with `undefined`
 
-An app calls `calendar.setOption('firstDay', undefined)` expecting to restore the default start of the week. Neither version restores the default. In 7.2.0 the call can leave the whole calendar unresponsive.
+An app sets Monday as the first day of the week in `dayGridMonth`. Later it calls `calendar.setOption('firstDay', undefined)` expecting to restore the locale’s default. Neither version restores it. In 7.2.0 the call can leave the whole calendar unresponsive.
 
 [[example]]
 
@@ -1077,7 +1083,7 @@ Address both initial and updated options together, bringing a separate ticket in
 
 ### D30 · When a room ID is also a JavaScript property
 
-An app imports a workshop with the ID `constructor`. That name already exists on ordinary JavaScript objects. FullCalendar 7.2.0 mistakes it for a duplicate and drops the room. The branch keeps it, exposing problems in other lookups.
+A Resource Timeline lists workshops with their benches nested underneath. The app sets `resourcesInitiallyExpanded: false` so only workshops appear at first. One workshop has the ID `constructor`, a property ordinary JavaScript objects inherit. FullCalendar 7.2.0 drops the workshop as a duplicate. The branch keeps it but shows its benches immediately.
 
 [[example]]
 
@@ -1115,7 +1121,7 @@ Land the editing changes sooner. Apps using these uncommon IDs can still encount
 
 ### D31 · Reading an event title twice
 
-A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose `title` getter returns “Draft” the first time and “Final” the second. Which title appears depends on how often the calendar reads it.
+An app passes an `events` array with one meeting. Its `title` is a JavaScript getter, so reading it runs code. In this deliberately unusual example the first read returns “Draft” and the second returns “Final”. Which title appears depends on how often FullCalendar reads the object.
 
 [[example]]
 
@@ -1139,7 +1145,7 @@ Restore 7.2.0 behavior for changing getters. This requires changing the code tha
 
 ### D32 · Preact 10 code in the vanilla download
 
-A site using the vanilla `fullcalendar` bundle downloads Preact 11 with it. The refactor also ships compatibility code for Preact 10. That code can never run in this bundle, but apps that supply their own Preact can still need it.
+A site loads the vanilla `fullcalendar` bundle, which includes Preact 11. Other apps import the Preact packages and supply their own Preact 10 or 11. The refactor shares compatibility code across both builds, so vanilla users download Preact 10 code they can never run.
 
 [[example]]
 

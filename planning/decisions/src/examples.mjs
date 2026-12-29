@@ -64,9 +64,9 @@ export const examples = {
     panel('A · Both move', calendar(weekdays.slice(0, 4), ['', 'Prep', '', 'Review']), 'Prep moves to Tuesday and Review moves to Thursday. They stay two days apart.'),
     panel('B · Only Prep moves (7.2.0)', calendar(weekdays.slice(0, 4), ['', 'Prep', 'Review']), 'Prep moves to Tuesday. Review stays on Wednesday, one day after Prep.')),
 
-  'p3-unloaded-resource': example('Drag a booking to 10 am · The app rejects every move',
-    panel('Room A is loaded', row('09:00', 'Booking', true) + row('10:00'), 'The calendar calls eventAllow. The booking stays at 9 am.'),
-    panel('Room ZZ is missing in 7.2.0', row('09:00') + row('10:00', 'Booking', true), 'Validation skips the booking entirely. It moves to 10 am.')),
+  'p3-unloaded-resource': example('timeGridWeek · Drag from 9 to 10 am · eventAllow always returns false',
+    panel('Assigned to A · Room loaded', row('09:00', 'Booking', true) + row('10:00'), 'The calendar calls eventAllow. The booking stays at 9 am.'),
+    panel('Assigned to ZZ · Room missing', row('09:00') + row('10:00', 'Booking', true), 'Validation skips the booking entirely. It moves to 10 am.')),
 
   'p3-no-resource-view': example('Select the occupied hour · Same TimeGrid, with Scheduler installed',
     panel('Meeting has no resource', row('09:00', 'Meeting', true) + row('10:00'), 'Selecting 9 am is refused.'),
