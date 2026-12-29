@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import React, { createRef, act } from 'react'
+import React, { Activity, StrictMode, createRef, act } from 'react'
 import { render } from '@testing-library/react'
 import FullCalendar from '@fullcalendar/react'
 
@@ -12,6 +12,34 @@ import timeGridPlugin from '@fullcalendar/react/timegrid'
 
 const NOW_DATE = new Date()
 const PRINT_EVENT_CLASS = 'print-test-event'
+
+it('balances adaptive print listeners across Strict Mode and Activity remounts', () => {
+  const add = vi.spyOn(window, 'addEventListener')
+  const remove = vi.spyOn(window, 'removeEventListener')
+  const calendar = (visible: boolean) => (
+    <StrictMode>
+      <Activity mode={visible ? 'visible' : 'hidden'}>
+        <FullCalendar plugins={[timeGridPlugin, adaptivePlugin]} initialView="timeGridDay" />
+      </Activity>
+    </StrictMode>
+  )
+
+  try {
+    const { rerender, unmount } = render(calendar(true))
+    rerender(calendar(false))
+    rerender(calendar(true))
+    unmount()
+
+    for (const type of ['beforeprint', 'afterprint']) {
+      const added = add.mock.calls.filter(([name]) => name === type)
+      expect(added.length).toBeGreaterThan(1)
+      expect(remove.mock.calls.filter(([name]) => name === type)).toEqual(added)
+    }
+  } finally {
+    add.mockRestore()
+    remove.mockRestore()
+  }
+})
 
 // https://github.com/fullcalendar/fullcalendar/issues/7419
 it('render custom event JSX during print-mode', async () => {
@@ -27,11 +55,11 @@ it('render custom event JSX during print-mode', async () => {
         {
           title: 'event1',
           start: NOW_DATE,
-        }
+        },
       ]}
       eventContent={(info) => <i>{info.event.title}</i>}
       eventClass={PRINT_EVENT_CLASS}
-    />
+    />,
   )
 
   await act(async () => {
@@ -64,12 +92,12 @@ it('renders resourceColumnHeaderContent jsx', () => {
         { num: '22', name: 'John' },
         { num: '66', name: 'Glen' },
       ]}
-      resourceColumnHeaderContent={<div className='test-header'>Resource Area Header</div>}
+      resourceColumnHeaderContent={<div className="test-header">Resource Area Header</div>}
       resourceColumns={[
-        { field: 'num', headerContent: <div className='test-col0'>Num</div> },
-        { field: 'name', headerContent: <div className='test-col1'>Name</div> },
+        { field: 'num', headerContent: <div className="test-col0">Num</div> },
+        { field: 'name', headerContent: <div className="test-col1">Name</div> },
       ]}
-    />
+    />,
   )
 
   expect(container.querySelectorAll('.test-header').length).toBe(1)
@@ -91,11 +119,11 @@ it('renders resourceGroupLaneContent function', () => {
         { field: 'num' },
         { field: 'name' },
       ]}
-      resourceGroupField='num'
+      resourceGroupField="num"
       resourceGroupLaneContent={() => (
-        <span className='test-group-lane' />
+        <span className="test-group-lane" />
       )}
-    />
+    />,
   )
 
   expect(container.querySelectorAll('.test-group-lane').length).toBe(2)
@@ -105,5 +133,5 @@ it('renders resourceGroupLaneContent function', () => {
 // -------------------------------------------------------------------------------------------------
 
 function getEventEls(container: HTMLElement, className: string): HTMLElement[] {
-  return [...(container.querySelectorAll(`.${className}`) as NodeListOf<HTMLElement>)]
+  return Array.from(container.querySelectorAll<HTMLElement>(`.${className}`))
 }

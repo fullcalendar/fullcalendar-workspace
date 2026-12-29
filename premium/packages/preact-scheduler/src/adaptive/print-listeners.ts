@@ -5,16 +5,18 @@ One pair of window beforeprint/afterprint listeners, shared by every mounted cal
 each calendar as its _beforeprint/_afterprint events
 */
 
-let contexts: CalendarContext[] = []
+const emitters: CalendarContext['emitter'][] = []
 
-export function contextInit(context: CalendarContext): void {
-  if (!contexts.length) {
+export function contextInit({ emitter }: CalendarContext): void {
+  if (!emitters.length) {
     attachGlobalHandlers()
   }
-  contexts.push(context)
-  context.calendarApi.on('_unmount', () => {
-    removeExact(contexts, context)
-    if (!contexts.length) {
+  emitters.push(emitter)
+
+  emitter.on('_unmount', function handleUnmount() {
+    emitter.off('_unmount', handleUnmount)
+    removeExact(emitters, emitter)
+    if (!emitters.length) {
       removeGlobalHandlers()
     }
   })
@@ -46,13 +48,13 @@ function removeGlobalHandlers() {
 }
 
 function handleBeforePrint() {
-  for (let context of contexts) {
-    context.emitter.trigger('_beforeprint')
+  for (const emitter of emitters) {
+    emitter.trigger('_beforeprint')
   }
 }
 
 function handleAfterPrint() {
-  for (let context of contexts) {
-    context.emitter.trigger('_afterprint')
+  for (const emitter of emitters) {
+    emitter.trigger('_afterprint')
   }
 }
