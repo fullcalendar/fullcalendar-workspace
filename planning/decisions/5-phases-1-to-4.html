@@ -451,7 +451,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (16)"><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (16)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (15)"><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (17)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -459,31 +459,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="p2-7930-order" data-status="Open">
-  <span id="D17"></span><span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span><span id="phase-2-the-time-axis"></span>
-  <noscript>
-
-    Open
-<a href="#p3-api-moves-locked">Next →</a>
-  </noscript>
-  <div class="phase"><a href="#D17">D17</a> · Phase 2 · the time axis</div>
-  <h1 tabindex="-1"><a href="#p2-7930-order">Getting events back after dates become valid</a></h1>
-  <p>A calendar starts with every date disabled. The app opens up weekdays by calling <code>setOption(&#39;validRange&#39;, …)</code>. Phase 2 fixes the <a href="https://github.com/fullcalendar/fullcalendar/issues/7930">initial crash</a>, but 7.2.0 also has a fetching bug. Changing this option can bring the dates back without asking the server for events.</p>
-<figure class="example"><figcaption>The app makes weekdays valid again · The server has a 9 am event</figcaption><div class="panels"><div class="panel"><strong>With the empty-view fix alone</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The dates return. No request goes out, so the event stays missing until navigation.</div></div><div class="panel"><strong>With fetching fixed too</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">09:00</span></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The option change requests the new range. The event appears when the server responds.</div></div></div></figure><p>Phase 4 makes date changes through options fetch events and expand recurring meetings. The order matters if we want to test the whole recovery as soon as the empty view works.</p>
-<details><summary>Technical details and evidence</summary><p>The <a href="../time-axis-plan.md">time-axis plan</a> clears pending requests for dated sources when the active range becomes empty. This prevents old replies from filling the wrong dates. The <a href="../data-lifecycle-plan.md">data lifecycle plan</a> handles fetching and repeating events when a date option changes the active range.</p>
-</details><section class="box open">
-<p class="box-title">Should we build the fetching fix before the empty-view fix?</p><p class="recommend"><strong>Recommendation</strong> Build Phase 1, then 4, then 2. Phase 3 can land independently.</p><ul>
-<li><strong>Phase 4 first.</strong> The first version of the empty view can recover fully when the app changes the allowed dates.</li>
-<li><strong>Phase 2 first.</strong> Other time-axis fixes land sooner. Until Phase 4, a user may have to navigate away and back to see events.</li>
-</ul>
-</section>
-<p class="reply">Reply in chat with D17 and your choice. Paging leaves the decision open.</p>
-</article>
-
 <article id="p3-api-moves-locked" data-status="Open">
   <span id="D18"></span><span id="moving-a-locked-event-through-the-api"></span><span id="the-api-and-an-event-that-isnt-editable"></span><span id="phase-3-event-editing"></span>
   <noscript>
-<a href="#p2-7930-order">← Previous</a>
+
     Open
 <a href="#p3-unloaded-resource">Next →</a>
   </noscript>
@@ -1187,7 +1166,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p2-cut-slots" data-status="Decided">
-  <span id="D11"></span><span id="a-slot-that-sticks-out-of-the-view"></span>
+  <span id="D11"></span><span id="a-slot-that-sticks-out-of-the-view"></span><span id="phase-2-the-time-axis"></span>
   <noscript>
 <a href="#p1-zero-height">← Previous</a>
     Decided
@@ -1342,7 +1321,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#p2-no-valid-date">← Previous</a>
     Decided
-
+<a href="#p2-7930-order">Next →</a>
   </noscript>
   <div class="phase"><a href="#D16">D16</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-visible-range-hidden">When the app hides every date it asks to show</a></h1>
@@ -1360,6 +1339,26 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="p2-7930-order" data-status="Decided">
+  <span id="D17"></span><span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span>
+  <noscript>
+<a href="#p2-visible-range-hidden">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase"><a href="#D17">D17</a> · Phase 2 · the time axis</div>
+  <h1 tabindex="-1"><a href="#p2-7930-order">Getting events back after dates become valid</a></h1>
+  <p>A calendar starts with every date disabled. The app opens up weekdays by calling <code>setOption(&#39;validRange&#39;, …)</code>. Phase 2 fixes the <a href="https://github.com/fullcalendar/fullcalendar/issues/7930">initial crash</a>, but 7.2.0 also has a fetching bug. Changing this option can bring the dates back without asking the server for events.</p>
+<figure class="example"><figcaption>The app makes weekdays valid again · The server has a 9 am event</figcaption><div class="panels"><div class="panel"><strong>With the empty-view fix alone</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The dates return. No request goes out, so the event stays missing until navigation.</div></div><div class="panel"><strong>With fetching fixed too</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">09:00</span></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The option change requests the new range. The event appears when the server responds.</div></div></div></figure><p>Phase 4 makes date changes through options fetch events and expand recurring meetings. The order matters if we want to test the whole recovery as soon as the empty view works.</p>
+<details><summary>Technical details and evidence</summary><p>The <a href="../time-axis-plan.md">time-axis plan</a> clears pending requests for dated sources when the active range becomes empty. This prevents old replies from filling the wrong dates. The <a href="../data-lifecycle-plan.md">data lifecycle plan</a> handles fetching and repeating events when a date option changes the active range.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> Should we build the fetching fix before the empty-view fix?</p>
+<p><strong>Answer: Yes. Build Phase 1 → 4 → 2 → 3.</strong></p><p><strong>Decided 2026-12-29.</strong> Start with placement tests so we can spot unintended layout changes. Then fix fetching in Phase 4 before adding the empty view in Phase 2. Test that restoring valid dates brings events back without navigation and that late replies from the old range are ignored.</p>
+<p>Only Phase 2’s empty-view step depends on Phase 4. Event editing (Phase 3) is independent and can move earlier if needed. See the <a href="../refactor-phasing.md#implementation-order">implementation order</a>.</p>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.</p>
@@ -1367,7 +1366,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>
 <h4><a href="#p1-list-view">Phase 1: event placement</a></h4><p>The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid&#39;s placement adapter while keeping identical output, and consolidates a DayGrid row&#39;s placement into one function.</p>
-<h4><a href="#p2-7930-order">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
+<h4><a href="#p2-cut-slots">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
 <h4><a href="#p3-api-moves-locked">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>

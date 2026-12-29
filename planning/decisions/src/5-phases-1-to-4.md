@@ -693,10 +693,11 @@ Phase 4 makes date changes through options fetch events and expand recurring mee
 
 The [time-axis plan](../time-axis-plan.md) clears pending requests for dated sources when the active range becomes empty. This prevents old replies from filling the wrong dates. The [data lifecycle plan](../data-lifecycle-plan.md) handles fetching and repeating events when a date option changes the active range.
 
-::: open p2-7930-order | Should we build the fetching fix before the empty-view fix? | Build Phase 1, then 4, then 2. Phase 3 can land independently.
+::: decided p2-7930-order | Should we build the fetching fix before the empty-view fix? | Yes. Build Phase 1 → 4 → 2 → 3.
 
-- **Phase 4 first.** The first version of the empty view can recover fully when the app changes the allowed dates.
-- **Phase 2 first.** Other time-axis fixes land sooner. Until Phase 4, a user may have to navigate away and back to see events.
+**Decided 2026-12-29.** Start with placement tests so we can spot unintended layout changes. Then fix fetching in Phase 4 before adding the empty view in Phase 2. Test that restoring valid dates brings events back without navigation and that late replies from the old range are ignored.
+
+Only Phase 2’s empty-view step depends on Phase 4. Event editing (Phase 3) is independent and can move earlier if needed. See the [implementation order](../refactor-phasing.md#implementation-order).
 
 :::
 

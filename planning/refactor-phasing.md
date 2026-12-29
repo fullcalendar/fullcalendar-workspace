@@ -41,7 +41,16 @@ These are FullGrid's job, or will be replaced by an adapter to it. No refactorin
 Two items in `follow-ups.md` wait with them: the scroll slack and the row-height estimate counting
 group cells.
 
-## Do now, in this order
+## Implementation order
+
+**[D17](decisions/5-phases-1-to-4.html#D17), decided 2026-12-29.** After Phase 0, build
+**1 → 4 → 2 → 3**. The numbers stay stable so links and references still identify the same work.
+
+- Start with event placement to establish which layouts must survive the time-axis changes.
+- Phase 4 steps 7 and 9 must precede Phase 2 step 8. They track requested dates and refresh
+  events when options move the range. This lets Phase 2 test recovery from an empty view
+  without making the user navigate away and back.
+- Event editing is independent. Schedule it last to keep the two halves of recovery together.
 
 Each phase is run like the resource rows were: specs for the bugs first, a short proposal, a review,
 steps that each pass both suites, a review of the result.
@@ -113,6 +122,16 @@ when pruning), the key scheme, the mounted donors, the capacity and the link pro
 
 Expect little code to go: this phase is for readability and for the tests, not for size.
 
+### Phase 4. Data lifecycle (items 5, 10, 9, 11)
+
+1. **Fetching (item 5):** a source knows what it asked for and what it has. Events and resources
+   differ only in cache policy. Fixes the stale resource response. iCalendar feeds fit the same shape.
+2. **Options merging (item 10):** theme layers, user layers and view inheritance kept apart. Needs
+   Adam's decision on whether `setOption` replaces or adds (`follow-ups.md`).
+3. **Plugin extension points (rest of item 9):** each declared once.
+4. **Store (item 11):** building state apart from publishing it, and no late rewrite for date and
+   time-zone changes. `CalendarInner`'s class-like instance goes with it.
+
 ### Phase 2. The time axis, in slot units (item 2, the calendar's half)
 
 One object per axis that answers: which slots exist, where a date falls (slot index plus fraction),
@@ -130,8 +149,6 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
   formats, and the slots themselves.
 - With it, the date-side leftovers: an empty active range (#7930), and MultiMonth's month profiles.
 
-Why second: it is the largest, and FullGrid's `series` and `hit` shapes will have settled more by then.
-
 ### Phase 3. Editing events (items 4, 3, then 7)
 
 1. **Event properties (item 4):** one table of how a public field becomes internal fields, used by
@@ -142,22 +159,8 @@ Why second: it is the largest, and FullGrid's `series` and `hit` shapes will hav
 3. **Drag and resize orchestration (item 7):** `EventDragging.ts` as explicit states, on top of the new
    validation. Pointer and hit code were just redone and stay. Hit geometry and autoscroll are held.
 
-### Phase 4. Data lifecycle (items 5, 10, 9, 11)
-
-1. **Fetching (item 5):** a source knows what it asked for and what it has. Events and resources
-   differ only in cache policy. Fixes the stale resource response. iCalendar feeds fit the same shape.
-2. **Options merging (item 10):** theme layers, user layers and view inheritance kept apart. Needs
-   Adam's decision on whether `setOption` replaces or adds (`follow-ups.md`).
-3. **Plugin extension points (rest of item 9):** each declared once.
-4. **Store (item 11):** building state apart from publishing it, and no late rewrite for date and
-   time-zone changes. `CalendarInner`'s class-like instance goes with it.
-
-Why last: it touches the most code for the least deletion, and nothing else waits on it.
-
 ## Notes
 
-- Phases 1 to 4 don't depend on each other, apart from the order inside phase 3. Any one can be
-  dropped or moved.
 - Two of the second pass's claims were checked by reading the code (the toolbar text, the `_unmount`
   handler). The rest are its own function-level results, which phase 0 confirms or throws out.
 - The group key collision in `follow-ups.md` is in the row projection, so it can be fixed any time.

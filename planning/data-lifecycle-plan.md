@@ -1695,14 +1695,14 @@ records the dates it asked for) and **9** (an option that moves the dates).
   A source that doesn't need dates is left alone by all three: an array, a def with `ignoreRange`,
   resources without `refetchResourcesOnNavigate`. It is asked and answered as today, a time-zone
   change rereads it, and its answer is taken while the view is empty.
-- **Order.** This plan's steps 7 and 9 go first. Until then phase 2 has no way to resume after an
-  option change, which is what its own review found. If phase 2 has to go first, it takes this plan's
-  steps 7 and 9 with it.
+- **[D17](decisions/5-phases-1-to-4.html#D17), decided 2026-12-29.** Build Phase 4 before
+  Phase 2. Steps 7 and 9 here provide the request tracking and option-driven refresh that
+  Phase 2 step 8 needs when valid dates return.
 - **Specs.** Through empty and back, by option, by reset and by props, with a zone change in between;
   an answer to an earlier request arriving in the same queue as the option that empties the view,
   later while it is empty, and after the return, for events and for resources; a refetch and a new
-  source while empty; a source that doesn't need dates through all of it. Written by whichever of the
-  two lands second, since before phase 2 there is no way to make an empty view. Listed in both plans.
+  source while empty; a source that doesn't need dates through all of it. Phase 2 step 8 owns these tests,
+  once the empty view exists.
 
 The time axis plan's part 8 states the split in the same terms, without step numbers. It has
 obligation 1 as "its record is cleared" and 3 as "set aside"; the timing in 1 ("in the reduction

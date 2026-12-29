@@ -1920,13 +1920,15 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 7. **All dates in `visibleRange` hidden (D16).** Keep throwing. Name the conflicting
    `visibleRange`, `weekends` and `hiddenDays` options in the message.
 
+9. **[D17](decisions/5-phases-1-to-4.html#D17).** Build Phase 4 before Phase 2. Step 8 here
+   depends on Phase 4 steps 7 and 9. Verify that restoring valid dates through `setOption`
+   fetches events and expands recurrences without navigation.
+
 ### Remaining recommendations from the review
 
 8. **B9: a bound with a `days` part is a time of day,** so `slotMinTime: { days: 0.5 }` is noon. The
    option getters and a custom view's `info.dateProfile` still return the bound as written. Phase 1's
    plan asks the same (its question 2).
-9. **#7930 waits for phase 4.** Fixed here alone, a calendar that gets a valid date back through
-   `setOption` would show no events until the next navigation.
 
 ## End-of-plan ticket triage
 
