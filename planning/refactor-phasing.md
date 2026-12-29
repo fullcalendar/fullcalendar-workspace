@@ -1,6 +1,6 @@
 # What to rearchitect next, around FullGrid (2026-12-23)
 
-Status: Phase 0 implemented. Next is [Phase 1](event-placement-plan.md). The detailed phase plans supersede the original proposals below.
+Status: Phase 0 complete and reviewed. Next is [Phase 1](event-placement-plan.md). The detailed phase plans supersede the original proposals below.
 
 A second pass over the standard and premium code found twelve subsystems worth rearchitecting, and
 some smaller ones. Adam wants to do them, except where they would collide with FullGrid
@@ -66,6 +66,8 @@ owning phase fixes the behavior, then promote them to ordinary tests.
   With half-hour rows ending at 10:15, a 10:00 event sits below its line and a selection ends at 10:30.
   [Timeline](../premium/packages/vanilla-scheduler-tests/src/time-slots/timeline.ts) draws two
   two-day slots but sizes the canvas for 1.5 with Tuesday hidden and daily snaps.
+  When promoting the test, verify all three assertions. The width failure currently stops the
+  test before it checks the Monday and Thursday slot dates and Thursday’s event position.
 - **Phase 3** — [Event fields](../standard/packages/vanilla-tests/src/event-api/set-prop.ts).
   Changing `class` leaves the old class in the DOM. Changing `allow` or `constraint` fails to block a drag.
 

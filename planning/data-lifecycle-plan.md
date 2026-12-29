@@ -2074,7 +2074,7 @@ Docs owed, for `fullcalendar-evals/queues/docs-changes-big-refactor.md`:
   `views` replaces the whole map, including overrides supplied by a copied component.
   Show how callers can style the outer calendar where the wrapper joins `className` and
   `scopeClass`. These wrapper merges do not change imperative setter behavior.
-- `toolbar/CalendarController.md` and `toolbar/buttons.md`: `getButtonState()` reflects `buttons`.
+- Already queued in Phase 0 for `toolbar/CalendarController.md` and `toolbar/buttons.md` — `getButtonState()` reflects `buttons`.
 - `event-source/lazyFetching.md` and `resource-data/refetchResourcesOnNavigate.md`: options that move
   the dates fetch for them; a failed fetch doesn't count (step 8).
 - `event-source/loading.md`: called for a time-zone refetch.
