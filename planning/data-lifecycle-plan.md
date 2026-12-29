@@ -573,7 +573,7 @@ What the rule does not cover, stated so nobody assumes it:
   props. The calendar can't tell those from the app's own. `setOption('eventClass', 'b')` on such a calendar removes the
   theme's `eventClass` at the root and in the view. Measured: `theme-top theme-dayGrid`, then `b`.
   `setOption('views', map)` likewise replaces the whole map, the theme's view part with it:
-  `theme-top theme-dayGrid`, then `theme-top mine`. Question 2 for Adam.
+  `theme-top theme-dayGrid`, then `theme-top mine`. Accepted in D23.
 - **`buttons` is per button, per property, at every level,** as it always was
   (`toolbar/button-options-merging.ts` pins it; v6 merged `buttonText`, `buttonIcons` and
   `buttonHints` the same way). `setOption('buttons', undefined)` removes the developer's buttons and
@@ -2072,8 +2072,11 @@ Docs owed, for `fullcalendar-evals/queues/docs-changes-big-refactor.md`:
 - `vanilla-js/view-specific-options.md`: for class, content and lifecycle options a view's value adds
   to the calendar's; for the rest it replaces. `views` can be set with `setOption`, which replaces
   the whole map and must keep the view in use.
-- The shadcn and MUI pages, and the theme-fork docs: a `setOption` for a class option, or for `views`,
-  replaces the theme's values for it; pass the value as a prop to the component instead.
+- On the shadcn, MUI and theme-fork pages, recommend editing internal class hooks directly in
+  the copied files. Explain that `setOption` replaces the supplied class option and setting
+  `views` replaces the whole map, including overrides supplied by a copied component.
+  Show how callers can style the outer calendar where the wrapper joins `className` and
+  `scopeClass`. These wrapper merges do not change imperative setter behavior.
 - `toolbar/CalendarController.md` and `toolbar/buttons.md`: `getButtonState()` reflects `buttons`.
 - `event-source/lazyFetching.md` and `resource-data/refetchResourcesOnNavigate.md`: options that move
   the dates fetch for them; a failed fetch doesn't count (step 8).
@@ -2154,10 +2157,11 @@ What nobody but the author has looked at:
 1. **`views` keeps joining in v7?** Recommended: yes. A view's value adds to the root value for class,
    content and lifecycle options, because copied theme components depend on it. Replacing there would
    be a v8 change.
-2. **A `setOption` for a class option, or for `views`, removes a copied theme component's values for
-   it.** Themes given as props can't be told from the app's props. Recommended: accept it, with the
-   docs note above. The other choice is to hold step 1 until the shadcn and MUI components pass their
-   theme as a plugin, which can't reach copies that exist.
+2. **[D23](decisions/5-phases-1-to-4.html#D23), decided 2026-12-29 — A.** Apply replacement
+   to options supplied by copied components. Owners customize internal styling in their fork.
+   Keep existing wrapper merges for outer `className` and `scopeClass` without extending them
+   to every class hook. Preserve plugin defaults and the separate root-to-view joining rule.
+   Document the behavior in the theme guides.
 3. **Should a `timeZone` change fetch resources again,** as it does events? A `resources` function is
    told the zone. Not in this plan. Recommended: yes, as its own ticket, for sources that take a range.
 4. **After a failed fetch, should moving to dates inside those that failed ask again?** Today

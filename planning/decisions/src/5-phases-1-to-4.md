@@ -844,7 +844,7 @@ Review also uncovered state subtleties the proposed rewrite missed, including re
 
 ### D23 · When a theme loses styles after an option change
 
-A React app uses a copied theme component in `dayGridMonth`. The component passes event CSS classes as props. The app calls `calendar.setOption('eventClass', 'b')`. In 7.2.0 the theme classes remain alongside `b`. Under the proposed replacement rule, only `b` remains.
+A React developer forks a theme by copying its component files into the app and uses the component in `dayGridMonth`. The component passes event CSS classes as props. The app calls `calendar.setOption('eventClass', 'b')`. In 7.2.0 the theme classes remain alongside `b`. Under the Phase 4 replacement rule, only `b` remains.
 
 [[example]]
 
@@ -854,15 +854,11 @@ Copied components pass theme settings as ordinary props. FullCalendar can’t di
 
 Vanilla theme forks are unaffected because they register as plugin modules with `optionDefaults` and `views`. Changing framework theme generators to pass themes as plugins would still miss copies already committed in users' repositories, and would also alter how app props override theme props and icon defaults.
 
-::: open p4-theme-props | Should the replacement rule also apply to copied components? | A
+::: decided p4-theme-props | Should the replacement rule also apply to copied components? | A. Replace the supplied option and document the behavior.
 
-[[A]] Replace the theme props and document the change
+**Decided 2026-12-29.** Developers own the fork. Edit internal styles and class hooks directly in the copied theme files. A caller can still style the outer calendar through the existing `className` and `scopeClass` merges. Keep those exceptions narrow.
 
-Explain in the shadcn, MUI and forked-theme docs how to pass changes through component props so the component can combine the styles.
-
-[[B]] Wait for theme components to use plugins
-
-Newly generated components could preserve their defaults. The change still wouldn’t reach copies already in apps.
+Document that `setOption` replaces the supplied class option, and setting `views` replaces the whole map. The existing root-to-view merging rule stays intact.
 
 :::
 
