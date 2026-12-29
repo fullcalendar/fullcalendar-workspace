@@ -156,10 +156,10 @@ Decided 2026-12-29. Compare against 7.2.0. Fix clear bugs directly when the chan
 Preserve working behavior unless a small, well-understood difference avoids disproportionate
 complexity. The tickets below are in `fullcalendar-architecture/planning/bugs/`.
 
-- [ ] **D27** Fix missing recurring meetings during navigation before landing.
+- [x] **D27** Fix missing recurring meetings during navigation before landing.
   See `recurring-events-missing-while-loading.md`. Keep D25’s earlier option-driven display.
 - [ ] **D28** Pin the branch’s correct RTL date at the fractional slot boundary in Phase 2.
-- [ ] **D29** Test the branch’s `setOption(name, undefined)` behavior for `firstDay`,
+- [x] **D29** Test the branch’s `setOption(name, undefined)` behavior for `firstDay`,
   `weekends` and `eventDisplay`. Document the difference. Keep general default restoration
   in the v8 ticket `options-explicitly-undefined.md`.
 - [ ] **D30** Fix resource store and expansion lookups alongside the Phase 3 splitter work.

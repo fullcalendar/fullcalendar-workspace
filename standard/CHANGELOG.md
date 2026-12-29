@@ -138,6 +138,7 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 ### Changing options and fetching data
 
 - CHANGE: `setOption` now replaces class, content and lifecycle options supplied at creation or in a view. Plugin defaults still apply. If your component supplies a copied theme through props, edit the theme's internal hooks in the copy to keep its styling
+- CHANGE: Setting `firstDay`, `weekends` or `eventDisplay` to `undefined` now keeps the value `undefined`. It previously caused an error, became `false` or became the string `"undefined"`, respectively. To restore a specific value, set it explicitly
 - FIX: `setOption('views', map)` now replaces the entire map. Removing the current view throws and keeps the previous options
 - FIX: `setOption('buttons', undefined)` could throw. It now removes your overrides and keeps plugin defaults
 - FIX: Changing the active dates through options or `changeView(view, dateRange)` now requests missing events and date-dependent resources and shows recurring events on newly visible days

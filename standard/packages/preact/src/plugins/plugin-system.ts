@@ -42,7 +42,7 @@ const HOOK_COMBINERS: { [Name in keyof PluginHooks]-?: HookCombiner } = {
   cmdFormatter: takeLast,
   recurringTypes: concat,
   initialView: takeFirst,
-  elementDraggingImpl: takeFirst,
+  elementDraggingImpl: (value0, value1) => value0 || value1, // no plugin supplying one gives undefined
   optionChangeHandlers: assign,
   scrollerSyncerClass: takeFirst,
   listenerRefiners: assign,

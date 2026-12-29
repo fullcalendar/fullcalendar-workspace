@@ -1,6 +1,6 @@
 # Data lifecycle: options, fetching, plugins, the store's late stage (2026-12-23)
 
-Status: Steps 2 and 3 (B5 and B6) implemented in [Phase 0](refactor-phasing.md#phase-0-pin-the-bugs-and-take-the-two-small-wins). The rest remains planned. Revised after its three reviews
+Status: Steps 2 and 3 (B5 and B6) implemented in [Phase 0](refactor-phasing.md#phase-0-pin-the-bugs-and-take-the-two-small-wins). The remaining steps are implemented locally. See the results below. Revised after its three reviews
 ([data-lifecycle-plan-review-1.md](data-lifecycle-plan-review-1.md),
 [data-lifecycle-plan-review-2.md](data-lifecycle-plan-review-2.md),
 [data-lifecycle-plan-review-3.md](data-lifecycle-plan-review-3.md)); what each changed is at the end.
@@ -31,6 +31,33 @@ Scope, all under `standard/packages/preact/src/` unless a path says otherwise:
 
 Not in scope: `Scroller.tsx` and anything else held for FullGrid; the store's shape (settled, see
 "What earlier plans settled"); the public plugin contract, which this plan doesn't touch.
+
+## Implementation results
+
+Phase 4 follows Phase 1. The implementation uses the existing drain and one final idle pass
+when options change the active dates. The store retains the last successful options when a
+reduction throws. The date-dependent source record is cleared after a failed request.
+The `CalendarInner` class helper is gone. The combined standard build measured 95,785 bytes
+minified and gzipped before the hook conversion and recurrence cleanup and 95,600 after,
+against 95,674 before Phase 4. The Scheduler extension measured 35,757 against 35,704.
+
+The D27 decision supersedes the edge-day exception in section 9. When a wait starts with
+progressive rendering off, extend the display snapshot one day on each side. This uses the
+existing recurrence machinery and keeps moved occurrences by ID. The API store stays separate.
+With June 1–3 displayed, navigation to May 31 shows May 31 and June 1–2 immediately. June 1
+to 2 and back shows June 1–3 immediately. For daily RRULE navigation to June 4, June 4 shows
+while pending and June 4–6 show on either success or failure. The tests check both rendering
+modes. No limit was added to the earlier option-driven occurrences allowed by D25.
+
+Targeted checks passed on Preact (789 standard, 354 Scheduler) and React (802 standard, 366
+Scheduler), plus 41 React lifecycle, hit, rendering and SSR checks. The three test packages
+type-check. The plugin comparison matched 5,000 generated combinations including duplicate
+names and dependencies, after correcting the absent dragging implementation's default.
+One further unit test covers plugin composition and defaults. Before the final two-byte
+plugin default correction, all 187 DOM fixtures and 43 hook-count scenarios matched Phase 1
+on both runtimes. Both baselines and candidates suppressed ResizeObserver loops in 24 fixtures. Changed source and test files
+pass lint except for the 86 existing formatting findings in `react/tests/index.tsx`, confirmed
+against the Phase 1 commit. No unrelated reformat of that file.
 
 ## Summary
 
