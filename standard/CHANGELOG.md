@@ -59,7 +59,20 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: A one-day view (DayGrid, TimeGrid or List) with `dateAlignment: 'week'` and the week's first day hidden (`weekends: false`, for example) threw an error. It now shows the week's first visible day
 - FIX: MultiMonth: `singleMonthDidMount` was never called, and `singleMonthWillUnmount` received no `el` and no month info
 
+### Editing events
+
+- FIX: `setProp` now applies `constraint`, `allow` and `class`. Values go through the event input parsers, so flags become booleans and colors become strings. Pass `null` to clear a field
+- CHANGE: `event.extendedProps` is read-only after edits too. Use `setExtendedProp` to update it
+- CHANGE: Known fields set to `null` or `undefined` are treated as omitted when parsing events, event sources, resources, business hours, date spans and external drag data. Set `create: false` explicitly to prevent an external drop from creating an event and firing `eventReceive`
+- FIX: `setStart`, `setEnd`, `setDates`, `moveStart`, `moveEnd` and `moveDates` now work on locked events and locked members of the same group. Apps that relied on editability flags to block API calls should guard those calls (#6321, #6735, #7858)
+- FIX: `setProp` warns to use `setResources` for resource assignments
+
 ### Dragging, Selecting and Clicking
+
+- FIX: Changing options during a drag could make a drop in the same calendar fire `eventLeave` and `eventReceive`
+- FIX: Drags are checked against each assigned room even before its resource loads. The `eventAllow` callback then receives no `resource`. A moving group no longer blocks itself when an event is unassigned or reassigned during the drag
+- CHANGE: Unassigned bookings and selections check all rooms for overlap. A room can now reject an unassigned event dropped over its booking. Overlap callbacks may see additional events
+- CHANGE: The order of `eventOverlap`, `selectOverlap` and `eventAllow` calls has changed and is not guaranteed
 
 - FIX: MultiMonth: a date selection couldn't extend from one month into another, and neither could an event resize (#7183)
 - FIX: Dragging an event straight onto the same date and time in another calendar, beside or below it, left the event where it was (#8126, #4740)
@@ -135,6 +148,8 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 
 ### Resource Views
 
+- FIX: Resource IDs such as `constructor`, `toString`, `valueOf` and `__proto__` work in lookups, rendering and expansion. Previously resources could disappear without a warning
+
 - FIX: Resource TimeGrid views spanning more than one day: a selection or event resize in the all-day row could span two resources, unlike in the time slots
 - FIX: Resource Timeline with group columns (`resourceColumns` with `group: true`): when rows were stretched, by `expandRows` or by a group cell taller than its rows, the group cells beside them kept their unstretched height and ended partway down their rows
 - FIX: Resource Timeline with group columns: in those stretched layouts, a click, selection or drop in a resource's lane reported another resource, or none
@@ -176,6 +191,8 @@ React, Vue and the web component give all the options again on each re-render, a
 - FIX: After `events` changed, `refetch()` on its event source brought back the previous events
 
 ### Misc
+
+- INTERNAL: The Scheduler plugin uses `validationScoper` in place of `isPropsValid` to share the calendar's validation rules
 
 - FIX: `getButtonState()` now matches the toolbar's text and accessible labels, including `buttons` overrides and `nextYearText`
 - FIX: The adaptive plugin retained old calendar data after unmounting and could repeat print listener cleanup on subsequent unmounts

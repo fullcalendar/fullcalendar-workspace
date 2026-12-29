@@ -142,7 +142,7 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
 ### Phase 3. Editing events (items 4, 3, then 7)
 
 1. **Event properties (item 4):** one table of how a public field becomes internal fields, used by
-   both parsing and `setProp`. Removes premium's patch of `EventImpl.prototype.setProp`.
+   both parsing and `setProp`. Premium keeps its small assignment warning on `setProp` and points callers to `setResources`.
 2. **Validation (item 3):** a function over a proposed change and the events it could touch, with no
    made-up render props. Resource membership becomes its own piece, shared with the resource
    day-table's slicing. Today, selecting in one of 1,000 resources runs 1,001 validations.
@@ -162,7 +162,7 @@ complexity. The tickets below are in `fullcalendar-architecture/planning/bugs/`.
 - [x] **D29** Test the branch’s `setOption(name, undefined)` behavior for `firstDay`,
   `weekends` and `eventDisplay`. Document the difference. Keep general default restoration
   in the v8 ticket `options-explicitly-undefined.md`.
-- [ ] **D30** Fix resource store and expansion lookups alongside the Phase 3 splitter work.
+- [x] **D30** Fix resource store and expansion lookups alongside the Phase 3 splitter work.
   See `resource-id-inherited-properties.md`. Require all three regression tests before landing.
 
 ## End-of-plan ticket checklist
