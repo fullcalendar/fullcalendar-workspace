@@ -29,7 +29,6 @@ export function isChangeValidInResources(
   // one whose resource ids include ''
   let eventStores = splitEventStoreByResource(data.eventStore, keys, true)
   let mutatedStores = interaction && splitEventStoreByResource(interaction.mutatedEvents)
-  let affectedStores = interaction && splitEventStoreByResource(interaction.affectedEvents) // step 5 removes this
 
   function isValidIn(key: string, resource: Resource | undefined): boolean {
     return isValidInScope({
@@ -38,12 +37,12 @@ export function isChangeValidInResources(
         eventStore: eventStores[key] || EMPTY_EVENT_STORE,
         eventUiBases: buildSectionEventUiBases(data.eventUiBases, resource && resource.ui),
         businessHours: (resource && resource.businessHours) || data.businessHours,
-        spanProps: { resourceId: key },
+        spanProps: resource ? { resourceId: key } : undefined,
         refineUi: (ui) => ({ ...ui, constraints: filterConstraints(key, ui.constraints) }),
       },
       dateSelection,
       interaction: interaction && {
-        affectedEvents: affectedStores[key] || EMPTY_EVENT_STORE,
+        affectedEvents: interaction.affectedEvents,
         mutatedEvents: mutatedStores[key] || EMPTY_EVENT_STORE,
         isEvent: interaction.isEvent,
       },
@@ -55,11 +54,20 @@ export function isChangeValidInResources(
   app's callbacks see: an object's key order, so ids that look like whole numbers go first
   */
   for (let key in { '': null, ...resourceStore }) {
-    if (keys.has(key) && !isValidIn(key, resourceStore[key])) {
+    if (keys.delete(key) && !isValidIn(key, resourceStore[key])) {
       return false
     }
   }
 
+  // Proposed event assignments can predate their resources. A selection whose
+  // resource disappeared has no remaining target.
+  if (interaction) {
+    for (const key of keys) {
+      if (!isValidIn(key, undefined)) {
+        return false
+      }
+    }
+  }
   return true
 }
 
