@@ -1,6 +1,6 @@
 # What to rearchitect next, around FullGrid (2026-12-23)
 
-Status: Phase 0 complete and reviewed. Next is [Phase 1](event-placement-plan.md). The detailed phase plans supersede the original proposals below.
+Status: Phase 0 complete and reviewed. [Phase 1](event-placement-plan.md) complete and reviewed. Next is [Phase 4](data-lifecycle-plan.md). The detailed phase plans supersede the original proposals below.
 
 A second pass over the standard and premium code found twelve subsystems worth rearchitecting, and
 some smaller ones. Adam wants to do them, except where they would collide with FullGrid
@@ -101,43 +101,23 @@ each with where the code keeps it and which test pins it. What it means for this
 - **The rule underneath.** A slice's own measured height can never decide whether it is mounted. A
   slice that proves too tall stays mounted and invisible, so the proof isn't lost and the same slice
   isn't tried again. Removing invisible wrappers, or caching a height by key for good, breaks this.
-- **Six constraints have no test,** and four have a part without one. The untested ones are the
-  likeliest to be broken by a tidy-up: which events survive pixel pruning (first in, first out, with
-  positions recomputed after each removal), a re-cut slice measuring again under its reused key, how
-  long the capacity lives, the two ways a row reports height, late link heights in Timeline, and print's
-  measurement maps across mode changes. The fuzz tests never combine strict order with a link that
-  takes a level.
 
-So the steps change:
+The [implementation results](event-placement-plan.md#implementation-results) cover the twelve
+unit and eight browser scenarios, mutation checks, and old-versus-new comparisons.
 
-0. **Tests only: pin the untested constraints.** No source change. Worth doing whether or not anything
-   below follows.
-1. **TimeGrid's adapter.** Shown equal on 56,756 random placements, and by argument: the backward depth
-   is the level already assigned, in both ordering modes; the forward depth is only read as a yes/no;
-   connected groups can be found by a sweep in time order. What must stay is each event's nearest
-   deeper collider, which is where its widening stops. About 40 lines.
-2. **The kernel's more-link groups.** While placing and pruning, only the covered spans are read, never
-   the members. Members can be built once at the end, by a sweep and one sort per group. Removes a
-   million sorted entries for 1,001 stacked events. Fresh stretches must still be charged one by one,
-   in order, not as a hull.
-3. **The placement half of `DayGridRow.tsx` (item 6):** a pure function over an explicit snapshot of the
-   measurements, run on every measured render. It can't be memoized on the height maps, which are
-   updated in place. Refs, scheduling, the capacity and the height reports stay in the component.
-4. List view: build each day's group directly, not every event against every day.
-
-Steps 1 to 3 change how results are represented, not what they are. Each is run old against new on
-random inputs before the old code goes, as with the rows. Left alone: the packing rule, the slice-plan
-scoring and its constants, the two work orders (last in first out when reserving, first in first out
-when pruning), the key scheme, the mounted donors, the capacity and the link probe.
-
-Expect little code to go: this phase is for readability and for the tests, not for size.
+- TimeGrid still groups events through the same intersection search. It uses the assigned level
+  for depth and keeps only the nearest deeper collision for widening and the overlap margin.
+- DayGrid computes placement, offsets and heights in a pure function over the row’s current
+  measurements. Measurement scheduling, capacity and the separate print path stay in the component.
+- Keep the existing more-link grouping. A sweep changed counts for empty spans. The list-view
+  optimization was dropped. The zero-height mount limit is tracked separately under D10.
 
 ### Phase 4. Data lifecycle (items 5, 10, 9, 11)
 
 1. **Fetching (item 5):** a source knows what it asked for and what it has. Events and resources
    differ only in cache policy. Fixes the stale resource response. iCalendar feeds fit the same shape.
-2. **Options merging (item 10):** theme layers, user layers and view inheritance kept apart. Needs
-   Adam's decision on whether `setOption` replaces or adds (`follow-ups.md`).
+2. **Options merging (item 10).** Explicit setters replace the developer’s value, with per-button
+   merging for `buttons`. Preserve plugin defaults and the root-to-view merging rule. See D23 and D29.
 3. **Plugin extension points (rest of item 9):** each declared once.
 4. **Store (item 11):** building state apart from publishing it, and no late rewrite for date and
    time-zone changes. `CalendarInner`'s class-like instance goes with it.

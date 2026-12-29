@@ -5,7 +5,8 @@ import { DayGridModel } from '../lib/models/day-grid'
 import { queryPart } from '../lib/models/events'
 import {
   findOverlappingEls,
-  getMoreLinkEls, getCoveredDates,
+  getCoveredDates,
+  getMoreLinkEls,
   getEventTexts,
   getVisibleEventEls,
 } from '../lib/models/event-content'

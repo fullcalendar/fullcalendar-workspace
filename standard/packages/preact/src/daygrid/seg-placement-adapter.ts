@@ -133,7 +133,10 @@ export function placeDayGridRow(
   return layout
 }
 
-/** A shared top can be known before every enabled cell has reported its available height. */
+/**
+ * Find the tallest enabled header and the space every enabled cell has beneath it.
+ * The space is known only once all enabled cells report both heights.
+ */
 export function computeDayGridFgDims(
   cells: readonly DayGridRowCell[],
   headerHeights: ReadonlyMap<string, number>,

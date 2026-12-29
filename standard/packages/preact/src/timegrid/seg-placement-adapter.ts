@@ -181,7 +181,8 @@ interface TimeGridGroup {
  *
  * Events connected by overlaps share equal-width columns: as many as their
  * deepest level needs. Each event then widens through the deeper columns until
- * the first one holding an event it overlaps.
+ * the first one holding an event it overlaps. Keep the level intersection
+ * search here. A sweep over start times groups zero-height events differently.
  */
 function positionTimeGridSegs(
   levels: readonly (readonly TimeGridSourceSeg[])[],

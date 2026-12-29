@@ -1,7 +1,6 @@
 # Event placement: the plan for phase 1 (2026-12-23)
 
-Status: a plan, revised after two reviews. The second found it ready with four changes, and they
-are in. Re-baselined on 7.2.0 after main was merged (below). Nothing here is started.
+Status: Steps 0, 1 and 3 implemented after review against 7.2.0. Step 2 remains on hold and step 4 was dropped. See [implementation results](#implementation-results).
 
 Scope: `seg-placement/kernel.ts`, its three adapters (`daygrid/`, `timegrid/`,
 `premium/…/timeline/seg-placement-adapter.ts`), and the placement half of
@@ -868,6 +867,67 @@ is about 0.3 percent. Scheduler: no change expected.
   off.
 - **Phase 2 edits the same file as step 1.** It changes `computeFgSegVerticals`, step 1 changes the
   functions after it. Whichever lands second rebases a few lines.
+
+## Implementation results
+
+The tests landed in `ca457f81a` and `2342278cf` before any production change. U1–U12 and
+B1–B8 below refer to the scenario groups in step 0. Some use several test cases or extend
+existing coverage. Temporary mutations were reverted after each run.
+
+| Tests | Mutation result |
+| --- | --- |
+| U1–U3 | Queue reversal and skipping coordinate recomputation each lost B. FIFO placement, postponing link reservations and reinserting flanks in their old levels each changed the pinned survivors. |
+| U4–U5 | Relaxing strict order under reservations inverted event order. Stopping at the first gap inverted strict pixel order. |
+| U6–U7 | Adding the end to a partial key broke key expectations. Forcing single-column widths broke the skipped-level case. |
+| U8–U9 | Forgetting a removed print event lost its 35px height. Ignoring link height or waiting for it to settle broke the lane assertions. |
+| U10–U12 | Reversing fresh reservations reversed the final three calls. Sorting the caller's frozen array threw. Duplicating a pruned slice failed exact coverage. |
+| B1 | Adding the end to the key replaced the node. Holding its first height left the link 17px too high. |
+| B2–B3 | Dropping the capacity maximum mounted 6 instead of 14 after shrinking. Starting unbounded mounted 14 instead of 8. Skipping fixed-mode body measurements caused overflow. |
+| B4–B5 | Suppressing the populated row's root height broke both last-row clicks. Omitting link height overflowed the lane. |
+| B6 | An empty height map failed the band check. Removing only the print reset passed. The test covers shrinkage across prints and the reset stays. |
+| B7–B8 | Giving every overlapping event a margin failed in both directions. Omitting header offsets misaligned events. Counting disabled cells lost the link. |
+
+### TimeGrid comparison
+
+A temporary Node test compared the previous adapter with `15e297b1e` on 470,000 columns
+(LCG seed 731). The first 20,000 used free and snapped times, minimum heights and missing
+verticals. The rest used a small integer grid including empties and clamping at zero.
+271,073 columns contained an empty span. All placements matched in order, geometry, depth,
+forward flag, vertical and event-range identity. All hidden groups matched. The old forward
+depth exceeded one 1,434,145 times. The six-event projection with and without a minimum height
+also matched in both ordering modes. On the 1,020-event stack the local median of 15 runs
+went from 4.47 ms to 1.46 ms. This measures the adapter alone.
+
+### DayGrid comparison
+
+A temporary Node test copied the component’s old placement block and dimension calculation.
+It compared 20,000 rows (LCG seed 2718) using the step 3 generator and a second pass with
+measured slice heights. All column outputs, offsets, heights and coordinates matched.
+5,203 used automatic limits, 8,969 included disabled cells and 13,591 lacked at least one
+enabled cell measurement. Missing optional fields were compared as undefined.
+
+### Builds and tests
+
+| Step | Standard min+gzip | Scheduler min+gzip |
+| --- | ---: | ---: |
+| Before Phase 1 | 95,859 B | 35,704 B |
+| TimeGrid | 95,615 B | 35,704 B |
+| DayGrid | 95,674 B | 35,704 B |
+
+Measured the two `dist/all/global.js` files with Terser defaults and Node gzip.
+The source changes remove 115 production lines overall.
+
+Targeted Vitest runs after both steps passed in Preact and React (237 standard and 93 premium
+per run, including the known failures). React Strict Mode passed 117 DayGrid, more-link and
+print checks. Restored the normal build, and ran 20 React connector and 2 React Scheduler
+tests. Both test packages passed type checking, and the changed TypeScript files passed lint.
+The package-wide suites were outside the targeted test scope.
+
+Across the baseline, TimeGrid and DayGrid builds, each runtime had identical DOM in 187
+fixtures and identical render-hook counts in 43 scenarios. The same 24 fixtures reported
+the same ResizeObserver loop warnings throughout. Opus 5.6 independently compared 450,000
+TimeGrid columns and 60,000 DayGrid rows over three measurement passes and found no
+reachable differences. Approved without required code changes.
 
 ## Questions for the reviewer
 
