@@ -21,3 +21,11 @@ Document 5 is different: it is still open. It lists every question the four phas
 | [5. Phases 1 to 4: what to decide](5-phases-1-to-4.html) | [event-placement-plan.md](../event-placement-plan.md), [time-axis-plan.md](../time-axis-plan.md), [event-editing-plan.md](../event-editing-plan.md), [data-lifecycle-plan.md](../data-lifecycle-plan.md) |
 
 The HTML is generated from the Markdown in `src/`: `npm install` there once, then `npm run build`.
+
+Document 5 opens at the first unanswered question. Previous and Next stay within the current group.
+Use the menu to revisit a recorded decision. Each decision has a stable link based on its ID.
+
+In the source, give each decision its own `###` heading. Put `[[example]]` where the illustration
+from `src/examples.mjs` belongs. An optional `[[details]]` folds the remaining background up to
+the decision box. When recording an answer, keep the ID, change `::: open` to `::: decided`, and
+replace the recommendation and options with the answer and rationale. Rebuild to update the pager.

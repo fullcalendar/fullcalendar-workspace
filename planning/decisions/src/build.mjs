@@ -9,6 +9,7 @@ Beyond plain Markdown:
 - ::: decided title                   something decided earlier. Also `note`, `bug`
 - ::: pair                            two code blocks side by side
 - [[decisions]]                       a list of the document's decisions
+- [[pager]]                           one decision per level-three heading, with Previous and Next
 - [[progress]]                        how many are still open in each document
 - [[standalone]]                      the document isn't part of the port in `workflow.md`
 
@@ -17,6 +18,7 @@ Beyond plain Markdown:
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { Marked } from 'marked'
 import { createHighlighter } from 'shiki'
+import { renderReader } from './reader.mjs'
 
 const KINDS = {
   today: 'Today',
@@ -197,6 +199,13 @@ function renderDoc(doc, index) {
     },
   })
   const { html: source, decisions } = renderBoxes(doc.source, doc.isStandalone)
+  if (source.includes('[[pager]]')) {
+    return writeDoc(doc, renderReader({
+      doc, docs, decisions, read, inline, slug,
+      parse: (text) => marked.parse(text),
+      source: source.replace('[[pager]]', ''),
+    }))
+  }
   const { html: body, byHeading } = markHeadings(marked.parse(source), decisions)
   const renderNavDecisions = (id) => byHeading[id] ? `<ul class="nav-decisions">${byHeading[id].map((decision) => (
     `<li><a class="${decision.isOpen ? 'open' : 'decided'}" href="#${decision.id}"><span class="sr">${decision.isOpen ? 'To decide: ' : 'Decided: '}</span>${inline(decision.title)}</a></li>`
@@ -242,6 +251,10 @@ ${read('page.js')}</script>
 </html>
 `
 
+  return writeDoc(doc, html)
+}
+
+function writeDoc(doc, html) {
   // a link to a section that doesn't exist is an error
   for (const [, file, id] of html.matchAll(/href="([\w-]*\.html)?#([\w-]+)"/g)) {
     if (!file && !html.includes(`id="${id}"`)) {

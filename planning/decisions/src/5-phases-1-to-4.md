@@ -2,21 +2,13 @@
 
 [[standalone]]
 
-Every question the four phase plans leave to you, each with an example, what the release does, the choices, the cost and my pick. Written December 27, 2026.
+[[pager]]
 
 ## Decisions for you
 
-[[decisions]]
+Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the topic and your choice. Each answer goes here and in its plan.
 
-**How to answer.** Tell me the answers in chat, by title or by number. "All your picks" is a fine answer for a section. I record each one here and in its plan.
-
-**"Today" means 7.2.0,** the latest stable release. Every result marked "today" was run on it, unless the text says otherwise.
-
-**"The branch"** is this refactor branch, including earlier phases already landed on it.
-
-**"The review"** is the independent review each plan went through, three rounds for most.
-
-**Sizes** are min+gzip, for the standard bundle unless a second figure is given for the bundle with the resource plugin.
+The calendar examples illustrate the behavior under discussion. **Today** means FullCalendar 7.2.0. **The branch** means the refactor, including changes already made. **The review** refers to independent reviews of the plans. Bundle sizes are minified and gzipped.
 
 | Phase | Plan | What it is |
 |---|---|---|
@@ -586,19 +578,40 @@ Timeline, Resource Timeline and TimeGrid get `slotPrecision` in v7. It controls 
 
 :::
 
-### Dates inside a month or year slot
+### Why August 31 can land in September
 
-Inside a month or year timeline slot, fractional dates are positioned as if every month had 30 days. In a year view of 1-month slots, August 31 lands 7% into September. The existing default rounds events to whole slots first. The now indicator shifts when `nowIndicatorSnap: false`. The new day and time precision modes will need real calendar boundaries before they can show detail inside these slots.
+It’s August 31. Your Timeline shows one column per month, starting in January. You’ve set `nowIndicatorSnap: false` so the red line shows where you are within the month. In 7.2.0 the line has already crossed into September.
 
-A mixed-unit `slotDuration`, such as `{ months: 1, days: 15 }`, hits that same 30-day arithmetic at every slot boundary, where it loses events: 118 of 15,653 in random test runs.
+[[example]]
 
-::: open p2-month-slots | Leave 30-day month/year slot positioning unfixed in phase 2? | yes, with `it.fails` tests
+The calendar estimates each month at 30 days when positioning dates inside a column. The error accumulates across the year. Event bars still line up by default because the calendar rounds them to whole months first. With an unusual slot like **one month plus 15 days**, the same calculation can hide entire events.
 
-Two earlier attempts to fix this shifted event edges that are right today. The month-slot bug only moves the now indicator a few pixels with a non-default option, and the mixed-unit bug only affects a `slotDuration` nobody is known to use. Phase 2 does still fix clicks in a month slot clipped by the view range or `validRange`.
+The [new precision modes](#p2-shared-slot) for days and times already require real calendar boundaries. This question concerns the **existing calculation**.
+
+[[details]]
+
+The example uses a 2026 year view with `slotDuration: { months: 1 }`. August 31 starts 242 days after January 1. Dividing by 30 gives 8.067 columns. The correct position is 7 full months plus 30/31 of August. A view starting at January 31 can also scroll to February by mistake.
+
+With `slotDuration: { months: 1, days: 15 }` and a view beginning January 10, 2027, the March 30, 2028 event disappears. In the randomized comparison, 118 of 15,653 mixed-unit events still disappeared after the proposed changes. No app is known to use this combination.
+
+Phase 2 separately fixes clicks inside clipped month and year slots. See [the time-axis plan](../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months).
+
+::: open p2-month-slots | Should Phase 2 also replace the existing 30-day estimate? | Defer the change and add tests that reproduce both bugs.
+
+- **Defer.** Two previous fixes moved event edges that are correct today. We can flag the known failures with `it.fails` tests while keeping other timelines stable.
+- **Fix it now.** Correct the line, initial scroll position and missing events together. This requires retesting every Timeline that shares the calculation.
 
 :::
 
-### A click in a last slot that is cut short
+### A calendar that closes halfway through a row
+
+A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows, so its last row runs from 10:00 to 10:30. In 7.2.0 a click anywhere in that row selects the full half hour, even after closing.
+
+[[example]]
+
+The picture shows the last two rows. The dashed line and shading mark the cutoff for this example. The fix for misplaced events goes ahead either way.
+
+[[details]]
 
 ```ts app TimeGrid
 slotMinTime: '09:00',
@@ -606,65 +619,76 @@ slotMaxTime: '10:15',
 slotDuration: '00:30',
 ```
 
-::: pair
+With 15-minute snaps, clicking the lower half currently selects 10:15–10:30, entirely outside the allowed hours.
 
-```text result
-A click at 10:00 selects 10:00 to 10:30,
-past the maximum.
-An event at 10:00 is drawn 40px below
-the 10:00 line.
+A separate v7 regression places a 10:00 event 40 px too low when each row is 100 px tall. The same calculation affects the now indicator and initial scroll. With a 07:30 start and hourly rows, a 23:30 event can appear 48 px too low.
+
+::: open p2-last-slot-click | What should a click in the last row select? | Stop at 10:15 and ignore clicks at or after closing.
+
+- **Respect `slotMaxTime`.** A click at 10:05 selects 10:00–10:15. A click at 10:20 does nothing.
+- **Keep the full slot.** Both clicks select 10:00–10:30. This preserves behavior going back to v6, but an app could offer time outside its configured hours.
+
+:::
+
+### What an empty week reports to the app
+
+A calendar hides weekends. The only dates the app allows in `validRange` are Saturday and Sunday. FullCalendar 7.2.0 throws an error ([#7930](https://github.com/fullcalendar/fullcalendar/issues/7930)). Phase 2 will keep the weekday columns and disable them all.
+
+[[example]]
+
+An app might use `view.activeStart` and `view.activeEnd`, or the range in `datesSet`, to load events. It needs a way to tell that this week has no usable dates.
+
+[[details]]
+
+Internally, the date profile already types `activeRange` as `DateRange | null`, and MultiMonth uses `null` for months outside `validRange` (#8134). Publicly, `view.activeStart`, `view.activeEnd`, and `datesSet` report `Date` instances and formatted strings.
+
+::: open p2-no-valid-date | How should the API represent an empty range? | Use the view’s start for both endpoints.
+
+- **Equal dates.** In the example, both endpoints are January 5 at midnight. The end is exclusive, so the interval covers zero days. Apps can continue working with dates.
+- **Return `null`.** This makes the absence explicit. It also changes the public types in v7 and can break apps that call methods on the returned dates.
+
+:::
+
+### When the app hides every date it asks to show
+
+The app requests a weekend view for January 10–11 and also sets `weekends: false`. FullCalendar 7.2.0 crashes inside the code that removes hidden days. The error gives the developer little clue which options conflict.
+
+[[example]]
+
+`visibleRange` determines **which columns exist**. By contrast, `validRange` limits which dates can be used. If only the allowed dates are hidden, the calendar can still draw disabled weekdays. Here there are no columns at all.
+
+[[details]]
+
+```ts app Two-day weekend view
+visibleRange: { start: '2026-01-10', end: '2026-01-12' },
+weekends: false,
 ```
 
-```text wanted
-A click at 10:00 selects 10:00 to 10:15.
-A click on or below the 10:15 line does
-nothing.
-An event at 10:00 is on the 10:00 line.
-```
+The current error occurs when `trimHiddenDays` receives `null`.
+
+::: open p2-visible-range-hidden | How should the calendar handle this configuration? | Keep throwing and explain which options conflict.
+
+- **Report a configuration error.** For example, “Every day in visibleRange is hidden. Check weekends and hiddenDays.” Developers get a direct fix.
+- **Render an empty view.** A dynamically chosen range can land on a weekend without throwing. Every layout would need to handle zero visible days.
 
 :::
 
-The third slot is drawn 30 minutes tall, though only its first 15 minutes are inside the maximum:
+### Getting events back after dates become valid
 
-<div class="night">
-<div><b>Slot</b><span class="wide">09:00</span><span class="wide">09:30</span><span class="wide">10:00</span></div>
-<div><b>Real time</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span>10:00 to 10:15</span><span class="off">past 10:15</span></div>
-<div><b>A click today selects</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span class="wide wrong">10:00 to 10:30, from either half</span></div>
-<div><b>A click after selects</b><span class="wide">09:00 to 09:30</span><span class="wide">09:30 to 10:00</span><span class="ok">10:00 to 10:15</span><span class="off">nothing</span></div>
-</div>
+A calendar starts with every date disabled. The app opens up weekdays by calling `setOption('validRange', …)`. Phase 2 fixes the [initial crash](https://github.com/fullcalendar/fullcalendar/issues/7930), but 7.2.0 also has a fetching bug. Changing this option can bring the dates back without asking the server for events.
 
-::: open p2-last-slot-click | In a cut-short final TimeGrid slot, should clicks clamp to `slotMaxTime` and ignore below it? | yes
+[[example]]
 
-The misplaced event is a v7 regression and is fixed either way. It doesn't require an uneven `slotMaxTime`: `slotMinTime: '07:30'` with 1-hour slots draws a 23:30 event 48px too low today.
+Phase 4 makes date changes through options fetch events and expand recurring meetings. The order matters if we want to test the whole recovery as soon as the empty view works.
 
-:::
+[[details]]
 
-### What the API reports with no valid date
+The [time-axis plan](../time-axis-plan.md) clears pending requests for dated sources when the active range becomes empty. This prevents old replies from filling the wrong dates. The [data lifecycle plan](../data-lifecycle-plan.md) handles fetching and repeating events when a date option changes the active range.
 
-A calendar can have no date to show, for example when `validRange` holds only hidden days. Today that throws (#7930). After, the view draws its days, all disabled.
+::: open p2-7930-order | Should we build the fetching fix before the empty-view fix? | Build Phase 1, then 4, then 2. Phase 3 can land independently.
 
-::: open p2-no-valid-date | When a view has no valid dates, what should `view.activeStart`, `view.activeEnd` and `datesSet` report? | both the current range's start
-
-- **Both set to the view's current range start (the plan).** Because start and end are equal, the active range is empty. Public types don't change, and an app that loads data for the range loads nothing.
-- **`null`.** More accurate, but it changes public types in a minor release.
-
-:::
-
-### A `visibleRange` of only hidden days
-
-::: open p2-visible-range-hidden | Should a `visibleRange` of only hidden days stay an error? | yes, with a message that says so
-
-Here the app explicitly asked for dates that can't be shown, so there is no fallback range to draw. Today it throws from deep inside with an unhelpful message. `validRange` is different: there the view still has dates to render, just none of them valid.
-
-:::
-
-### #7930 waits for phase 4
-
-The fix for #7930 (a view with no valid date) is part of phase 2. Built before phase 4, a calendar that gets a valid date back through `setOption` would show no events until the next navigation, because today an option that moves the dates fetches nothing. Phase 4 fixes that.
-
-::: open p2-7930-order | Build phase 4 before phase 2 so #7930 can refetch on `setOption`? | yes
-
-So the build order is phase 1, phase 4, phase 2, with phase 3 at any point.
+- **Phase 4 first.** The first version of the empty view can recover fully when the app changes the allowed dates.
+- **Phase 2 first.** Other time-axis fixes land sooner. Until Phase 4, a user may have to navigate away and back to see events.
 
 :::
 
@@ -672,7 +696,15 @@ So the build order is phase 1, phase 4, phase 2, with phase 3 at any point.
 
 Six bug fixes in `setProp`, the API's date methods and validation. The first two questions are under [Answer these first](#answer-these-first).
 
-### The API and an event that isn't editable
+### Moving a locked event through the API
+
+An app sets `editable: false` so users can’t drag a review meeting. Later a sync job calls `event.moveDates({ days: 1 })`. In 7.2.0 the dates stay put, yet the app still receives `eventChange`.
+
+[[example]]
+
+The same lock blocks `setStart` and `setEnd` with dates, while clearing the end or changing the title works. When events share a `groupId`, moving one can leave its locked partners behind.
+
+[[details]]
 
 ```ts app
 // an all-day event, January 5 to 7, with editable: false
@@ -686,17 +718,24 @@ No change, for all three. eventChange fires anyway.
 setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 ```
 
-`startEditable: false` and `durationEditable: false` each block some of the calls. In a group, `moveDates` on one event leaves a locked group member behind.
+`startEditable: false` blocks `moveDates`, `setStart(..., { maintainDuration: true })`, and same-duration `setDates`. `durationEditable: false` blocks `moveStart`, `moveEnd`, plain `setStart`, `setEnd`, and duration-changing `setDates`. `EventImpl.mutate` passes synthetic overrides commented `"HACK. always allow API to mutate events"`, trying to bypass calendar and source lock flags, yet the event's own settings still compile on top and win. Removing those permission checks saved about 50 B in an isolated comparison.
 
-::: open p3-api-moves-locked | Should the API's date methods move an event with `editable: false`? | yes, locked group members too
+::: open p3-api-moves-locked | Should the lock apply to API date changes? | Allow API moves, including locked members of the same group.
 
-The code's own comment says "HACK. always allow API to mutate events". `editable` is meant to control what the user can drag, not programmatic API calls. v6.1.22 had the same bug, so fixing it is still a behaviour change.
+- **Limit the lock to user gestures.** The app can reschedule the entire group. Apps relying on the v6 and v7 restriction would need their own guard, so document the change.
+- **Keep the lock on API calls.** Existing apps retain their behavior. A change notification can still describe a move that never happened.
 
 :::
 
-### An event in a resource that isn't loaded
+### Dragging an event before its room has loaded
 
-With the scheduler plugin, drag validation checks an event once per resource it belongs to. If an event's resource isn't loaded, validation skips it completely.
+A booking belongs to Room ZZ. The calendar has loaded Rooms A and B, and ZZ is still on its way. The app’s `eventAllow` callback rejects every drag. In 7.2.0 the user can move this booking anyway.
+
+[[example]]
+
+Scheduler runs the checks once per loaded room assigned to the booking. If none of its rooms have loaded, it runs no checks at all. This can also happen if an ID is permanently missing.
+
+[[details]]
 
 | The event's `resourceIds` | Resources loaded | Drag result when every check refuses |
 |---|---|---|
@@ -704,20 +743,24 @@ With the scheduler plugin, drag validation checks an event once per resource it 
 | `[]` | a, b | refused |
 | `['zz']` | a, b | **allowed** |
 
-This happens in non-resource views while `resources` is still being fetched, and whenever an event references a resource ID that was never loaded.
+A selection started in a resource that is removed mid-selection stays unvalidated either way and is pinned as-is, because validating it would pass `resource: null` to `selectAllow`, a shape no `selectAllow` callback receives today.
 
-::: open p3-unloaded-resource | How should drag validation check an event whose resource isn't loaded? | call `eventAllow` with no `info.resource`
+::: open p3-unloaded-resource | How should Scheduler validate a drag when a room is missing? | Check each missing room by ID. Omit `info.resource` from those callbacks.
 
-- **Validate each unloaded resource separately, with `info.resource` left out (the plan and the review).** Uses the calendar's settings, checks overlap against events in that unloaded resource (and unassigned events), and calls `eventAllow` once per unloaded resource with no `info.resource`.
-- **Check it as if it had no resource,** with no extra call.
-
-A selection in a resource that was removed stays unchecked either way. That behaviour is pinned, not changed.
+- **Check each ID separately.** Detect conflicts with bookings for the same missing room and with unassigned events. Apps receive an extra `eventAllow` call per missing ID and need to handle an absent resource.
+- **Treat the booking as unassigned.** Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.
 
 :::
 
-### Selections and events in a view without resources
+### Selecting time over a meeting with a room
 
-In dayGrid, timeGrid or list, with the scheduler plugin, `selectOverlap: false` and `eventOverlap: false`:
+A TimeGrid shows everyone’s meetings together, without room columns. The app has Scheduler installed and disables overlap with `selectOverlap: false` and `eventOverlap: false`. Two identical-looking meetings can still behave differently.
+
+[[example]]
+
+In 7.2.0 and on the branch, a selection without a room checks only unassigned events. A booking with a room checks both that room and unassigned events. Without Scheduler, both selections above are refused.
+
+[[details]]
 
 | What the user does | Onto | Today |
 |---|---|---|
@@ -726,31 +769,50 @@ In dayGrid, timeGrid or list, with the scheduler plugin, `selectOverlap: false` 
 | drags an event that is in resource a | an event in no resource | refused |
 | drags an event that is in no resource | an event in resource a | **allowed** |
 
-Without the scheduler plugin, all four are refused.
+The scheduler scopes overlap checks by resource membership, so an unassigned selection or event checks only the unassigned bucket while an event in resource `a` checks both resource `a` and unassigned events.
 
-::: open p3-no-resource-view | Keep how non-resource views handle overlap with resource events, and pin it? | yes
+::: open p3-no-resource-view | Should a view without room columns still use room-specific overlap rules? | Keep the current rules and cover them with tests.
 
-It may be intended: a selection or event with no resource doesn't check against events assigned to a resource. Changing it would be a behaviour change nobody asked for.
-
-:::
-
-### The warning for `setProp('resourceId')`
-
-`setProp('resourceId', …)` and `setProp('resourceIds', …)` are refused, with a warning that says to use `setExtendedProp`. The right method is `setResources`.
-
-::: open p3-setprop-warning | Fix the `setProp('resourceId')` warning to name `setResources` (60 B more in scheduler)? | yes
-
-One warning per refused call, for both fields, with no change event.
+- **Keep room-specific checks.** Existing Scheduler apps can continue to select or drop an unassigned event over a room booking.
+- **Check every visible event.** The same gesture always gives the same result in this view. Some apps would lose the ability to make selections they allow today.
 
 :::
 
-### Drag and resize
+### A warning that sends developers to the wrong method
 
-An earlier outline restructured the drag and resize classes. The plan leaves them alone.
+A developer calls `event.setProp('resourceId', 'b')` to move a meeting to Room B. FullCalendar rejects the call and suggests `setExtendedProp`. Following that advice changes a custom field and leaves the booking in Room A.
 
-::: open p3-drag-resize | Leave the drag and resize classes as they are? | yes
+[[example]]
 
-The six bug fixes in phase 3 don't need that restructuring. Say so if you want it back.
+Both options keep rejecting `setProp` for `resourceId` and `resourceIds`. The difference is the advice in the console. The developer still needs to call `event.setResources(['b'])` to move the meeting.
+
+[[details]]
+
+The plan calls for one warning per refused call, no `eventChange` and a separate commit with a 70 B limit. The 60 B estimate comes from an isolated code comparison.
+
+::: open p3-setprop-warning | Is the corrected warning worth the extra Scheduler code? | Name `setResources` in the warning.
+
+- **Correct the message.** Add an estimated 60 compressed bytes to Scheduler. The standard bundle stays the same size.
+- **Leave it alone.** Save those bytes and keep pointing developers to a method that cannot move a booking.
+
+:::
+
+### How much drag and resize code to change
+
+A user drags a meeting while the app updates an option. The calendar can mistake a drop back onto itself for a transfer to another calendar. Phase 3 fixes this by checking whether the source and destination are the same calendar.
+
+[[example]]
+
+The fix changes six comparisons in the existing drag code. An earlier proposal also reorganized the classes that track gestures, preview changes and commit them. All the Phase 3 fixes work without that rewrite.
+
+[[details]]
+
+Review also uncovered state subtleties the proposed rewrite missed, including resizes that leave and return, differing `SET_EVENT_DRAG` and `UNSET_EVENT_DRAG` sequences for local drops versus transfers, plugin `eventDrop` fields computed after store updates, and differing times when drags and resizes snapshot group members. The existing handlers can already be driven directly in Node tests. A future rewrite would make sense if a second caller needs drop logic without a pointer (such as keyboard dragging or FullGrid's pointer layer).
+
+::: open p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | Keep the existing classes and make the targeted fixes.
+
+- **Limit the change.** Preserve the timing of callbacks, animations and screen updates. Revisit the structure when another feature, such as keyboard dragging, needs it.
+- **Rewrite now.** Make the stages of a gesture more explicit, at the cost of retesting subtle interaction timing without a demonstrated size saving.
 
 :::
 
@@ -758,116 +820,125 @@ The six bug fixes in phase 3 don't need that restructuring. Say so if you want i
 
 `setOption` replaces earlier values. Changing an option that moves the view's dates now fetches for those dates. A calendar recovers after an app's own code throws. Two questions are under [Answer these first](#answer-these-first).
 
-### `setOption` on a copied theme component
+### When a theme loses styles after an option change
 
-A theme given as a plugin keeps its values when `setOption` replaces the developer's. The shadcn and MUI components, and the React, Preact, Angular and Vue forks, pass the theme as props. The calendar can't tell those from the app's own props.
+A developer copies a themed calendar component into a React app. It supplies two CSS classes for events. The app calls `calendar.setOption('eventClass', 'b')` to add a style. The proposed replacement rule leaves only `b`.
 
-```ts app On a calendar from a copied theme component
-calendar.setOption('eventClass', 'b')
-```
+[[example]]
 
-::: pair
+Copied components pass theme settings as ordinary props. FullCalendar can’t distinguish them from the app’s own values. Replacing the entire `views` map can also remove the theme’s view overrides. Themes registered as plugins keep their defaults.
 
-```text result
-theme-top theme-dayGrid b
-```
+[[details]]
 
-```text wanted
-b
-```
+Vanilla theme forks are unaffected because they register as plugin modules with `optionDefaults` and `views`. Changing framework theme generators to pass themes as plugins would still miss copies already committed in users' repositories, and would also alter how app props override theme props and icon defaults.
 
-:::
+::: open p4-theme-props | Should the replacement rule also apply to copied components? | Apply the rule and document how to keep the theme’s styles.
 
-Because `setOption` now replaces prop values, the theme's `theme-top` and `theme-dayGrid` classes are dropped. `setOption('views', map)` likewise replaces the whole `views` map, dropping the theme's view overrides with it.
-
-::: open p4-theme-props | Accept that `setOption` replaces class and `views` props on copied theme components? | yes, with a docs note
-
-- **Accept (the plan and the review).** The docs for shadcn, MUI, and forked themes explain that calling `setOption` for a class option or `views` replaces the theme's values, so pass the value as a component prop instead.
-- **Hold the `setOption` change** until those components pass their theme as a plugin. Even then, that can't reach copies already in users' repositories.
+- **Ship with guidance.** Explain in the shadcn, MUI and forked-theme docs how to pass changes through component props so the component can combine the styles.
+- **Wait for themes to use plugins.** Newly generated components could preserve their defaults. The change still wouldn’t reach copies already in apps.
 
 :::
 
-### A `timeZone` change and resources
+### Changing time zones while rooms are loaded
 
-Changing `timeZone` refetches events, but does not refetch resources, even though a `resources` function receives `timeZone` in its argument. Same today.
+A booking app asks its server for rooms available on the visible dates in the selected time zone. A user switches from New York to Paris. In 7.2.0 the calendar requests events again but keeps the previous list of rooms.
 
-::: open p4-timezone-resources | Should a `timeZone` change refetch resources too? | yes, as its own ticket
+[[example]]
 
-Not in this plan. Applies to resource sources that take a date range (for example, when `refetchResourcesOnNavigate` is on).
+A `resources` function that depends on the date range receives the time zone too. Its answer can change when local midnight moves, even if the calendar displays the same date labels.
+
+[[details]]
+
+This gap also showed up in Phase 4's randomized lifecycle tests as the only failing resource-freshness check after a `timeZone` change. It sits outside Phase 4's current scope and applies only to resource sources that take a date range (such as when `refetchResourcesOnNavigate` is enabled).
+
+::: open p4-timezone-resources | Should a time-zone change also refresh rooms for the visible dates? | Track the extra request in a separate ticket.
+
+- **Refresh date-dependent resources.** The list catches up automatically. Servers may receive an extra request even when their answer stays the same.
+- **Refresh events only.** Apps that need a different list have to call `refetchResources()` themselves.
 
 :::
 
-### Recurring events drawn before a fetch answers
+### Showing familiar meetings while the calendar reloads
 
-With `progressiveEventRendering` off (the default), the view keeps drawing the events it had before a fetch started, until every source has answered. Navigation (`gotoDate`, `next`, `prev`) re-expands recurring events from scratch for only the new dates. Phase 4's date-option path (`visibleRange`, `dayCount`, etc.) adds occurrences for the new dates without clearing occurrences from earlier visits.
+A daily meeting appears in a three-day view. The app visits June 1–3, then June 4–6, then repeats that sequence. On the last visit, the server is slow. What should users see while they wait?
 
-So when a date option returns to dates the view has shown before, and a fetch is still in flight, those cached recurring occurrences appear right away, where navigation draws nothing or fewer days until the fetch answers.
+[[example]]
 
-In a 3-day view, each row shows what is drawn while the last request is still in flight:
+Navigation rebuilds recurring meetings for the new dates. The proposed `visibleRange` change keeps meetings from earlier visits. Both paths show the same events after loading. In 11 tested sequences, the new path showed more occurrences in five and the same number in six.
+
+[[details]]
+
+With `progressiveEventRendering` off (the default), the calendar holds the previous events until every source answers. The comparison changes dates through `gotoDate` in 7.2.0 and through `visibleRange` in the proposed Phase 4 code.
 
 | Sequence | 7.2.0, by `gotoDate` | After, by `visibleRange` |
 |---|---|---|
-| A daily RRULE: June 1, June 4, June 1, June 4 | June 4 | June 4, 5, 6 |
-| A recurring event beside a function source: July, August, back to July | nothing | July 1, 2, 3 |
-| `refetchEvents()` in August, then to July | nothing | July 1, 2, 3 |
-| July's request fails, August's fails, back to July | nothing | July 1, 2, 3 |
-| July; August with `progressiveEventRendering` on, turned off while August loads; back to July | nothing | July 1, 2, 3 |
+| A daily RRULE, moving June 1, June 4, June 1, June 4 | June 4 | June 4, 5, 6 |
+| A recurring event beside a function source, moving July, August, back to July | nothing | July 1, 2, 3 |
+| `refetchEvents()` in August, then moving to July | nothing | July 1, 2, 3 |
+| July's request fails, August's fails, then moving back to July | nothing | July 1, 2, 3 |
+| July, then August with `progressiveEventRendering` on and turned off while August loads, then back to July | nothing | July 1, 2, 3 |
 
-The first row, as days. The view is back on June 4 to 6 and the request for those dates hasn't answered:
+Across 11 tested sequences, these 5 draw more recurring days while loading, 6 draw the exact same days, and none draws fewer. Every extra day shown matches what the view displayed on its earlier visit to those dates and what both paths draw when `progressiveEventRendering` is on.
 
-<div class="night">
-<div><b>Day</b><span>June 4</span><span>June 5</span><span>June 6</span></div>
-<div><b>7.2.0, by <code>gotoDate</code></b><span class="event">drawn</span><span class="none">waits for the answer</span><span class="none">waits for the answer</span></div>
-<div><b>After, by <code>visibleRange</code></b><span class="event">drawn</span><span class="event">drawn</span><span class="event">drawn</span></div>
-</div>
+Two ways to match `gotoDate` while loading were prototyped and dropped. Trimming cached occurrences to the last settled range when a wait starts added 70 B (116 B with resources) and hid valid occurrences that 7.2.0 draws after moving one day forward and one day back. Re-expanding held events with 7.2.0's bounds added 147 B (232 B with resources), called recurrence plugins again solely for the loading state, created a new store object in 13 of 100 navigation runs, and was verified only for built-in and RRULE rules.
 
-Eleven sequences were tested. These five draw more, six draw the same on both, and none draws fewer. The extra days are the ones the view showed on its earlier visit to those dates, and the same days both paths draw with `progressiveEventRendering` on. Once the fetch answers, both draw the same.
+::: open p4-early-occurrences | Is it OK for an option change to show cached meetings sooner than navigation? | Show the meetings immediately and test the difference.
 
-::: open p4-early-occurrences | Accept recurring events showing earlier while a date-option fetch is in flight? | yes
-
-- **Accept (0 B).** Tests put this behaviour on record.
-- **Make the option path match navigation while loading.** Two ways were tried, and neither is proposed:
-  - Trim cached occurrences to the last settled range when a wait starts: 70 B more (116 B with resources). **Rejected.** It hides valid occurrences 7.2.0 draws: after moving one day forward and one day back, a day is missing.
-  - Re-expand held events using 7.2.0's bounds when a wait starts: 147 B more (232 B with resources). It calls recurrence plugins again just for the loading state, and was only verified for the rules tested, not arbitrary recurrence plugins.
+- **Use the cached meetings.** Users see known bookings sooner, with no extra code. Two ways of visiting the same dates can look different while loading.
+- **Match navigation exactly.** Run recurrence calculations again just for the loading state. The prototype added 147 compressed bytes, or 232 with resources.
 
 :::
 
-### What the third review asked for
+### When an app error leaves the calendar loading forever
 
-The third review found six edge cases where an error thrown by app code (such as a fetch function or callback) can lose a source, leave `loading` stuck on, or corrupt state. Fixing all six costs 146 B more (153 B with resources). Even with them, phase 4 leaves the standard bundle 8 B smaller than before the phase, and 32 B smaller with the resource plugin.
+The server returns events, but the app’s `eventDataTransform` throws while processing one of them. Phase 4 already prevents the calendar from freezing. Without an additional fix, the calendar can still wait forever for a request that finished.
+
+[[example]]
+
+The third review found six cases like this. A thrown error can also lose a data source, discard another request’s reply or leave later events in the wrong time zone. Together the safeguards cost 146 compressed bytes, or 153 with resources.
+
+[[details]]
 
 | Fix | Size (standard / with resources) | Without it |
 |---|---|---|
-| Mark a source failed when its fetch function throws | 42 B / 30 B | a newly added source is lost; dates that can't be reached |
+| Mark a source failed when its fetch function throws | 42 B / 30 B | a newly added source is lost, or dates become unreachable |
 | Same guard for a `resources` function | 0 / 35 B | the same for resources |
 | Mark a source settled when processing its response throws | 28 B / 20 B | `loading` stays on after `eventDataTransform` throws |
-| Keep queued fetch responses when another action throws and rolls back | 26 B / 18 B | an arriving response is lost, and `loading` stays on |
-| Restore the event time zone when a zone-change action throws | 16 B / 2 B | a rejected `timeZone` change still changes the times of events added after |
+| Keep queued fetch responses when another action throws and rolls back | 26 B / 18 B | an arriving response is lost and `loading` stays on |
+| Restore the event time zone when a zone-change action throws | 16 B / 2 B | a rejected `timeZone` change still alters the times of events added later |
 | Catch and keep errors from each side-effect callback (such as `loading`) | 14 B / 9 B | one callback error hides an earlier error and stops remaining effects |
 
-The parts don't add up to 146 B / 153 B because they share code.
+The individual estimates differ from the combined cost because the guards share code.
 
-::: open p4-third-review | Keep all six error-recovery fixes from the third review (146 B more)? | yes
+::: open p4-third-review | Should Phase 4 include all six fixes? | Keep all six. The total bundle size for the phase stays nearly flat.
 
-- **Keep all six (the plan).**
-- **Drop the two rarest cases,** if the bytes matter more: keeping queued responses through a rolled-back action (26 B), and catching throws from a `resources` function (35 B, scheduler only).
+- **Keep them.** Including the agreed retry change and other Phase 4 savings, the standard bundle is projected to grow by 4 bytes and the resource build to shrink by 12.
+- **Drop the two rarest.** Save about 26 bytes on queued replies and 35 in Scheduler on resource errors. A failed update could still lose a reply, and a throwing resource function could still lose its source.
 
 :::
 
 ## Outside the plans
 
-Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up; none was a deliberate decision.
+Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up. None was a deliberate decision.
 
-### Recurring events at the view's edge, while a request is out
+### A meeting disappears when you go back one day
 
-When expanding a recurring event, 7.2.0 keeps extra occurrences that start just outside the view's date range (for example, a day before or after). The branch keeps only occurrences that touch the view's dates. Users only see the difference while a fetch is in flight and `progressiveEventRendering` is off.
+You’re looking at June 1–3, with a meeting every day at 9 am. Go back one day. The meeting comes from a local list, but another event source is slow. On the refactor branch the newly visible day looks free until that request finishes.
+
+[[example]]
+
+FullCalendar 7.2.0 keeps some occurrences just outside the previous view. The branch keeps only those touching the previous dates. The difference disappears when the request finishes or fails, but someone could try to book that hour in the meantime.
+
+[[details]]
+
+This happens with `progressiveEventRendering: false`, the default. It comes from earlier changes on the branch. The [Phase 4 caching question](#p4-early-occurrences) covers a different case where the proposed code shows extra valid occurrences sooner.
 
 ```ts app A three-day view of June 1
 // a daily 09:00 event in an array, beside a function source
 calendar.gotoDate('2026-05-31')   // the function hasn't answered yet
 ```
 
-Starting from a 3-day view of June 1 to 3, while the next fetch is still in flight:
+Starting from a 3-day view of June 1 to 3, while the next fetch is still in flight, here is what each version draws.
 
 | Move | 7.2.0 draws | The branch draws |
 |---|---|---|
@@ -875,93 +946,128 @@ Starting from a 3-day view of June 1 to 3, while the next fetch is still in flig
 | to June 2, back to June 1 | June 1, 2, 3 | June 2, 3 |
 | a daily RRULE, to June 4 | June 4 | nothing |
 
-The first row, as days. The view moves back one day while a request is out:
+::: open x-edge-starts | Should the branch wait for a fix for these missing meetings? | Open a separate ticket and fix the gap before landing the branch.
 
-<div class="night">
-<div><b>Day</b><span>May 31</span><span>June 1</span><span>June 2</span><span>June 3</span></div>
-<div><b>The view before</b><span class="none">&nbsp;</span><span>in view</span><span>in view</span><span>in view</span></div>
-<div><b>The view after</b><span>in view</span><span>in view</span><span>in view</span><span class="none">&nbsp;</span></div>
-<div><b>7.2.0 draws</b><span class="event">09:00</span><span class="event">09:00</span><span class="event">09:00</span><span class="none">&nbsp;</span></div>
-<div><b>The branch draws</b><span class="wrong">missing</span><span class="event">09:00</span><span class="event">09:00</span><span class="none">&nbsp;</span></div>
-</div>
-
-Once the request answers or fails, both draw the same days.
-
-::: open x-edge-starts | Fix missing edge recurring occurrences while a fetch is in flight? | its own ticket, before the branch lands
-
-While a request is out, the branch draws fewer valid occurrences than 7.2.0. Your rule is that a view should never miss a valid occurrence. The cost of a fix isn't measured yet.
+- **Fix before landing.** Keep every valid occurrence 7.2.0 already shows, including while loading. The size of the fix is still unknown.
+- **Accept the gap.** Keep the simpler calculation and allow a brief blank day on slow connections.
 
 :::
 
-### A negative part-day count
+### A click on the edge of a right-to-left slot
 
-When adding a negative fractional day count like −0.5 or −1.5 days, 7.2.0 and the branch drop the fraction differently (for example, January 5 plus −0.5 days is January 4 on 7.2.0 and January 5 on the branch). Two places show it:
+A right-to-left Timeline uses 1½-day slots. A pointer lands just inside the slot for August 12. FullCalendar 7.2.0 reports August 11. The branch reports August 12. The difference appeared in 335 of 3,611,888 tested pointer positions.
 
-- **`slotMinTime: { days: -0.5 }` on a one-day timeline:** 48 slots starting the day before on 7.2.0, 24 on the branch. Under the one reading of [the slot bound question](#slot-bound-days), both become "12 hours before midnight" and this difference goes away.
-- **Right-to-left, a pointer on the exact floating-point pixel boundary just short of a slot's edge, with a snap of part of a day:** 7.2.0 reports a day earlier than the branch (335 of 3,611,888 tested pointer hits). The branch's date matches the cell the pointer is actually in.
+[[example]]
 
-::: open x-negative-part-day | Keep the branch's rounding for negative fractional days? | yes
+The pixel calculation can land a tiny fraction below zero. The calendar then subtracts a fractional number of days. In 7.2.0 it drops the fraction after adding to the date. The branch drops the fraction first. For example, subtracting half a day from August 12 gives August 11 in 7.2.0 and August 12 on the branch.
 
-The branch's date is the right one in the second case. The first is settled: [the slot bound question](#slot-bound-days) is decided, so `{ days: -0.5 }` means 12 hours before midnight on both. The second stays possible, because v7 still accepts a fractional `snapDuration`.
+[[details]]
+
+The measured example used a 34-day view from July 24, 2024 and 33.3 px per slot. A fractional `slotDuration` or `snapDuration` could expose the issue. Phase 2 falls back to a whole slot for a fractional-day snap. The slot itself can still span a fractional number of days.
+
+Previously `slotMinTime: { days: -0.5 }` produced 48 slots in one version and 24 in the other. The [slot bound decision](#slot-bound-days) already settles that case. Both will use 12 hours before midnight.
+
+::: open x-negative-part-day | Which rounding rule should we keep? | Keep the branch’s rule so the reported date matches the cell.
+
+- **Keep the branch behavior.** A click at this boundary reports the date of the slot under the pointer.
+- **Restore 7.2.0.** Preserve the old arithmetic, including the one-day error at these boundaries.
 
 :::
 
-### `setOption(name, undefined)` on a plain option
+### Clearing an option with `undefined`
+
+An app calls `calendar.setOption('firstDay', undefined)` expecting to restore the default start of the week. Neither version restores the default. In 7.2.0 the call can leave the whole calendar unresponsive.
+
+[[example]]
+
+In 7.2.0 the conversion depends on the option. For example, `weekends` becomes `false` and `eventDisplay` becomes the string `"undefined"`. The branch stores the value directly, just as both versions do for initial options.
+
+[[details]]
 
 ```ts app
 calendar.setOption('weekends', undefined)
 calendar.setOption('firstDay', undefined)
 ```
 
-| | 7.2.0 | The branch |
+| Option | 7.2.0 | The branch |
 |---|---|---|
 | `weekends` | `false` | `undefined` |
 | `eventDisplay` | the string `"undefined"` | `undefined` |
 | `firstDay` | throws, and the calendar stops responding | `undefined` |
 
-Neither falls back to the option's default. That is an older ticket (`bugs/options-explicitly-undefined.md` in the architecture repo), and passing `undefined` in initial calendar options already behaves the same way on both.
+Passing `undefined` in initial calendar options already stores `undefined` on both 7.2.0 and the branch. Falling back to each option's default is tracked separately in the architecture repo ticket `bugs/options-explicitly-undefined.md`.
 
-::: open x-setoption-undefined | Keep how the branch handles `setOption(name, undefined)` until that ticket is done? | yes
+::: open x-setoption-undefined | What should happen until the default-reset fix is ready? | Keep the branch’s handling of `undefined` for now.
 
-The branch's behaviour avoids crashes and `"undefined"` strings. Falling back to the option's default is the real fix, and belongs to that ticket.
+- **Store the value directly.** Avoid the crash and accidental conversions. Apps still need to supply the desired default explicitly.
+- **Restore the old conversions.** Retain compatibility for apps relying on them, including the risk of a crash.
+- **Restore defaults now.** Address both initial and updated options together, bringing a separate ticket into this release.
 
 :::
 
-### A resource named `constructor`
+### When a room ID is also a JavaScript property
 
-The ids `constructor`, `toString`, `valueOf` and `__proto__` are names every JavaScript object already has.
+An app imports a workshop with the ID `constructor`. That name already exists on ordinary JavaScript objects. FullCalendar 7.2.0 mistakes it for a duplicate and drops the room. The branch keeps it, exposing problems in other lookups.
 
-| | 7.2.0 | The branch |
+[[example]]
+
+Phase 3 fixes crashes during dragging and selection. Three issues remain. The tree can open unexpectedly, looking up an absent `constructor` can throw, and a loaded `__proto__` can break `getResources()`.
+
+[[details]]
+
+The following comparison is before Phase 3 for IDs such as `constructor`, `toString` and `valueOf`.
+
+| Scenario | 7.2.0 | The branch |
 |---|---|---|
 | Such a resource is given | dropped without a warning | kept |
 | An event names it | throws | throws |
-| It's loaded, with no event in it | fine: it isn't there | **throws on every drag and selection** |
+| It is loaded, with no event in it | fine, since it was dropped | **throws on every drag and selection** |
 
-Phase 3 fixes the throws for `constructor`, `toString` and `valueOf`, so those resources work with their rows and events. Three bugs remain on the branch: a loaded `__proto__` resource breaks `getResources()`, `getResourceById('constructor')` throws when no such resource is loaded, and a `constructor` resource shows its children even when `resourcesInitiallyExpanded` is off.
+Three bugs remain on the branch after Phase 3.
 
-::: open x-proto-resource | Fix the remaining `Object.prototype` resource-ID bugs before the branch lands? | yes, as its own ticket in the resource store
+- Loading a `__proto__` resource corrupts the resource store's prototype, exposes internal field names as resources, and makes `getResources()` throw.
+- Calling `getResourceById('constructor')` (or `event.getResources()` for an event naming it) throws when no such resource is loaded.
+- A loaded `constructor` resource with children displays them expanded even when `resourcesInitiallyExpanded` is `false`, because row expansion lookups use a plain object.
 
-Rare, but a crash. Two of the three are new on the branch: the `__proto__` resource and the `constructor` resource's children. 7.2.0 drops such resources, so it never gets that far.
+Two of those three bugs (the `__proto__` crash and the auto-expanded `constructor` children) are new on the branch because 7.2.0 dropped those resources before they reached the store.
 
-:::
+::: open x-proto-resource | Should all three resource lookup bugs be fixed before the branch lands? | Fix them in a separate resource-store ticket before landing.
 
-### An `events` array is read twice
-
-The branch reads each event object in an `events` array twice: once to parse it, and a second time to keep a copy for matching events against future `events` arrays. 7.2.0 reads each object once. Only an event input with a getter can tell: a `title` getter that returns `"A"` on the first read and `"B"` on the second produces `"A"` on 7.2.0 and `"B"` on the branch.
-
-::: open x-events-read-twice | Leave `events` arrays reading each event input twice? | yes
-
-No real app is known to pass stateful getters on event inputs.
+- **Fix now.** Use lookups that separate room IDs from inherited properties. This also covers two regressions exposed by keeping these rooms.
+- **Defer.** Land the editing changes sooner. Apps using these uncommon IDs can still encounter crashes.
 
 :::
 
-### Preact 10 code in the vanilla bundle
+### Reading an event title twice
 
-Since 7.2.0 the vanilla bundle ships Preact 11, while the Preact packages accept Preact 10 or 11. The branch's small React-API compatibility module now carries code for both. About 400 B of it, by estimate, is for Preact 10 only and never runs in the vanilla bundle.
+A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose `title` getter returns A the first time and B the second. Which title appears depends on how often the calendar reads it.
 
-::: open x-preact10-switch | Add a build-time switch to drop Preact 10 code from the vanilla bundle? | yes, if the estimate holds once built
+[[example]]
 
-- **Yes.** Set one build-time constant for the vanilla build so the Preact 10 branches are removed. The Preact packages keep both.
-- **No.** One build path, about 400 B more in the vanilla bundle.
+The branch reads each event once to parse it and again to match it against future `events` arrays. That lets the calendar preserve event identity between updates. Ordinary data like `{ title: 'Review' }` gives the same result either way.
+
+[[details]]
+
+This double read comes from `data-sources/reconcile.ts` in an earlier phase on the branch, which lets events keep their internal identity and `EventApi` instances across updated `events` arrays. Only an event input with a side-effecting or stateful getter can observe the difference.
+
+::: open x-events-read-twice | Should we change the array handling to guarantee one read? | Keep the two reads.
+
+- **Keep the simpler code.** No known app depends on a getter that changes its answer between reads.
+- **Read once.** Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.
+
+:::
+
+### Preact 10 code in the vanilla download
+
+A site using the vanilla `fullcalendar` bundle downloads Preact 11 with it. The refactor also ships compatibility code for Preact 10. That code can never run in this bundle, but apps that supply their own Preact can still need it.
+
+[[example]]
+
+A build-time switch would let the bundler remove the unused code from vanilla. The estimated saving is **about 400 compressed bytes**. It hasn’t been measured in a real build yet.
+
+::: open x-preact10-switch | Should the vanilla build strip out the Preact 10 code? | Add the switch if a build confirms the estimated saving.
+
+- **Add the switch.** Reduce the vanilla download. Test both builds to make sure the standalone packages still support Preact 10 and 11.
+- **Keep one build path.** Avoid an extra build setting and accept the unused bytes in vanilla.
 
 :::
