@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Calendar } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
@@ -114,6 +114,25 @@ describe('associating events with resources', () => {
       resources: [...resources, { id: 'c', title: 'room c' }],
       events: [{ id: '1', title: 'event 1', resourceId: 'a', start: '2015-07-11T09:00:00' }],
     }
+
+    it('recommends setResources once for each refused assignment', () => {
+      const eventChange = vi.fn()
+      const calendar = initCalendar({ ...setResourcesOptions, eventChange })
+      const event = calendar.getEventById('1')!
+      const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        event.setProp('resourceId', 'b')
+        event.setProp('resourceIds', ['b'])
+        expect(warning).toHaveBeenCalledTimes(2)
+        for (const args of warning.mock.calls) {
+          expect(args.join(' ')).toContain('setResources')
+        }
+        expect(eventChange).not.toHaveBeenCalled()
+        expect(event.getResources().map((resource) => resource.id)).toEqual(['a'])
+      } finally {
+        warning.mockRestore()
+      }
+    })
 
     it.each([
       ['ids', () => ['b', 'c']],

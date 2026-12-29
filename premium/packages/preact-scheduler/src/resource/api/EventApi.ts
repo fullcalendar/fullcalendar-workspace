@@ -72,6 +72,8 @@ EventImpl.prototype.setProp = function ( // eslint-disable-line func-names
         resourceEditable: val == null ? undefined : EVENT_REFINERS.resourceEditable(val),
       },
     })
+  } else if (name === 'resourceId' || name === 'resourceIds') {
+    warn('Cannot set ' + name + '. Use setResources instead.')
   } else {
     origSetProp.call(this, name, val)
   }
