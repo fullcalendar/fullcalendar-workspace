@@ -1,7 +1,7 @@
 import { EventSource, EventSourceHash } from '../../event-sources/event-source'
 import { parseEventSource, buildEventSourceRefiners } from '../../event-sources/event-source-parse'
 import { arrayToHash, filterHash, isInputEqual } from '../../util/object'
-import { DateRange } from '../../datelib/date-range'
+import { DateRange, rangesEqual } from '../../datelib/date-range'
 import { parseSourceEvents } from '../../events/event-entries'
 import { EventStore } from '../../events/event-store'
 import { EventInput } from '../../events/event-parse'
@@ -69,13 +69,21 @@ export function reduceEventSources(
       }
     }
 
+    case 'IDLE':
+      // an option moved the dates, and what was queued behind it has run: a source left that wasn't asked for
+      // them is asked now
+      if (action.datesMoved && dateProfile) {
+        return fetchDirtySources(eventSources, activeRange, false, context)
+      }
+      return eventSources
+
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
     case 'CHANGE_DATE':
     case 'CHANGE_VIEW_TYPE':
     case 'REFRESH_DATE_PROFILE':
       if (dateProfile) {
-        return fetchDirtySources(eventSources, activeRange, context)
+        return fetchDirtySources(eventSources, activeRange, true, context)
       }
       return eventSources
 
@@ -98,7 +106,13 @@ export function reduceEventSources(
         return eventSources
       }
 
-      eventSource = receiveFetch(eventSource, action.fetchRange)
+      // an option moved the dates since it was asked, and it's asked again once the queue has run. Until
+      // then it stays fetching, and this answer is outdated like any other
+      if (doesSourceNeedRange(eventSource, context) && isOutsideAsked(eventSource, activeRange)) {
+        return { ...eventSources, [action.sourceId]: { ...eventSource, latestFetchId: '', fetchRange: null } }
+      }
+
+      eventSource = receiveFetch(eventSource, action.type === 'RECEIVE_EVENT_ERROR')
 
       return {
         ...eventSources,
@@ -169,26 +183,44 @@ function removeSource(eventSourceHash: EventSourceHash, sourceId: string): Event
 function fetchDirtySources(
   sourceHash: EventSourceHash,
   fetchRange: DateRange,
+  isNavigation: boolean,
   context: CalendarContext,
 ): EventSourceHash {
   return fetchSourcesByIds(
     sourceHash,
-    filterHash(sourceHash, (eventSource) => isSourceDirty(eventSource, fetchRange, context)),
+    filterHash(sourceHash, (eventSource) => isSourceDirty(eventSource, fetchRange, isNavigation, context)),
     fetchRange,
     false,
     context,
   )
 }
 
-function isSourceDirty(eventSource: EventSource<any>, fetchRange: DateRange, context: CalendarContext) {
+/*
+Navigation fetches again without `lazyFetching`, and when a fetch is in progress. An option that moved the
+dates only asks a source that wasn't last asked for them: one added or fetched again since is left. Without
+`lazyFetching` that means for exactly them
+*/
+function isSourceDirty(
+  eventSource: EventSource<any>,
+  fetchRange: DateRange,
+  isNavigation: boolean,
+  context: CalendarContext,
+) {
   if (!doesSourceNeedRange(eventSource, context)) {
     return !eventSource.latestFetchId
   }
-  return !context.options.lazyFetching ||
-      !eventSource.fetchRange ||
-      eventSource.isFetching || // always cancel outdated in-progress fetches
-      fetchRange.start < eventSource.fetchRange.start ||
-      fetchRange.end > eventSource.fetchRange.end
+  let { lazyFetching } = context.options
+
+  return (isNavigation && (!lazyFetching || eventSource.isFetching)) ||
+      isOutsideAsked(eventSource, fetchRange) ||
+      (!lazyFetching && !rangesEqual(eventSource.fetchRange, fetchRange))
+}
+
+// whether the dates a source was last asked for leave some of these out
+function isOutsideAsked(eventSource: EventSource<any>, range: DateRange): boolean {
+  let asked = eventSource.fetchRange
+
+  return !asked || range.start < asked.start || range.end > asked.end
 }
 
 function fetchSourcesByIds(
@@ -225,50 +257,59 @@ function fetchSource(
   let fetchId = guid()
 
   // results come back as actions
-  sourceDef.fetch(
-    {
-      eventSource,
-      range: fetchRange,
-      isRefetch,
-      context,
-    },
-    (res) => {
-      context.dispatch({
-        type: 'RECEIVE_EVENTS',
-        sourceId: eventSource.sourceId,
-        fetchId,
-        fetchRange,
-        rawEvents: processRawEvents(eventSource, res.rawEvents, context, res.response),
-      })
-    },
-    (error) => {
-      let errorHandled = false
+  try {
+    sourceDef.fetch(
+      {
+        eventSource,
+        range: fetchRange,
+        isRefetch,
+        context,
+      },
+      (res) => {
+        context.dispatch({
+          type: 'RECEIVE_EVENTS',
+          sourceId: eventSource.sourceId,
+          fetchId,
+          fetchRange,
+          rawEvents: processRawEvents(eventSource, res.rawEvents, context, res.response),
+        })
+      },
+      (error) => {
+        let errorHandled = false
 
-      if (options.eventSourceFailure) {
-        options.eventSourceFailure.call(calendarApi, error)
-        errorHandled = true
-      }
+        if (options.eventSourceFailure) {
+          options.eventSourceFailure.call(calendarApi, error)
+          errorHandled = true
+        }
 
-      if (eventSource.failure) {
-        eventSource.failure(error)
-        errorHandled = true
-      }
+        if (eventSource.failure) {
+          eventSource.failure(error)
+          errorHandled = true
+        }
 
-      if (!errorHandled) {
-        warn(`Unhandled event source error: ${error.message}`, error)
-      }
+        if (!errorHandled) {
+          warn(`Unhandled event source error: ${error.message}`, error)
+        }
 
-      context.dispatch({
-        type: 'RECEIVE_EVENT_ERROR',
-        sourceId: eventSource.sourceId,
-        fetchId,
-        fetchRange,
-        error,
-      })
-    },
-  )
+        receiveError(error)
+      },
+    )
+  } catch (error) {
+    receiveError(error, true)
+  }
 
-  return startFetch(eventSource, fetchId)
+  return startFetch(eventSource, fetchId, fetchRange)
+
+  function receiveError(error: Error, isThrown = false) {
+    context.dispatch({
+      type: 'RECEIVE_EVENT_ERROR',
+      sourceId: eventSource.sourceId,
+      fetchId,
+      fetchRange,
+      error,
+      isThrown,
+    })
+  }
 }
 
 // by the success callbacks, which may return others

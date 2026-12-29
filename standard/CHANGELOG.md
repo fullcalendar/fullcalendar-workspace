@@ -135,6 +135,19 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - FIX: Resource Timeline with group columns and `virtualization`: the group cells stayed blank when the resources arrived after the first render, or when a group column was added later, until the calendar's height changed
 - CHANGE: Resources can come out in a different order when their `resourceOrder` values don't order consistently: a field that has both numbers and strings, or a missing value along with a `0` or an empty string and other values. Their order was, and still is, an accident of the order the resources were given in. To get a dependable order, give the field one type, and a value in every resource
 
+### Changing options and fetching data
+
+- CHANGE: `setOption` now replaces class, content and lifecycle options supplied at creation or in a view. Plugin defaults still apply. If your component supplies a copied theme through props, edit the theme's internal hooks in the copy to keep its styling
+- FIX: `setOption('views', map)` now replaces the entire map. Removing the current view throws and keeps the previous options
+- FIX: `setOption('buttons', undefined)` could throw. It now removes your overrides and keeps plugin defaults
+- FIX: Changing the active dates through options or `changeView(view, dateRange)` now requests missing events and date-dependent resources and shows recurring events on newly visible days
+- FIX: Returning to a previous range with `refetchResourcesOnNavigate` could show the wrong resources if a request was still pending
+- FIX: A late response could expand recurring events for dates that were no longer visible
+- FIX: After a failed request, navigating within the failed range now retries it
+- FIX: A time zone change that refetches events now reports `loading(true)` as well as `loading(false)`
+- FIX: Changing `events`, `eventSources` or `resources` twice from a callback could leave obsolete sources installed
+- FIX: The calendar could stop responding after an error such as a throwing event source or a change to an unknown view
+
 ### Options Given Again
 
 React, Vue and the web component give all the options again on each re-render, and `resetOptions` does the same.

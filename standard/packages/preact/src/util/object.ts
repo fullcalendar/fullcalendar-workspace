@@ -257,7 +257,7 @@ export function isPropsEqualWithMap(
       // }
 
       return isEqual
-    }
+    },
   )
 }
 
@@ -290,8 +290,8 @@ export function getUnequalProps(props0, props1) {
 // -------------------------------------------------------------------------------------------------
 
 export function mergeMaybePropsDepth1(props0: any, props1: any) {
-  if (!props0) {
-    return props1
+  if (!props0 || !props1) {
+    return props1 || props0
   }
   return mergePropsWithFunc(props0, props1, mergePropsShallow)
 }

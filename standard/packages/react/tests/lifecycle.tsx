@@ -527,3 +527,22 @@ it('shows a change made while hidden after a discarded render picked it up', asy
   expect(container.textContent).toContain('changed')
   unmount()
 })
+
+it('fetches newly visible days once when props change in Strict Mode', () => {
+  const requests: string[] = []
+  const events = (info, accept) => {
+    requests.push(info.endStr.slice(0, 10))
+    accept([])
+  }
+  const calendar = (count: number) => (
+    <StrictMode>
+      <FullCalendar {...OPTIONS} timeZone="UTC" initialView="dayGrid" initialDate="2026-06-01"
+        dayCount={count} events={events} />
+    </StrictMode>
+  )
+  const app = rtlRender(calendar(2))
+  requests.length = 0
+  app.rerender(calendar(5))
+  expect(requests).toEqual(['2026-06-06'])
+  app.unmount()
+})

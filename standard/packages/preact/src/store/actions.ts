@@ -8,7 +8,7 @@ import { DateSpan } from '../events/date-span'
 import type { DateProfile, DateProfileGenerator } from '../date-profile/DateProfileGenerator'
 
 export type Action =
-  { type: 'IDLE' } | // hack
+  { type: 'IDLE', datesMoved?: boolean } | // catch up once the option changes have settled
   { type: 'UPDATE_NOW' } |
 
   { type: 'SET_OPTION', optionName: string, rawOptionValue: any } | // TODO: how to link this to CalendarOptions?
@@ -53,6 +53,7 @@ export type Action =
     fetchId: string
     fetchRange: DateRange | null
     error: Error
+    isThrown?: boolean
   } | // need all these?
 
   { type: 'ADD_EVENTS', eventStore: EventStore } |

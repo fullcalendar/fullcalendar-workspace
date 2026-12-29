@@ -78,34 +78,45 @@ export function parseRecurring(
 An occurrence's id is its event's and the start its rule gives, so it's the same however often the event is
 expanded: its element, its selection and an EventApi object for it stay across navigation, also when the
 event becomes all-day.
-`keepsEdits`: those already in the store also stay at the dates the API or a drag gave them
+`keepsEdits`: those already in the store also stay at the dates the API or a drag gave them.
+With 'all', keep even those outside the range, adding only missing occurrences.
 */
 export function expandRecurring(
   eventStore: EventStore,
   framing: DateValueRange,
   context: CalendarContext,
-  keepsEdits?: boolean,
+  keepsEdits?: boolean | 'all',
 ): EventStore {
   let { defs, instances } = eventStore
 
-  // remove existing recurring instances, but those to keep that are still in the range: one that was moved may
-  // be there though the rule's start isn't anymore
-  // TODO: bad. always expand events as a second step
-  instances = filterHash(instances, (instance: EventInstance) => {
-    let def = defs[instance.defId]
-    return !def.recurringDef ||
-      (keepsEdits && dateValueRangesIntersect(getEventDates(def, instance), framing, context.dateEnv.zone))
-  })
+  if (keepsEdits !== 'all') {
+    // remove existing recurring instances, but those to keep that are still in the range: one that was moved may
+    // be there though the rule's start isn't anymore
+    instances = filterHash(instances, (instance: EventInstance) => {
+      let def = defs[instance.defId]
+      return !def.recurringDef ||
+        (keepsEdits && dateValueRangesIntersect(getEventDates(def, instance), framing, context.dateEnv.zone))
+    })
+  }
 
   for (let defId in defs) {
     if (defs[defId].recurringDef) {
       for (let { instanceId, dates } of expandRecurringDef(defs[defId], framing, context)) {
+        if (instances === eventStore.instances) {
+          if (instances[instanceId]) {
+            continue
+          }
+          instances = { ...instances }
+        }
         instances[instanceId] = (keepsEdits && eventStore.instances[instanceId]) ||
           { instanceId, defId, range: dates.range }
       }
     }
   }
 
+  if (instances === eventStore.instances) {
+    return eventStore
+  }
   return { defs, instances: keepEqualValues(eventStore.instances, instances, isItemEqual) }
 }
 

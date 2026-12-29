@@ -111,8 +111,7 @@ describe('data layer ordering', () => {
       calendar.setOption('timeZone', 'local')
       deferred.resolve()
       await loaded
-      // only the end: the refetch is marked after the loading transition was captured
-      expect(loadings).toEqual([false])
+      expect(loadings).toEqual([true, false])
     })
   })
 

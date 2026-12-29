@@ -16,7 +16,7 @@ export interface Source<Meta> {
   publicId: string
   isFetching: boolean
   latestFetchId: string
-  fetchRange: DateRange | null // of the latest response. Also marks that one has come
+  fetchRange: DateRange | null // last requested dates, cleared on failure
 }
 
 // how deep to compare inputs: a source's fields, and those of a plain object in one (`extraParams`)
@@ -78,11 +78,11 @@ export function buildSource<Refined extends { id?: string }>(
   return null
 }
 
-export function startFetch<S extends Source<any>>(source: S, fetchId: string): S {
-  return { ...source, isFetching: true, latestFetchId: fetchId }
+export function startFetch<S extends Source<any>>(source: S, fetchId: string, fetchRange: DateRange | null): S {
+  return { ...source, isFetching: true, latestFetchId: fetchId, fetchRange }
 }
 
 // for a response to the latest fetch
-export function receiveFetch<S extends Source<any>>(source: S, fetchRange: DateRange | null): S {
-  return { ...source, isFetching: false, fetchRange }
+export function receiveFetch<S extends Source<any>>(source: S, hasFailed: boolean): S {
+  return { ...source, isFetching: false, fetchRange: hasFailed ? null : source.fetchRange }
 }

@@ -23,7 +23,7 @@ import {
   CALENDAR_LISTENER_REFINERS,
 } from './options'
 import { GenericRefiners } from './refine'
-import { mergeCalendarOptions, mergeUserOptions } from './merge'
+import { mergeCalendarOptions, mergeUserOptions, replaceOptions } from './merge'
 import { globalPlugins } from '../plugins/global-plugins'
 import { warn } from '../util/warn'
 import { Dictionary, copyInput, isInputEqual, keepEqualValues } from '../util/object'
@@ -40,6 +40,7 @@ are the same objects (`resetOptions(options, names)`, Vue's nested mutation).
 A closure, like the store, so its private state minifies. See planning/input-processing-plan.md
 */
 export interface OptionsRefinerCache {
+  save(): () => void
   // at call time, as resetOptions always has
   invalidate(optionNames: string[]): void
   computeOptionsData(
@@ -115,6 +116,14 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
   let viewSpecsForcedCnt = 0
 
   return {
+    // the inputs and results as they are, for a reduction that throws to put back
+    save() {
+      let saved = [optionOverrides, dynamicOptionOverrides, calendarPass, viewPass, optionsData] as const
+
+      return () => {
+        [optionOverrides, dynamicOptionOverrides, calendarPass, viewPass, optionsData] = saved
+      }
+    },
     invalidate(optionNames) {
       optionsForRefining.push(...optionNames)
 
@@ -209,7 +218,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
 
     let viewSpecs = buildViewSpecsMemo(
       pluginHooks.views,
-      optionOverrides.views,
+      getUserOption('views'),
       dynamicOptionOverrides.duration || optionOverrides.duration,
       viewSpecsForcedCnt,
     )
@@ -299,7 +308,12 @@ function refineOptionLayers(
   shared?: OptionsPass,
 ): OptionsPass {
   let canReuse = prev && prev.refiners === refiners && prev.defaultLayers.length === defaultLayers.length
-  let userOptions = filterKnownOptions(mergeUserOptions(...userLayers), refiners, dataRefiners)
+  // the last layer is setOption's
+  let userOptions = filterKnownOptions(
+    replaceOptions(mergeUserOptions(...userLayers.slice(0, -1)), userLayers[userLayers.length - 1]),
+    refiners,
+    dataRefiners,
+  )
 
   if (canReuse) {
     let changedNames = diffLayers(prev.userLayers, userLayers)

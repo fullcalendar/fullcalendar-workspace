@@ -107,10 +107,6 @@ export interface PluginHooks {
   propSetHandlers: { [propName: string]: (val: any, context: CalendarData) => void }
 }
 
-export interface PluginDef extends PluginHooks {
-  name: string
-}
-
 export type ViewPropsTransformerClass = new() => ViewPropsTransformer
 
 export interface ViewPropsTransformer {

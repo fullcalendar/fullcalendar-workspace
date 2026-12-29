@@ -3,13 +3,11 @@ import { ViewProps } from '../views/view-props'
 import { Toolbar } from '../toolbar/Toolbar'
 import { HitTargetRegistry } from '../interactions/HitTargetRegistry'
 import classNames from '../styles.module.css'
-import { ViewPropsTransformerClass } from '../plugins/plugin-types'
-import { type ReactElement, Fragment, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { CalendarData, CalendarToolbarProps } from '../store/data-types'
 import { CssDimValue, getIsHeightAuto } from '../scrollgrid/layout-options'
 
 import { joinClassNames } from '../util/html'
-import { memoize } from '../util/memoize'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { buildViewContext, ViewContextType } from '../context/ViewContext'
 import {
@@ -31,252 +29,168 @@ export interface CalendarContentProps extends CalendarData {
   forPrint: boolean
 }
 
-/*
-The calendar's content: the toolbars and the view, inside the view contexts it provides. Memoized on its
-props (shallowly). Its memos, the calendar-level interactions and the hit-target registry live on one
-CalendarInnerState, made once
-*/
+// The toolbars and the view, inside the view contexts.
 export const CalendarInner = memoWithEquality(function CalendarInner(props: CalendarInnerProps) {
-  const [inner] = useState(() => new CalendarInnerState())
-  const prevPropsRef = useRef<CalendarInnerProps | null>(null)
+  const propsRef = useRef(props)
+  propsRef.current = props // hit targets that the children register in this render's commit read it
 
-  // as a class instance's this.props: hit targets the children register in this render's commit read it
-  inner.props = props
+  const [hitTargets] = useState(() => new HitTargetRegistry(() => propsRef.current.pluginHooks.componentInteractions))
+  const mounted = useRef<{ props: CalendarInnerProps, interactions: CalendarInteraction[] } | null>(null)
 
-  // layout timing, like the componentDidMount/DidUpdate it replaces
+  // layout timing, as before: mount, then every update
   useIsomorphicLayoutEffect(() => {
-    const prevProps = prevPropsRef.current
-    prevPropsRef.current = props
+    const prev = mounted.current
+    const interactions = prev
+      ? prev.interactions
+      : props.pluginHooks.calendarInteractions.map((CalendarInteractionClass) => new CalendarInteractionClass(props))
+    mounted.current = { props, interactions }
 
-    if (prevProps) {
-      inner.didUpdate(prevProps)
-    } else {
-      inner.didMount()
+    // before callbacks like datesSet, so the controller receives them, and so they can replace it
+    props.syncController(props.calendarOptions.controller)
+
+    let { propSetHandlers } = props.pluginHooks
+    for (let propName in propSetHandlers) {
+      if (!prev || props[propName] !== prev.props[propName]) {
+        propSetHandlers[propName](props[propName], props)
+      }
+    }
+
+    if (!prev) {
+      for (let init of props.pluginHooks.contextInit) {
+        init(props)
+      }
     }
   })
 
   useIsomorphicLayoutEffect(() => () => {
-    inner.willUnmount()
-    prevPropsRef.current = null // a remount (Strict Mode, <Activity>) mounts again
-  }, [])
-
-  return inner.render()
-}, {})
-
-class CalendarInnerState {
-  props: CalendarInnerProps
-
-  private buildViewContext = memoize(buildViewContext)
-  private buildCustomRenderingOptions = memoize(buildCustomRenderingOptions)
-  private buildViewPropTransformers = memoize(buildViewPropTransformers)
-  private hitTargets = new HitTargetRegistry(() => this.props.pluginHooks.componentInteractions)
-  private calendarInteractions: CalendarInteraction[] = []
-
-  private get viewTitleId() {
-    return this.props.baseId + 'title'
-  }
-
-  render() {
-    const { props } = this
-
-    let { toolbarConfig, options } = props
-
-    let viewHeight: CssDimValue | undefined
-    let viewHeightLiquid = false
-    let viewAspectRatio: number | undefined
-
-    if (props.forPrint || getIsHeightAuto(options)) {
-      ;
-    } else if (options.height != null) {
-      viewHeightLiquid = true
-    } else if (options.contentHeight != null) {
-      viewHeight = options.contentHeight
-    } else {
-      viewAspectRatio = Math.max(options.aspectRatio, 0.5) // prevent from getting too tall
-    }
-
-    let viewContext = this.buildViewContext(
-      props.viewSpec,
-      props.viewApi,
-      props.options,
-      props.dateProfileGenerator,
-      props.dateEnv,
-      props.nowManager,
-      props.pluginHooks,
-      props.dispatch,
-      props.getCurrentData,
-      props.emitter,
-      props.calendarApi,
-      props.baseId,
-      props.calendarOptions.scopeClass || '',
-      this.hitTargets,
-    )
-
-    let customRenderingOptions = this.buildCustomRenderingOptions(
-      props.options.handleCustomRendering,
-      props.options.customRenderingMetaMap,
-    )
-
-    // the facade, then its parts (granular-contexts.ts)
-    return (
-      <ViewContextType.Provider value={viewContext}>
-        <DateEnvContext.Provider value={props.dateEnv}>
-          <ViewOptionsContext.Provider value={props.options}>
-            <CustomRenderingContext.Provider value={customRenderingOptions}>
-              {toolbarConfig.header && (
-                <Toolbar
-                  model={toolbarConfig.header}
-                  isHeader={true}
-                  titleId={this.viewTitleId}
-                  {...props.toolbarProps}
-                />
-              )}
-              <div // wrapper needed for containing license message
-                className={joinClassNames(
-                  classNames.flexCol,
-                  classNames.rel,
-
-                  // prevents browsers' "scroll anchoring behavior", which cause scroll thrashing
-                  // when clicking "Next" for month-view, because rows would flex-grow while other rows
-                  // temporarily removed. This behavior probably universally unhelpful for our uses,
-                  // esp with virtualization, but maybe in future put on more specific row-based parents
-                  classNames.overflowAnchorNone,
-
-                  // workaround for Safari pushing content area extremely wide after returning from
-                  // print-view. probably a good idea regardless, to circumvent 'auto' dimentions
-                  classNames.minHeight0,
-
-                  viewHeightLiquid && classNames.liquid,
-                )}
-                style={{
-                  height: viewHeight,
-                  aspectRatio: viewAspectRatio != null ? String(viewAspectRatio) : undefined,
-                }}
-        >
-                {this.renderView(
-                  joinClassNames(
-                    (viewHeightLiquid || viewHeight) && classNames.liquid,
-                    viewAspectRatio != null && classNames.fill,
-                    classNames.internalView,
-            ),
-                )}
-                {this.buildAppendContent()}
-              </div>
-              {toolbarConfig.footer && (
-                <Toolbar
-                  model={toolbarConfig.footer}
-                  isHeader={false}
-                  {...props.toolbarProps}
-                />
-              )}
-            </CustomRenderingContext.Provider>
-          </ViewOptionsContext.Provider>
-        </DateEnvContext.Provider>
-      </ViewContextType.Provider>
-    )
-  }
-
-  private renderView(className: string): ReactElement {
-    const { props } = this
-    const { pluginHooks, viewSpec, toolbarConfig, toolbarProps } = props
-
-    let viewProps: ViewProps = {
-      className,
-      dateProfile: props.dateProfile,
-      businessHours: props.businessHours,
-      eventStore: props.renderableEventStore, // !
-      eventUiBases: props.eventUiBases,
-      dateSelection: props.dateSelection,
-      eventSelection: props.eventSelection,
-      eventDrag: props.eventDrag,
-      eventResize: props.eventResize,
-      forPrint: props.forPrint,
-      labelId: toolbarConfig.header && toolbarConfig.header.hasTitle ? this.viewTitleId : undefined,
-      labelStr: toolbarConfig.header && toolbarConfig.header.hasTitle ? undefined : toolbarProps.title,
-    }
-
-    let transformers = this.buildViewPropTransformers(pluginHooks.viewPropsTransformers)
-
-    let contentProps: CalendarContentProps = {
-      ...props,
-      toolbarProps,
-      forPrint: props.forPrint,
-    }
-
-    for (let transformer of transformers) {
-      Object.assign(
-        viewProps,
-        transformer.transform(viewProps, contentProps),
-      )
-    }
-
-    let ViewComponent = viewSpec.component
-    return (
-      <ViewComponent {...viewProps} />
-    )
-  }
-
-  private buildAppendContent(): ReactElement {
-    const { props } = this
-    return (
-      <>
-        {props.pluginHooks.viewContainerAppends.map((buildAppendContent, i) => (
-          <Fragment key={i}>{buildAppendContent(props)}</Fragment>
-        ))}
-      </>
-    )
-  }
-
-  // BE AWARE React StrictMode might execute this twice
-  didMount() {
-    const { props } = this
-
-    this.calendarInteractions = props.pluginHooks.calendarInteractions
-      .map((CalendarInteractionClass) => new CalendarInteractionClass(props))
-
-    // before callbacks like datesSet, so the controller receives them, and so they can replace it.
-    // also rebinds after StrictMode and <Activity> remounts
-    props.syncController(props.calendarOptions.controller)
-
-    let { propSetHandlers } = props.pluginHooks
-    for (let propName in propSetHandlers) {
-      propSetHandlers[propName](props[propName], props)
-    }
-
-    // call contextInit
-    for (let callback of props.pluginHooks.contextInit) {
-      callback(props)
-    }
-  }
-
-  didUpdate(prevProps: Readonly<CalendarData>): void {
-    const { props } = this
-
-    // before callbacks like datesSet, so a replacement controller receives them
-    props.syncController(props.calendarOptions.controller)
-
-    let { propSetHandlers } = props.pluginHooks
-    for (let propName in propSetHandlers) {
-      if (props[propName] !== prevProps[propName]) {
-        propSetHandlers[propName](props[propName], props)
-      }
-    }
-  }
-
-  // BE AWARE React StrictMode might execute this twice
-  willUnmount() {
-    const { props } = this
-
-    for (let interaction of this.calendarInteractions) {
+    for (let interaction of mounted.current?.interactions || []) {
       interaction.destroy()
     }
-    this.calendarInteractions = []
+    mounted.current = null // a remount (Strict Mode, <Activity>) mounts again
+    propsRef.current.emitter.trigger('_unmount')
+  }, [])
 
-    // will likely undo what was done by contextInit
-    props.emitter.trigger('_unmount')
+  const { toolbarConfig, options, pluginHooks, viewSpec, toolbarProps } = props
+  const viewTitleId = props.baseId + 'title'
+
+  let viewHeight: CssDimValue | undefined
+  let viewHeightLiquid = false
+  let viewAspectRatio: number | undefined
+
+  if (props.forPrint || getIsHeightAuto(options)) {
+    // Let the content determine the height.
+  } else if (options.height != null) {
+    viewHeightLiquid = true
+  } else if (options.contentHeight != null) {
+    viewHeight = options.contentHeight
+  } else {
+    viewAspectRatio = Math.max(options.aspectRatio, 0.5) // prevent from getting too tall
   }
-}
 
-function buildViewPropTransformers(theClasses: ViewPropsTransformerClass[]) {
-  return theClasses.map((TheClass) => new TheClass())
-}
+  const contextArgs = [
+    props.viewSpec,
+    props.viewApi,
+    props.options,
+    props.dateProfileGenerator,
+    props.dateEnv,
+    props.nowManager,
+    props.pluginHooks,
+    props.dispatch,
+    props.getCurrentData,
+    props.emitter,
+    props.calendarApi,
+    props.baseId,
+    props.calendarOptions.scopeClass || '',
+    hitTargets,
+  ] as const
+  const viewContext = useMemo(() => buildViewContext(...contextArgs), contextArgs)
+  const customRenderingOptions = useMemo(
+    () => buildCustomRenderingOptions(options.handleCustomRendering, options.customRenderingMetaMap),
+    [options.handleCustomRendering, options.customRenderingMetaMap],
+  )
+  const transformers = useMemo(
+    () => pluginHooks.viewPropsTransformers.map((Transformer) => new Transformer()),
+    [pluginHooks.viewPropsTransformers],
+  )
+
+  let viewProps: ViewProps = {
+    className: joinClassNames(
+      (viewHeightLiquid || viewHeight) && classNames.liquid,
+      viewAspectRatio != null && classNames.fill,
+      classNames.internalView,
+    ),
+    dateProfile: props.dateProfile,
+    businessHours: props.businessHours,
+    eventStore: props.renderableEventStore, // !
+    eventUiBases: props.eventUiBases,
+    dateSelection: props.dateSelection,
+    eventSelection: props.eventSelection,
+    eventDrag: props.eventDrag,
+    eventResize: props.eventResize,
+    forPrint: props.forPrint,
+    labelId: toolbarConfig.header && toolbarConfig.header.hasTitle ? viewTitleId : undefined,
+    labelStr: toolbarConfig.header && toolbarConfig.header.hasTitle ? undefined : toolbarProps.title,
+  }
+
+  for (let transformer of transformers) {
+    Object.assign(
+      viewProps,
+      transformer.transform(viewProps, props),
+    )
+  }
+
+  let ViewComponent = viewSpec.component
+  // the facade, then its parts (granular-contexts.ts)
+  return (
+    <ViewContextType.Provider value={viewContext}>
+      <DateEnvContext.Provider value={props.dateEnv}>
+        <ViewOptionsContext.Provider value={props.options}>
+          <CustomRenderingContext.Provider value={customRenderingOptions}>
+            {toolbarConfig.header && (
+              <Toolbar
+                model={toolbarConfig.header}
+                isHeader={true}
+                titleId={viewTitleId}
+                {...props.toolbarProps}
+              />
+            )}
+            <div // wrapper needed for containing license message
+              className={joinClassNames(
+                classNames.flexCol,
+                classNames.rel,
+
+                // prevents browsers' "scroll anchoring behavior", which cause scroll thrashing
+                // when clicking "Next" for month-view, because rows would flex-grow while other rows
+                // temporarily removed. This behavior probably universally unhelpful for our uses,
+                // esp with virtualization, but maybe in future put on more specific row-based parents
+                classNames.overflowAnchorNone,
+
+                // workaround for Safari pushing content area extremely wide after returning from
+                // print-view. probably a good idea regardless, to circumvent 'auto' dimentions
+                classNames.minHeight0,
+
+                viewHeightLiquid && classNames.liquid,
+              )}
+              style={{
+                height: viewHeight,
+                aspectRatio: viewAspectRatio != null ? String(viewAspectRatio) : undefined,
+              }}
+            >
+              <ViewComponent {...viewProps} />
+              {pluginHooks.viewContainerAppends.map((append, i) => (
+                <Fragment key={i}>{append(props)}</Fragment>
+              ))}
+            </div>
+            {toolbarConfig.footer && (
+              <Toolbar
+                model={toolbarConfig.footer}
+                isHeader={false}
+                {...props.toolbarProps}
+              />
+            )}
+          </CustomRenderingContext.Provider>
+        </ViewOptionsContext.Provider>
+      </DateEnvContext.Provider>
+    </ViewContextType.Provider>
+  )
+}, {})

@@ -144,3 +144,41 @@ describe('resetOptions', () => {
     expect(calendar.el.hasAttribute('data-color-scheme')).toBe(false)
   })
 })
+
+describe('explicit option overrides', () => {
+  it('replaces class, content and mount hooks supplied by props and views', async () => {
+    const mounted: string[] = []
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth', initialDate: '2026-06-01',
+      eventClass: 'root', eventContent: () => 'root', eventDidMount: () => mounted.push('root'),
+      views: { dayGrid: { eventClass: 'view' } },
+    })
+    calendar.setOption('eventClass', 'setter')
+    calendar.setOption('eventContent', () => true)
+    calendar.setOption('eventDidMount', () => mounted.push('setter'))
+    calendar.addEvent({ title: 'actual', start: '2026-06-01' })
+    await waitForSettle()
+    const el = getEventEls(calendar.el)[0]
+    expect(el.classList.contains('setter')).toBe(true)
+    expect(el.classList.contains('root')).toBe(false)
+    expect(el.classList.contains('view')).toBe(false)
+    expect(el.textContent).toContain('actual')
+    expect(mounted).toEqual(['setter'])
+  })
+
+  it('keeps plugin buttons when removing developer buttons', () => {
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth',
+      plugins: [{ name: 'preset', optionDefaults: { buttons: { next: { text: 'Plugin' } } } }],
+      buttons: { next: { text: 'Override' } },
+    })
+    calendar.setOption('buttons', undefined)
+    expect(calendar.getOption('buttons')!.next!.text).toBe('Plugin')
+  })
+
+  it.each(['firstDay', 'weekends', 'eventDisplay'] as const)('keeps %s explicitly undefined', (key) => {
+    const calendar = initCalendar({ initialView: 'dayGridMonth', firstDay: 1, weekends: false, eventDisplay: 'block' })
+    calendar.setOption(key, undefined)
+    expect(calendar.getOption(key)).toBeUndefined()
+  })
+})

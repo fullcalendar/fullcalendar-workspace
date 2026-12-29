@@ -10,7 +10,7 @@ export type ResourceAction = Action |
     fetchId: string
     fetchRange: DateRange | null
   } |
-  { type: 'RECEIVE_RESOURCE_ERROR', error: Error, fetchId: string, fetchRange: DateRange | null } |
+  { type: 'RECEIVE_RESOURCE_ERROR', isThrown?: boolean, error: Error, fetchId: string, fetchRange: DateRange | null } |
   { type: 'ADD_RESOURCE', resourceHash: ResourceHash } | // use a hash because needs to accept children
   { type: 'REMOVE_RESOURCE', resourceId: string } |
   { type: 'SET_RESOURCE_PROP', resourceId: string, propName: string, propValue: any } |

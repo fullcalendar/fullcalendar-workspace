@@ -28,9 +28,17 @@ export function reduceEventStore(
   let eventSource = 'sourceId' in action ? eventSources[action.sourceId] : undefined
 
   switch (action.type) {
+    case 'IDLE':
+      // an option moved the dates, which isn't navigation: the new days get their occurrences, and those in
+      // the store stay as they are, a moved one too, also outside the dates now
+      if (action.datesMoved && dateProfile) {
+        return expandRecurring(eventStore, { kind: 'plain', range: dateProfile.activeRange }, context, 'all')
+      }
+      return eventStore
+
     case 'RECEIVE_EVENTS':
       return eventSource && eventSource.latestFetchId === action.fetchId
-        ? replaceSourceEvents(eventStore, eventSource, false, action.fetchRange, context)
+        ? replaceSourceEvents(eventStore, eventSource, false, dateProfile.activeRange, context)
         : eventStore
 
     case 'RESET_EVENT_SOURCE':

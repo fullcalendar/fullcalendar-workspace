@@ -46,6 +46,11 @@ export function reduceResourceSource(
 
   switch (action.type) {
 
+    case 'IDLE':
+      return action.datesMoved // by an option, once what was queued behind it has run
+        ? handleRangeChange(source, dateProfile.activeRange, options.refetchResourcesOnNavigate, context)
+        : source
+
     case 'PREV': // TODO: how do we track all actions that affect dateProfile :(
     case 'NEXT':
     case 'CHANGE_DATE':
@@ -59,7 +64,7 @@ export function reduceResourceSource(
         return source
       }
 
-      source = receiveFetch(source, action.fetchRange)
+      source = receiveFetch(source, action.type === 'RECEIVE_RESOURCE_ERROR')
 
       return action.type === 'RECEIVE_RESOURCES'
         ? parseSourceResources(source, action.rawResources, action.mayBeEdited, resourceStore, context)
@@ -130,30 +135,39 @@ function fetchSource(
   let fetchId = guid()
 
   // results come back as actions
-  sourceDef.fetch(
-    {
-      resourceSource: source,
-      range: fetchRange,
-      context,
-    },
-    (res) => {
-      context.dispatch({
-        type: 'RECEIVE_RESOURCES',
-        fetchId,
-        fetchRange,
-        rawResources: res.rawResources,
-        mayBeEdited,
-      })
-    },
-    (error) => {
-      context.dispatch({
-        type: 'RECEIVE_RESOURCE_ERROR',
-        fetchId,
-        fetchRange,
-        error,
-      })
-    },
-  )
+  try {
+    sourceDef.fetch(
+      {
+        resourceSource: source,
+        range: fetchRange,
+        context,
+      },
+      (res) => {
+        context.dispatch({
+          type: 'RECEIVE_RESOURCES',
+          fetchId,
+          fetchRange,
+          rawResources: res.rawResources,
+          mayBeEdited,
+        })
+      },
+      (error) => {
+        receiveError(error)
+      },
+    )
+  } catch (error) {
+    receiveError(error, true)
+  }
 
-  return startFetch(source, fetchId)
+  return startFetch(source, fetchId, fetchRange)
+
+  function receiveError(error: Error, isThrown = false) {
+    context.dispatch({
+      type: 'RECEIVE_RESOURCE_ERROR',
+      fetchId,
+      fetchRange,
+      error,
+      isThrown,
+    })
+  }
 }

@@ -15,8 +15,8 @@ const customMergeFuncs = {
 }
 
 /*
-Between the user's own layers (the initial options, a view type's and its super type's, setOption), a
-button's options are replaced as a whole, as before: each layer is the user's later say
+Between the user's own layers (the initial options, a view type's and its super type's), a
+button's options merge one property at a time
 */
 const userLayerMergeFuncs = {
   buttons: mergeMaybePropsDepth1,
@@ -37,8 +37,8 @@ const BUTTON_MERGE_FUNCS = {
 
 // the `buttons` option: per button, per option
 export function mergeMaybeButtonInputs(buttons0: any, buttons1: any): any {
-  if (!buttons0) {
-    return buttons1
+  if (!buttons0 || !buttons1) {
+    return buttons1 || buttons0
   }
 
   return mergePropsWithFunc(buttons0, buttons1, mergeButtonInput)
@@ -101,6 +101,20 @@ export function mergeUserOptions(...optionSets: CalendarOptions[]): any {
   return mergeOptionSets(optionSets, userLayerMergeFuncs)
 }
 
+/*
+The developer's options with what setOption() gave since. A value given again replaces the earlier
+one, whatever kind of option it is. `buttons` is still per button, per property, as it always was
+*/
+export function replaceOptions(options: CalendarOptions, laterOptions: CalendarOptions): CalendarOptions {
+  let res = { ...options, ...laterOptions }
+
+  if (options.buttons && laterOptions.buttons) {
+    res.buttons = mergeMaybePropsDepth1(options.buttons, laterOptions.buttons)
+  }
+
+  return res
+}
+
 function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: string]: (...args: any[]) => any }): any {
   let dest = {}
 
@@ -109,8 +123,8 @@ function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: st
       if (name in dest) {
         const mergeFunc = customFuncs[name] || (
           classNamesRe.test(name) ? joinFuncishClassNames :
-          contentRe.test(name) ? mergeContentInjectors :
-          lifecycleRe.test(name) ? mergeLifecycleCallbacks : undefined
+            contentRe.test(name) ? mergeContentInjectors :
+              lifecycleRe.test(name) ? mergeLifecycleCallbacks : undefined
         )
         dest[name] = mergeFunc
           ? mergeFunc(dest[name], options[name], name)
@@ -159,7 +173,7 @@ export function joinFuncishClassNames(
 
 export function mergeContentInjectors(
   contentGenerator0: ContentGenerator<any>, // fallback
-  contentGenerator1: ContentGenerator<any>
+  contentGenerator1: ContentGenerator<any>,
 ): ContentGenerator<any> {
   if (typeof contentGenerator1 === 'function') {
     return (renderProps: any) => {
@@ -183,7 +197,7 @@ export function mergeContentInjectors(
 
 export function mergeLifecycleCallbacks(
   fn0: (...args: any[]) => any, // called first
-  fn1: (...args: any[]) => any
+  fn1: (...args: any[]) => any,
 ): (...args: any[]) => any {
   if (fn0 && fn1) {
     return (...args: any[]) => {

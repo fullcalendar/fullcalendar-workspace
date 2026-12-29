@@ -293,7 +293,7 @@ describe('refetchResourcesOnNavigate', () => {
   })
 })
 
-it.fails('ignores a late resource response after navigating back to the original week', async () => {
+it('ignores a late resource response after navigating back to the original week', async () => {
   const held = createHeldFetch((call) => [{ id: 'room', title: call === 2 ? 'Week B' : 'Week A' }])
   const calendar = initCalendar({
     initialView: 'resourceTimelineWeek',
@@ -310,4 +310,36 @@ it.fails('ignores a late resource response after navigating back to the original
   await waitForSettle()
   await held.release(2)
   expect(getTimelineResourceTitles(calendar.el)).toEqual(['Week A'])
+})
+
+describe('resource request lifecycle', () => {
+  it('deduplicates pending weeks and requests the new range after an option change', async () => {
+    const held = createHeldFetch((call) => [{ id: 'room', title: String(call) }])
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineWeek', initialDate: '2026-01-05',
+      refetchResourcesOnNavigate: true, resources: held.fetch,
+    })
+    calendar.gotoDate('2026-01-06')
+    expect(held.heldCallNums).toEqual([1])
+    calendar.setOption('weekends', false)
+    expect(held.heldCallNums).toEqual([1, 2])
+    await held.release(2)
+    await held.release(1)
+    expect(getTimelineResourceTitles(calendar.el)).toEqual(['2'])
+  })
+
+  it('retries a failed request and recovers from a throwing resources function', () => {
+    const loading = vi.fn()
+    const resources = vi.fn((_info, accept) => accept([]))
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineWeek', initialDate: '2026-01-05',
+      refetchResourcesOnNavigate: true, resources, loading,
+    })
+    loading.mockClear()
+    resources.mockImplementationOnce(() => { throw new Error('offline') })
+    expect(() => calendar.next()).toThrow('offline')
+    expect(loading.mock.calls).toEqual([[true], [false]])
+    calendar.gotoDate('2026-01-13')
+    expect(resources).toHaveBeenCalledTimes(3)
+  })
 })

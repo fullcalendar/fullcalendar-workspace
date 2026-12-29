@@ -1,10 +1,10 @@
 import { memoize, memoizeObjArg } from '../util/memoize'
 import { Action } from './actions'
 import { DateEnv } from '../datelib/env'
-import { PlainMs } from '../datelib/marker'
+import { addDays, PlainMs } from '../datelib/marker'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
-import { isPropsEqualShallow } from '../util/object'
+import { isInputEqual, isPropsEqualShallow } from '../util/object'
 import { getDateProfileAnchor } from '../date-profile/steps'
 import { DateProfile, DateProfileGenerator, DateProfileGeneratorProps, RenderRangeBuilder, buildDateProfileGenerator } from '../date-profile/DateProfileGenerator'
 import { reduceViewType } from './reducers/view-type'
@@ -142,7 +142,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   const optionsRefiner = createOptionsRefinerCache()
 
   let isDrainingActionQueue = false
-  let actionQueue: Action[] = []
+  let actionQueue: (Action & { handler?: unknown })[] = []
+  let datesMoved = false
 
   /*
   Side effects that users or other objects can observe (callbacks, bindings). They run after the
@@ -163,6 +164,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   let isControllerDetached = false
 
   let optionOverrides: CalendarOptions = {}
+  let reducedOptionOverrides = optionOverrides
   let listeners: CalendarStoreListener[] = []
 
   let state: CalendarDataManagerState // internal state
@@ -204,25 +206,28 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     if (!isMounted) {
       isMounted = true
       isInCommit = true // before anything that might drain, like the timer catching up
-      nowTimer.start()
-      // binds initially (vanilla), or rebinds after unmount() unless another calendar took it
-      syncController(
-        isMountGated ? committedController : data.calendarOptions.controller,
-      )
+      try {
+        nowTimer.start()
+        // binds initially (vanilla), or rebinds after unmount() unless another calendar took it
+        syncController(
+          isMountGated ? committedController : data.calendarOptions.controller,
+        )
 
-      flushEffects()
+        flushEffects()
 
-      // changes made while not mounted. A committed render that picked them up already shows them,
-      // like the one that shows an <Activity> again, so only a change since that commit needs another.
-      // Not since the latest render: React may have discarded that one
-      const heldActions = pendingActions
-      if (heldActions.length) {
-        pendingActions = []
-        if (data !== committedData) {
-          notify(heldActions, true)
+        // changes made while not mounted. A committed render that picked them up already shows them,
+        // like the one that shows an <Activity> again, so only a change since that commit needs another.
+        // Not since the latest render: React may have discarded that one
+        const heldActions = pendingActions
+        if (heldActions.length) {
+          pendingActions = []
+          if (data !== committedData) {
+            notify(heldActions, true)
+          }
         }
+      } finally {
+        isInCommit = false
       }
-      isInCommit = false
     }
   }
 
@@ -250,8 +255,11 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     if (effectQueue.length && !isDrainingActionQueue) {
       const wasInCommit = isInCommit
       isInCommit = true
-      drainActionQueue()
-      isInCommit = wasInCommit
+      try {
+        drainActionQueue()
+      } finally {
+        isInCommit = wasInCommit
+      }
     }
   }
 
@@ -318,43 +326,84 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   function drainActionQueue(isRendering = false) {
     const isInit = !state
     const actionsComplete: Action[] = [] // non-idle
+    const errors: unknown[] = []
+    const canRunEffects = !isRendering && (isMounted || !isMountGated)
 
     isDrainingActionQueue = true
 
-    // a mount-gated calendar holds effects while not mounted, e.g. ones a render that never committed
-    // queued, until a later fetch drains here
-    const canRunEffects = !isRendering && (isMounted || !isMountGated)
+    try {
+      // effects run after the reduction that queued them, and may dispatch more actions
+      while (actionQueue.length || datesMoved || (canRunEffects && effectQueue.length)) {
+        if (actionQueue.length || datesMoved) {
+          let action = actionQueue.shift()
+          // the queue has run, with what replaced or fetched sources: those left catch up with the dates
+          if (!action) {
+            action = { type: 'IDLE', datesMoved: true }
+            datesMoved = false
+          }
 
-    // effects run after the reduction that queued them, and may dispatch more actions
-    while (actionQueue.length || (canRunEffects && effectQueue.length)) {
-      if (actionQueue.length) {
-        const action = actionQueue.shift()
+          const queuedActions = actionQueue.slice()
+          const effectCnt = effectQueue.length
+          const givenOptionOverrides = optionOverrides // a callback in the reduction may give others
+          const eventTimeZone = calendarApi._eventTimeZone
+          const restoreOptions = optionsRefiner.save()
 
-        ;({ state, data } = reduce(state, data, action))
+          try {
+            ({ state, data } = reduce(state, data, action))
+          } catch (error) {
+            // the action is dropped with what its reduction queued, but for the answers of sources, which
+            // one that's still waiting takes. The queue and the options are those before it
+            actionQueue = queuedActions.concat(
+              actionQueue.filter((queuedAction) => 'fetchId' in queuedAction && !queuedActions.includes(queuedAction)),
+            )
+            effectQueue.length = effectCnt
+            optionOverrides = reducedOptionOverrides
+            calendarApi._eventTimeZone = eventTimeZone
+            restoreOptions()
+            if (data) {
+              emitter.setOptions(data.options)
+            }
+            if (action.type === 'RECEIVE_EVENTS') {
+              actionQueue.unshift({ ...action, type: 'RECEIVE_EVENT_ERROR', error }) // its source isn't left waiting
+            }
+            errors.push(error)
+            continue
+          }
 
-        for (const liveApis of calendarApi._liveApis) {
-          liveApis.sync(data)
-        }
+          reducedOptionOverrides = givenOptionOverrides
 
-        // outside React, the reduced data is what renders. React's CalendarInner syncs on commit
-        if (!isMountGated && isMounted) {
-          syncController(data.calendarOptions.controller)
-        }
+          if ('isThrown' in action && action.isThrown) { // by a source's fetch, which the reduction went on without
+            errors.push(action.error)
+          }
 
-        if (action.type !== 'IDLE') {
-          actionsComplete.push(action)
-        }
-      } else {
-        const effects = effectQueue
-        effectQueue = []
+          for (const liveApis of calendarApi._liveApis) {
+            liveApis.sync(data)
+          }
 
-        for (const effect of effects) {
-          effect()
+          // outside React, the reduced data is what renders. React's CalendarInner syncs on commit
+          if (!isMountGated && isMounted) {
+            syncController(data.calendarOptions.controller)
+          }
+
+          if (action.type !== 'IDLE') {
+            actionsComplete.push(action)
+          }
+        } else {
+          const effects = effectQueue
+          effectQueue = []
+
+          for (const effect of effects) {
+            try {
+              effect()
+            } catch (error) {
+              errors.push(error) // the rest still run
+            }
+          }
         }
       }
+    } finally {
+      isDrainingActionQueue = false // whatever else throws, or nothing would run again
     }
-
-    isDrainingActionQueue = false
 
     for (const liveApis of calendarApi._liveApis) {
       liveApis.settle()
@@ -362,6 +411,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
     if (!isInit && !isRendering && actionsComplete.length) {
       deliverDataChange(actionsComplete)
+    }
+
+    if (errors.length) {
+      throw errors[0] // to the caller, after the rest of the queue ran
     }
   }
 
@@ -424,7 +477,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let nowDate = reduceNowDate(optionsData)
 
     // 4. current date, date profile
-    let { currentDate, dateProfile } = reduceDates(
+    let { currentDate, dateProfile, datesMovedByOption } = reduceDates(
       prevState, prevData, action, optionsData, currentViewData, nowDate,
     )
 
@@ -451,14 +504,19 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // 8. plugin slices
     reducePluginSlices(prevState, action, optionsData, calendarContext, newState, derived)
 
-    // 9. loading transition (checkpoint: queues the deferred `loading` callback)
-    captureLoading(prevState, newState, calendarContext)
-
-    // 10. CalendarData
+    // 9. CalendarData
     let newData = buildData(optionsData, currentViewData, derived, newState, currentDate, dateProfile, nowDate)
 
-    // 11. late stage: time zone change, option change handlers (checkpoint: runs the handlers)
-    reduceLate(prevData, optionsData, dateProfile, newState, newData)
+    // 10. time zone change (writes into the new state and data)
+    reduceNewTimeZone(prevData, optionsData, dateProfile, newState, newData)
+
+    // 11. loading transition, which a time zone's refetch is part of (checkpoint: queues the deferred
+    // `loading` callback)
+    captureLoading(prevState, newState, calendarContext)
+
+    // 12. option change handlers (checkpoint: runs them)
+    runChangeHandlers(prevData, optionsData, newData)
+    datesMoved = datesMoved || datesMovedByOption
 
     return { state: newState, data: newData }
   }
@@ -512,6 +570,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       ? reduceCurrentDate(prevState.currentDate, action)
       : getInitialDate(optionsData.calendarOptions, optionsData.dateEnv, nowManager)
 
+    let datesMovedByOption = false
     let dateProfile: DateProfile
     if (!prevState) {
       dateProfile = currentViewData.dateProfileGenerator.build(currentDate, nowDate)
@@ -521,7 +580,13 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       if (prevData && prevData.dateProfileGenerator !== currentViewData.dateProfileGenerator) {
         dateProfile = currentViewData.dateProfileGenerator.build(currentDate, nowDate)
       }
+      let builtProfile = dateProfile // the previous, or rebuilt because an option changed the generator
       dateProfile = reduceDateProfile(dateProfile, action, currentDate, nowDate, currentViewData.dateProfileGenerator)
+
+      // by an option, not by this action navigating, which fetches and expands in its own reduction. By
+      // value: an option may rebuild the generator without moving anything. Either range may be missing
+      datesMovedByOption = dateProfile === builtProfile &&
+        !isInputEqual(dateProfile.activeRange, prevState.dateProfile.activeRange)
 
       // a new day, and nothing rebuilt the profile: a now-dependent validRange may have moved
       if (dateProfile === prevState.dateProfile && nowDate !== prevState.nowDate) {
@@ -537,7 +602,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       currentDate = dateProfile.currentRange.start
     }
 
-    return { currentDate, dateProfile }
+    return { currentDate, dateProfile, datesMovedByOption }
   }
 
   /*
@@ -597,12 +662,19 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       : createEmptyEventStore()
 
     let isEventsLoading = computeEventSourcesLoading(eventSources)
-    // initially the same empty store, which the next reduction keeps instead of swapping in an equal one
-    let renderableEventStore = !prevState
-      ? eventStore
-      : (isEventsLoading && !currentViewData.options.progressiveEventRendering)
-        ? (prevState.renderableEventStore || eventStore)
-        : eventStore
+    let renderableEventStore = eventStore
+    if (prevState && isEventsLoading && !currentViewData.options.progressiveEventRendering) {
+      renderableEventStore = prevState.renderableEventStore
+      let range = prevState.dateProfile.activeRange
+      // Keep the adjacent occurrences the old renderer showed while waiting. Only extend the
+      // frozen display snapshot, once per wait, without losing edits or exposing extra API events.
+      if (range && !computeEventSourcesLoading(prevState.eventSources)) {
+        renderableEventStore = expandRecurring(renderableEventStore, {
+          kind: 'plain',
+          range: { start: addDays(range.start, -1), end: addDays(range.end, 1) },
+        }, calendarContext, 'all')
+      }
+    }
 
     return { eventSources, eventStore, renderableEventStore }
   }
@@ -714,18 +786,15 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   /*
   After the data is built: a change of `timeZone` or `eventTimeZone` refetches (per source, as in stage 5), reads
   the given events again if their zone changed, and expands the recurring events again, since the view's dates
-  are other moments now, writing into the new state and data. Then the change handlers of the options that changed run with
-  the new data (getCurrentData() still returns the previous), each handler once
+  are other moments now, writing into the new state and data.
   */
-  function reduceLate(
+  function reduceNewTimeZone(
     prevData: CalendarData | undefined,
     optionsData: CalendarOptionsData,
     dateProfile: DateProfile,
     newState: CalendarDataManagerState,
     newData: CalendarData,
   ) {
-    let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
-
     if (prevData) {
       let { timeZone, eventTimeZone } = optionsData.calendarOptions
       let isNewTimeZone = prevData.calendarOptions.timeZone !== timeZone ||
@@ -750,7 +819,17 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           ? newData.eventStore
           : expand(renderableEventStore)
       }
+    }
+  }
 
+  // Each handler runs once with the new data. getCurrentData() still returns the previous data.
+  function runChangeHandlers(
+    prevData: CalendarData | undefined,
+    optionsData: CalendarOptionsData,
+    newData: CalendarData,
+  ) {
+    if (prevData) {
+      let changeHandlers = optionsData.pluginHooks.optionChangeHandlers
       let calledHandlers = []
 
       for (let optionName of optionsRefiner.changedCalendarOptionNames) {
@@ -760,6 +839,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           calledHandlers.push(changeHandler)
           let { calendarOptions } = optionsData
 
+          // Cancel the previous plan for this option. The handler compares against installed sources.
+          actionQueue = actionQueue.filter((queued) => queued.handler !== changeHandler)
+          let queuedCnt = actionQueue.length
           changeHandler( // refined, unless it's a data option, which isn't
             optionName in calendarOptions
               ? calendarOptions[optionName]
@@ -767,6 +849,9 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
             newData,
             optionsRefiner.forcedCalendarOptionNames,
           )
+          for (let queued of actionQueue.slice(queuedCnt)) {
+            queued.handler = changeHandler
+          }
         }
       }
     }
