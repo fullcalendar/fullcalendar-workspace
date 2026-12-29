@@ -78,9 +78,7 @@ export function sliceEventStore(
   }
 
   // With a threshold, timed events are already projected onto civil days before clipping.
-  function frameFor(def: EventDef) {
-    return !def.allDay && !nextDayThreshold && timedWindow ? timedWindow : framingRange
-  }
+  const timedFrame = !nextDayThreshold && timedWindow ? timedWindow : framingRange
 
   for (let instanceId in instances) {
     let instance = instances[instanceId]
@@ -108,10 +106,20 @@ export function sliceEventStore(
       }
     }
 
-    const slicedRange = intersectRanges(normalRange, frameFor(def))
+    const slicedRange = intersectRanges(normalRange, def.allDay ? framingRange : timedFrame)
 
     if (slicedRange) {
       if (ui.display === 'inverse-background') {
+        // Invert the group in a single time scale regardless of definition order.
+        // A whole edge day covers its overnight hours too.
+        if (def.allDay && timedFrame !== framingRange) {
+          if (slicedRange.start === framingRange.start) {
+            slicedRange.start = timedFrame.start
+          }
+          if (slicedRange.end === framingRange.end) {
+            slicedRange.end = timedFrame.end
+          }
+        }
         if (def.groupId) {
           inverseBgByGroupId[def.groupId].push(slicedRange)
         } else {
@@ -125,7 +133,8 @@ export function sliceEventStore(
           kind,
           range: slicedRange,
           isStart: normalRange.start === slicedRange.start && (!window || actual.start >= window.start),
-          isEnd: normalRange.end === slicedRange.end && (!window || actual.end <= window.end),
+          isEnd: normalRange.end === slicedRange.end
+            && (!window || window.end <= framingRange.end || actual.end <= window.end),
         })
       }
     }
@@ -134,13 +143,13 @@ export function sliceEventStore(
   for (let groupId in inverseBgByGroupId) { // BY GROUP
     let def = defByGroupId[groupId]
 
-    for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], frameFor(def))) {
+    for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], timedFrame)) {
       bg.push({ def, ui: uiByDefId[def.defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }
 
   for (let defId in inverseBgByDefId) {
-    for (let invertedRange of invertRanges(inverseBgByDefId[defId], frameFor(defs[defId]))) {
+    for (let invertedRange of invertRanges(inverseBgByDefId[defId], timedFrame)) {
       bg.push({ def: defs[defId], ui: uiByDefId[defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }

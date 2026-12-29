@@ -245,3 +245,31 @@ it('keeps the partial last group shaded when an inverse event touches only the f
   const third = getSlotEdgeX(calendar.el, 2)
   expectElAtX(fill, false, getSlotEdgeX(calendar.el, 1), third + (getSlotEdgeX(calendar.el, 3) - third) / 3, 3)
 })
+
+it('keeps the threshold end when only the start of the view is extended', async () => {
+  const eventDidMount = vi.fn()
+  initCalendar({
+    initialView: 'timeline', initialDate: '2026-04-01', duration: { months: 1 },
+    slotMinTime: '-02:00', nextDayThreshold: '09:00', slotDuration: { days: 1 }, eventDidMount,
+    events: [{ start: '2026-04-30T20:00', end: '2026-05-01T05:00' }],
+  })
+  await waitForSettle()
+  expect(eventDidMount.mock.calls[0][0].isEnd).toBe(true)
+})
+
+it.each([true, false])('inverts mixed overnight groups in one scale, all-day first %s', async (allDayFirst) => {
+  const group = { display: 'inverse-background', groupId: 'g' }
+  const events = [
+    { ...group, start: '2026-01-05' },
+    { ...group, start: '2026-01-06T13:00', end: '2026-01-07T02:00' },
+  ]
+  const calendar = initCalendar({
+    ...options, duration: { days: 2 }, slotDuration: { days: 1 }, slotPrecision: 'time',
+    slotMinTime: '-02:00', slotMaxTime: '26:00', events: allDayFirst ? events : events.reverse(),
+  })
+  await waitForSettle()
+  const fills = queryParts(calendar.el, 'backgroundEvent')
+  expect(fills).toHaveLength(1)
+  const start = getSlotEdgeX(calendar.el, 1)
+  expectElAtX(fills[0], false, start, (start + getSlotEdgeX(calendar.el, 2)) / 2, 3)
+})

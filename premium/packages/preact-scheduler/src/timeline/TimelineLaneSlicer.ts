@@ -144,7 +144,7 @@ function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayT
 function sliceRanges(eventRanges: EventRenderRange[], axis: Axis, business = false): TimelineSeg[] {
   return sliceEventRangesToSegs(eventRanges, (range, event) => {
     // Only geometry uses the projected dates. Hooks and more links keep the actual times.
-    if (!business && !event.def.allDay && axis[2].edgeHours) {
+    if (!business && axis[2].edgeHours && (!event.def.allDay || !event.instance)) {
       range = { start: projectEdgeTime(range.start, axis[2]), end: projectEdgeTime(range.end, axis[2]) }
     }
     return sliceTimelineRange(range, ...axis)
