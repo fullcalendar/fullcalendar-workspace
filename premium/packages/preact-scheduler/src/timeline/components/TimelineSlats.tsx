@@ -47,6 +47,7 @@ export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsPro
           <TimelineSlatCell
             key={slot.key}
             date={slot.date}
+            activeDate={slot.activeDate}
             start={slot.range?.start}
             dateProfile={props.dateProfile}
             tDateProfile={tDateProfile}

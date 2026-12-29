@@ -9,7 +9,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
-import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
+import { computeDateSlotCoverage, computeMsSlotCoverage } from './slot-coverage'
 
 export interface TimelineRange {
   // the point of this range is because it might be different than seg.eventRange.range
@@ -126,7 +126,17 @@ function sliceDateSelection(
 
 // on a timed axis, of moments
 function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateValueRange {
-  return buildFraming(axis[0], Boolean(nextDayThreshold), axis[2].isTimeScale ? axis[3].zone : undefined)
+  const [dateProfile, , tDateProfile, dateEnv] = axis
+  const framing = buildFraming(dateProfile, Boolean(nextDayThreshold), tDateProfile.isTimeScale ? dateEnv.zone : undefined)
+  const renderEnd = dateProfile.renderRange.end
+
+  // the axis was extended to the end of its last week, month or year: an event after the view's last
+  // day is not in the view
+  if (framing && !tDateProfile.isTimeScale && tDateProfile.normalizedRange.end > renderEnd) {
+    return { kind: 'plain', range: { start: framing.range.start as PlainMs, end: Math.min(framing.range.end, renderEnd) as PlainMs } }
+  }
+
+  return framing
 }
 
 function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayThreshold: Duration | null, axis: Axis) {
@@ -156,8 +166,8 @@ function sliceTimelineRange(
 
   // protect against when the span is entirely in an invalid date region
   if (
-    computeDateSnapCoverage(normalRange.start, tDateProfile, dateEnv)
-    < computeDateSnapCoverage(normalRange.end, tDateProfile, dateEnv)
+    computeDateSlotCoverage(normalRange.start, tDateProfile, dateEnv)
+    < computeDateSlotCoverage(normalRange.end, tDateProfile, dateEnv)
   ) {
     // intersect the footprint's range with the grid's range
     let slicedRange = intersectRanges(normalRange, tDateProfile.normalizedRange)
@@ -167,9 +177,9 @@ function sliceTimelineRange(
         startDate: slicedRange.start,
         endDate: slicedRange.end,
         isStart: slicedRange.start === normalRange.start
-          && isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator),
+          && (Boolean(tDateProfile.largeUnit) || isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator)),
         isEnd: slicedRange.end === normalRange.end
-          && isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator),
+          && (Boolean(tDateProfile.largeUnit) || isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator)),
       })
     }
   }

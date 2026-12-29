@@ -726,7 +726,7 @@ describe('timeline time slots', () => {
 })
 
 // #6925. With Tuesday hidden, Monday and Wednesday share the first slot.
-it.fails('places Thursday at the second two-day slot after a hidden Tuesday', async () => {
+it('places Thursday at the second two-day slot after a hidden Tuesday', async () => {
   const calendar = initCalendar({
     initialView: 'timeline',
     initialDate: '2026-01-05',

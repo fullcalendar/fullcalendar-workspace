@@ -1,7 +1,7 @@
-import { asRoughMs, CoordRange, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
+import { addDays, asRoughMs, CoordRange, DateProfileGenerator, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
-import { computeDateSnapCoverage, computeMsSlotCoverage } from './slot-coverage'
+import { computeDateSlotCoverage, computeMsSlotCoverage, shownBefore } from './slot-coverage'
 import { TimelineRange } from './TimelineLaneSlicer'
 
 /*
@@ -116,9 +116,7 @@ export function dateToCoord( // pixels
     return msToCoord(dateEnv.zone.toZoned(date), tDateProfile, slotWidth)
   }
 
-  let snapCoverage = computeDateSnapCoverage(date, tDateProfile, dateEnv)
-  let slotCoverage = snapCoverage / tDateProfile.snapsPerSlot
-  return slotCoverage * slotWidth
+  return computeDateSlotCoverage(date, tDateProfile, dateEnv) * slotWidth
 }
 
 // for timed axes only
@@ -201,61 +199,106 @@ export function computeTimelineHitData(
   isRtl: boolean,
   tDateProfile: TimelineDateProfile,
   dateEnv: DateEnv,
+  generator: DateProfileGenerator,
 ): TimelineHitData | null {
   const x = isRtl ? canvasWidth - positionLeft : positionLeft
   const slatIndex = Math.floor(x / slotWidth)
   const slatLeft = slatIndex * slotWidth
   const partial = (x - slatLeft) / slotWidth
-  const localSnapIndex = Math.floor(partial * tDateProfile.snapsPerSlot)
-  const snap = computeSnapRange(slatIndex, localSnapIndex, tDateProfile, dateEnv)
-
+  const snap = slotToSnap(slatIndex, Math.max(0, partial), tDateProfile, generator, dateEnv)
   if (!snap) {
     return null
   }
 
-  const snapWidth = slotWidth / tDateProfile.snapsPerSlot
-  const startCoord = slatIndex * slotWidth + (snapWidth * localSnapIndex)
-  const endCoord = startCoord + snapWidth
+  const snapWidth = slotWidth / snap.of
+  const startCoord = slatLeft + snapWidth * snap.start
+  const endCoord = startCoord + snapWidth * (snap.end - snap.start)
   const left = isRtl ? canvasWidth - endCoord : startCoord
   const right = isRtl ? canvasWidth - startCoord : endCoord
 
   return {
     slatIndex,
     dateSpan: {
-      ...snap,
+      ...snap.range,
       allDay: !tDateProfile.isTimeScale,
     },
     rect: { left, right },
   }
 }
 
-/*
-The dates of a single snap-cell, for hit-detection: moments on a timed axis, otherwise readings.
-Returns null when the snap has no real span (e.g. the tail of a slot truncated by a DST
-transition, which renders at full width but represents a shorter real duration).
-*/
-export function computeSnapRange(
-  slatIndex: number,
-  localSnapIndex: number, // the snap # relative to start of slat
-  tDateProfile: TimelineDateProfile,
-  dateEnv: DateEnv,
-): DateValueRange | null {
-  const { snapDuration } = tDateProfile
-  const slot = tDateProfile.slots[slatIndex]
+export interface TimelineSnap {
+  range: DateValueRange
+  start: number
+  end: number
+  of: number
+}
 
+// The date span under the pointer and its corresponding fraction of the slot.
+export function slotToSnap(
+  index: number,
+  fraction: number,
+  axis: TimelineDateProfile,
+  generator: DateProfileGenerator,
+  dateEnv: DateEnv,
+): TimelineSnap | null {
+  const { snapDuration, snapsPerSlot, dayBounds: bounds } = axis
+  const slot = axis.slots[index]
   if (!slot) {
     return null
   }
-
+  let step = Math.floor(fraction * snapsPerSlot)
+  const cell = { start: step, end: step + 1, of: snapsPerSlot }
   if (slot.range) {
     const snapMs = asRoughMs(snapDuration)
-    const start = slot.range.start + localSnapIndex * snapMs as ZonedMs
+    const start = slot.range.start + step * snapMs as ZonedMs
     const end = Math.min(start + snapMs, slot.range.end) as ZonedMs
-
-    return start < end ? { kind: 'zoned', range: { start, end } } : null
+    return start < end ? { range: { kind: 'zoned', range: { start, end } }, ...cell } : null
   }
 
-  const start = dateEnv.add(slot.date, multiplyDuration(snapDuration, localSnapIndex))
+  if (!bounds || slot.activeDate == null) {
+    return null
+  }
 
-  return { kind: 'plain', range: { start, end: dateEnv.add(start, snapDuration) } }
+  const { days } = slot
+  let start: PlainMs
+  let end: PlainMs
+  if (days) {
+    cell.of = axis.usesVisibleDayGroups ? axis.slotDuration.days : days.length
+    const pointed = days[Math.floor(fraction * cell.of)]
+    if (pointed == null || pointed < bounds.start || pointed >= bounds.end) {
+      return null
+    }
+    if (axis.usesVisibleDayGroups) {
+      const from = Math.floor(fraction * cell.of / snapDuration.days) * snapDuration.days
+      start = days[from]
+      end = addDays(days[Math.min(from + snapDuration.days, days.length) - 1], 1)
+    } else {
+      step = Math.floor((pointed - slot.date) / (86400000 * snapDuration.days))
+      start = addDays(slot.date, step * snapDuration.days)
+      end = addDays(start, snapDuration.days)
+    }
+  } else {
+    start = dateEnv.add(slot.date, multiplyDuration(snapDuration, step))
+    end = dateEnv.add(start, snapDuration)
+  }
+
+  const cutStart = Math.max(start, bounds.start) as PlainMs
+  const cutEnd = Math.min(end, bounds.end, slot.endDate) as PlainMs
+  if (days) {
+    cell.start = shownBefore(days, cutStart)
+    cell.end = shownBefore(days, cutEnd)
+  } else if (cutStart !== start || cutEnd !== end) {
+    cell.of = 1
+    cell.start = computeDateSlotCoverage(cutStart, axis, dateEnv) - index
+    cell.end = computeDateSlotCoverage(cutEnd, axis, dateEnv) - index
+    if (fraction < cell.start || fraction >= cell.end) {
+      return null
+    }
+  }
+
+  start = cutStart
+  while (start < cutEnd && generator.isHiddenDay(start)) {
+    start = addDays(start, 1)
+  }
+  return start < cutEnd ? { range: { kind: 'plain', range: { start, end: cutEnd } }, ...cell } : null
 }

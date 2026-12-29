@@ -17,12 +17,16 @@ from its moment, since a repeated hour has two slots with the same `date`
 export function useSlotMeta(
   date: PlainMs,
   start: ZonedMs | undefined,
+  activeDate: PlainMs | null | undefined,
   { dateProfile, todayRange, nowDate, nowMs }: SlotMetaProps,
 ): DateMeta {
   const dateEnv = useDateEnv()
 
   return useMemo(() => {
     const dateMeta = getDateMeta(date, dateEnv, dateProfile, todayRange)
+    if (activeDate !== undefined) {
+      dateMeta.isDisabled = activeDate === null
+    }
     const nowDiff = start == null ? date - nowDate : start - nowMs
 
     return {
@@ -31,5 +35,5 @@ export function useSlotMeta(
       isPast: !dateMeta.isDisabled && nowDiff < 0,
       isFuture: !dateMeta.isDisabled && nowDiff > 0,
     }
-  }, [date, start, dateEnv, dateProfile, todayRange, nowDate, nowMs])
+  }, [date, start, activeDate, dateEnv, dateProfile, todayRange, nowDate, nowMs])
 }

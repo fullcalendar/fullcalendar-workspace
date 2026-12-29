@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from 'vitest'
+import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
+import { TimelineModel } from '../lib/models/timeline'
+import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { getEventEls } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
+import { expectElAtX, getSlotDates, getSlotEdgeX, getSlotHeaderDates } from '../lib/models/timeline-layout'
+
+const options = {
+  initialView: 'timeline', firstDay: 1,
+  initialDate: '2026-01-05', duration: { days: 14 }, weekends: false,
+}
+
+describe('whole-day timeline slots', () => {
+  for (const direction of ['ltr', 'rtl'] as const) {
+    it('pairs Friday with Monday independently of snapDuration in ' + direction, async () => {
+      const calendar = initCalendar({
+        ...options, slotDuration: { days: 2 }, direction,
+        events: [
+          { id: 'friday', start: '2026-01-09' },
+          { id: 'monday', start: '2026-01-12' },
+          { id: 'saturday', start: '2026-01-10' },
+        ],
+      })
+      const dates = ['05', '07', '09', '13', '15'].map((day) => '2026-01-' + day)
+      for (const snap of [undefined, { days: 1 }, { hours: 12 }]) {
+        calendar.setOption('snapDuration', snap)
+        await waitForSettle()
+        expect(getSlotDates(calendar.el)).toEqual(dates)
+        expect(getSlotHeaderDates(calendar.el)).toEqual(dates)
+        const x = getSlotEdgeX(calendar.el, 2)
+        const y = getSlotEdgeX(calendar.el, 3)
+        const rtl = direction === 'rtl'
+        expectElAtX(getEventEls(calendar.el, 'friday')[0], rtl, x, (x + y) / 2, 3)
+        expectElAtX(getEventEls(calendar.el, 'monday')[0], rtl, (x + y) / 2, y, 3)
+        expect(getEventEls(calendar.el, 'saturday')).toHaveLength(0)
+      }
+    })
+  }
+
+  it('retains calendar spans for seven days without rounding Wednesday to a week', async () => {
+    const calendar = initCalendar({
+      ...options, slotDuration: { days: 7 }, events: [{ start: '2026-01-07' }],
+    })
+    await waitForSettle()
+    expect(getSlotDates(calendar.el)).toEqual(['2026-01-05', '2026-01-12'])
+    const start = getSlotEdgeX(calendar.el, 0)
+    const day = (getSlotEdgeX(calendar.el, 1) - start) / 5
+    expectElAtX(getEventEls(calendar.el)[0], false, start + 2 * day, start + 3 * day, 3)
+  })
+})
+
+for (const direction of ['ltr', 'rtl'] as const) {
+  it('picks visible days and rejects last-column padding in ' + direction, async () => {
+    const dateClick = vi.fn()
+    const calendar = initCalendar({
+      ...options, direction, dateClick, duration: { days: 9 },
+      slotDuration: { days: 2 }, snapDuration: { days: 1 },
+    })
+    await waitForSettle()
+    const timeline = new TimelineModel(calendar.el)
+    for (const index of [2, 3]) {
+      const { y } = timeline.pointForSlot(index)
+      const start = getSlotEdgeX(calendar.el, index)
+      const width = getSlotEdgeX(calendar.el, index + 1) - start
+      for (const fraction of [0.25, 0.75]) {
+        await pointer.click({ x: start + width * fraction, y })
+        await waitForSettle()
+      }
+    }
+    expect(dateClick.mock.calls.map(([info]) => info.dateStr)).toEqual(['2026-01-09', '2026-01-12', '2026-01-13'])
+  })
+
+  it('accepts only in-view dates of a last week in ' + direction, async () => {
+    const select = vi.fn()
+    const calendar = initCalendar({
+      initialView: 'timeline', initialDate: '2026-03-01', firstDay: 0, direction,
+      duration: { months: 1 }, slotDuration: { weeks: 1 }, selectable: true, select,
+    })
+    await waitForSettle()
+    const { y } = new TimelineModel(calendar.el).pointForSlot(4)
+    const start = getSlotEdgeX(calendar.el, 4)
+    const width = getSlotEdgeX(calendar.el, 5) - start
+    for (const fraction of [0.2, 0.8]) {
+      await pointer.click({ x: start + width * fraction, y })
+      await waitForSettle()
+    }
+    expect(select).toHaveBeenCalledOnce()
+    expect(select.mock.calls[0][0]).toMatchObject({ startStr: '2026-03-29', endStr: '2026-04-01' })
+  })
+}

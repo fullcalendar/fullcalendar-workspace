@@ -41,7 +41,7 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
   // giving 'month' for a 3-day view
   // workaround: to infer day, do NOT time
 
-  let dateMeta = useSlotMeta(cell.date, cell.start, props)
+  let dateMeta = useSlotMeta(cell.date, cell.start, cell.activeDate, props)
   let hasNavLink = options.navLinks && !dateMeta.isDisabled && (cell.rowUnit && cell.rowUnit !== 'time')
   let isTime = tDateProfile.isTimeScale && !props.rowLevel // HACK: faulty way of determining this
 
@@ -161,7 +161,7 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
               // not tabbable because parent is aria-hidden
               ? buildNavLinkAttrs(
                 context,
-                cell.date,
+                cell.activeDate ?? cell.date,
                 cell.rowUnit,
                 undefined,
                 /* isTabbable = */ false,

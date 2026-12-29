@@ -1,7 +1,7 @@
 import { BaseOptionsRefined } from '@fullcalendar/core/protected-api'
 import { Duration, DateTimeFormatPartWithWeek } from '@fullcalendar/preact/public-api'
 import {
-  config, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, PlainMs,
+  config, intersectRanges, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, PlainMs,
   startOfDay, createDuration, DateEnv, diffWholeDays, asRoughMs, createFormatter, greatestDurationDenominator,
   asRoughMinutes, padStart, asRoughSeconds, DateRange, isInt, DateProfileGenerator,
   computeMajorUnit,
@@ -28,7 +28,9 @@ export interface TimelineDateProfile {
   normalizedRange: DateRange // snaps to unit. adds in slotMinTime/slotMaxTime
   timeWindowMs: number
   slots: TimelineSlot[] // the visible ones
-  snapDiffToIndex: number[] // only used by the civil day-axis coverage path. empty for timed axes
+  dayBounds?: DateRange | null // active dates clipped to the view
+  usesVisibleDayGroups?: boolean
+  snapDiffToIndex: number[] // for single and fractional day slots
   snapCnt: number
   slotCnt: number
   cellRows: TimelineHeaderCellData[][]
@@ -37,6 +39,9 @@ export interface TimelineDateProfile {
 export interface TimelineSlot {
   key: string // for React and the virtualizers
   date: PlainMs
+  endDate?: PlainMs // exclusive, day axes only
+  activeDate?: PlainMs | null // first pickable date, for hooks and nav links
+  days?: PlainMs[] // visible dates in a multi-day slot
   range?: ZonedRange // its moments. Only on timed axes, where the same `date` can come twice
   isMajor: boolean
 }
@@ -45,6 +50,7 @@ export interface TimelineHeaderCellData {
   key: string // rowUnit + the slot's key
 
   date: PlainMs
+  activeDate?: PlainMs | null
   start?: ZonedMs // the moment. only on timed axes
   isMajor: boolean
   text: string
@@ -126,14 +132,6 @@ export function buildTimelineDateProfile(
 
   tDateProfile.largeUnit = largeUnit
 
-  /*
-  console.log('label interval =', timelineView.labelInterval.humanize())
-  console.log('slot duration =', timelineView.slotDuration.humanize())
-  console.log('header formats =', timelineView.headerFormats)
-  console.log('isTimeScale', timelineView.isTimeScale)
-  console.log('largeUnit', timelineView.largeUnit)
-  */
-
   let rawSnapDuration = allOptions.snapDuration
   let snapDuration
   let snapsPerSlot
@@ -144,7 +142,7 @@ export function buildTimelineDateProfile(
     // ^ TODO: warning if not whole?
   }
 
-  if (snapsPerSlot == null) {
+  if (!snapsPerSlot || (!tDateProfile.isTimeScale && !isInt(snapDuration.days))) {
     snapDuration = tDateProfile.slotDuration
     snapsPerSlot = 1
   }
@@ -158,7 +156,7 @@ export function buildTimelineDateProfile(
 
   // TODO: why not use normalizeRange!?
   let normalizedStart = normalizeDate(dateProfile.renderRange.start, tDateProfile, dateEnv)
-  let normalizedEnd = normalizeDate(dateProfile.renderRange.end, tDateProfile, dateEnv)
+  let normalizedEnd = dateProfile.renderRange.end
 
   // apply slotMinTime/slotMaxTime
   // TODO: View should be responsible.
@@ -180,6 +178,7 @@ export function buildTimelineDateProfile(
   })
 
   if (tDateProfile.isTimeScale) {
+    tDateProfile.snapDiffToIndex = []
     tDateProfile.slots = buildTimeAxis(
       buildDayWindows(tDateProfile.normalizedRange, timeWindowMs),
       tDateProfile.slotDuration,
@@ -187,47 +186,86 @@ export function buildTimelineDateProfile(
       isDateVisible,
     ).map((range) => buildSlot(String(range.start), dateEnv.zone.toPlain(range.start), range))
   } else {
-    tDateProfile.slots = []
-
-    for (let date = normalizedStart; date < normalizedEnd; date = dateEnv.add(date, tDateProfile.slotDuration)) {
-      if (isDateVisible(date)) {
-        tDateProfile.slots.push(buildSlot(markerKey(date), date))
-      }
-    }
+    buildDaySlots(tDateProfile, dateProfile, dateEnv, dateProfileGenerator, buildSlot)
   }
 
-  if (tDateProfile.isTimeScale) {
-    // visible slots are the authority for timed-axis geometry. a DST-transition day is not
-    // necessarily divisible by slotDuration, so slotCnt must NOT be derived from snap counts
-    tDateProfile.snapDiffToIndex = [] // only consulted by the civil day-axis coverage path
-    tDateProfile.snapCnt = tDateProfile.slots.length * tDateProfile.snapsPerSlot
-    tDateProfile.slotCnt = tDateProfile.slots.length
-  } else {
-    let snapIndex = -1
-    const snapDiffToIndex = []
-    let date = normalizedStart
-
-    while (date < normalizedEnd) {
-      if (isDateVisible(date)) {
-        snapIndex += 1
-        snapDiffToIndex.push(snapIndex)
-      } else {
-        snapDiffToIndex.push(snapIndex + 0.5)
-      }
-      date = dateEnv.add(date, tDateProfile.snapDuration)
-    }
-
-    tDateProfile.snapDiffToIndex = snapDiffToIndex
-    tDateProfile.snapCnt = snapIndex + 1 // is always one behind
-    tDateProfile.slotCnt = tDateProfile.snapCnt / tDateProfile.snapsPerSlot
-  }
-
-  // more...
-
-  tDateProfile.cellRows = buildCellRows(tDateProfile, dateEnv)
+  tDateProfile.slotCnt = tDateProfile.slots.length
+  tDateProfile.snapCnt = tDateProfile.slotCnt * tDateProfile.snapsPerSlot
   tDateProfile.slotsPerLabel = wholeDivideDurations(tDateProfile.labelInterval, tDateProfile.slotDuration)
+  tDateProfile.cellRows = buildCellRows(tDateProfile, dateEnv)
 
   return tDateProfile
+}
+
+// Day slots own the drawing scale. Snaps subdivide these columns only when resolving hits.
+function buildDaySlots(
+  axis: TimelineDateProfile,
+  profile: DateProfile,
+  dateEnv: DateEnv,
+  generator: DateProfileGenerator,
+  buildSlot: (key: string, date: PlainMs) => TimelineSlot,
+) {
+  const { slotDuration, normalizedRange } = axis
+  const { days, months, years } = slotDuration
+  const multiDay = !months && !years && days > 1 && isInt(days)
+  // In v7, seven-day multiples keep their calendar span, even without explicit week alignment.
+  const group = axis.usesVisibleDayGroups = multiDay && !slotDuration.specifiedWeeks && days % 7 !== 0
+  const bounds = axis.dayBounds = profile.activeRange && intersectRanges(profile.activeRange, profile.renderRange)
+  const slots: TimelineSlot[] = []
+  const table: number[] = []
+  let date = normalizedRange.start
+
+  while (date < profile.renderRange.end) {
+    const start = date
+    const visible: PlainMs[] = []
+    let first: PlainMs | null = null
+    let activeDate: PlainMs | null = null
+    const limit = group ? profile.renderRange.end : dateEnv.add(start, slotDuration)
+    if (limit <= start) {
+      throw new Error('slotDuration must advance the timeline')
+    }
+
+    for (; date < limit; date = addDays(date, 1)) {
+      if (!generator.isHiddenDay(date)) {
+        first ??= date
+        if (bounds && rangeContainsMarker(bounds, date)) {
+          activeDate ??= date
+        }
+        if (multiDay) {
+          visible.push(date)
+          if (group && visible.length === days) {
+            date = addDays(date, 1)
+            break
+          }
+        } else if (activeDate != null || !bounds || date >= bounds.end) {
+          break
+        }
+      }
+    }
+
+    if (!group) {
+      date = limit
+    }
+    if (!multiDay && !months && !years) {
+      table.push(first == null ? slots.length - 0.5 : slots.length)
+    }
+    if (first != null) {
+      const slotDate = group ? first : start
+      const slot = buildSlot(markerKey(slotDate), slotDate)
+      slot.endDate = date
+      slot.activeDate = activeDate
+      if (multiDay) {
+        slot.days = visible
+      }
+      slots.push(slot)
+    }
+  }
+
+  axis.slots = slots
+  axis.snapDiffToIndex = table
+  if (axis.largeUnit || months || years) {
+    normalizedRange.end = date
+  }
 }
 
 // the visible hours of each day. Those past midnight (slotMaxTime: '26:00') end with a window on the next day
@@ -629,7 +667,8 @@ function buildCellRows(
   let rowUnitsFromFormats = tDateProfile.headerFormatUnits
 
   // builds cellRows and slotCells
-  for (const { key: slotKey, date, range, isMajor } of tDateProfile.slots) {
+  let slotIndex = 0
+  for (const { key: slotKey, date, range, isMajor, activeDate } of tDateProfile.slots) {
     const start = range?.start
 
     for (let row = 0; row < formats.length; row += 1) {
@@ -651,11 +690,9 @@ function buildCellRows(
         }
       } else if (
         !leadingCell ||
-        isInt(dateEnv.countDurationsBetween(
-          tDateProfile.normalizedRange.start,
-          date,
-          tDateProfile.labelInterval,
-        ))
+        (tDateProfile.usesVisibleDayGroups
+          ? slotIndex % tDateProfile.slotsPerLabel === 0
+          : isInt(dateEnv.countDurationsBetween(tDateProfile.normalizedRange.start, date, tDateProfile.labelInterval)))
       ) {
         let textParts = formatCell(date, start, format, dateEnv)
         newCell = buildCellObject(key, date, start, isMajor, textParts, rowUnit)
@@ -664,9 +701,13 @@ function buildCellRows(
       }
 
       if (newCell) {
+        newCell.activeDate = activeDate
         rowCells.push(newCell)
+      } else if (leadingCell.activeDate === null && activeDate != null) {
+        leadingCell.activeDate = activeDate
       }
     }
+    slotIndex++
   }
 
   return cellRows

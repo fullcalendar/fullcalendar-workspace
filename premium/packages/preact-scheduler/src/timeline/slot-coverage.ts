@@ -1,16 +1,50 @@
 import { DateEnv, PlainMs, ZonedMs, isInt } from '@fullcalendar/preact/protected-api'
-import { TimelineDateProfile } from './timeline-date-profile'
+import { TimelineDateProfile, TimelineSlot } from './timeline-date-profile'
 
-/*
-How many slots (or snaps) of the timeline precede a date: the fractional slot index that
-timeline-positioning.ts turns into pixels
-*/
+// First boundary after a date. A hidden gap collapses to the adjacent edge.
+export function findSlot(slots: TimelineSlot[], date: PlainMs): number {
+  let low = 0
+  let high = slots.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (slots[mid].endDate <= date) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+  return low
+}
 
-/*
-For day axes only. Timed axes use computeMsSlotCoverage instead.
-Returned value is between 0 and the number of snaps.
-*/
-export function computeDateSnapCoverage(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
+export function shownBefore(days: PlainMs[], date: PlainMs): number {
+  const i = days.findIndex((day) => day + 86400000 > date)
+  return i < 0 ? days.length : i + Math.max(0, (date - days[i]) / 86400000)
+}
+
+// The fractional number of visible slots before this civil date.
+export function computeDateSlotCoverage(date: PlainMs, axis: TimelineDateProfile, dateEnv: DateEnv): number {
+  if (axis.snapDiffToIndex.length) {
+    return computeDateSnapCoverage(date, axis, dateEnv) / axis.snapsPerSlot
+  }
+
+  const { slots, usesVisibleDayGroups, slotDuration } = axis
+  const i = findSlot(slots, date)
+  const slot = slots[i]
+  if (!slot) {
+    const last = slots[i - 1]
+    return last && usesVisibleDayGroups ? i - 1 + last.days.length / slotDuration.days : i
+  }
+  if (date <= slot.date) {
+    return i
+  }
+  if (slot.days) {
+    return i + shownBefore(slot.days, date) / (usesVisibleDayGroups ? slotDuration.days : slot.days.length)
+  }
+
+  return i + (date - slot.date) / (slot.endDate - slot.date)
+}
+
+function computeDateSnapCoverage(date: PlainMs, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): number {
   let snapDiff = dateEnv.countDurationsBetween(
     tDateProfile.normalizedRange.start,
     date,

@@ -362,7 +362,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
       if (row && isResourceRow(row)) { // not a group's header row
         const top = tops[rowIndex]
-        const hitData = computeTimelineHitData(positionLeft, timeCanvasWidth, slotWidth, isRtl, tDateProfile, dateEnv)
+        const hitData = computeTimelineHitData(positionLeft, timeCanvasWidth, slotWidth, isRtl, tDateProfile, dateEnv, context.dateProfileGenerator)
 
         if (!hitData) { // in the dead tail of a DST-truncated slot
           return null

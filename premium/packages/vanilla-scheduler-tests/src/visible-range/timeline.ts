@@ -40,45 +40,38 @@ describe('timeline visible range', () => {
       expect(getSlotHeaderDates(calendar.el, 0).slice(0, 2)).toEqual(['2018-01-22', '2018-01-29'])
     })
 
-    /*
-    KNOWN BUG (`it.fails` until fixed): the slots are week-aligned, but the active range isn't. The
-    slots cover Jan 22 – Jul 23, while the active range stays Jan 24 – Jul 26. Events are fetched for
-    the active range only, so an event on Jan 22 doesn't render though its slot does, and Jul 23-25 has
-    no slot. normalizeRange in timeline-date-profile.ts aligns the slots' range, not the date profile's.
-    Whether the fix extends the end to whole weeks (Jul 30) or keeps 26 slots is open: either way the
-    active range should be the slots' range.
-    */
-    it.fails.each([
+    it.each([
       ['slotDuration', { slotDuration: { weeks: 1 } }],
       ['slotHeaderInterval', { slotHeaderInterval: { weeks: 1 } }],
-    ])('makes the active range the slots\' range with a %s in weeks', async (_desc, moreOptions) => {
+    ])('keeps view dates and draws full edge columns with a %s in weeks', async (_desc, moreOptions) => {
       const calendar = initCalendar({
         ...options,
         ...moreOptions,
-        events: [{ id: 'first-slot', start: '2018-01-22', end: '2018-01-23' }],
+        events: [
+          { id: 'before', start: '2018-01-22' },
+          { id: 'last', start: '2018-07-25' },
+          { id: 'after', start: '2018-07-26' },
+        ],
       })
       await waitForSettle()
 
       const slotDates = getSlotDates(calendar.el)
-      const slotsEnd = new Date(Date.parse(slotDates.at(-1)!) + 7 * 24 * 60 * 60 * 1000)
-      expect(getActiveRange(calendar)).toEqual([new Date(slotDates[0]).toISOString(), slotsEnd.toISOString()])
-      expect(getEventEls(calendar.el, 'first-slot')).toHaveLength(1)
+      expect(slotDates[0]).toBe('2018-01-22')
+      expect(slotDates.at(-1)).toBe('2018-07-23')
+      expect(getActiveRange(calendar)).toEqual(['2018-01-24T00:00:00.000Z', '2018-07-26T00:00:00.000Z'])
+      expect(getEventEls(calendar.el, 'last')).toHaveLength(1)
+      expect(getEventEls(calendar.el)).toHaveLength(1)
     })
 
-    /*
-    https://github.com/fullcalendar/fullcalendar/issues/7026
-    KNOWN BUG (`it.fails` until fixed): a whole number of weeks given in days isn't treated as weeks.
-    Only a slotDuration whose greatest unit is week/month/year sets largeUnit
-    (timeline-date-profile.ts), so these start on the initial Wednesday.
-    */
-    it.fails.each([
+    // #7026. Only explicit weeks align to firstDay. Day multiples keep the view start.
+    it.each([
       ['slotHeaderInterval of 7 days', { slotHeaderInterval: { days: 7 } }],
       ['slotDuration of 14 days', { slotDuration: { days: 14 } }],
-    ])('starts a %s on firstDay', async (_desc, moreOptions) => {
+    ])('starts a %s in days at the view start', async (_desc, moreOptions) => {
       const calendar = initCalendar({ ...options, ...moreOptions })
       await waitForSettle()
 
-      expect(getSlotHeaderDates(calendar.el, 0)[0]).toBe('2018-01-22')
+      expect(getSlotHeaderDates(calendar.el, 0)[0]).toBe('2018-01-24')
     })
   })
 

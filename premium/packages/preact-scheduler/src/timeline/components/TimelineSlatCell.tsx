@@ -13,6 +13,7 @@ import { SlotMetaProps, useSlotMeta } from '../slot-meta'
 
 export interface TimelineSlatCellProps extends SlotMetaProps {
   date: PlainMs
+  activeDate?: PlainMs | null
   start?: ZonedMs // see TimelineSlot
   tDateProfile: TimelineDateProfile
   isMajor: boolean
@@ -26,7 +27,7 @@ export const TimelineSlatCell = memo(function TimelineSlatCell(props: TimelineSl
   let context = useViewContext()
   let { dateEnv, options } = context
   let { date, tDateProfile, isMajor } = props
-  let dateMeta = useSlotMeta(date, props.start, props)
+  let dateMeta = useSlotMeta(date, props.start, props.activeDate, props)
 
   let isMinor =
     tDateProfile.isTimeScale &&

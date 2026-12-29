@@ -113,6 +113,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           isRtl,
           props.tDateProfile,
           context.dateEnv,
+          context.dateProfileGenerator,
         )
 
         if (!hitData) {
