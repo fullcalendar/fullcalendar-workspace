@@ -7,18 +7,16 @@ import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import { ViewProps } from '../../views/view-props'
 import { ViewContainer } from '../../views/ViewContainer'
-import { DateProfile, DateProfileGenerator } from '../../date-profile/DateProfileGenerator'
-import { intersectRanges } from '../../datelib/date-range'
+import { buildMonthDateProfiles } from '../../date-profile/month-profiles'
+import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { PlainMs } from '../../datelib/marker'
 import { DateEnv } from '../../datelib/env'
-import { createDuration } from '../../datelib/duration'
 import { DateFormatter } from '../../datelib/formatting-interface'
 import { createFormatter } from '../../datelib/formatting'
 import { getIsHeightAuto } from '../../scrollgrid/layout-options'
 import { Scroller } from '../../scrollgrid/Scroller'
 import { fracToCssDim } from '../../util/html'
 import classNames from '../../styles.module.css'
-import { buildDayTableRenderRange } from '../../day-table/render-range'
 import { useMemo, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { Ruler } from '../../scrollgrid/Ruler'
@@ -36,9 +34,9 @@ function MultiMonthViewBody(props: ViewProps) {
   const [innerWidth, setInnerWidth] = useMeasuredState()
 
   const monthDateProfiles = useMemo(
-    () => splitDateProfileByMonth(
-      context.dateProfileGenerator,
+    () => buildMonthDateProfiles(
       props.dateProfile,
+      context.dateProfileGenerator.hiddenDays,
       context.dateEnv,
       options.fixedWeekCount,
       options.showNonCurrentDates,
@@ -161,67 +159,6 @@ function MultiMonthViewBody(props: ViewProps) {
       <Ruler widthRef={setInnerWidth} />
     </ViewContainer>
   )
-}
-
-// date profile
-// -------------------------------------------------------------------------------------------------
-
-const oneMonthDuration = createDuration(1, 'month')
-
-function splitDateProfileByMonth(
-  dateProfileGenerator: DateProfileGenerator,
-  dateProfile: DateProfile,
-  dateEnv: DateEnv,
-  fixedWeekCount?: boolean,
-  showNonCurrentDates?: boolean,
-): DateProfile[] {
-  const { start, end } = dateProfile.currentRange
-  let monthStart: PlainMs = start
-  const monthDateProfiles: DateProfile[] = []
-
-  while (monthStart < end) {
-    const monthEnd = dateEnv.add(monthStart, oneMonthDuration)
-    const currentRange = {
-      // yuck
-      start: dateProfileGenerator.skipHiddenDays(monthStart),
-      end: dateProfileGenerator.skipHiddenDays(monthEnd, -1, true),
-    }
-    let renderRange = buildDayTableRenderRange({
-      currentRange,
-      snapToWeek: true,
-      fixedWeekCount,
-      dateEnv,
-    })
-    renderRange = {
-      // yuck
-      start: dateProfileGenerator.skipHiddenDays(renderRange.start),
-      end: dateProfileGenerator.skipHiddenDays(renderRange.end, -1, true),
-    }
-    const activeRange = dateProfile.activeRange ?
-      intersectRanges(
-        dateProfile.activeRange,
-        showNonCurrentDates ? renderRange : currentRange,
-      ) :
-      null
-
-    monthDateProfiles.push({
-      currentDate: dateProfile.currentDate,
-      isValid: dateProfile.isValid,
-      validRange: dateProfile.validRange,
-      renderRange,
-      activeRange,
-      currentRange,
-      currentRangeUnit: 'month',
-      isRangeAllDay: true,
-      dateIncrement: dateProfile.dateIncrement,
-      slotMinTime: dateProfile.slotMinTime,
-      slotMaxTime: dateProfile.slotMaxTime,
-    })
-
-    monthStart = monthEnd
-  }
-
-  return monthDateProfiles
 }
 
 // date formatting
