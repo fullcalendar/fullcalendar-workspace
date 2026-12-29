@@ -22,7 +22,7 @@ import { reduceEventDrag } from './reducers/event-drag'
 import { reduceEventResize } from './reducers/event-resize'
 import { Emitter } from '../util/Emitter'
 import { CalendarOptions, CalendarListeners } from '../options/options'
-import { rangeContainsMarker } from '../datelib/date-range'
+import { DateRange, rangeContainsMarker, rangeContainsRange } from '../datelib/date-range'
 import { ViewImpl } from '../api/ViewImpl'
 import { EventStore, createEmptyEventStore } from '../events/event-store'
 import { CalendarContext } from '../context/CalendarContext'
@@ -145,8 +145,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   const optionsRefiner = createOptionsRefinerCache()
 
   let isDrainingActionQueue = false
-  let actionQueue: (Action & { handler?: unknown })[] = []
+  let actionQueue: (Action & { handler?: unknown, forcedNames?: string[] })[] = []
   let datesMoved = false
+  let retryEventInputs = false
+  let displayRange: DateRange | null = null
 
   /*
   Side effects that users or other objects can observe (callbacks, bindings). They run after the
@@ -330,6 +332,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     const isInit = !state
     const actionsComplete: Action[] = [] // non-idle
     const errors: unknown[] = []
+    let retryDates = false
     const canRunEffects = !isRendering && (isMounted || !isMountGated)
 
     isDrainingActionQueue = true
@@ -351,6 +354,14 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           const eventTimeZone = calendarApi._eventTimeZone
           const restoreOptions = optionsRefiner.save()
 
+          // An array setter can succeed before its queued transform throws. Let an explicit
+          // retry of the same input through the options cache, without retrying on every render.
+          const retryingInputs = retryEventInputs && (action.type === 'RESET_OPTIONS' ||
+            (action.type === 'SET_OPTION' && (action.optionName === 'events' || action.optionName === 'eventSources')))
+          if (retryingInputs) {
+            optionsRefiner.invalidate(['events', 'eventSources'])
+          }
+
           try {
             ({ state, data } = reduce(state, data, action))
           } catch (error) {
@@ -366,13 +377,22 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
             if (data) {
               emitter.setOptions(data.options)
             }
+            if (action.type === 'RESET_EVENT_SOURCE') {
+              retryEventInputs = true
+            }
             if (action.type === 'RECEIVE_EVENTS') {
               actionQueue.unshift({ ...action, type: 'RECEIVE_EVENT_ERROR', error }) // its source isn't left waiting
+            }
+            if (action.type === 'IDLE' && action.datesMoved) {
+              retryDates = true // another drain can retry. Never spin on a plugin that always throws.
             }
             errors.push(error)
             continue
           }
 
+          if (retryingInputs) {
+            retryEventInputs = false
+          }
           reducedOptionOverrides = givenOptionOverrides
 
           if ('isThrown' in action && action.isThrown) { // by a source's fetch, which the reduction went on without
@@ -405,6 +425,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
         }
       }
     } finally {
+      datesMoved = datesMoved || retryDates
       isDrainingActionQueue = false // whatever else throws, or nothing would run again
     }
 
@@ -513,6 +534,19 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // 10. time zone change (writes into the new state and data)
     reduceNewTimeZone(prevData, optionsData, dateProfile, newState, newData)
 
+    // A zone refetch can start a wait too. Keep edge occurrences around the last settled
+    // dates, even when the option that led to this fetch has already moved the date profile.
+    const waiting = computeEventSourcesLoading(newState.eventSources) && !currentViewData.options.progressiveEventRendering
+    if (waiting && displayRange && prevState && (
+      !computeEventSourcesLoading(prevState.eventSources) ||
+      newState.renderableEventStore !== prevState.renderableEventStore
+    )) {
+      newState.renderableEventStore = newData.renderableEventStore = expandRecurring(newState.renderableEventStore, {
+        kind: 'plain',
+        range: { start: addDays(displayRange.start, -1), end: addDays(displayRange.end, 1) },
+      }, calendarContext, 'all')
+    }
+
     // 11. loading transition, which a time zone's refetch is part of (checkpoint: queues the deferred
     // `loading` callback)
     captureLoading(prevState, newState, calendarContext)
@@ -520,6 +554,17 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // 12. option change handlers (checkpoint: runs them)
     runChangeHandlers(prevData, optionsData, newData)
     datesMoved = datesMoved || datesMovedByOption
+
+    // A shrink by option keeps the old occurrences. Remember their wider range for the next wait.
+    if (!waiting && !datesMoved && (
+      !prevState || newState.eventStore !== prevState.eventStore ||
+      prevState.dateProfile !== dateProfile || computeEventSourcesLoading(prevState.eventSources)
+    )) {
+      const range = dateProfile.activeRange
+      if (!(action.type === 'IDLE' && action.datesMoved && displayRange && range && rangeContainsRange(displayRange, range))) {
+        displayRange = range
+      }
+    }
 
     return { state: newState, data: newData }
   }
@@ -668,15 +713,6 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let renderableEventStore = eventStore
     if (prevState && isEventsLoading && !currentViewData.options.progressiveEventRendering) {
       renderableEventStore = prevState.renderableEventStore
-      let range = prevState.dateProfile.activeRange
-      // Keep the adjacent occurrences the old renderer showed while waiting. Only extend the
-      // frozen display snapshot, once per wait, without losing edits or exposing extra API events.
-      if (range && !computeEventSourcesLoading(prevState.eventSources)) {
-        renderableEventStore = expandRecurring(renderableEventStore, {
-          kind: 'plain',
-          range: { start: addDays(range.start, -1), end: addDays(range.end, 1) },
-        }, calendarContext, 'all')
-      }
     }
 
     return { eventSources, eventStore, renderableEventStore }
@@ -843,17 +879,23 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
           let { calendarOptions } = optionsData
 
           // Cancel the previous plan for this option. The handler compares against installed sources.
-          actionQueue = actionQueue.filter((queued) => queued.handler !== changeHandler)
+          let forcedNames = optionsRefiner.forcedCalendarOptionNames
+          const previous = actionQueue.find((queued) => queued.handler === changeHandler)
+          if (previous) {
+            forcedNames = forcedNames.concat(previous.forcedNames)
+            actionQueue = actionQueue.filter((queued) => queued.handler !== changeHandler)
+          }
           let queuedCnt = actionQueue.length
           changeHandler( // refined, unless it's a data option, which isn't
             optionName in calendarOptions
               ? calendarOptions[optionName]
               : optionsRefiner.currentCalendarOptionsInput[optionName],
             newData,
-            optionsRefiner.forcedCalendarOptionNames,
+            forcedNames,
           )
           for (let queued of actionQueue.slice(queuedCnt)) {
             queued.handler = changeHandler
+            queued.forcedNames = forcedNames
           }
         }
       }

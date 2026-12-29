@@ -546,3 +546,42 @@ it('fetches newly visible days once when props change in Strict Mode', () => {
   expect(requests).toEqual(['2026-06-06'])
   app.unmount()
 })
+
+it('orders plugin setup and teardown once per Strict Mode and Activity mount', () => {
+  const calls: string[] = []
+  class Interaction {
+    constructor() {
+      calls.push('interaction')
+    }
+    destroy() {
+      calls.push('destroy')
+    }
+  }
+  const plugins = [...OPTIONS.plugins, {
+    name: 'lifecycle',
+    calendarInteractions: [Interaction],
+    contextInit(context) {
+      calls.push('init')
+      const unmount = () => {
+        context.emitter.off('_unmount', unmount)
+        calls.push('unmount')
+      }
+      context.emitter.on('_unmount', unmount)
+    },
+  }]
+  const view = (show: boolean) => (
+    <StrictMode>
+      <Activity mode={show ? 'visible' : 'hidden'}>
+        <FullCalendar {...OPTIONS} plugins={plugins} datesSet={() => calls.push('dates')} />
+      </Activity>
+    </StrictMode>
+  )
+  const app = rtlRender(view(true))
+  const cycle = ['interaction', 'dates', 'init', 'destroy', 'unmount']
+  app.rerender(view(false))
+  expect(calls).toEqual([...cycle, ...cycle])
+  calls.length = 0
+  app.rerender(view(true))
+  app.unmount()
+  expect(calls).toEqual([...cycle, ...cycle])
+})

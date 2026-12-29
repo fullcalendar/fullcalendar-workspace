@@ -123,3 +123,25 @@ it('notifies once for actions completed before an invalid view in the same drain
   calendar.next()
   expect(subscriber).toHaveBeenCalledTimes(2)
 })
+
+it('allows an explicit retry of an array rejected by a transform', () => {
+  let broken = false
+  const calendar = initCalendar({
+    ...options,
+    events: [{ title: 'old', start: '2026-06-01' }],
+    eventDataTransform(input) {
+      if (broken) {
+        throw new Error('bad input')
+      }
+      return input
+    },
+  })
+  const next = [{ title: 'new', start: '2026-06-01' }]
+  broken = true
+  expect(() => calendar.setOption('events', next)).toThrow('bad input')
+  calendar.setOption('editable', true)
+  expect(calendar.getEvents()[0].title).toBe('old')
+  broken = false
+  calendar.setOption('events', next)
+  expect(calendar.getEvents()[0].title).toBe('new')
+})

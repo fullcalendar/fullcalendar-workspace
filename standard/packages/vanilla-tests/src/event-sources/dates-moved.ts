@@ -191,3 +191,107 @@ it('keeps a moved occurrence without duplicating it during a pending request', a
   answer!()
   expect(await drawn(calendar)).toEqual(['06-10', '06-11', '06-12'])
 })
+
+describe('the last settled display range during a wait', () => {
+  const base = {
+    ...options, dayCount: undefined, visibleRange: { start: '2026-06-01', end: '2026-06-04' },
+  }
+
+  it.each(['zone', 'refetch then zone', 'option', 'shrink'])('keeps edge days after %s', async (via) => {
+    let answer: () => void
+    const calendar = initCalendar({
+      ...(via === 'option' ? base : options),
+      plugins: [rrulePlugin],
+      eventSources: [
+        [via === 'shrink' ? { rrule: 'DTSTART;VALUE=DATE:20260501\nRRULE:FREQ=DAILY' } : meeting],
+        (_info, accept) => { answer = () => accept([]) },
+      ],
+    })
+    answer!()
+    if (via === 'shrink') {
+      calendar.setOption('dayCount', 2)
+      calendar.gotoDate('2026-06-04')
+      expect(await drawn(calendar)).toEqual(['06-04'])
+    } else {
+      if (via === 'option') {
+        calendar.setOption('visibleRange', { start: '2026-06-03', end: '2026-06-06' })
+        calendar.setOption('visibleRange', { start: '2026-05-31', end: '2026-06-03' })
+      } else {
+        if (via === 'refetch then zone') {
+          calendar.refetchEvents()
+        }
+        calendar.setOption('timeZone', 'Europe/London')
+        calendar.gotoDate('2026-05-31')
+      }
+      expect(await drawn(calendar)).toEqual(['05-31', '06-01', '06-02'])
+    }
+  })
+
+  it.each([true, false])('retains earlier visits by option while pending, then settles (failure %s)', async (fail) => {
+    let finish: (fail: boolean) => void
+    const calendar = initCalendar({
+      ...base,
+      eventSources: [[meeting], (_info, accept, reject) => {
+        finish = (failed) => failed ? reject(new Error('offline')) : accept([])
+      }],
+    })
+    finish!(false)
+    for (const [index, month] of ['07', '08', '07'].entries()) {
+      calendar.setOption('visibleRange', { start: '2026-' + month + '-01', end: '2026-' + month + '-04' })
+      const days = ['01', '02', '03'].map((d) => month + '-' + d)
+      const returning = index === 2
+      expect(calendar.getEvents()).toHaveLength(returning ? 9 : 6 + index * 3)
+      expect(await drawn(calendar)).toEqual(returning ? days : [])
+      finish!(fail)
+      expect(await drawn(calendar)).toEqual(days)
+    }
+  })
+})
+
+it.each([true, false])('retries a failed catch-up on a later drain (stale reply %s)', (stale) => {
+  let calendar: Calendar
+  let fail = true
+  const loading = vi.fn()
+  const requests: string[] = []
+  calendar = initCalendar({
+    ...options, loading,
+    plugins: [{
+      name: 'throw-once',
+      reducers: [(_state, action) => {
+        if (action.type === 'IDLE' && action.datesMoved && fail) {
+          fail = false
+          throw new Error('catch-up')
+        }
+        return {}
+      }],
+    }],
+    events(info, accept) {
+      requests.push(info.endStr.slice(5, 10))
+      if (stale && requests.length === 2) {
+        calendar.setOption('dayCount', 5)
+      }
+      accept([])
+    },
+  })
+  loading.mockClear()
+  expect(() => stale ? calendar.refetchEvents() : calendar.setOption('dayCount', 5)).toThrow('catch-up')
+  calendar.setOption('selectable', true)
+  expect(requests.at(-1)).toBe('06-06')
+  expect(loading.mock.calls).toEqual([[true], [false]])
+})
+
+it('preserves a named reset when a second option supersedes its source actions', () => {
+  const events = [{ title: 'old', start: '2026-06-01' }]
+  let calendar: Calendar
+  const trigger = (_info, accept) => {
+    if (calendar) {
+      events[0].title = 'edited'
+      calendar.resetOptions({ events }, ['events'])
+      calendar.setOption('eventSources', [[{ title: 'more', start: '2026-06-01' }]])
+    }
+    accept([])
+  }
+  calendar = initCalendar({ ...options, events, eventSources: [trigger] })
+  calendar.refetchEvents()
+  expect(calendar.getEvents().map((event) => event.title).sort()).toEqual(['edited', 'more'])
+})

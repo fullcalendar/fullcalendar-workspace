@@ -37,7 +37,7 @@ Not in scope: `Scroller.tsx` and anything else held for FullGrid; the store's sh
 Phase 4 follows Phase 1. The implementation uses the existing drain and one final idle pass
 when options change the active dates. The store retains the last successful options when a
 reduction throws. The date-dependent source record is cleared after a failed request.
-The `CalendarInner` class helper is gone. The combined standard build measured 95,785 bytes
+The `CalendarInner` class helper is gone. Before review corrections, the combined standard build measured 95,785 bytes
 minified and gzipped before the hook conversion and recurrence cleanup and 95,600 after,
 against 95,674 before Phase 4. The Scheduler extension measured 35,757 against 35,704.
 
@@ -58,6 +58,20 @@ plugin default correction, all 187 DOM fixtures and 43 hook-count scenarios matc
 on both runtimes. Both baselines and candidates suppressed ResizeObserver loops in 24 fixtures. Changed source and test files
 pass lint except for the 86 existing formatting findings in `react/tests/index.tsx`, confirmed
 against the Phase 1 commit. No unrelated reformat of that file.
+
+### Review corrections
+
+Retain the last settled range through option changes and extend the held display after the
+time-zone refetch stage. With a daily rule and a pending source, June to July by visibleRange
+shows no July days until settlement. After visiting August, returning to July by option shows
+all three known days immediately. Both success and failure paths are tested. A pending zone
+refetch, including a zone change during another refetch, no longer hides the adjacent day.
+
+A throwing idle refresh is retried on the next drain. Replacing queued source changes carries
+forward any named in-place edits. A failed array transformation permits an explicit setter or
+reset retry of the same input. Automatic render retries remain disabled to avoid loops.
+Strict Mode and Activity tests check the interaction, dates, context initialization and cleanup
+order on each mount.
 
 ## Summary
 
