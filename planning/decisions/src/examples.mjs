@@ -17,11 +17,9 @@ function months(position) {
   return `<div class="axis">${calendar(['August', 'September'])}<i class="now" style="left:${position}%"></i></div>`
 }
 
-function times(clamp) {
-  return `<div class="slats">
-    <div>09:30</div><div>10:00</div>
-    <span class="selection ${clamp ? 'half' : ''}">Selected</span>
-    <span class="limit">10:15</span>
+function times(clipped) {
+  return `<div class="slats${clipped ? ' clipped' : ''}">
+    <div>09:00</div><div>09:30</div><div>10:00</div>
   </div>`
 }
 
@@ -43,9 +41,9 @@ export const examples = {
     panel('7.2.0 · Unsnapped indicator', months((1 + 2 / 30) * 50), 'The line falls about 7% of the way into September.'),
     panel('Correct position', months(30 / 31 * 50), 'August still has one full day left. The line belongs just inside August.')),
 
-  'p2-last-slot-click': example('Click at 10:00 · Half-hour slots · The dashed line marks closing time',
-    panel('7.2.0', times(false), 'The whole 10:00–10:30 slot is selected, including 15 minutes after closing.'),
-    panel('Proposed', times(true), 'Only 10:00–10:15 is selected. Clicking the striped area does nothing.')),
+  'p2-last-slot-click': example('TimeGrid · 30-minute rows · Closing time set to 10:15',
+    panel('7.2.0 and current plan', times(false), 'Three full rows. The bottom edge corresponds to 10:30 on the proposed scale.'),
+    panel('Alternative · Clip at closing', times(true), 'Two and a half rows. The bottom edge is 10:15.')),
 
   'p2-no-valid-date': example('Proposed week view · Only Saturday and Sunday are valid, and both are hidden',
     panel('January 2026', calendar(weekdays, [], [0, 1, 2, 3, 4]), 'All five weekdays are disabled. Both API choices below draw this same calendar.')),

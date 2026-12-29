@@ -6,7 +6,7 @@
 
 ## Decisions for you
 
-Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the topic and your choice. Each answer goes here and in its plan.
+Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.
 
 The calendar examples illustrate the behavior under discussion. **Today** means FullCalendar 7.2.0. **The branch** means the refactor, including changes already made. **The review** refers to independent reviews of the plans. Bundle sizes are minified and gzipped.
 
@@ -21,7 +21,7 @@ The calendar examples illustrate the behavior under discussion. **Today** means 
 
 These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don't hold up any work.
 
-### Phase 2: hours past midnight at the edge of the view
+### D01 · Phase 2: hours past midnight at the edge of the view
 
 `slotMinTime` and `slotMaxTime` may go below 00:00 or above 24:00, so that a day's column or row runs into the next morning or starts the evening before. That part works. The question is what happens when those extra hours fall **outside the dates the view is allowed to show**. There are two forms.
 
@@ -97,7 +97,7 @@ At the end of the month this doesn't happen today, and phase 2 makes sure it sti
 
 :::
 
-### Phases 1 and 2: a slot bound with a `days` part
+### D02 · Phases 1 and 2: a slot bound with a `days` part
 
 `slotMinTime` and `slotMaxTime` (slot bounds) each take a duration. Three pieces of code turn that duration into a time of day, and they disagree whenever it has a `days` part:
 
@@ -225,7 +225,7 @@ The first two already agree for whole days. The third is wrong: it ignores the d
 
 :::
 
-### Phase 3: the order the overlap and allow callbacks are asked
+### D03 · Phase 3: the order the overlap and allow callbacks are asked
 
 Before a drag or a selection is accepted, the calendar asks the app's callbacks about it:
 
@@ -258,7 +258,7 @@ Whatever you pick, tests will pin all 23 test cases from the plan, and the chang
 
 :::
 
-### Phase 3: a field given as `null` or `undefined`
+### D04 · Phase 3: a field given as `null` or `undefined`
 
 A field's parser runs whenever the key is present, whatever the value. `String(undefined)` is `'undefined'` and `Boolean(undefined)` is `false`.
 
@@ -319,7 +319,7 @@ What follows:
 
 :::
 
-### Phase 4: does `views` keep joining?
+### D05 · Phase 4: does `views` keep joining?
 
 You decided that `setOption` replaces earlier values, and that joining (combining class names, content, or lifecycle hooks instead of replacing them) is only for merging plugin defaults with developer options. By that same rule, a `views` entry would replace the root value, as in v6. Today it joins with the root value for class, content, and lifecycle options.
 
@@ -361,7 +361,7 @@ Copied theme components already in an app's repository keep working unchanged.
 
 :::
 
-### Phase 4: asking again after a failed fetch
+### D06 · Phase 4: asking again after a failed fetch
 
 With `lazyFetching` on (the default), an event source remembers the date range it last asked for, and moving to dates inside that range asks the server nothing. Today a failed request still counts as having asked:
 
@@ -388,7 +388,7 @@ In 100 random test runs with simulated fetch failures, 5 differ from today, each
 
 The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid's placement adapter while keeping identical output, and consolidates a DayGrid row's placement into one function.
 
-### The list view step
+### D07 · The list view step
 
 An earlier draft of the plan optimized the list view by bucketing events directly into each day, instead of testing every event against every day as today.
 
@@ -407,7 +407,7 @@ It saves about 1 ms in the largest ordinary case (1,000 events across a year), i
 
 :::
 
-### A hidden event that sorts before a shown one
+### D08 · A hidden event that sorts before a shown one
 
 A DayGrid week row with room for one event row and the "+more" link. Four events in title order, over two days:
 
@@ -444,7 +444,7 @@ The fix chops whole bars to show one-day pieces of earlier events, changes half 
 
 :::
 
-### A test of DOM that nobody sees
+### D09 · A test of DOM that nobody sees
 
 A DayGrid row with `dayMaxEvents: true` mounts extra events invisibly in the DOM to measure their height. How many it mounts follows its own rule: it starts at 8, grows when the row has room, and never shrinks again when the row shrinks.
 
@@ -469,7 +469,7 @@ A timing test for either would be flaky. The wrapper count is exact and gives th
 
 :::
 
-### A zero-height event removes a row's limit
+### D10 · A zero-height event removes a row's limit
 
 That mounted-event capacity (from `dayMaxEvents: true`) is worked out by dividing the row's height by an event's height. If one event wrapper measures 0px tall, the result is `Infinity`, and because capacity never shrinks, it stays infinite. The row then mounts every event it has.
 
@@ -487,7 +487,7 @@ Where today's code already gets the right result, its behaviour stays unchanged.
 
 Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.
 
-### A slot that sticks out of the view
+### D11 · A slot that sticks out of the view
 
 ```ts app A timeline of March 2026
 slotDuration: { weeks: 1 },
@@ -537,7 +537,7 @@ Two existing `it.fails` tests expect the other fix (growing the view to the slot
 
 :::
 
-### A hidden day inside a slot of several days
+### D12 · A hidden day inside a slot of several days
 
 ```ts app A timeline of two weeks from Monday, January 5, 2026
 slotDuration: { days: 2 },
@@ -578,7 +578,7 @@ Timeline, Resource Timeline and TimeGrid get `slotPrecision` in v7. It controls 
 
 :::
 
-### Why August 31 can land in September
+### D13 · Why August 31 can land in September
 
 It’s August 31. Your Timeline shows one column per month, starting in January. You’ve set `nowIndicatorSnap: false` so the red line shows where you are within the month. In 7.2.0 the line has already crossed into September.
 
@@ -604,13 +604,15 @@ Two earlier attempts moved event edges that were already correct. [Phase 2](../t
 
 :::
 
-### A calendar that closes halfway through a row
+### D14 · A calendar that closes halfway through a row
 
-A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows, so its last row runs from 10:00 to 10:30. In 7.2.0 a click anywhere in that row selects the full half hour, even after closing.
+A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. **The 10:00 row stays full height** in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.
 
 [[example]]
 
-The picture shows the last two rows. The dashed line and shading mark the cutoff for this example. The fix for misplaced events goes ahead either way.
+**Click behavior.** In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.
+
+Clipping the grid at 10:15 would remove that space. It would be an additional layout change. The event-positioning fix goes ahead either way.
 
 [[details]]
 
@@ -631,7 +633,7 @@ A separate v7 regression places a 10:00 event 40 px too low when each row is 100
 
 :::
 
-### What an empty week reports to the app
+### D15 · What an empty week reports to the app
 
 A calendar hides weekends. The only dates the app allows in `validRange` are Saturday and Sunday. FullCalendar 7.2.0 throws an error ([#7930](https://github.com/fullcalendar/fullcalendar/issues/7930)). Phase 2 will keep the weekday columns and disable them all.
 
@@ -650,7 +652,7 @@ Internally, the date profile already types `activeRange` as `DateRange | null`, 
 
 :::
 
-### When the app hides every date it asks to show
+### D16 · When the app hides every date it asks to show
 
 The app requests a weekend view for January 10–11 and also sets `weekends: false`. FullCalendar 7.2.0 crashes inside the code that removes hidden days. The error gives the developer little clue which options conflict.
 
@@ -674,7 +676,7 @@ The current error occurs when `trimHiddenDays` receives `null`.
 
 :::
 
-### Getting events back after dates become valid
+### D17 · Getting events back after dates become valid
 
 A calendar starts with every date disabled. The app opens up weekdays by calling `setOption('validRange', …)`. Phase 2 fixes the [initial crash](https://github.com/fullcalendar/fullcalendar/issues/7930), but 7.2.0 also has a fetching bug. Changing this option can bring the dates back without asking the server for events.
 
@@ -697,7 +699,7 @@ The [time-axis plan](../time-axis-plan.md) clears pending requests for dated sou
 
 Six bug fixes in `setProp`, the API's date methods and validation. The first two questions are under [Answer these first](#answer-these-first).
 
-### Moving a locked event through the API
+### D18 · Moving a locked event through the API
 
 An app sets `editable: false` so users can’t drag a review meeting. Later a sync job calls `event.moveDates({ days: 1 })`. In 7.2.0 the dates stay put, yet the app still receives `eventChange`.
 
@@ -728,7 +730,7 @@ setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 
 :::
 
-### Dragging an event before its room has loaded
+### D19 · Dragging an event before its room has loaded
 
 A booking belongs to Room ZZ. The calendar has loaded Rooms A and B, and ZZ is still on its way. The app’s `eventAllow` callback rejects every drag. In 7.2.0 the user can move this booking anyway.
 
@@ -753,7 +755,7 @@ A selection started in a resource that is removed mid-selection stays unvalidate
 
 :::
 
-### Selecting time over a meeting with a room
+### D20 · Selecting time over a meeting with a room
 
 A TimeGrid shows everyone’s meetings together, without room columns. The app has Scheduler installed and disables overlap with `selectOverlap: false` and `eventOverlap: false`. Two identical-looking meetings can still behave differently.
 
@@ -779,7 +781,7 @@ The scheduler scopes overlap checks by resource membership, so an unassigned sel
 
 :::
 
-### A warning that sends developers to the wrong method
+### D21 · A warning that sends developers to the wrong method
 
 A developer calls `event.setProp('resourceId', 'b')` to move a meeting to Room B. FullCalendar rejects the call and suggests `setExtendedProp`. Following that advice changes a custom field and leaves the booking in Room A.
 
@@ -798,7 +800,7 @@ The plan calls for one warning per refused call, no `eventChange` and a separate
 
 :::
 
-### How much drag and resize code to change
+### D22 · How much drag and resize code to change
 
 A user drags a meeting while the app updates an option. The calendar can mistake a drop back onto itself for a transfer to another calendar. Phase 3 fixes this by checking whether the source and destination are the same calendar.
 
@@ -821,7 +823,7 @@ Review also uncovered state subtleties the proposed rewrite missed, including re
 
 `setOption` replaces earlier values. Changing an option that moves the view's dates now fetches for those dates. A calendar recovers after an app's own code throws. Two questions are under [Answer these first](#answer-these-first).
 
-### When a theme loses styles after an option change
+### D23 · When a theme loses styles after an option change
 
 A developer copies a themed calendar component into a React app. It supplies two CSS classes for events. The app calls `calendar.setOption('eventClass', 'b')` to add a style. The proposed replacement rule leaves only `b`.
 
@@ -840,7 +842,7 @@ Vanilla theme forks are unaffected because they register as plugin modules with 
 
 :::
 
-### Changing time zones while rooms are loaded
+### D24 · Changing time zones while rooms are loaded
 
 A booking app asks its server for rooms available on the visible dates in the selected time zone. A user switches from New York to Paris. In 7.2.0 the calendar requests events again but keeps the previous list of rooms.
 
@@ -859,7 +861,7 @@ This gap also showed up in Phase 4's randomized lifecycle tests as the only fail
 
 :::
 
-### Showing familiar meetings while the calendar reloads
+### D25 · Showing familiar meetings while the calendar reloads
 
 A daily meeting appears in a three-day view. The app visits June 1–3, then June 4–6, then repeats that sequence. On the last visit, the server is slow. What should users see while they wait?
 
@@ -890,7 +892,7 @@ Two ways to match `gotoDate` while loading were prototyped and dropped. Trimming
 
 :::
 
-### When an app error leaves the calendar loading forever
+### D26 · When an app error leaves the calendar loading forever
 
 The server returns events, but the app’s `eventDataTransform` throws while processing one of them. Phase 4 already prevents the calendar from freezing. Without an additional fix, the calendar can still wait forever for a request that finished.
 
@@ -922,7 +924,7 @@ The individual estimates differ from the combined cost because the guards share 
 
 Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up. None was a deliberate decision.
 
-### A meeting disappears when you go back one day
+### D27 · A meeting disappears when you go back one day
 
 You’re looking at June 1–3, with a meeting every day at 9 am. Go back one day. The meeting comes from a local list, but another event source is slow. On the refactor branch the newly visible day looks free until that request finishes.
 
@@ -954,7 +956,7 @@ Starting from a 3-day view of June 1 to 3, while the next fetch is still in flig
 
 :::
 
-### A click on the edge of a right-to-left slot
+### D28 · A click on the edge of a right-to-left slot
 
 A right-to-left Timeline uses 1½-day slots. A pointer lands just inside the slot for August 12. FullCalendar 7.2.0 reports August 11. The branch reports August 12. The difference appeared in 335 of 3,611,888 tested pointer positions.
 
@@ -975,7 +977,7 @@ Previously `slotMinTime: { days: -0.5 }` produced 48 slots in one version and 24
 
 :::
 
-### Clearing an option with `undefined`
+### D29 · Clearing an option with `undefined`
 
 An app calls `calendar.setOption('firstDay', undefined)` expecting to restore the default start of the week. Neither version restores the default. In 7.2.0 the call can leave the whole calendar unresponsive.
 
@@ -1006,7 +1008,7 @@ Passing `undefined` in initial calendar options already stores `undefined` on bo
 
 :::
 
-### When a room ID is also a JavaScript property
+### D30 · When a room ID is also a JavaScript property
 
 An app imports a workshop with the ID `constructor`. That name already exists on ordinary JavaScript objects. FullCalendar 7.2.0 mistakes it for a duplicate and drops the room. The branch keeps it, exposing problems in other lookups.
 
@@ -1039,7 +1041,7 @@ Two of those three bugs (the `__proto__` crash and the auto-expanded `constructo
 
 :::
 
-### Reading an event title twice
+### D31 · Reading an event title twice
 
 A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose `title` getter returns A the first time and B the second. Which title appears depends on how often the calendar reads it.
 
@@ -1058,7 +1060,7 @@ This double read comes from `data-sources/reconcile.ts` in an earlier phase on t
 
 :::
 
-### Preact 10 code in the vanilla download
+### D32 · Preact 10 code in the vanilla download
 
 A site using the vanilla `fullcalendar` bundle downloads Preact 11 with it. The refactor also ships compatibility code for Preact 10. That code can never run in this bundle, but apps that supply their own Preact can still need it.
 

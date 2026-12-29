@@ -26,6 +26,7 @@ const oldTopics = {
 
 export function renderReader({ doc, docs, decisions, read, inline, slug, parse, source }) {
   const pages = []
+  const numbers = new Set()
   const [intro, ...sections] = source.split(/^## /m)
   let guide = parse(intro)
   for (const section of sections) {
@@ -37,7 +38,12 @@ export function renderReader({ doc, docs, decisions, read, inline, slug, parse, 
     }
     const first = pages.length
     for (const topic of topics) {
-      const [title, ...lines] = topic.split('\n')
+      const [heading, ...lines] = topic.split('\n')
+      const [, number, title] = /^(D\d+) · (.+)$/.exec(heading) || []
+      if (!number || numbers.has(number)) {
+        throw new Error(`Missing or duplicate decision ID in ${heading}`)
+      }
+      numbers.add(number)
       const text = lines.join('\n')
       const { id, isOpen, answer } = decisions[pages.length] || {}
       const box = `<section class="box ${isOpen ? 'open' : 'decided'}" id="${id}">`
@@ -57,10 +63,10 @@ export function renderReader({ doc, docs, decisions, read, inline, slug, parse, 
           .replace('<span class="tag">Open</span> ', '')
           .replace('</p>', isOpen ? `</p><p class="recommend"><strong>Recommendation</strong> ${inline(answer)}</p>` : '</p>')
       const name = inline(title)
-      const aliases = new Set([slug(name), oldTopics[id]])
+      const aliases = new Set([number, slug(name), oldTopics[id]])
       aliases.delete(undefined)
       aliases.delete(id)
-      pages.push({ id, phase, name, content, aliases, isOpen })
+      pages.push({ id, number, phase, name, content, aliases, isOpen })
     }
     const group = pages.slice(first)
     const start = group.find((page) => page.isOpen) || group[0]
@@ -75,10 +81,10 @@ export function renderReader({ doc, docs, decisions, read, inline, slug, parse, 
   const ordered = groups.flat()
   const options = groups.filter((group) => group.length).map((group) => {
     const label = group[0].isOpen ? 'Open' : 'Decided'
-    return `<optgroup label="${label} (${group.length})">${group.map(({ id, name }, i) =>
-      `<option value="${id}">${i + 1}. ${name.replace(/<[^>]*>/g, '')}</option>`).join('')}</optgroup>`
+    return `<optgroup label="${label} (${group.length})">${group.map(({ id, number, name }) =>
+      `<option value="${id}">${number} · ${name.replace(/<[^>]*>/g, '')}</option>`).join('')}</optgroup>`
   }).join('')
-  const articles = ordered.map(({ id, name, phase, aliases, content, isOpen }, i) => `
+  const articles = ordered.map(({ id, number, name, phase, aliases, content, isOpen }, i) => `
 <article id="${id}" data-status="${isOpen ? 'Open' : 'Decided'}">
   ${[...aliases].map((alias) => `<span id="${alias}"></span>`).join('')}
   <noscript>
@@ -86,10 +92,10 @@ ${i ? `<a href="#${ordered[i - 1].id}">${ordered[i - 1].isOpen === isOpen ? '←
     ${isOpen ? 'Open' : 'Decided'}
 ${i + 1 < ordered.length ? `<a href="#${ordered[i + 1].id}">${ordered[i + 1].isOpen === isOpen ? 'Next →' : 'Review recorded decisions'}</a>` : ''}
   </noscript>
-  <div class="phase">${phase.replace(': ', ' · ')}</div>
+  <div class="phase"><a href="#${number}">${number}</a> · ${phase.replace(': ', ' · ')}</div>
   <h1 tabindex="-1"><a href="#${id}">${name}</a></h1>
   ${content}
-${isOpen ? '<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>' : ''}
+${isOpen ? `<p class="reply">Reply in chat with ${number} and your choice. Paging leaves the decision open.</p>` : ''}
 </article>`).join('\n')
 
   return `<!doctype html>

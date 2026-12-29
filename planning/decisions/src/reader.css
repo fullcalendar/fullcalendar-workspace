@@ -139,7 +139,7 @@ article li { margin-bottom: 9px; }
 .resource b { flex: 0 0 35%; }
 .resource .bar { margin: 0; width: 94%; }
 .output { padding: 18px 10px; font: 13px/1.6 var(--mono); text-align: center; }
-.axis, .slats { position: relative; }
+.axis { position: relative; }
 .now { position: absolute; top: 32px; bottom: 0; border-left: 2px solid #e34343; }
 .now::before {
   content: '';
@@ -150,13 +150,15 @@ article li { margin-bottom: 9px; }
   border-top: 7px solid #e34343;
 }
 .pointer { position: absolute; left: calc(50% + 11px); bottom: 7px; transform: translateX(-50%); color: var(--bug); font: 20px sans-serif; }
-.slats > div { height: 56px; padding: 3px 8px; width: 60px; border-right: 1px solid var(--rule); }
-.slats > div + div { border-top: 1px solid var(--rule); width: 100%; }
-.selection, .limit { position: absolute; top: 50%; left: 60px; right: 0; bottom: 0; }
-.selection { background: var(--tint); color: var(--accent); padding: 4px 8px; font-weight: 600; }
-.selection.half { bottom: 25%; }
-.limit { left: 0; top: 75%; border-top: 1px dashed var(--bug); color: var(--bug); padding: 3px 8px; }
-.disabled, .half + .limit {
+.panel:has(.slats) .view { align-self: start; }
+.slats > div {
+  height: 56px;
+  padding: 3px 8px;
+  background: linear-gradient(to right, var(--code) 59px, var(--rule) 59px 60px, transparent 60px);
+}
+.slats > div + div { border-top: 1px solid var(--rule); }
+.slats.clipped > div:last-child { height: 28px; }
+.disabled {
   background: repeating-linear-gradient(135deg, var(--code) 0 6px, var(--line) 6px 7px);
   color: var(--soft);
 }

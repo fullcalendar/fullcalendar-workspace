@@ -371,7 +371,7 @@ article li { margin-bottom: 9px; }
 .resource b { flex: 0 0 35%; }
 .resource .bar { margin: 0; width: 94%; }
 .output { padding: 18px 10px; font: 13px/1.6 var(--mono); text-align: center; }
-.axis, .slats { position: relative; }
+.axis { position: relative; }
 .now { position: absolute; top: 32px; bottom: 0; border-left: 2px solid #e34343; }
 .now::before {
   content: '';
@@ -382,13 +382,15 @@ article li { margin-bottom: 9px; }
   border-top: 7px solid #e34343;
 }
 .pointer { position: absolute; left: calc(50% + 11px); bottom: 7px; transform: translateX(-50%); color: var(--bug); font: 20px sans-serif; }
-.slats > div { height: 56px; padding: 3px 8px; width: 60px; border-right: 1px solid var(--rule); }
-.slats > div + div { border-top: 1px solid var(--rule); width: 100%; }
-.selection, .limit { position: absolute; top: 50%; left: 60px; right: 0; bottom: 0; }
-.selection { background: var(--tint); color: var(--accent); padding: 4px 8px; font-weight: 600; }
-.selection.half { bottom: 25%; }
-.limit { left: 0; top: 75%; border-top: 1px dashed var(--bug); color: var(--bug); padding: 3px 8px; }
-.disabled, .half + .limit {
+.panel:has(.slats) .view { align-self: start; }
+.slats > div {
+  height: 56px;
+  padding: 3px 8px;
+  background: linear-gradient(to right, var(--code) 59px, var(--rule) 59px 60px, transparent 60px);
+}
+.slats > div + div { border-top: 1px solid var(--rule); }
+.slats.clipped > div:last-child { height: 28px; }
+.disabled {
   background: repeating-linear-gradient(135deg, var(--code) 0 6px, var(--line) 6px 7px);
   color: var(--soft);
 }
@@ -427,7 +429,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (19)"><option value="p2-last-slot-click">1. A calendar that closes halfway through a row</option><option value="p2-no-valid-date">2. What an empty week reports to the app</option><option value="p2-visible-range-hidden">3. When the app hides every date it asks to show</option><option value="p2-7930-order">4. Getting events back after dates become valid</option><option value="p3-api-moves-locked">5. Moving a locked event through the API</option><option value="p3-unloaded-resource">6. Dragging an event before its room has loaded</option><option value="p3-no-resource-view">7. Selecting time over a meeting with a room</option><option value="p3-setprop-warning">8. A warning that sends developers to the wrong method</option><option value="p3-drag-resize">9. How much drag and resize code to change</option><option value="p4-theme-props">10. When a theme loses styles after an option change</option><option value="p4-timezone-resources">11. Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">12. Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">13. When an app error leaves the calendar loading forever</option><option value="x-edge-starts">14. A meeting disappears when you go back one day</option><option value="x-negative-part-day">15. A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">16. Clearing an option with undefined</option><option value="x-proto-resource">17. When a room ID is also a JavaScript property</option><option value="x-events-read-twice">18. Reading an event title twice</option><option value="x-preact10-switch">19. Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (13)"><option value="p2-edge-hours">1. Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">2. Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">3. Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">4. Phase 3: a field given as null or undefined</option><option value="p4-views-join">5. Phase 4: does views keep joining?</option><option value="p4-failed-fetch">6. Phase 4: asking again after a failed fetch</option><option value="p1-list-view">7. The list view step</option><option value="p1-hidden-order">8. A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">9. A test of DOM that nobody sees</option><option value="p1-zero-height">10. A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">11. A slot that sticks out of the view</option><option value="p2-shared-slot">12. A hidden day inside a slot of several days</option><option value="p2-month-slots">13. Why August 31 can land in September</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (19)"><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (13)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -436,24 +438,21 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <main>
 
 <article id="p2-last-slot-click" data-status="Open">
-  <span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span><span id="phase-2-the-time-axis"></span>
+  <span id="D14"></span><span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span><span id="phase-2-the-time-axis"></span>
   <noscript>
 
     Open
 <a href="#p2-no-valid-date">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D14">D14</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-last-slot-click">A calendar that closes halfway through a row</a></h1>
-  <p>A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows, so its last row runs from 10:00 to 10:30. In 7.2.0 a click anywhere in that row selects the full half hour, even after closing.</p>
-<figure class="example"><figcaption>Click at 10:00 · Half-hour slots · The dashed line marks closing time</figcaption><div class="panels"><div class="panel"><strong>7.2.0</strong><div class="view"><div class="slats">
-    <div>09:30</div><div>10:00</div>
-    <span class="selection ">Selected</span>
-    <span class="limit">10:15</span>
-  </div></div><div class="caption">The whole 10:00–10:30 slot is selected, including 15 minutes after closing.</div></div><div class="panel"><strong>Proposed</strong><div class="view"><div class="slats">
-    <div>09:30</div><div>10:00</div>
-    <span class="selection half">Selected</span>
-    <span class="limit">10:15</span>
-  </div></div><div class="caption">Only 10:00–10:15 is selected. Clicking the striped area does nothing.</div></div></div></figure><p>The picture shows the last two rows. The dashed line and shading mark the cutoff for this example. The fix for misplaced events goes ahead either way.</p>
+  <p>A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. <strong>The 10:00 row stays full height</strong> in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.</p>
+<figure class="example"><figcaption>TimeGrid · 30-minute rows · Closing time set to 10:15</figcaption><div class="panels"><div class="panel"><strong>7.2.0 and current plan</strong><div class="view"><div class="slats">
+    <div>09:00</div><div>09:30</div><div>10:00</div>
+  </div></div><div class="caption">Three full rows. The bottom edge corresponds to 10:30 on the proposed scale.</div></div><div class="panel"><strong>Alternative · Clip at closing</strong><div class="view"><div class="slats clipped">
+    <div>09:00</div><div>09:30</div><div>10:00</div>
+  </div></div><div class="caption">Two and a half rows. The bottom edge is 10:15.</div></div></div></figure><p><strong>Click behavior.</strong> In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.</p>
+<p>Clipping the grid at 10:15 would remove that space. It would be an additional layout change. The event-positioning fix goes ahead either way.</p>
 <details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
 <span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'10:15'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
 <span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'00:30'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
@@ -465,17 +464,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Keep the full slot.</strong> Both clicks select 10:00–10:30. This preserves behavior going back to v6, but an app could offer time outside its configured hours.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D14 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p2-no-valid-date" data-status="Open">
-  <span id="what-an-empty-week-reports-to-the-app"></span><span id="what-the-api-reports-with-no-valid-date"></span>
+  <span id="D15"></span><span id="what-an-empty-week-reports-to-the-app"></span><span id="what-the-api-reports-with-no-valid-date"></span>
   <noscript>
 <a href="#p2-last-slot-click">← Previous</a>
     Open
 <a href="#p2-visible-range-hidden">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D15">D15</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-no-valid-date">What an empty week reports to the app</a></h1>
   <p>A calendar hides weekends. The only dates the app allows in <code>validRange</code> are Saturday and Sunday. FullCalendar 7.2.0 throws an error (<a href="https://github.com/fullcalendar/fullcalendar/issues/7930">#7930</a>). Phase 2 will keep the weekday columns and disable them all.</p>
 <figure class="example"><figcaption>Proposed week view · Only Saturday and Sunday are valid, and both are hidden</figcaption><div class="panels"><div class="panel"><strong>January 2026</strong><div class="view"><div class="days"><div class="day disabled"><b>Mon 5</b></div><div class="day disabled"><b>Tue 6</b></div><div class="day disabled"><b>Wed 7</b></div><div class="day disabled"><b>Thu 8</b></div><div class="day disabled"><b>Fri 9</b></div></div></div><div class="caption">All five weekdays are disabled. Both API choices below draw this same calendar.</div></div></div></figure><p>An app might use <code>view.activeStart</code> and <code>view.activeEnd</code>, or the range in <code>datesSet</code>, to load events. It needs a way to tell that this week has no usable dates.</p>
@@ -486,17 +485,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Return <code>null</code>.</strong> This makes the absence explicit. It also changes the public types in v7 and can break apps that call methods on the returned dates.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D15 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p2-visible-range-hidden" data-status="Open">
-  <span id="when-the-app-hides-every-date-it-asks-to-show"></span><span id="a-visiblerange-of-only-hidden-days"></span>
+  <span id="D16"></span><span id="when-the-app-hides-every-date-it-asks-to-show"></span><span id="a-visiblerange-of-only-hidden-days"></span>
   <noscript>
 <a href="#p2-no-valid-date">← Previous</a>
     Open
 <a href="#p2-7930-order">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D16">D16</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-visible-range-hidden">When the app hides every date it asks to show</a></h1>
   <p>The app requests a weekend view for January 10–11 and also sets <code>weekends: false</code>. FullCalendar 7.2.0 crashes inside the code that removes hidden days. The error gives the developer little clue which options conflict.</p>
 <figure class="example"><figcaption>January 2026 · The app requests only the weekend</figcaption><div class="panels"><div class="panel"><strong>Requested dates</strong><div class="view"><div class="days"><div class="day"><b>Sat 10</b></div><div class="day"><b>Sun 11</b></div></div></div><div class="caption">The end date, Monday the 12th, is exclusive.</div></div><div class="panel"><strong>After hiding weekends</strong><div class="view"><div class="output">0 columns</div></div><div class="caption">There is no weekday left to draw, even as a disabled column.</div></div></div></figure><p><code>visibleRange</code> determines <strong>which columns exist</strong>. By contrast, <code>validRange</code> limits which dates can be used. If only the allowed dates are hidden, the calendar can still draw disabled weekdays. Here there are no columns at all.</p>
@@ -509,17 +508,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Render an empty view.</strong> A dynamically chosen range can land on a weekend without throwing. Every layout would need to handle zero visible days.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D16 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p2-7930-order" data-status="Open">
-  <span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span>
+  <span id="D17"></span><span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span>
   <noscript>
 <a href="#p2-visible-range-hidden">← Previous</a>
     Open
 <a href="#p3-api-moves-locked">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D17">D17</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-7930-order">Getting events back after dates become valid</a></h1>
   <p>A calendar starts with every date disabled. The app opens up weekdays by calling <code>setOption(&#39;validRange&#39;, …)</code>. Phase 2 fixes the <a href="https://github.com/fullcalendar/fullcalendar/issues/7930">initial crash</a>, but 7.2.0 also has a fetching bug. Changing this option can bring the dates back without asking the server for events.</p>
 <figure class="example"><figcaption>The app makes weekdays valid again · The server has a 9 am event</figcaption><div class="panels"><div class="panel"><strong>With the empty-view fix alone</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The dates return. No request goes out, so the event stays missing until navigation.</div></div><div class="panel"><strong>With fetching fixed too</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">09:00</span></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The option change requests the new range. The event appears when the server responds.</div></div></div></figure><p>Phase 4 makes date changes through options fetch events and expand recurring meetings. The order matters if we want to test the whole recovery as soon as the empty view works.</p>
@@ -530,17 +529,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Phase 2 first.</strong> Other time-axis fixes land sooner. Until Phase 4, a user may have to navigate away and back to see events.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D17 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p3-api-moves-locked" data-status="Open">
-  <span id="moving-a-locked-event-through-the-api"></span><span id="the-api-and-an-event-that-isnt-editable"></span><span id="phase-3-event-editing"></span>
+  <span id="D18"></span><span id="moving-a-locked-event-through-the-api"></span><span id="the-api-and-an-event-that-isnt-editable"></span><span id="phase-3-event-editing"></span>
   <noscript>
 <a href="#p2-7930-order">← Previous</a>
     Open
 <a href="#p3-unloaded-resource">Next →</a>
   </noscript>
-  <div class="phase">Phase 3 · event editing</div>
+  <div class="phase"><a href="#D18">D18</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-api-moves-locked">Moving a locked event through the API</a></h1>
   <p>An app sets <code>editable: false</code> so users can’t drag a review meeting. Later a sync job calls <code>event.moveDates({ days: 1 })</code>. In 7.2.0 the dates stay put, yet the app still receives <code>eventChange</code>.</p>
 <figure class="example"><figcaption>The app calls moveDates({ days: 1 }) on a locked all-day event</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Stays put</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">Review</span></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The app gets a change notification even though Review stays on Monday.</div></div><div class="panel"><strong>Proposed · Moves one day</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b><span class="bar">Review</span></div><div class="day"><b>Wed 7</b></div></div></div><div class="caption">The API moves Review to Tuesday. Dragging it by hand is still disabled.</div></div></div></figure><p>The same lock blocks <code>setStart</code> and <code>setEnd</code> with dates, while clearing the end or changing the title works. When events share a <code>groupId</code>, moving one can leave its locked partners behind.</p>
@@ -557,17 +556,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Keep the lock on API calls.</strong> Existing apps retain their behavior. A change notification can still describe a move that never happened.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D18 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p3-unloaded-resource" data-status="Open">
-  <span id="dragging-an-event-before-its-room-has-loaded"></span><span id="an-event-in-a-resource-that-isnt-loaded"></span>
+  <span id="D19"></span><span id="dragging-an-event-before-its-room-has-loaded"></span><span id="an-event-in-a-resource-that-isnt-loaded"></span>
   <noscript>
 <a href="#p3-api-moves-locked">← Previous</a>
     Open
 <a href="#p3-no-resource-view">Next →</a>
   </noscript>
-  <div class="phase">Phase 3 · event editing</div>
+  <div class="phase"><a href="#D19">D19</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-unloaded-resource">Dragging an event before its room has loaded</a></h1>
   <p>A booking belongs to Room ZZ. The calendar has loaded Rooms A and B, and ZZ is still on its way. The app’s <code>eventAllow</code> callback rejects every drag. In 7.2.0 the user can move this booking anyway.</p>
 <figure class="example"><figcaption>Drag a booking to 10 am · The app rejects every move</figcaption><div class="panels"><div class="panel"><strong>Room A is loaded</strong><div class="view"><div class="resource"><b>09:00</b><span><span class="bar">Booking</span></span></div><div class="resource"><b>10:00</b><span></span></div></div><div class="caption">The calendar calls eventAllow. The booking stays at 9 am.</div></div><div class="panel"><strong>Room ZZ is missing in 7.2.0</strong><div class="view"><div class="resource"><b>09:00</b><span></span></div><div class="resource"><b>10:00</b><span><span class="bar">Booking</span></span></div></div><div class="caption">Validation skips the booking entirely. It moves to 10 am.</div></div></div></figure><p>Scheduler runs the checks once per loaded room assigned to the booking. If none of its rooms have loaded, it runs no checks at all. This can also happen if an ID is permanently missing.</p>
@@ -579,17 +578,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Treat the booking as unassigned.</strong> Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D19 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p3-no-resource-view" data-status="Open">
-  <span id="selecting-time-over-a-meeting-with-a-room"></span><span id="selections-and-events-in-a-view-without-resources"></span>
+  <span id="D20"></span><span id="selecting-time-over-a-meeting-with-a-room"></span><span id="selections-and-events-in-a-view-without-resources"></span>
   <noscript>
 <a href="#p3-unloaded-resource">← Previous</a>
     Open
 <a href="#p3-setprop-warning">Next →</a>
   </noscript>
-  <div class="phase">Phase 3 · event editing</div>
+  <div class="phase"><a href="#D20">D20</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-no-resource-view">Selecting time over a meeting with a room</a></h1>
   <p>A TimeGrid shows everyone’s meetings together, without room columns. The app has Scheduler installed and disables overlap with <code>selectOverlap: false</code> and <code>eventOverlap: false</code>. Two identical-looking meetings can still behave differently.</p>
 <figure class="example"><figcaption>Select the occupied hour · Same TimeGrid, with Scheduler installed</figcaption><div class="panels"><div class="panel"><strong>Meeting has no resource</strong><div class="view"><div class="resource"><b>09:00</b><span><span class="bar">Meeting</span></span></div><div class="resource"><b>10:00</b><span></span></div></div><div class="caption">Selecting 9 am is refused.</div></div><div class="panel"><strong>Meeting belongs to Room A</strong><div class="view"><div class="resource"><b>09:00</b><span><span class="bar">Meeting</span></span></div><div class="resource"><b>10:00</b><span></span></div></div><div class="caption">Selecting 9 am succeeds. The room assignment is invisible in this view.</div></div></div></figure><p>In 7.2.0 and on the branch, a selection without a room checks only unassigned events. A booking with a room checks both that room and unassigned events. Without Scheduler, both selections above are refused.</p>
@@ -601,17 +600,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Check every visible event.</strong> The same gesture always gives the same result in this view. Some apps would lose the ability to make selections they allow today.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D20 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p3-setprop-warning" data-status="Open">
-  <span id="a-warning-that-sends-developers-to-the-wrong-method"></span><span id="the-warning-for-setprop-resourceid"></span>
+  <span id="D21"></span><span id="a-warning-that-sends-developers-to-the-wrong-method"></span><span id="the-warning-for-setprop-resourceid"></span>
   <noscript>
 <a href="#p3-no-resource-view">← Previous</a>
     Open
 <a href="#p3-drag-resize">Next →</a>
   </noscript>
-  <div class="phase">Phase 3 · event editing</div>
+  <div class="phase"><a href="#D21">D21</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-setprop-warning">A warning that sends developers to the wrong method</a></h1>
   <p>A developer calls <code>event.setProp(&#39;resourceId&#39;, &#39;b&#39;)</code> to move a meeting to Room B. FullCalendar rejects the call and suggests <code>setExtendedProp</code>. Following that advice changes a custom field and leaves the booking in Room A.</p>
 <figure class="example"><figcaption>Follow the warning to move a meeting from Room A to Room B</figcaption><div class="panels"><div class="panel"><strong>7.2.0 suggests setExtendedProp</strong><div class="view"><div class="resource"><b>Room A</b><span><span class="bar">Meeting</span></span></div><div class="resource"><b>Room B</b><span></span></div></div><div class="caption">That writes custom data. The meeting stays assigned to A.</div></div><div class="panel"><strong>Proposed warning suggests setResources</strong><div class="view"><div class="resource"><b>Room A</b><span></span></div><div class="resource"><b>Room B</b><span><span class="bar">Meeting</span></span></div></div><div class="caption">Calling the suggested method actually reassigns the meeting.</div></div></div></figure><p>Both options keep rejecting <code>setProp</code> for <code>resourceId</code> and <code>resourceIds</code>. The difference is the advice in the console. The developer still needs to call <code>event.setResources([&#39;b&#39;])</code> to move the meeting.</p>
@@ -622,17 +621,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Leave it alone.</strong> Save those bytes and keep pointing developers to a method that cannot move a booking.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D21 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p3-drag-resize" data-status="Open">
-  <span id="how-much-drag-and-resize-code-to-change"></span><span id="drag-and-resize"></span>
+  <span id="D22"></span><span id="how-much-drag-and-resize-code-to-change"></span><span id="drag-and-resize"></span>
   <noscript>
 <a href="#p3-setprop-warning">← Previous</a>
     Open
 <a href="#p4-theme-props">Next →</a>
   </noscript>
-  <div class="phase">Phase 3 · event editing</div>
+  <div class="phase"><a href="#D22">D22</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-drag-resize">How much drag and resize code to change</a></h1>
   <p>A user drags a meeting while the app updates an option. The calendar can mistake a drop back onto itself for a transfer to another calendar. Phase 3 fixes this by checking whether the source and destination are the same calendar.</p>
 <figure class="example"><figcaption>Drag Review from Monday to Wednesday · The app changes an option before release</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Reports a transfer</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b><span class="bar">Review</span></div></div></div><div class="caption">Review looks right, but eventReceive fires. An app that creates a record on receipt can duplicate it.</div></div><div class="panel"><strong>Phase 3 · Reports a move</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b></div><div class="day"><b>Tue 6</b></div><div class="day"><b>Wed 7</b><span class="bar">Review</span></div></div></div><div class="caption">The same move fires eventDrop. The app can save the new date on the original record.</div></div></div></figure><p>The fix changes six comparisons in the existing drag code. An earlier proposal also reorganized the classes that track gestures, preview changes and commit them. All the Phase 3 fixes work without that rewrite.</p>
@@ -643,17 +642,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Rewrite now.</strong> Make the stages of a gesture more explicit, at the cost of retesting subtle interaction timing without a demonstrated size saving.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D22 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p4-theme-props" data-status="Open">
-  <span id="when-a-theme-loses-styles-after-an-option-change"></span><span id="setoption-on-a-copied-theme-component"></span><span id="phase-4-the-data-lifecycle"></span>
+  <span id="D23"></span><span id="when-a-theme-loses-styles-after-an-option-change"></span><span id="setoption-on-a-copied-theme-component"></span><span id="phase-4-the-data-lifecycle"></span>
   <noscript>
 <a href="#p3-drag-resize">← Previous</a>
     Open
 <a href="#p4-timezone-resources">Next →</a>
   </noscript>
-  <div class="phase">Phase 4 · the data lifecycle</div>
+  <div class="phase"><a href="#D23">D23</a> · Phase 4 · the data lifecycle</div>
   <h1 tabindex="-1"><a href="#p4-theme-props">When a theme loses styles after an option change</a></h1>
   <p>A developer copies a themed calendar component into a React app. It supplies two CSS classes for events. The app calls <code>calendar.setOption(&#39;eventClass&#39;, &#39;b&#39;)</code> to add a style. The proposed replacement rule leaves only <code>b</code>.</p>
 <figure class="example"><figcaption>Copied component · Event classes after setOption('eventClass', 'b')</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Merged</strong><div class="view"><div class="output">theme-top theme-dayGrid <b>b</b></div></div><div class="caption">Styles supplied by the copied component remain.</div></div><div class="panel"><strong>Proposed · Replaced</strong><div class="view"><div class="output"><b>b</b></div></div><div class="caption">Only the new class survives. Which styles disappear depends on the theme.</div></div></div></figure><p>Copied components pass theme settings as ordinary props. FullCalendar can’t distinguish them from the app’s own values. Replacing the entire <code>views</code> map can also remove the theme’s view overrides. Themes registered as plugins keep their defaults.</p>
@@ -664,17 +663,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Wait for themes to use plugins.</strong> Newly generated components could preserve their defaults. The change still wouldn’t reach copies already in apps.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D23 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p4-timezone-resources" data-status="Open">
-  <span id="changing-time-zones-while-rooms-are-loaded"></span><span id="a-timezone-change-and-resources"></span>
+  <span id="D24"></span><span id="changing-time-zones-while-rooms-are-loaded"></span><span id="a-timezone-change-and-resources"></span>
   <noscript>
 <a href="#p4-theme-props">← Previous</a>
     Open
 <a href="#p4-early-occurrences">Next →</a>
   </noscript>
-  <div class="phase">Phase 4 · the data lifecycle</div>
+  <div class="phase"><a href="#D24">D24</a> · Phase 4 · the data lifecycle</div>
   <h1 tabindex="-1"><a href="#p4-timezone-resources">Changing time zones while rooms are loaded</a></h1>
   <p>A booking app asks its server for rooms available on the visible dates in the selected time zone. A user switches from New York to Paris. In 7.2.0 the calendar requests events again but keeps the previous list of rooms.</p>
 <figure class="example"><figcaption>Example source · The server lists rooms in the requested time zone</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Switch from New York to Paris</strong><div class="view"><div class="resource"><b>New York</b><span><span class="">Old room list</span></span></div></div><div class="caption">Events refresh. The room list still comes from the New York request.</div></div><div class="panel"><strong>With a resource refetch</strong><div class="view"><div class="resource"><b>Paris</b><span><span class="">New room list</span></span></div></div><div class="caption">The server receives the new zone and can return different rooms.</div></div></div></figure><p>A <code>resources</code> function that depends on the date range receives the time zone too. Its answer can change when local midnight moves, even if the calendar displays the same date labels.</p>
@@ -685,17 +684,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Refresh events only.</strong> Apps that need a different list have to call <code>refetchResources()</code> themselves.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D24 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p4-early-occurrences" data-status="Open">
-  <span id="showing-familiar-meetings-while-the-calendar-reloads"></span><span id="recurring-events-drawn-before-a-fetch-answers"></span>
+  <span id="D25"></span><span id="showing-familiar-meetings-while-the-calendar-reloads"></span><span id="recurring-events-drawn-before-a-fetch-answers"></span>
   <noscript>
 <a href="#p4-timezone-resources">← Previous</a>
     Open
 <a href="#p4-third-review">Next →</a>
   </noscript>
-  <div class="phase">Phase 4 · the data lifecycle</div>
+  <div class="phase"><a href="#D25">D25</a> · Phase 4 · the data lifecycle</div>
   <h1 tabindex="-1"><a href="#p4-early-occurrences">Showing familiar meetings while the calendar reloads</a></h1>
   <p>A daily meeting appears in a three-day view. The app visits June 1–3, then June 4–6, then repeats that sequence. On the last visit, the server is slow. What should users see while they wait?</p>
 <figure class="example"><figcaption>Return to June 4–6 · Daily meeting · The last request is still pending</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Navigate with gotoDate</strong><div class="view"><div class="days"><div class="day"><b>Jun 4</b><span class="bar">09:00</span></div><div class="day"><b>Jun 5</b></div><div class="day"><b>Jun 6</b></div></div></div><div class="caption">Only the first occurrence is visible while loading.</div></div><div class="panel"><strong>Proposed · Change visibleRange</strong><div class="view"><div class="days"><div class="day"><b>Jun 4</b><span class="bar">09:00</span></div><div class="day"><b>Jun 5</b><span class="bar">09:00</span></div><div class="day"><b>Jun 6</b><span class="bar">09:00</span></div></div></div><div class="caption">All three cached meetings appear immediately. Both paths agree after loading.</div></div></div></figure><p>Navigation rebuilds recurring meetings for the new dates. The proposed <code>visibleRange</code> change keeps meetings from earlier visits. Both paths show the same events after loading. In 11 tested sequences, the new path showed more occurrences in five and the same number in six.</p>
@@ -709,17 +708,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Match navigation exactly.</strong> Run recurrence calculations again just for the loading state. The prototype added 147 compressed bytes, or 232 with resources.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D25 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p4-third-review" data-status="Open">
-  <span id="when-an-app-error-leaves-the-calendar-loading-forever"></span><span id="what-the-third-review-asked-for"></span>
+  <span id="D26"></span><span id="when-an-app-error-leaves-the-calendar-loading-forever"></span><span id="what-the-third-review-asked-for"></span>
   <noscript>
 <a href="#p4-early-occurrences">← Previous</a>
     Open
 <a href="#x-edge-starts">Next →</a>
   </noscript>
-  <div class="phase">Phase 4 · the data lifecycle</div>
+  <div class="phase"><a href="#D26">D26</a> · Phase 4 · the data lifecycle</div>
   <h1 tabindex="-1"><a href="#p4-third-review">When an app error leaves the calendar loading forever</a></h1>
   <p>The server returns events, but the app’s <code>eventDataTransform</code> throws while processing one of them. Phase 4 already prevents the calendar from freezing. Without an additional fix, the calendar can still wait forever for a request that finished.</p>
 <figure class="example"><figcaption>One of six cases · App code throws while transforming an event</figcaption><div class="panels"><div class="panel"><strong>Without recovery</strong><div class="view"><div class="output">Request finished<br>loading = <b>true</b></div></div><div class="caption">The loading spinner can stay on forever.</div></div><div class="panel"><strong>With recovery</strong><div class="view"><div class="output">Request finished<br>loading = <b>false</b></div></div><div class="caption">The calendar finishes the failed request. Other sources can still load.</div></div></div></figure><p>The third review found six cases like this. A thrown error can also lose a data source, discard another request’s reply or leave later events in the wrong time zone. Together the safeguards cost 146 compressed bytes, or 153 with resources.</p>
@@ -731,17 +730,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Drop the two rarest.</strong> Save about 26 bytes on queued replies and 35 in Scheduler on resource errors. A failed update could still lose a reply, and a throwing resource function could still lose its source.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D26 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-edge-starts" data-status="Open">
-  <span id="a-meeting-disappears-when-you-go-back-one-day"></span><span id="recurring-events-at-the-views-edge-while-a-request-is-out"></span><span id="outside-the-plans"></span>
+  <span id="D27"></span><span id="a-meeting-disappears-when-you-go-back-one-day"></span><span id="recurring-events-at-the-views-edge-while-a-request-is-out"></span><span id="outside-the-plans"></span>
   <noscript>
 <a href="#p4-third-review">← Previous</a>
     Open
 <a href="#x-negative-part-day">Next →</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D27">D27</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-edge-starts">A meeting disappears when you go back one day</a></h1>
   <p>You’re looking at June 1–3, with a meeting every day at 9 am. Go back one day. The meeting comes from a local list, but another event source is slow. On the refactor branch the newly visible day looks free until that request finishes.</p>
 <figure class="example"><figcaption>Step back one day from June 1–3 · The new request is still pending</figcaption><div class="panels"><div class="panel"><strong>7.2.0</strong><div class="view"><div class="days"><div class="day"><b>May 31</b><span class="bar">09:00</span></div><div class="day"><b>Jun 1</b><span class="bar">09:00</span></div><div class="day"><b>Jun 2</b><span class="bar">09:00</span></div></div></div><div class="caption">The daily meeting is already visible on May 31.</div></div><div class="panel"><strong>Refactor branch</strong><div class="view"><div class="days"><div class="day"><b>May 31</b></div><div class="day"><b>Jun 1</b><span class="bar">09:00</span></div><div class="day"><b>Jun 2</b><span class="bar">09:00</span></div></div></div><div class="caption">May 31 looks free until the request finishes.</div></div></div></figure><p>FullCalendar 7.2.0 keeps some occurrences just outside the previous view. The branch keeps only those touching the previous dates. The difference disappears when the request finishes or fails, but someone could try to book that hour in the meantime.</p>
@@ -756,17 +755,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Accept the gap.</strong> Keep the simpler calculation and allow a brief blank day on slow connections.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D27 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-negative-part-day" data-status="Open">
-  <span id="a-click-on-the-edge-of-a-right-to-left-slot"></span><span id="a-negative-part-day-count"></span>
+  <span id="D28"></span><span id="a-click-on-the-edge-of-a-right-to-left-slot"></span><span id="a-negative-part-day-count"></span>
   <noscript>
 <a href="#x-edge-starts">← Previous</a>
     Open
 <a href="#x-setoption-undefined">Next →</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D28">D28</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-negative-part-day">A click on the edge of a right-to-left slot</a></h1>
   <p>A right-to-left Timeline uses 1½-day slots. A pointer lands just inside the slot for August 12. FullCalendar 7.2.0 reports August 11. The branch reports August 12. The difference appeared in 335 of 3,611,888 tested pointer positions.</p>
 <figure class="example"><figcaption>Right-to-left Timeline · The pointer is just inside the August 12 slot</figcaption><div class="panels"><div class="panel"><strong>Magnified boundary</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>Aug 13</b></div><div class="day"><b>Aug 12</b></div></div><i class="pointer" aria-hidden="true">▲</i></div></div><div class="caption">The triangle marks the hit. The gap to the border is exaggerated so you can see which cell contains it.</div></div><div class="panel"><strong>Date returned for that hit</strong><div class="view"><div class="resource"><b>7.2.0</b><span><span class="">August 11</span></span></div><div class="resource"><b>Branch</b><span><span class="">August 12</span></span></div></div><div class="caption">Only a tiny fraction of tested pointer positions land this close to an edge.</div></div></div></figure><p>The pixel calculation can land a tiny fraction below zero. The calendar then subtracts a fractional number of days. In 7.2.0 it drops the fraction after adding to the date. The branch drops the fraction first. For example, subtracting half a day from August 12 gives August 11 in 7.2.0 and August 12 on the branch.</p>
@@ -778,17 +777,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Restore 7.2.0.</strong> Preserve the old arithmetic, including the one-day error at these boundaries.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D28 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-setoption-undefined" data-status="Open">
-  <span id="clearing-an-option-with-undefined"></span><span id="setoption-name-undefined-on-a-plain-option"></span>
+  <span id="D29"></span><span id="clearing-an-option-with-undefined"></span><span id="setoption-name-undefined-on-a-plain-option"></span>
   <noscript>
 <a href="#x-negative-part-day">← Previous</a>
     Open
 <a href="#x-proto-resource">Next →</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D29">D29</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-setoption-undefined">Clearing an option with <code>undefined</code></a></h1>
   <p>An app calls <code>calendar.setOption(&#39;firstDay&#39;, undefined)</code> expecting to restore the default start of the week. Neither version restores the default. In 7.2.0 the call can leave the whole calendar unresponsive.</p>
 <figure class="example"><figcaption>The app calls setOption('firstDay', undefined)</figcaption><div class="panels"><div class="panel"><strong>7.2.0</strong><div class="view"><div class="output">Exception</div></div><div class="caption">The calendar stops responding.</div></div><div class="panel"><strong>Refactor branch</strong><div class="view"><div class="output">firstDay = undefined</div></div><div class="caption">The calendar stays responsive. Restoring the default is a separate fix.</div></div></div></figure><p>In 7.2.0 the conversion depends on the option. For example, <code>weekends</code> becomes <code>false</code> and <code>eventDisplay</code> becomes the string <code>&quot;undefined&quot;</code>. The branch stores the value directly, just as both versions do for initial options.</p>
@@ -803,17 +802,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Restore defaults now.</strong> Address both initial and updated options together, bringing a separate ticket into this release.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D29 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-proto-resource" data-status="Open">
-  <span id="when-a-room-id-is-also-a-javascript-property"></span><span id="a-resource-named-constructor"></span>
+  <span id="D30"></span><span id="when-a-room-id-is-also-a-javascript-property"></span><span id="a-resource-named-constructor"></span>
   <noscript>
 <a href="#x-setoption-undefined">← Previous</a>
     Open
 <a href="#x-events-read-twice">Next →</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D30">D30</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-proto-resource">When a room ID is also a JavaScript property</a></h1>
   <p>An app imports a workshop with the ID <code>constructor</code>. That name already exists on ordinary JavaScript objects. FullCalendar 7.2.0 mistakes it for a duplicate and drops the room. The branch keeps it, exposing problems in other lookups.</p>
 <figure class="example"><figcaption>A collapsed resource tree · The parent has the ID “constructor”</figcaption><div class="panels"><div class="panel"><strong>Branch · Child visible</strong><div class="view"><div class="resource"><b>Parent</b><span><span class="">Workshop</span></span></div><div class="resource"><b>↳ Child</b><span><span class="">Bench 1</span></span></div></div><div class="caption">The child leaks into the initial view.</div></div><div class="panel"><strong>Expected · Parent only</strong><div class="view"><div class="resource"><b>Parent</b><span><span class="">Workshop</span></span></div></div><div class="caption">Bench 1 should appear only when the parent is expanded.</div></div></div></figure><p>Phase 3 fixes crashes during dragging and selection. Three issues remain. The tree can open unexpectedly, looking up an absent <code>constructor</code> can throw, and a loaded <code>__proto__</code> can break <code>getResources()</code>.</p>
@@ -832,17 +831,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Defer.</strong> Land the editing changes sooner. Apps using these uncommon IDs can still encounter crashes.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D30 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-events-read-twice" data-status="Open">
-  <span id="reading-an-event-title-twice"></span><span id="an-events-array-is-read-twice"></span>
+  <span id="D31"></span><span id="reading-an-event-title-twice"></span><span id="an-events-array-is-read-twice"></span>
   <noscript>
 <a href="#x-proto-resource">← Previous</a>
     Open
 <a href="#x-preact10-switch">Next →</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D31">D31</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-events-read-twice">Reading an event title twice</a></h1>
   <p>A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose <code>title</code> getter returns A the first time and B the second. Which title appears depends on how often the calendar reads it.</p>
 <figure class="example"><figcaption>One event · Its title getter returns A on the first read and B on the second</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · One read</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">A</span></div></div></div><div class="caption">The title comes from the first read.</div></div><div class="panel"><strong>Refactor branch · Two reads</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">B</span></div></div></div><div class="caption">A changing getter can change the title. Plain data renders identically.</div></div></div></figure><p>The branch reads each event once to parse it and again to match it against future <code>events</code> arrays. That lets the calendar preserve event identity between updates. Ordinary data like <code>{ title: &#39;Review&#39; }</code> gives the same result either way.</p>
@@ -853,17 +852,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Read once.</strong> Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D31 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="x-preact10-switch" data-status="Open">
-  <span id="preact-10-code-in-the-vanilla-download"></span><span id="preact-10-code-in-the-vanilla-bundle"></span>
+  <span id="D32"></span><span id="preact-10-code-in-the-vanilla-download"></span><span id="preact-10-code-in-the-vanilla-bundle"></span>
   <noscript>
 <a href="#x-events-read-twice">← Previous</a>
     Open
 <a href="#p2-edge-hours">Review recorded decisions</a>
   </noscript>
-  <div class="phase">Outside the plans</div>
+  <div class="phase"><a href="#D32">D32</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-preact10-switch">Preact 10 code in the vanilla download</a></h1>
   <p>A site using the vanilla <code>fullcalendar</code> bundle downloads Preact 11 with it. The refactor also ships compatibility code for Preact 10. That code can never run in this bundle, but apps that supply their own Preact can still need it.</p>
 <figure class="example"><figcaption>Which compatibility code ships in each build?</figcaption><div class="panels"><div class="panel"><strong>Refactor branch</strong><div class="view"><div class="resource"><b>Vanilla</b><span><span class="">Preact 10 + 11</span></span></div><div class="resource"><b>Preact</b><span><span class="">Preact 10 + 11</span></span></div></div><div class="caption">Vanilla bundles Preact 11, so the older code never runs there.</div></div><div class="panel"><strong>With a build switch</strong><div class="view"><div class="resource"><b>Vanilla</b><span><span class="">Preact 11 only</span></span></div><div class="resource"><b>Preact</b><span><span class="">Preact 10 + 11</span></span></div></div><div class="caption">Only Vanilla gets smaller. Apps that supply Preact 10 keep support.</div></div></div></figure><p>A build-time switch would let the bundler remove the unused code from vanilla. The estimated saving is <strong>about 400 compressed bytes</strong>. It hasn’t been measured in a real build yet.</p>
@@ -873,17 +872,17 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <li><strong>Keep one build path.</strong> Avoid an extra build setting and accept the unused bytes in vanilla.</li>
 </ul>
 </section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
+<p class="reply">Reply in chat with D32 and your choice. Paging leaves the decision open.</p>
 </article>
 
 <article id="p2-edge-hours" data-status="Decided">
-  <span id="phase-2-hours-past-midnight-at-the-edge-of-the-view"></span><span id="answer-these-first"></span>
+  <span id="D01"></span><span id="phase-2-hours-past-midnight-at-the-edge-of-the-view"></span><span id="answer-these-first"></span>
   <noscript>
 <a href="#x-preact10-switch">Back to open questions</a>
     Decided
 <a href="#slot-bound-days">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D01">D01</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#p2-edge-hours">Phase 2: hours past midnight at the edge of the view</a></h1>
   <p><code>slotMinTime</code> and <code>slotMaxTime</code> may go below 00:00 or above 24:00, so that a day&#39;s column or row runs into the next morning or starts the evening before. That part works. The question is what happens when those extra hours fall <strong>outside the dates the view is allowed to show</strong>. There are two forms.</p>
 <h4 id="the-first-form-extra-hours-past-the-end-of-validrange"><a href="#the-first-form-extra-hours-past-the-end-of-validrange">The first form: extra hours past the end of <code>validRange</code></a></h4>
@@ -936,13 +935,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="slot-bound-days" data-status="Decided">
-  <span id="phases-1-and-2-a-slot-bound-with-a-days-part"></span>
+  <span id="D02"></span><span id="phases-1-and-2-a-slot-bound-with-a-days-part"></span>
   <noscript>
 <a href="#p2-edge-hours">← Previous</a>
     Decided
 <a href="#p3-callback-order">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D02">D02</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#slot-bound-days">Phases 1 and 2: a slot bound with a <code>days</code> part</a></h1>
   <p><code>slotMinTime</code> and <code>slotMaxTime</code> (slot bounds) each take a duration. Three pieces of code turn that duration into a time of day, and they disagree whenever it has a <code>days</code> part:</p>
 <div class="table"><table><thead><tr><th>Reader</th><th><code>{ days: 0.5 }</code></th><th><code>{ days: 1, hours: 2 }</code></th></tr></thead><tbody><tr><td>Column dates, slot labels, and click times</td><td>midnight</td><td>02:00 the next day</td></tr><tr><td>Slot count, and where events are positioned</td><td>noon</td><td>26 hours</td></tr><tr><td>Range that events are clipped to</td><td>midnight</td><td>04:00 the same day</td></tr></tbody></table></div>
@@ -1007,13 +1006,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p3-callback-order" data-status="Decided">
-  <span id="phase-3-the-order-the-overlap-and-allow-callbacks-are-asked"></span>
+  <span id="D03"></span><span id="phase-3-the-order-the-overlap-and-allow-callbacks-are-asked"></span>
   <noscript>
 <a href="#slot-bound-days">← Previous</a>
     Decided
 <a href="#p3-null-fields">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D03">D03</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#p3-callback-order">Phase 3: the order the overlap and allow callbacks are asked</a></h1>
   <p>Before a drag or a selection is accepted, the calendar asks the app&#39;s callbacks about it:</p>
 <ul>
@@ -1039,13 +1038,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p3-null-fields" data-status="Decided">
-  <span id="phase-3-a-field-given-as-null-or-undefined"></span>
+  <span id="D04"></span><span id="phase-3-a-field-given-as-null-or-undefined"></span>
   <noscript>
 <a href="#p3-callback-order">← Previous</a>
     Decided
 <a href="#p4-views-join">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D04">D04</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#p3-null-fields">Phase 3: a field given as <code>null</code> or <code>undefined</code></a></h1>
   <p>A field&#39;s parser runs whenever the key is present, whatever the value. <code>String(undefined)</code> is <code>&#39;undefined&#39;</code> and <code>Boolean(undefined)</code> is <code>false</code>.</p>
 <figure class="code app"><figcaption><span class="kind">App code</span><span>What an app writes</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">{</span></span>
@@ -1082,13 +1081,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p4-views-join" data-status="Decided">
-  <span id="phase-4-does-views-keep-joining"></span>
+  <span id="D05"></span><span id="phase-4-does-views-keep-joining"></span>
   <noscript>
 <a href="#p3-null-fields">← Previous</a>
     Decided
 <a href="#p4-failed-fetch">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D05">D05</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#p4-views-join">Phase 4: does <code>views</code> keep joining?</a></h1>
   <p>You decided that <code>setOption</code> replaces earlier values, and that joining (combining class names, content, or lifecycle hooks instead of replacing them) is only for merging plugin defaults with developer options. By that same rule, a <code>views</code> entry would replace the root value, as in v6. Today it joins with the root value for class, content, and lifecycle options.</p>
 <p>Copied theme components (shadcn, MUI, and forked theme components) depend on that. They pass the theme as props, not as a plugin, and each theme sets some class options both at the root and inside <code>views</code>:</p>
@@ -1115,13 +1114,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p4-failed-fetch" data-status="Decided">
-  <span id="phase-4-asking-again-after-a-failed-fetch"></span>
+  <span id="D06"></span><span id="phase-4-asking-again-after-a-failed-fetch"></span>
   <noscript>
 <a href="#p4-views-join">← Previous</a>
     Decided
 <a href="#p1-list-view">Next →</a>
   </noscript>
-  <div class="phase">Answer these first</div>
+  <div class="phase"><a href="#D06">D06</a> · Answer these first</div>
   <h1 tabindex="-1"><a href="#p4-failed-fetch">Phase 4: asking again after a failed fetch</a></h1>
   <p>With <code>lazyFetching</code> on (the default), an event source remembers the date range it last asked for, and moving to dates inside that range asks the server nothing. Today a failed request still counts as having asked:</p>
 <ol>
@@ -1145,13 +1144,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p1-list-view" data-status="Decided">
-  <span id="the-list-view-step"></span><span id="phase-1-event-placement"></span>
+  <span id="D07"></span><span id="the-list-view-step"></span><span id="phase-1-event-placement"></span>
   <noscript>
 <a href="#p4-failed-fetch">← Previous</a>
     Decided
 <a href="#p1-hidden-order">Next →</a>
   </noscript>
-  <div class="phase">Phase 1 · event placement</div>
+  <div class="phase"><a href="#D07">D07</a> · Phase 1 · event placement</div>
   <h1 tabindex="-1"><a href="#p1-list-view">The list view step</a></h1>
   <p>An earlier draft of the plan optimized the list view by bucketing events directly into each day, instead of testing every event against every day as today.</p>
 <div class="table"><table><thead><tr><th>Days</th><th>Events</th><th>Now</th><th>Direct</th></tr></thead><tbody><tr><td>7</td><td>1,000</td><td>0.16 ms</td><td>0.22 ms</td></tr><tr><td>31</td><td>1,000</td><td>0.37 ms</td><td>0.10 ms</td></tr><tr><td>365</td><td>1,000</td><td>1.09 ms</td><td>0.07 ms</td></tr><tr><td>365</td><td>10,000</td><td>12.2 ms</td><td>0.71 ms</td></tr></tbody></table></div>
@@ -1164,13 +1163,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p1-hidden-order" data-status="Decided">
-  <span id="a-hidden-event-that-sorts-before-a-shown-one"></span>
+  <span id="D08"></span><span id="a-hidden-event-that-sorts-before-a-shown-one"></span>
   <noscript>
 <a href="#p1-list-view">← Previous</a>
     Decided
 <a href="#p1-wrapper-test">Next →</a>
   </noscript>
-  <div class="phase">Phase 1 · event placement</div>
+  <div class="phase"><a href="#D08">D08</a> · Phase 1 · event placement</div>
   <h1 tabindex="-1"><a href="#p1-hidden-order">A hidden event that sorts before a shown one</a></h1>
   <p>A DayGrid week row with room for one event row and the &quot;+more&quot; link. Four events in title order, over two days:</p>
 <div class="night">
@@ -1194,13 +1193,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p1-wrapper-test" data-status="Decided">
-  <span id="a-test-of-dom-that-nobody-sees"></span>
+  <span id="D09"></span><span id="a-test-of-dom-that-nobody-sees"></span>
   <noscript>
 <a href="#p1-hidden-order">← Previous</a>
     Decided
 <a href="#p1-zero-height">Next →</a>
   </noscript>
-  <div class="phase">Phase 1 · event placement</div>
+  <div class="phase"><a href="#D09">D09</a> · Phase 1 · event placement</div>
   <h1 tabindex="-1"><a href="#p1-wrapper-test">A test of DOM that nobody sees</a></h1>
   <p>A DayGrid row with <code>dayMaxEvents: true</code> mounts extra events invisibly in the DOM to measure their height. How many it mounts follows its own rule: it starts at 8, grows when the row has room, and never shrinks again when the row shrinks.</p>
 <figure class="code result"><figcaption><span class="kind">Output today</span><span>The new browser test</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span>dayGridWeek, 14 events on one day, dayMaxEvents: true</span></span>
@@ -1222,13 +1221,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p1-zero-height" data-status="Decided">
-  <span id="a-zero-height-event-removes-a-rows-limit"></span>
+  <span id="D10"></span><span id="a-zero-height-event-removes-a-rows-limit"></span>
   <noscript>
 <a href="#p1-wrapper-test">← Previous</a>
     Decided
 <a href="#p2-cut-slots">Next →</a>
   </noscript>
-  <div class="phase">Phase 1 · event placement</div>
+  <div class="phase"><a href="#D10">D10</a> · Phase 1 · event placement</div>
   <h1 tabindex="-1"><a href="#p1-zero-height">A zero-height event removes a row&#39;s limit</a></h1>
   <p>That mounted-event capacity (from <code>dayMaxEvents: true</code>) is worked out by dividing the row&#39;s height by an event&#39;s height. If one event wrapper measures 0px tall, the result is <code>Infinity</code>, and because capacity never shrinks, it stays infinite. The row then mounts every event it has.</p>
 <p>Nothing shows wrongly, because the pixel limits still apply. A row with hundreds of events gets slow. Phase 1 leaves it exactly as it is.</p>
@@ -1240,13 +1239,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p2-cut-slots" data-status="Decided">
-  <span id="a-slot-that-sticks-out-of-the-view"></span>
+  <span id="D11"></span><span id="a-slot-that-sticks-out-of-the-view"></span>
   <noscript>
 <a href="#p1-zero-height">← Previous</a>
     Decided
 <a href="#p2-shared-slot">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D11">D11</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-cut-slots">A slot that sticks out of the view</a></h1>
   <figure class="code app"><figcaption><span class="kind">App code</span><span>A timeline of March 2026</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weeks</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">1</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
 <span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">events</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: [</span></span>
@@ -1277,13 +1276,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p2-shared-slot" data-status="Decided">
-  <span id="a-hidden-day-inside-a-slot-of-several-days"></span>
+  <span id="D12"></span><span id="a-hidden-day-inside-a-slot-of-several-days"></span>
   <noscript>
 <a href="#p2-cut-slots">← Previous</a>
     Decided
 <a href="#p2-month-slots">Next →</a>
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D12">D12</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-shared-slot">A hidden day inside a slot of several days</a></h1>
   <figure class="code app"><figcaption><span class="kind">App code</span><span>A timeline of two weeks from Monday, January 5, 2026</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">days</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">2</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
 <span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weekends</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
@@ -1310,13 +1309,13 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 
 <article id="p2-month-slots" data-status="Decided">
-  <span id="why-august-31-can-land-in-september"></span><span id="dates-inside-a-month-or-year-slot"></span>
+  <span id="D13"></span><span id="why-august-31-can-land-in-september"></span><span id="dates-inside-a-month-or-year-slot"></span>
   <noscript>
 <a href="#p2-shared-slot">← Previous</a>
     Decided
 
   </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
+  <div class="phase"><a href="#D13">D13</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-month-slots">Why August 31 can land in September</a></h1>
   <p>It’s August 31. Your Timeline shows one column per month, starting in January. You’ve set <code>nowIndicatorSnap: false</code> so the red line shows where you are within the month. In 7.2.0 the line has already crossed into September.</p>
 <figure class="example"><figcaption>August 31 at midnight · The red line is the now indicator</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Unsnapped indicator</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:53.333333333333336%"></i></div></div><div class="caption">The line falls about 7% of the way into September.</div></div><div class="panel"><strong>Correct position</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:48.38709677419355%"></i></div></div><div class="caption">August still has one full day left. The line belongs just inside August.</div></div></div></figure><p>The calendar estimates each month at 30 days when positioning dates inside a column. The error accumulates across the year. Event bars still line up by default because the calendar rounds them to whole months first. With an unusual slot like <strong>one month plus 15 days</strong>, the same calculation can hide entire events.</p>
@@ -1333,7 +1332,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
-  <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the topic and your choice. Each answer goes here and in its plan.</p>
+  <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.</p>
 <p>The calendar examples illustrate the behavior under discussion. <strong>Today</strong> means FullCalendar 7.2.0. <strong>The branch</strong> means the refactor, including changes already made. <strong>The review</strong> refers to independent reviews of the plans. Bundle sizes are minified and gzipped.</p>
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>

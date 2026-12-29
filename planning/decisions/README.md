@@ -25,7 +25,8 @@ The HTML is generated from the Markdown in `src/`: `npm install` there once, the
 Document 5 opens at the first unanswered question. Previous and Next stay within the current group.
 Use the menu to revisit a recorded decision. Each decision has a stable link based on its ID.
 
-In the source, give each decision its own `###` heading. Put `[[example]]` where the illustration
+In the source, give each decision a heading like `### D14 · A calendar that closes halfway through a row`.
+Assign the next unused number to new decisions. Never renumber existing ones, even when moving them. Put `[[example]]` where the illustration
 from `src/examples.mjs` belongs. An optional `[[details]]` folds the remaining background up to
 the decision box. When recording an answer, keep the ID, change `::: open` to `::: decided`, and
 replace the recommendation and options with the answer and rationale. Rebuild to update the pager.
