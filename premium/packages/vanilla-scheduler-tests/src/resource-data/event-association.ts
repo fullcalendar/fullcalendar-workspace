@@ -147,3 +147,13 @@ describe('associating events with resources', () => {
     expect(event.getResources().map((resource) => resource.id)).toEqual(['a', 'b'])
   })
 })
+
+it.each([null, undefined])('does not turn a missing resource ID into a string (%j)', (id) => {
+  const calendar = initCalendar({
+    resources: [{ id, title: 'A' }, { id, title: 'B' }] as any,
+    events: [{ start: '2026-01-05', resourceId: id } as any],
+  })
+  expect(calendar.getResources()).toHaveLength(2)
+  expect(calendar.getResourceById(String(id))).toBeNull()
+  expect(calendar.getEvents()[0].getResources()).toEqual([])
+})

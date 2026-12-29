@@ -80,7 +80,11 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
       warn(`Cannot set date-related event property \`${name}\`. Use a method instead.`)
     } else if (name in EVENT_NON_DATE_REFINERS) {
       this.mutate({
-        standardProps: { [name === 'id' ? 'publicId' : name]: EVENT_NON_DATE_REFINERS[name](val) },
+        standardProps: {
+          [name === 'id' ? 'publicId' : name]: val != null
+            ? EVENT_NON_DATE_REFINERS[name](val)
+            : name === 'interactive' ? undefined : '',
+        },
       })
     } else if (name in EVENT_UI_REFINERS) {
       // what an event given only this field has. Null or undefined: what one never given it has.

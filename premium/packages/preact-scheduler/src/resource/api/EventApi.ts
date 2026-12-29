@@ -69,7 +69,7 @@ EventImpl.prototype.setProp = function ( // eslint-disable-line func-names
   if (name === 'resourceEditable') {
     this.mutate({
       standardProps: {
-        resourceEditable: EVENT_REFINERS.resourceEditable(val),
+        resourceEditable: val == null ? undefined : EVENT_REFINERS.resourceEditable(val),
       },
     })
   } else {

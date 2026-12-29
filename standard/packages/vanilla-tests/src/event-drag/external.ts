@@ -123,6 +123,21 @@ describe('dragging external elements onto the calendar', () => {
       expect(draggedEvent.end).toBeNull()
     })
 
+    it.each([null, undefined])('uses the default create behavior for %j', async (create) => {
+      const calls: string[] = []
+      const calendar = initCalendar({
+        ...options,
+        drop() { calls.push('drop') },
+        eventReceive() { calls.push('eventReceive') },
+      })
+      await waitForSettle()
+      const externalEl = createExternalEl()
+      makeDraggable(externalEl, { create })
+      await dragExternalEl(externalEl, () => new DayGridModel(calendar.el).pointForDate('2014-11-13'))
+      expect(calls).toEqual(['drop', 'eventReceive'])
+      expect(calendar.getEvents()).toHaveLength(1)
+    })
+
     it('fires drop but creates no event when the event data has create:false', async () => {
       const drop = vi.fn()
       const eventReceive = vi.fn()

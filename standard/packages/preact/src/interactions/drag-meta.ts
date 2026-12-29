@@ -33,7 +33,7 @@ export function parseDragMeta(raw: DragMetaInput): DragMeta {
   return {
     startTime: refined.startTime || null,
     duration: refined.duration || null,
-    create: refined.create != null ? refined.create : true,
+    create: refined.create ?? true,
     sourceId: refined.sourceId,
     leftoverProps: extra,
   }

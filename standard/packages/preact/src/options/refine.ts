@@ -19,8 +19,9 @@ export function refineProps<Refiners extends GenericRefiners, Raw extends RawOpt
   let extra = {} as any
 
   for (let propName in refiners) {
-    if (propName in input) {
-      refined[propName] = refiners[propName](input[propName], propName)
+    const value = propName in input ? input[propName] : null
+    if (value != null) {
+      refined[propName] = refiners[propName](value, propName)
     }
   }
 
