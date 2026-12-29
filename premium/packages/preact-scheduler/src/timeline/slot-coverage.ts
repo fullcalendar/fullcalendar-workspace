@@ -41,6 +41,16 @@ export function computeDateSlotCoverage(date: PlainMs, axis: TimelineDateProfile
     return i + shownBefore(slot.days, date) / (usesVisibleDayGroups ? slotDuration.days : slot.days.length)
   }
 
+  // Whole months get equal shares within quarters and years. Within a month, interpolate
+  // by its actual civil days. A mixed month/day interval has only its two slot boundaries.
+  if (!slotDuration.days && (slotDuration.months || slotDuration.years)) {
+    const month = dateEnv.startOfMonth(date)
+    const monthCount = dateEnv.diffWholeMonths(slot.date, slot.endDate)
+    const elapsedMonths = dateEnv.diffWholeMonths(slot.date, month)
+    const fraction = (date - month) / (dateEnv.addMonths(month, 1) - month)
+    return i + (elapsedMonths + fraction) / monthCount
+  }
+
   return i + (date - slot.date) / (slot.endDate - slot.date)
 }
 

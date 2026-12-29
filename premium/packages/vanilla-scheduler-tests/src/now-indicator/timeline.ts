@@ -70,6 +70,23 @@ describe('timeline now-indicator', () => {
     }
   })
 
+  it.each([
+    ['2026-01-31', '2026-01-01', 1, 30.5 / 31],
+    ['2026-08-31', '2026-08-01', 1, 30.5 / 31],
+    ['2026-02-28', '2026-02-01', 1, 27.5 / 28],
+    ['2024-02-29', '2024-02-01', 1, 28.5 / 29],
+    ['2026-02-15', '2026-01-01', 3, (1 + 14.5 / 28) / 3],
+    ['2026-12-31', '2026-01-01', 12, (11 + 30.5 / 31) / 12],
+  ] as const)('uses actual month boundaries at noon on %s', async (day, start, months, fraction) => {
+    const calendar = initCalendar({
+      ...options, initialView: 'timeline', initialDate: start, duration: { months },
+      slotDuration: months === 12 ? { years: 1 } : { months },
+      nowIndicatorSnap: false, now: day + 'T12:00:00',
+    })
+    await waitForSettle()
+    expectIndicatorAtX(calendar.el, getTimeX(calendar.el, start, fraction))
+  })
+
   it('moves as time passes', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     onTestFinished(() => {
