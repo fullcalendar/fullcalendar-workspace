@@ -73,6 +73,10 @@ reset retry of the same input. Automatic render retries remain disabled to avoid
 Both newly added and replaced array inputs have retry coverage. Track the expanded range
 separately from the range currently on screen. A shrink retains the wider edges through an
 edit, generator rebuild, or refetch before or after the shrink, including eager fetching.
+For shifts such as firstDay changes, retain the union of overlapping or adjacent visits.
+Never fill a gap between disjoint ranges. The last Opus 5.6 high review made approval
+conditional on this fix and the two firstDay directions passing on both renderers.
+All 44 dates-moved and throwing cases passed on both, including lazy fetching on and off.
 Strict Mode and Activity tests check the interaction, dates, context initialization and cleanup
 order on each mount.
 

@@ -197,6 +197,30 @@ describe('the last settled display range during a wait', () => {
     ...options, dayCount: undefined, visibleRange: { start: '2026-06-01', end: '2026-06-04' },
   }
 
+  it.each([
+    [0, true], [0, false], [1, true], [1, false],
+  ] as const)('keeps shifted week edges from firstDay %i (lazy %s)', async (firstDay, lazyFetching) => {
+    let answer: () => void
+    const calendar = initCalendar({
+      ...options, initialView: 'dayGridWeek', initialDate: '2026-06-10', dayCount: undefined,
+      firstDay, lazyFetching, plugins: [rrulePlugin],
+      eventSources: [
+        [firstDay ? { rrule: 'DTSTART;VALUE=DATE:20260501\nRRULE:FREQ=DAILY' } : meeting],
+        (_info, accept) => { answer = () => accept([]) },
+      ],
+    })
+    answer!()
+    calendar.setOption('firstDay', 1 - firstDay)
+    answer!()
+    if (firstDay) {
+      calendar.next()
+      expect(await drawn(calendar)).toEqual(['06-14', '06-15'])
+    } else {
+      calendar.prev()
+      expect(await drawn(calendar)).toEqual(['06-06', '06-07'])
+    }
+  })
+
   it.each(['shrink', 'shrink then refetch', 'shrink then edit', 'shrink then rebuild', 'shrink while fetching', 'shrink without lazy fetching'])(
     'retains wide occurrences after %s and a pending move', async (via) => {
       let answer: () => void

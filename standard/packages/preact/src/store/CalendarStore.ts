@@ -560,9 +560,15 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     // Navigation and zone changes re-expand the store. An option shrink keeps the wider
     // occurrences, even through unrelated edits or replies while the narrower view loads.
     const range = dateProfile.activeRange
-    if (zoneChanged || navigated ||
-      !expandedRange || !range || !rangeContainsRange(expandedRange, range)) {
+    if (zoneChanged || navigated || !expandedRange || !range ||
+      range.start > expandedRange.end || range.end < expandedRange.start) {
       expandedRange = range
+    } else if (!rangeContainsRange(expandedRange, range)) {
+      // An option can shift both edges (firstDay). Keep contiguous visits, never fill a gap.
+      expandedRange = {
+        start: Math.min(expandedRange.start, range.start) as PlainMs,
+        end: Math.max(expandedRange.end, range.end) as PlainMs,
+      }
     }
     if (!waiting && !datesMoved) {
       displayRange = expandedRange
