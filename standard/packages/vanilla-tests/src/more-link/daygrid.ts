@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { appendTestElement, createCalendarElement, initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
-import { getEventIdOfEl, queryPart, queryParts } from '../lib/models/events'
+import { getEventEls, getEventIdOfEl, queryPart, queryParts } from '../lib/models/events'
 import {
   findOverlappingEls,
   getCoveredDates,
@@ -468,5 +468,96 @@ describe('more-links in dayGrid', () => {
 
       expect(queryParts(calendar.el, 'dayRow').length).toBe(6)
     })
+  })
+})
+
+describe('DayGrid row measurements', () => {
+  const options = { initialDate: '2026-01-04', initialView: 'dayGridWeek', dayMaxEvents: true }
+  const events = Array.from({ length: 14 }, () => ({ start: '2026-01-04' }))
+
+  it('measures the same wrapper again when its event is cut shorter', async () => {
+    const el = createCalendarElement()
+    el.style.width = '840px'
+    const calendar = initCalendar({
+      ...options,
+      dayMaxEvents: 1,
+      eventOrder: 'title',
+      events: [
+        { title: 'a', start: '2026-01-06', end: '2026-01-11' },
+        { id: 'c', title: 'c', start: '2026-01-04', end: '2026-01-07' },
+        { title: 'd', start: '2026-01-04', end: '2026-01-07' },
+      ],
+      eventContent: { html: '<div style="white-space:normal;font:16px monospace">morning meeting</div>' },
+    }, el)
+    await waitForSettle()
+    const cell = new DayGridModel(el).getDayCell('2026-01-04')
+    const wrapper = () => getEventEls(cell, 'c')[0].closest('[role=listitem]')!
+    const original = wrapper()
+    const before = original.getBoundingClientRect()
+    expect(getMoreLinkEls(cell)).toHaveLength(1)
+
+    calendar.addEvent({ title: 'b', start: '2026-01-05' })
+    await waitForSettle()
+    const after = wrapper().getBoundingClientRect()
+    expect(wrapper()).toBe(original)
+    expect(after.width).toBeLessThan(before.width)
+    expect(after.height).toBeGreaterThan(before.height)
+    expect(getMoreLinkEls(cell)).toHaveLength(1)
+    expect(getMoreLinkEls(cell)[0].getBoundingClientRect().top).toBeGreaterThanOrEqual(after.bottom - 1)
+  })
+
+  it('retains the measured capacity across shrinking and switching limits', async () => {
+    const parent = appendTestElement(document.createElement('div'))
+    parent.style.height = '800px'
+    const el = parent.appendChild(document.createElement('div'))
+    const calendar = initCalendar({ ...options, events, height: '100%' }, el)
+    await waitForSettle()
+    expect(getVisibleEventEls(el)).toHaveLength(14)
+    parent.style.height = '200px'
+    await waitForSettle()
+    expect(getVisibleEventEls(el).length).toBeLessThan(14)
+    expect(getEventEls(el)).toHaveLength(14)
+    calendar.setOption('dayMaxEvents', 3)
+    await waitForSettle()
+    expect(getEventEls(el)).toHaveLength(3)
+    calendar.setOption('dayMaxEvents', true)
+    await waitForSettle()
+    expect(getEventEls(el)).toHaveLength(14)
+  })
+
+  it('starts by mounting eight levels even when fewer fit', async () => {
+    const calendar = initCalendar({
+      ...options, events, height: 200,
+      eventContent: { html: '<div style="height:40px"></div>' },
+    })
+    await waitForSettle()
+    expect(getVisibleEventEls(calendar.el).length).toBeLessThan(8)
+    expect(getEventEls(calendar.el)).toHaveLength(8)
+  })
+
+  it('uses existing body heights when a numeric limit becomes automatic without a resize', async () => {
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth', initialDate: '2026-01-04', height: 900,
+      dayMaxEvents: 2, events: events.slice(0, 12),
+    })
+    await waitForSettle()
+    const cell = new DayGridModel(calendar.el).getDayCell('2026-01-04')
+    const row = queryParts(calendar.el, 'dayRow').find((el) => el.contains(cell))!
+    const sizes = () => queryParts(row, 'dayCellInner').map((inner) => {
+      const { width, height } = inner.parentElement!.getBoundingClientRect()
+      return [width, height]
+    })
+    const before = sizes()
+    expect(before).toHaveLength(7)
+    calendar.setOption('dayMaxEvents', true)
+    await waitForSettle()
+    expect(sizes()).toEqual(before)
+    const visible = getVisibleEventEls(cell)
+    expect(visible.length).toBeGreaterThan(2)
+    const links = getMoreLinkEls(cell)
+    expect(links).toHaveLength(1)
+    for (const el of [...visible, ...links]) {
+      expect(el.getBoundingClientRect().bottom).toBeLessThanOrEqual(cell.getBoundingClientRect().bottom + 1)
+    }
   })
 })

@@ -103,3 +103,32 @@ describe('timeline more-links', () => {
     expect(queryParts(calendar.el, 'moreLink').filter(isElVisible)).toHaveLength(1)
   })
 })
+
+it('gives a growing more-link room above the next resource lane', async () => {
+  const calendar = initCalendar({
+    initialView: 'resourceTimelineDay',
+    initialDate: '2026-01-05',
+    eventMaxStack: 1,
+    resources: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
+    events: Array.from({ length: 3 }, () => ({ resourceId: 'a', start: '2026-01-05' })),
+    moreLinkContent: { html: '<div style="height:var(--link-size,15px)">more</div>' },
+  })
+  await waitForSettle()
+
+  function measure() {
+    const lane = getResourceLane(calendar.el, 'a')
+    const next = getResourceLane(calendar.el, 'b').getBoundingClientRect()
+    const link = queryPart(lane, 'moreLink')!.getBoundingClientRect()
+    const rect = lane.getBoundingClientRect()
+    expect(link.bottom).toBeLessThanOrEqual(rect.bottom + 1)
+    expect(link.bottom).toBeLessThanOrEqual(next.top + 1)
+    return { height: rect.height, nextTop: next.top }
+  }
+
+  const before = measure()
+  calendar.el.style.setProperty('--link-size', '100px')
+  await waitForSettle()
+  const after = measure()
+  expect(after.height).toBeGreaterThan(before.height)
+  expect(after.nextTop).toBeGreaterThan(before.nextTop)
+})

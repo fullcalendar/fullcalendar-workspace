@@ -61,3 +61,40 @@ describe('dayGrid table while printing', () => {
     expect(calendar.el.querySelectorAll('.my-table')).toHaveLength(1)
   })
 })
+
+it('all-day print bands shrink on a second print of the same row', async () => {
+  const calendar = initCalendar({
+    initialView: 'timeGridWeek',
+    initialDate: '2026-01-05',
+    events: Array.from({ length: 3 }, () => ({ start: '2026-01-05' })),
+    eventContent: { html: '<div style="height:var(--event-size,40px)"></div>' },
+  })
+  await waitForSettle()
+  const row = queryParts(calendar.el, 'dayRow')[0]
+  expect(row).toBeDefined()
+
+  async function printHeights() {
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    expect(queryParts(calendar.el, 'dayRow')[0]).toBe(row)
+    const events = getVisibleEventEls(row)
+    expect(events).toHaveLength(3)
+    return events.map((event) => {
+      const wrapper = event.parentElement!
+      const height = wrapper.parentElement!.getBoundingClientRect().height
+      expect(Math.abs(height - wrapper.getBoundingClientRect().height)).toBeLessThan(2)
+      return height
+    })
+  }
+
+  const first = await printHeights()
+  calendar.trigger('_afterprint')
+  await waitForSettle()
+  expect(queryParts(calendar.el, 'dayRow')[0]).toBe(row)
+  calendar.el.style.setProperty('--event-size', '15px')
+  await waitForSettle()
+  const second = await printHeights()
+  second.forEach((height, i) => {
+    expect(height).toBeLessThan(first[i])
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initCalendar } from '../lib/calendar'
-import { queryParts } from '../lib/models/events'
+import { getEventIdOfEl, queryParts } from '../lib/models/events'
 import {
   findObscuredEls,
   findOverlappingEls,
@@ -300,5 +300,30 @@ describe('timeGrid event rendering', () => {
       expect(eventEls.length).toBe(1)
       expect(eventEls[0].classList.contains('test-short')).toBe(isShort)
     })
+  })
+})
+
+describe.each(['ltr', 'rtl'] as const)('TimeGrid collision styles in %s', (direction) => {
+  it.each([true, false])('uses collision depth independently of DOM order (overlap %s)', async (slotEventOverlap) => {
+    const calendar = initCalendar({
+      initialView: 'timeGridDay', initialDate: '2026-01-04', direction, slotEventOverlap, eventOrder: 'title',
+      events: [['A', '10', '12'], ['B', '09', '11'], ['C', '10', '11'], ['D', '14', '15']].map(([title, start, end]) => ({
+        id: title, title, start: `2026-01-04T${start}:00`, end: `2026-01-04T${end}:00`,
+      })),
+    })
+    await waitForSettle()
+    const els = getVisibleEventEls(calendar.el)
+    expect(els.map(getEventIdOfEl)).toEqual(['B', 'A', 'C', 'D'])
+    for (const el of els) {
+      const id = getEventIdOfEl(el)
+      const wrapper = el.closest<HTMLElement>('[role=listitem]')!
+      const depth = 'ABC'.indexOf(id)
+      const start = depth < 0 ? 0 : depth / 3
+      const end = depth < 0 ? 1 : Math.min(1, start + (slotEventOverlap ? 2 : 1) / 3)
+      expect(wrapper.style.zIndex).toBe(String(Math.max(0, depth) + 1))
+      expect(parseFloat(wrapper.style.insetInlineStart)).toBeCloseTo(start * 100, 2)
+      expect(parseFloat(wrapper.style.insetInlineEnd)).toBeCloseTo((1 - end) * 100, 2)
+      expect(getComputedStyle(wrapper).marginInlineEnd).toBe(slotEventOverlap && 'AB'.includes(id) ? '20px' : '0px')
+    }
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { initCalendar } from '../lib/calendar'
+import { appendTestElement, initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
-import { queryPart, queryParts } from '../lib/models/events'
+import { getEventEls, queryPart, queryParts } from '../lib/models/events'
 import { getRectCenter, pointer } from '../lib/pointer'
 import { waitForSettle } from '../lib/settle'
 
@@ -88,4 +88,33 @@ describe('dateClick in dayGrid', () => {
     expect(select.mock.calls[0][0].endStr).toBe('2014-05-08')
     expect(dateClick).not.toHaveBeenCalled()
   })
+})
+
+it.each([false, true])('finds the last row with a crowded first row (missing measurement %s)', async (hide) => {
+  const style = appendTestElement(document.createElement('style'))
+  if (hide) {
+    style.textContent = '[role=listitem]:has(.pending-measurement) { display: none }'
+  }
+  const dateClick = vi.fn()
+  const calendar = initCalendar({
+    initialView: 'dayGridMonth', initialDate: '2026-02-01', height: 600, dayMaxEvents: true,
+    events: Array.from({ length: 14 }, (_, i) => ({
+      id: String(i), start: '2026-02-01', class: i ? '' : 'pending-measurement',
+    })),
+    dateClick,
+  })
+  await waitForSettle()
+  const grid = new DayGridModel(calendar.el)
+  const date = '2026-03-11'
+  if (hide) {
+    expect(getEventEls(calendar.el, '0')[0].closest('[role=listitem]')!.getClientRects()).toHaveLength(0)
+  }
+  await grid.clickDate(date)
+  expect(dateClick.mock.calls[0][0].dateStr).toBe(date)
+  if (hide) {
+    style.remove()
+    await waitForSettle()
+    await grid.clickDate(date)
+    expect(dateClick.mock.calls[1][0].dateStr).toBe(date)
+  }
 })

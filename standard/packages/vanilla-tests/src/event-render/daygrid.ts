@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { EventInput, EventSourceFuncInfo } from 'fullcalendar'
 import { initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
+import { queryPart } from '../lib/models/events'
 import {
   findOverlappingEls,
-  getCoveredDates,
+  getMoreLinkEls, getCoveredDates,
   getEventTexts,
   getVisibleEventEls,
 } from '../lib/models/event-content'
@@ -408,4 +409,31 @@ describe('dayGrid event rendering', () => {
     expect(getCoveredDates(eventEls[0])).toEqual(['2026-06-28'])
   })
 
+})
+
+it('aligns events below the tallest enabled header and caps a row with disabled cells', async () => {
+  const calendar = initCalendar({
+    initialView: 'dayGridMonth', initialDate: '2026-04-01', firstDay: 0,
+    showNonCurrentDates: false, dayMaxEvents: true, height: 900,
+    dayCellTopContent: (info) => info.date.getUTCDate() === 2 ? { html: '<div style="height:45px">2</div>' } : true,
+    events: [
+      { start: '2026-04-01', end: '2026-04-04' },
+      ...Array.from({ length: 7 }, () => ({ start: '2026-04-04' })),
+    ],
+  })
+  await waitForSettle()
+  const grid = new DayGridModel(calendar.el)
+  const first = grid.getDayCell('2026-04-01')
+  const header = queryPart(grid.getDayCell('2026-04-02'), 'dayCellTop')!.getBoundingClientRect()
+  const last = grid.getDayCell('2026-04-04')
+  const spanning = getVisibleEventEls(first)[0].getBoundingClientRect()
+  const stack = getVisibleEventEls(last)
+  expect(header.height).toBeGreaterThanOrEqual(45)
+  expect(spanning.top).toBeGreaterThanOrEqual(header.bottom - 1)
+  expect(Math.abs(spanning.top - stack[0].getBoundingClientRect().top)).toBeLessThan(1)
+  const links = getMoreLinkEls(last)
+  expect(links).toHaveLength(1)
+  for (const el of [...stack, ...links]) {
+    expect(el.getBoundingClientRect().bottom).toBeLessThanOrEqual(last.getBoundingClientRect().bottom + 1)
+  }
 })
