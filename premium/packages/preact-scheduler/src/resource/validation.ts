@@ -1,5 +1,5 @@
 import {
-  DateSpan, Constraint, CalendarData, EventInteractionState, ScopedChange, buildSectionEventUiBases,
+  DateSpan, Constraint, CalendarData, EventInteractionState, ScopedChange, buildSectionEventUiBases, compileEventUi, EventDef,
 } from '@fullcalendar/preact/protected-api'
 import { Resource } from './resource'
 import { splitEventStoreByResource, getDefResourceKeys, EMPTY_EVENT_STORE } from './membership'
@@ -30,12 +30,22 @@ export function isChangeValidInResources(
   let eventStores = splitEventStoreByResource(data.eventStore, keys, true)
   let mutatedStores = interaction && splitEventStoreByResource(interaction.mutatedEvents)
 
+  // An unassigned event shares each of the other event's rooms. Apply that room's
+  // defaults to both sides, but only ask the calendar's overlap callback once per pair.
+  function permitsOverlap(subject: EventDef, other: EventDef): boolean {
+    return getDefResourceKeys(other).every((key) => {
+      const bases = buildSectionEventUiBases(data.eventUiBases, resourceStore[key]?.ui)
+      return compileEventUi(subject, bases).overlap !== false && compileEventUi(other, bases).overlap !== false
+    })
+  }
+
   function isValidIn(key: string, resource: Resource | undefined): boolean {
     return isValidInScope({
       scope: {
         // in the store's order, which is the order overlap functions are asked in
         eventStore: eventStores[key] || EMPTY_EVENT_STORE,
         overlapStore: key ? undefined : data.eventStore,
+        permitsOverlap: key ? undefined : permitsOverlap,
         eventUiBases: buildSectionEventUiBases(data.eventUiBases, resource && resource.ui),
         businessHours: (resource && resource.businessHours) || data.businessHours,
         spanProps: resource ? { resourceId: key } : undefined,

@@ -148,7 +148,7 @@ export type { CalendarContentProps } from './calendar/CalendarInner'
 export { CalendarInner } from './calendar/CalendarInner'
 
 export type { EventInteractionState } from './interactions/event-interaction-state'
-export { sortEventSegs, buildEventRangeKey, sliceEventStore, EventRangeProps } from './event-segs/event-ranges' // sliceEventStore: for the timeline, and the day-table specs' oracle
+export { sortEventSegs, buildEventRangeKey, sliceEventStore, compileEventUi, EventRangeProps } from './event-segs/event-ranges' // sliceEventStore: for the timeline, and the day-table specs' oracle
 export { getEventRangeMeta, MinimalEventProps } from './events/components/event-display-info'
 export { getElEventRange } from './events/components/el-event-range'
 

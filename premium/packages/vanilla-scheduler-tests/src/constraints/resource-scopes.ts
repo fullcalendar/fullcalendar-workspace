@@ -101,3 +101,19 @@ it('does not collide with itself when eventDragStart reassigns the event', async
   expect(eventDrop).toHaveBeenCalledOnce()
   expect(calendar.getEventById('move')!.getResources().map((room) => room.id)).toEqual(['b'])
 })
+
+for (const assignedMoves of [true, false]) {
+  it.each([
+    [['a'], undefined, undefined, 0],
+    [['a'], true, undefined, 0],
+    [['b', 'a'], undefined, undefined, 0],
+    [['a'], true, true, 1],
+  ] as const)('applies room overlap to %j with overrides %s and %s, assigned moves ' + assignedMoves, async (ids, assignedOverride, otherOverride, count) => {
+    const assigned = { resourceIds: [...ids], overlap: assignedOverride }
+    const other = { overlap: otherOverride }
+    const drops = await tryDrag(assignedMoves ? assigned : other, [{ start: to, ...(assignedMoves ? other : assigned) }], {
+      resources: [{ id: 'a', eventOverlap: false }, { id: 'b' }],
+    })
+    expect(drops).toBe(count)
+  })
+}

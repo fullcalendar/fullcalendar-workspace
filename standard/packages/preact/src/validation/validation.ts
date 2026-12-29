@@ -1,4 +1,5 @@
 import { DateSpan } from '../events/date-span'
+import { EventDef } from '../events/event-def'
 import { getEventDates } from '../events/event-instance'
 import { dateValueRangesIntersect, toPlainRange } from '../datelib/date-value'
 import { rangeContainsRange } from '../datelib/date-range'
@@ -60,6 +61,7 @@ change is in is one
 export interface ValidationScope {
   eventStore: EventStore
   overlapStore?: EventStore // unassigned proposals can overlap any resource
+  permitsOverlap?: (subject: EventDef, other: EventDef) => boolean
   eventUiBases: EventUiBases
   businessHours: EventStore
   spanProps?: Dictionary // added to the span that `allow` functions get: `{ resourceId }`
@@ -125,7 +127,8 @@ function isInteractionValidInScope(interaction: EventInteractionState, scope: Va
   const { defs: otherDefs, instances: otherInstances } = scope.overlapStore
     ? excludeInstances(scope.overlapStore, interaction.affectedEvents.instances)
     : otherEventStore
-  let otherConfigs = compileEventUis(otherDefs, scope.eventUiBases)
+  const permitsOverlap = interaction.isEvent && scope.permitsOverlap
+  const otherConfigs = !permitsOverlap && compileEventUis(otherDefs, scope.eventUiBases)
 
   for (let subjectInstanceId in subjectInstances) {
     let subjectInstance = subjectInstances[subjectInstanceId]
@@ -149,14 +152,10 @@ function isInteractionValidInScope(interaction: EventInteractionState, scope: Va
 
       // intersect! evaluate
       if (dateValueRangesIntersect(subjectDates, otherDates, context.dateEnv.zone)) {
-        let otherOverlap = otherConfigs[otherInstance.defId].overlap
-
-        // consider the other event's overlap. only do this if the subject event is a "real" event
-        if (otherOverlap === false && interaction.isEvent) {
-          return false
-        }
-
-        if (subjectConfig.overlap === false) {
+        if (permitsOverlap
+          ? !permitsOverlap(subjectDef, otherDefs[otherInstance.defId])
+          : subjectConfig.overlap === false || (interaction.isEvent && otherConfigs[otherInstance.defId].overlap === false)
+        ) {
           return false
         }
 
