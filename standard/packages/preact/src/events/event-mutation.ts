@@ -104,7 +104,7 @@ function applyMutationToEventDef(eventDef: EventDef, eventConfig: EventUi, mutat
   }
 
   if (mutation.extendedProps) {
-    copy.extendedProps = { ...copy.extendedProps, ...mutation.extendedProps }
+    copy.extendedProps = Object.freeze({ ...copy.extendedProps, ...mutation.extendedProps })
   }
 
   // moved, as applyMutationToEventInstance does

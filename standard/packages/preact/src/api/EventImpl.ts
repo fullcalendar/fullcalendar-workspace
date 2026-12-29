@@ -2,7 +2,7 @@ import { EventDef } from '../events/event-def'
 import { EVENT_NON_DATE_REFINERS, EVENT_DATE_REFINERS } from '../events/event-parse'
 import { EventInstance, getEventDates } from '../events/event-instance'
 import { RangeApi, buildRangeApi } from '../events/date-span'
-import { EVENT_UI_REFINERS, EventUiBases } from '../events/event-ui'
+import { createEventUi, EVENT_UI_REFINERS, EventUi, EventUiBases } from '../events/event-ui'
 import { DateDelta, EventMutation, applyMutationToEventStore, isDeltasEqual } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
 import { parseEventDate } from '../events/event-time-zone'
@@ -23,6 +23,13 @@ import {
   DurationInput,
   FormatterInput,
 } from './public-types'
+
+const EVENT_UI_MEMBERS: { [name: string]: (keyof EventUi)[] } = {
+  editable: ['startEditable', 'durationEditable'],
+  constraint: ['constraints'],
+  allow: ['allows'],
+  class: ['className'],
+}
 
 /*
 With `new`, it's a copy of the event at a moment, like `oldEvent` or a drag's preview. For its one live object, use
@@ -66,37 +73,29 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
     return isInCalendar
   }
 
-  /*
-  TODO: make event struct more responsible for this
-  */
   setProp(name: string, val: any): void {
+    // first, as today. `in` finds the names every object has in all three tables, so this
+    // is also what refuses `constructor`, `toString` and `__proto__`
     if (name in EVENT_DATE_REFINERS) {
       warn(`Cannot set date-related event property \`${name}\`. Use a method instead.`)
-    // TODO: make proper aliasing system?
-    } else if (name === 'id') {
-      val = EVENT_NON_DATE_REFINERS[name](val)
-
-      this.mutate({
-        standardProps: { publicId: val }, // hardcoded internal name
-      })
     } else if (name in EVENT_NON_DATE_REFINERS) {
-      val = EVENT_NON_DATE_REFINERS[name](val)
-
       this.mutate({
-        standardProps: { [name]: val },
+        standardProps: { [name === 'id' ? 'publicId' : name]: EVENT_NON_DATE_REFINERS[name](val) },
       })
     } else if (name in EVENT_UI_REFINERS) {
-      let ui = EVENT_UI_REFINERS[name](val)
+      // what an event given only this field has. Null or undefined: what one never given it has.
+      // A falsy `allow` too, where parsing would store a value that validation then calls
+      let source = createEventUi(
+        val == null || (name === 'allow' && !val) ? {} : { [name]: EVENT_UI_REFINERS[name](val, name) },
+        this._context,
+      )
+      const ui: Dictionary = {}
 
-      if (name === 'editable') {
-        ui = { startEditable: val, durationEditable: val }
-      } else {
-        ui = { [name]: val }
+      for (let member of EVENT_UI_MEMBERS[name] || [name]) {
+        ui[member] = source[member]
       }
 
-      this.mutate({
-        standardProps: { ui },
-      })
+      this.mutate({ standardProps: { ui } })
     } else {
       warn(`Cannot set event property \`${name}\`. Use setExtendedProp instead.`)
     }

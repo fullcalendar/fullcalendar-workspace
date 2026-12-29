@@ -74,11 +74,12 @@ describe('EventApi.setProp', () => {
     event.setExtendedProp('b', 2)
 
     expect(calendar.getEventById('1')!.extendedProps).toEqual({ a: 1, b: 2 })
+    expect(Object.isFrozen(event.extendedProps)).toBe(true)
   })
 })
 
 describe('setProp updates parsed event fields', () => {
-  it.fails('replaces the event class in the DOM', async () => {
+  it('replaces the event class in the DOM', async () => {
     const calendar = initCalendar({
       initialDate: '2026-01-05',
       events: [{ id: 'a', start: '2026-01-05', class: 'original' }],
@@ -93,7 +94,7 @@ describe('setProp updates parsed event fields', () => {
   })
 
   for (const field of ['allow', 'constraint']) {
-    it.fails(`enforces a new ${field} on the next drag`, async () => {
+    it(`enforces a new ${field} on the next drag`, async () => {
       const eventDrop = vi.fn()
       const eventDragStart = vi.fn()
       const calendar = initCalendar({
@@ -116,4 +117,55 @@ describe('setProp updates parsed event fields', () => {
       }
     })
   }
+})
+
+it('refuses inherited names, unknown fields and date fields without changing the event', () => {
+  const eventChange = vi.fn()
+  const calendar = initCalendar({ events: [{ start: '2026-01-05' }], eventChange })
+  const event = calendar.getEvents()[0]
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    for (const name of ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty', 'daysOfWeek',
+      'extendedProps', 'unknown', 'start', 'end', 'date', 'allDay']) {
+      warning.mockClear()
+      event.setProp(name, 'ignored')
+      expect(warning).toHaveBeenCalledOnce()
+    }
+    expect(eventChange).not.toHaveBeenCalled()
+    expect(event.extendedProps).toEqual({})
+  } finally {
+    warning.mockRestore()
+  }
+})
+
+it.each([null, undefined, false, 0, ''])('clears allow with %j before the next drag', async (value) => {
+  const calendar = initCalendar({
+    initialView: 'dayGridWeek', initialDate: '2026-01-05', editable: true,
+    events: [{ id: 'a', start: '2026-01-05', allow: () => false }],
+  })
+  const event = calendar.getEvents()[0]
+  event.setProp('allow', value)
+  expect(event.allow).toBeNull()
+  await waitForSettle()
+  await new DayGridModel(calendar.el).dragEvent('a', '2026-01-05', '2026-01-06')
+  expect(event.startStr).toBe('2026-01-06')
+})
+
+it('applies field refiners just as at creation and preserves unrelated fields', () => {
+  const calendar = initCalendar({ events: [{ start: '2026-01-05', color: 'red' }] })
+  const event = calendar.getEvents()[0]
+  const allow = () => true
+  event.setProp('allow', allow)
+  event.setProp('constraint', 'group')
+  event.setProp('editable', 'false')
+  event.setProp('display', false)
+  event.setProp('class', 'highlight')
+  expect(event.allow).toBe(allow)
+  expect(event.constraint).toBe('group')
+  expect(event.startEditable).toBe(true)
+  expect(event.durationEditable).toBe(true)
+  expect(event.display).toBe('false')
+  expect(event.className).toBe('highlight')
+  expect(event.color).toBe('red')
+  expect(() => event.setProp('constraint', ['a'])).toThrow()
 })
