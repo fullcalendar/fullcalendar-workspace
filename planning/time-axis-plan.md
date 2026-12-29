@@ -1187,7 +1187,12 @@ The hit's rect stays the snap's nominal cell, as on Timeline.
 
 The last slat is still drawn whole, as in v6, with nothing in its lower part. TimeGrid doesn't stretch
 a short slot the way Timeline does, because its rule is a wall-clock scale that is the same all the way
-down. Making that slat shorter is a track size, which is FullGrid's.
+down. The label can set a minimum row height, so shortening the row proportionally
+is unreliable. [D14](decisions/5-phases-1-to-4.html#D14) keeps the unused portion blank.
+Clip visible event bars, mirrors and selection highlights at the actual maximum, even if
+`eventMinHeight` would extend a bar into that space. Apply the visual clip after placement
+to preserve the existing minimum-height and overlap calculations. Keep the stored end intact.
+Clicks and drag, resize and selection hits at or below the cutoff return no target.
 
 `TimeGridLayout` builds the axis beside `slatMetas`, in a second memo, so a change to `snapDuration`
 alone makes a new axis and the same slats: no slat or label hook runs again. The axis goes down in
@@ -1652,7 +1657,15 @@ Every comparison named in a step is exact, on every number, and runs through the
    whole-millisecond start guard stays. The scroll projection is given `scrollTime.milliseconds`, as
    today, and `scrollTime` lands where it does today on an axis that divides. The new object is
    `TimeSlatAxis`: `TimeGridAxis` is taken. Render-hook counts the same after a change to
-   `snapDuration` alone. Expected DOM changes: event tops and heights in B2's calendars only.
+   `snapDuration` alone.
+
+   D14 browser check with 100 px half-hours from 09:00 to 10:15. Keep three full rows
+   (300 px). Both 10:00–10:15 and 10:00–10:30 bars end at 250 px. An event starting at
+   10:15 is absent. Check a short event with a minimum height crossing the cutoff too.
+   A click at 10:05 with the default snap gives 10:00–10:15. A selection ending in that
+   snap stops at 250 px. At and below 250 px verify no hit with both 30- and 15-minute snaps.
+
+   Expected DOM changes: event tops and heights in B2's calendars only.
 3. **Timeline's builder in three parts** (part 6). No behaviour change, bugs included. The old builder
    is kept beside the new one until both give equal profiles for random options (durations, slot and
    header options given and not, invalid ones, hidden days, hours, formats and user formatters, the
@@ -1891,10 +1904,11 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 4. **B6.** Fix month, year and mixed calendar slot positioning in step 6a.
 
+5. **TimeGrid (D14).** Keep a full final row. Stop event rendering and selections at
+   `slotMaxTime`. The unused area accepts no hits.
+
 ### Remaining recommendations from the review
 
-5. **TimeGrid, `slotMaxTime: '10:15'` with 30-minute slots:** a click on 10:00 selects 10:00 to 10:15,
-   and a click on or below the 10:15 line does nothing.
 6. **With no valid date, `view.activeStart`, `view.activeEnd` and `datesSet`** both report the current
    range's start, so the types don't change and an app that loads data for the range loads nothing.
 7. **A `visibleRange` of only hidden days stays an error,** with a message that says so.
@@ -1903,6 +1917,11 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
    plan asks the same (its question 2).
 9. **#7930 waits for phase 4.** Fixed here alone, a calendar that gets a valid date back through
    `setOption` would show no events until the next navigation.
+
+## End-of-plan ticket triage
+
+- **D14.** Should TimeGrid gray out the unused portion of a final row to signal that it
+  cannot be selected? Phase 2 leaves it blank. Revisit after the remaining decisions.
 
 ## For a last look
 

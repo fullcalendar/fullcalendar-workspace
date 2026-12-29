@@ -46,8 +46,8 @@ export const examples = {
     panel('Correct position', months(30 / 31 * 50), 'August still has one full day left. The line belongs just inside August.')),
 
   'p2-last-slot-click': example('TimeGrid · January 2026 · 30-minute rows · Closing time 10:15',
-    panel('Current plan · Full last row', times(false), 'Both bars stop at 10:15. The blank half-row below them remains visible.'),
-    panel('Alternative · Clip at closing', times(true), 'The bars are the same height. The grid ends flush with them at 10:15.')),
+    panel('Decided · Full last row', times(false), 'Both bars stop at 10:15. The blank half-row below them remains visible.'),
+    panel('Rejected · Clip the row at closing', times(true), 'The bars are the same height. The grid ends flush with them at 10:15.')),
 
   'p2-no-valid-date': example('Proposed week view · Only Saturday and Sunday are valid, and both are hidden',
     panel('January 2026', calendar(weekdays, [], [0, 1, 2, 3, 4]), 'All five weekdays are disabled. Both API choices below draw this same calendar.')),

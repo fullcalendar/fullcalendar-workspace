@@ -451,7 +451,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (19)"><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (13)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (18)"><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (14)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -459,50 +459,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="p2-last-slot-click" data-status="Open">
-  <span id="D14"></span><span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span><span id="phase-2-the-time-axis"></span>
-  <noscript>
-
-    Open
-<a href="#p2-no-valid-date">Next →</a>
-  </noscript>
-  <div class="phase"><a href="#D14">D14</a> · Phase 2 · the time axis</div>
-  <h1 tabindex="-1"><a href="#p2-last-slot-click">A calendar that closes halfway through a row</a></h1>
-  <p>A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. <strong>The 10:00 row stays full height</strong> in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.</p>
-<p>Monday’s <strong>Checkup</strong> runs 9:30–10:00 and fills one row. <strong>Review</strong> runs 10:00–10:15 and ends exactly at closing. Tuesday’s <strong>Consult</strong> runs 10:00–10:30, so only its first 15 minutes are visible.</p>
-<figure class="example"><figcaption>TimeGrid · January 2026 · 30-minute rows · Closing time 10:15</figcaption><div class="panels"><div class="panel"><strong>Current plan · Full last row</strong><div class="view"><div class="slats">
-    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
-    <div>09:00</div><div>09:30</div><div>10:00</div>
-    <span class="appointment regular">Checkup</span>
-    <span class="appointment short">Review</span>
-    <span class="appointment crossing">Consult</span>
-  </div></div><div class="caption">Both bars stop at 10:15. The blank half-row below them remains visible.</div></div><div class="panel"><strong>Alternative · Clip at closing</strong><div class="view"><div class="slats clipped">
-    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
-    <div>09:00</div><div>09:30</div><div>10:00</div>
-    <span class="appointment regular">Checkup</span>
-    <span class="appointment short">Review</span>
-    <span class="appointment crossing">Consult</span>
-  </div></div><div class="caption">The bars are the same height. The grid ends flush with them at 10:15.</div></div></div></figure><p>The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view. The examples assume the minimum event height fits within 15 minutes.</p>
-<p><strong>Click behavior.</strong> In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.</p>
-<p>Clipping the grid at 10:15 would remove that space. It would be an additional layout change. The event-positioning fix goes ahead either way.</p>
-<details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
-<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'10:15'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
-<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'00:30'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
-<p>With 15-minute snaps, clicking the lower half currently selects 10:15–10:30, entirely outside the allowed hours.</p>
-<p>A separate v7 regression places a 10:00 event 40 px too low when each row is 100 px tall. The same calculation affects the now indicator and initial scroll. With a 07:30 start and hourly rows, a 23:30 event can appear 48 px too low.</p>
-</details><section class="box open">
-<p class="box-title">What should a click in the last row select?</p><p class="recommend"><strong>Recommendation</strong> Stop at 10:15 and ignore clicks at or after closing.</p><ul>
-<li><strong>Respect <code>slotMaxTime</code>.</strong> A click at 10:05 selects 10:00–10:15. A click at 10:20 does nothing.</li>
-<li><strong>Keep the full slot.</strong> Both clicks select 10:00–10:30. This preserves behavior going back to v6, but an app could offer time outside its configured hours.</li>
-</ul>
-</section>
-<p class="reply">Reply in chat with D14 and your choice. Paging leaves the decision open.</p>
-</article>
-
 <article id="p2-no-valid-date" data-status="Open">
-  <span id="D15"></span><span id="what-an-empty-week-reports-to-the-app"></span><span id="what-the-api-reports-with-no-valid-date"></span>
+  <span id="D15"></span><span id="what-an-empty-week-reports-to-the-app"></span><span id="what-the-api-reports-with-no-valid-date"></span><span id="phase-2-the-time-axis"></span>
   <noscript>
-<a href="#p2-last-slot-click">← Previous</a>
+
     Open
 <a href="#p2-visible-range-hidden">Next →</a>
   </noscript>
@@ -1345,7 +1305,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#p2-shared-slot">← Previous</a>
     Decided
-
+<a href="#p2-last-slot-click">Next →</a>
   </noscript>
   <div class="phase"><a href="#D13">D13</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-month-slots">Why August 31 can land in September</a></h1>
@@ -1362,6 +1322,44 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="p2-last-slot-click" data-status="Decided">
+  <span id="D14"></span><span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span>
+  <noscript>
+<a href="#p2-month-slots">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase"><a href="#D14">D14</a> · Phase 2 · the time axis</div>
+  <h1 tabindex="-1"><a href="#p2-last-slot-click">A calendar that closes halfway through a row</a></h1>
+  <p>A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. <strong>The 10:00 row stays full height</strong> in 7.2.0 and in Phase 2. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.</p>
+<p>Monday’s <strong>Checkup</strong> runs 9:30–10:00 and fills one row. <strong>Review</strong> runs 10:00–10:15 and ends exactly at closing. Tuesday’s <strong>Consult</strong> runs 10:00–10:30, so only its first 15 minutes are visible.</p>
+<figure class="example"><figcaption>TimeGrid · January 2026 · 30-minute rows · Closing time 10:15</figcaption><div class="panels"><div class="panel"><strong>Decided · Full last row</strong><div class="view"><div class="slats">
+    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
+    <div>09:00</div><div>09:30</div><div>10:00</div>
+    <span class="appointment regular">Checkup</span>
+    <span class="appointment short">Review</span>
+    <span class="appointment crossing">Consult</span>
+  </div></div><div class="caption">Both bars stop at 10:15. The blank half-row below them remains visible.</div></div><div class="panel"><strong>Rejected · Clip the row at closing</strong><div class="view"><div class="slats clipped">
+    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
+    <div>09:00</div><div>09:30</div><div>10:00</div>
+    <span class="appointment regular">Checkup</span>
+    <span class="appointment short">Review</span>
+    <span class="appointment crossing">Consult</span>
+  </div></div><div class="caption">The bars are the same height. The grid ends flush with them at 10:15.</div></div></div></figure><p>The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view.</p>
+<p><strong>Click behavior.</strong> In 7.2.0 a click anywhere in the last row selects 10:00–10:30. Phase 2 limits that range to 10:00–10:15. A click at 10:15 or later does nothing.</p>
+<details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'10:15'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotDuration</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'00:30'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
+<p>With 15-minute snaps, clicking the lower half currently selects 10:15–10:30, entirely outside the allowed hours.</p>
+<p>A separate v7 regression places a 10:00 event 40 px too low when each row is 100 px tall. The same calculation affects the now indicator and initial scroll. With a 07:30 start and hourly rows, a 23:30 event can appear 48 px too low.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> How should TimeGrid handle a closing time partway through a row?</p>
+<p><strong>Answer: Keep the full row. Stop event bars and selections at <code>slotMaxTime</code>.</strong></p><p><strong>Decided 2026-12-29.</strong> The time label can determine the row’s minimum height, so a half-height row can’t be guaranteed. Keep the normal scale and leave the unused portion blank. Events and selection highlights stop at 10:15 in this example. The lower half accepts no clicks, selections or drop targets.</p>
+<p><strong>For final triage.</strong> Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.</p>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.</p>
@@ -1369,7 +1367,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>
 <h4><a href="#p1-list-view">Phase 1: event placement</a></h4><p>The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid&#39;s placement adapter while keeping identical output, and consolidates a DayGrid row&#39;s placement into one function.</p>
-<h4><a href="#p2-last-slot-click">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
+<h4><a href="#p2-no-valid-date">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
 <h4><a href="#p3-api-moves-locked">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>

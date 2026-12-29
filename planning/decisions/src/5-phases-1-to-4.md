@@ -606,17 +606,15 @@ Two earlier attempts moved event edges that were already correct. [Phase 2](../t
 
 ### D14 · A calendar that closes halfway through a row
 
-A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. **The 10:00 row stays full height** in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.
+A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. **The 10:00 row stays full height** in 7.2.0 and in Phase 2. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.
 
 Monday’s **Checkup** runs 9:30–10:00 and fills one row. **Review** runs 10:00–10:15 and ends exactly at closing. Tuesday’s **Consult** runs 10:00–10:30, so only its first 15 minutes are visible.
 
 [[example]]
 
-The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view. The examples assume the minimum event height fits within 15 minutes.
+The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view.
 
-**Click behavior.** In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.
-
-Clipping the grid at 10:15 would remove that space. It would be an additional layout change. The event-positioning fix goes ahead either way.
+**Click behavior.** In 7.2.0 a click anywhere in the last row selects 10:00–10:30. Phase 2 limits that range to 10:00–10:15. A click at 10:15 or later does nothing.
 
 [[details]]
 
@@ -630,10 +628,11 @@ With 15-minute snaps, clicking the lower half currently selects 10:15–10:30, e
 
 A separate v7 regression places a 10:00 event 40 px too low when each row is 100 px tall. The same calculation affects the now indicator and initial scroll. With a 07:30 start and hourly rows, a 23:30 event can appear 48 px too low.
 
-::: open p2-last-slot-click | What should a click in the last row select? | Stop at 10:15 and ignore clicks at or after closing.
+::: decided p2-last-slot-click | How should TimeGrid handle a closing time partway through a row? | Keep the full row. Stop event bars and selections at `slotMaxTime`.
 
-- **Respect `slotMaxTime`.** A click at 10:05 selects 10:00–10:15. A click at 10:20 does nothing.
-- **Keep the full slot.** Both clicks select 10:00–10:30. This preserves behavior going back to v6, but an app could offer time outside its configured hours.
+**Decided 2026-12-29.** The time label can determine the row’s minimum height, so a half-height row can’t be guaranteed. Keep the normal scale and leave the unused portion blank. Events and selection highlights stop at 10:15 in this example. The lower half accepts no clicks, selections or drop targets.
+
+**For final triage.** Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.
 
 :::
 
