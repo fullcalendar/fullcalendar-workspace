@@ -1,7 +1,48 @@
 # Editing events: `setProp` through parsing, validation by scope, and one calendar identity (2026-12-23)
 
-Status: proposal, revised after its third review, then run again on 7.2.0. Not built. "Today" means
-7.2.0.
+Status: implemented locally. Opus 5.6 on high reasoning approved the Phase 3 corrections
+at d8dbbd650. The proposal below uses 7.2.0 as "today". The decision log and these results
+supersede its open questions.
+
+## Implementation results
+
+- D04 covers all known input fields, including resource sources and external drag data.
+  An omitted or null create flag allows creation. Event edits use the same field parsers
+  as input. Updated extended properties stay frozen. Scheduler keeps its warning for
+  resource assignments, directing users to setResources (D21).
+- D18 keeps editability checks on gestures. API date changes can move a locked group.
+  D22 compares calendar identity across changes to options. The new test changes color
+  while the pointer rests on the destination. The old comparison fired leave, remove,
+  add and receive. The corrected code fires drop and change.
+- D03 uses calendar store order in each resource. All 23 cases below have regression tests.
+  D19 checks unloaded assignments and excludes the entire moving group. D20 checks
+  unassigned proposals against all bookings. A room's overlap rules apply to both sides
+  of each pair, in either direction. Explicit event and source overrides retain precedence.
+  D30 covers resource lookup, expansion, filtering and updates to styles under inherited IDs.
+- Initial checks on each renderer included 349 event API cases and 114 standard plus 45
+  Scheduler validation cases. After review corrections 128 standard and 106 Scheduler
+  cases passed on each renderer, including the three previously failing room-level cases.
+  The changelog and local documentation queue record compatibility changes. Release replies
+  remain queued until the published build is checked.
+
+Minified and gzipped changes in bytes, measured in implementation order. The first two
+columns are the standard bundle and Scheduler extension. Phase 2 review fixes landed
+between the initial implementation and the last row.
+
+| Step | Standard | Scheduler |
+| --- | ---: | ---: |
+| Setters and frozen properties | +68 | 0 |
+| Missing values | +17 | +8 |
+| Programmatic changes | −2 | 0 |
+| Resource IDs alone | +13 | +5 |
+| Shared scoping vs IDs alone | −66 | +50 |
+| Missing assignments and group exclusion | 0 | +13 |
+| Unassigned overlap | +1 | +9 |
+| Drag identity and assignment warning | +22 | +39 |
+| Room defaults and mapped UI correction | +49 | +66 |
+
+The shared scoping step saved 16 bytes combined relative to the ID patch alone.
+The later room-default correction fixes an additional D20 case found in review.
 
 Scope: phase 3 of [refactor-phasing.md](refactor-phasing.md), which is items 4, 3 and 7 of the second
 architecture pass:

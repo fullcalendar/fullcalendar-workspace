@@ -63,7 +63,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 - FIX: `setProp` now applies `constraint`, `allow` and `class`. Values go through the event input parsers, so flags become booleans and colors become strings. Pass `null` to clear a field
 - CHANGE: `event.extendedProps` is read-only after edits too. Use `setExtendedProp` to update it
-- CHANGE: Known fields set to `null` or `undefined` are treated as omitted when parsing events, event sources, resources, business hours, date spans and external drag data. Set `create: false` explicitly to prevent an external drop from creating an event and firing `eventReceive`
+- CHANGE: Known fields set to `null` or `undefined` are treated as omitted when parsing events, event sources, resources, resource sources, business hours, date spans and external drag data. Set `create: false` explicitly to prevent an external drop from creating an event and firing `eventReceive`
 - FIX: `setStart`, `setEnd`, `setDates`, `moveStart`, `moveEnd` and `moveDates` now work on locked events and locked members of the same group. Apps that relied on editability flags to block API calls should guard those calls (#6321, #6735, #7858)
 - FIX: `setProp` warns to use `setResources` for resource assignments
 

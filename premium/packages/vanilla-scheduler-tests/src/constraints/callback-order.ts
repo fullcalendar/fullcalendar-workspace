@@ -39,9 +39,13 @@ it.each(rows)('overlap order, row %i (%s)', async (row, pattern, expected) => {
   } : { events: [moving, ...(pattern.includes('+') ? others.slice(0, 1) : others)] }
   let selectTrace = ''
   let dragTrace = ''
+  let selections = 0
+  let drops = 0
   const calendar = initCalendar({
     ...options, ...sources, initialView: assigned ? 'resourceTimeGridDay' : 'timeGridDay',
     selectable: true,
+    select() { selections++ },
+    eventDrop() { drops++ },
     selectOverlap(event) {
       selectTrace += event.id
       return selectTrace !== 'b'
@@ -70,6 +74,8 @@ it.each(rows)('overlap order, row %i (%s)', async (row, pattern, expected) => {
   const grid = new TimeGridModel(calendar.el)
   await grid.clickDateTime({ date: to, ...room })
   await grid.dragEvent('m', { date: from, ...room }, { date: to, ...room })
+  const allowed = expected === 'rb' ? 1 : 0
+  expect({ selections, drops }).toEqual({ selections: allowed, drops: allowed })
   expect({ selectTrace, dragTrace }).toEqual({ selectTrace: expected, dragTrace: expected })
 })
 
@@ -77,8 +83,10 @@ it.each([21, 22, 23])('group allow order, row %i', async (row) => {
   const r = { id: 'r', groupId: 'g', daysOfWeek: [1], startTime: '09:00', endTime: '10:00' }
   const b = { id: 'b', groupId: 'g', start: '2026-01-06T10:00' }
   let trace = ''
+  let drops = 0
   const calendar = initCalendar({
     ...options, initialView: 'timeGridWeek', events: row === 22 ? [r, b] : [r],
+    eventDrop() { drops++ },
     eventAllow(info, event) {
       // Only the proposed move to Tuesday, not the pointer's initial hit.
       if (info.start.getUTCDay() === (event!.id === 'b' ? 3 : 2)) {
@@ -99,4 +107,5 @@ it.each([21, 22, 23])('group allow order, row %i', async (row) => {
   await waitForSettle()
   await new TimeGridModel(calendar.el).dragEvent('r', from, '2026-01-06T09:00')
   expect(trace).toBe('b')
+  expect(drops).toBe(0)
 })
