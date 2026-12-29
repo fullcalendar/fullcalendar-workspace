@@ -24,7 +24,7 @@ export function mapHash<InputItem, OutputItem>(
   hash: { [key: string]: InputItem },
   func: (input: InputItem, key: string) => OutputItem,
 ): { [key: string]: OutputItem } {
-  let newHash = {}
+  let newHash = hash && Object.getPrototypeOf(hash) === null ? Object.create(null) : {}
 
   for (let key in hash) {
     newHash[key] = func(hash[key], key)

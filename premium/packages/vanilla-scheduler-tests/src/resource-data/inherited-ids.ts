@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { getEventEls } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { getTimelineResourceTitles } from '../lib/models/resource-columns'
 import { TimelineModel } from '../lib/models/timeline'
@@ -43,4 +44,17 @@ it('keeps __proto__ through updates and filtered event rendering', async () => {
   expect(new TimelineModel(calendar.el).getEventEls('e', id)).toHaveLength(1)
   expect(calendar.getResources()).toHaveLength(2)
   expect(resource.extendedProps.key).toBe(2)
+})
+
+it('updates the event style of a __proto__ room outside a resource view', async () => {
+  const id = '__proto__'
+  const calendar = initCalendar({
+    ...base, initialView: 'timeGridDay', resources: [{ id, eventClass: 'before' }],
+    events: [{ id: 'one', start: '2026-01-05T11:00', resourceId: id }],
+  })
+  await waitForSettle()
+  expect(getEventEls(calendar.el, 'one')[0].classList.contains('before')).toBe(true)
+  calendar.setOption('resources', [{ id, eventClass: 'after' }])
+  await waitForSettle()
+  expect(getEventEls(calendar.el, 'one')[0].classList.contains('after')).toBe(true)
 })
