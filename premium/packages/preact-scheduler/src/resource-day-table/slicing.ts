@@ -1,3 +1,4 @@
+import { getDefResourceKeys, splitEventStoreByResource, EMPTY_EVENT_STORE } from '../resource/membership'
 import {
   CalendarContext,
   PlainMs,
@@ -8,7 +9,6 @@ import {
   DayTableLane,
   DayTableRange,
   DayTableSeg,
-  EventDef,
   EventInteractionState,
   EventStore,
   EventUiBases,
@@ -93,9 +93,9 @@ function createCaches() {
       nextDayThreshold: Duration | null,
       zone: TimeZone,
     ) => {
-      const storesByKey = splitEventStore(eventStore, model)
+      const storesByKey = splitEventStoreByResource(eventStore, new Set(['', ...model.resources.map((resource) => resource.id)]))
       const segsByKey = mapKeys(model, (key, resource) => sliceDayTableEvents(
-        storesByKey[key],
+        storesByKey[key] || EMPTY_EVENT_STORE,
         buildSectionEventUiBases(eventUiBases, resource && resource.ui),
         model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
       ))
@@ -201,7 +201,7 @@ function sliceInteraction(
   return projectInteraction(
     mapKeys(model, (key, resource) => sliceDayTableInteraction(
       interaction,
-      (def) => isDefInLane(def, lane) && getDefKeys(def).indexOf(key) !== -1,
+      (def) => isDefInLane(def, lane) && getDefResourceKeys(def).indexOf(key) !== -1,
       buildSectionEventUiBases(eventUiBases, resource && resource.ui),
       model.daySeries, model.dayCols, lane, dateProfile, nextDayThreshold, zone,
     )),
@@ -221,7 +221,7 @@ function resolveEventSelection(
   let def = instance && eventStore.defs[instance.defId]
 
   if (def && isDefInLane(def, lane)) {
-    for (let key of getDefKeys(def)) {
+    for (let key of getDefResourceKeys(def)) {
       if (!key || findResource(model, key)) {
         return eventSelection
       }
@@ -262,13 +262,6 @@ export function useResourceNowIndicatorSegsByCol(
 // keys
 // -------------------------------------------------------------------------------------------------
 
-const NO_RESOURCE_KEYS = ['']
-
-// a def's resource ids, or '' for none
-function getDefKeys(def: EventDef): string[] {
-  return def.resourceIds.length ? def.resourceIds : NO_RESOURCE_KEYS
-}
-
 function findResource(model: ResourceDayTableModel, resourceId: string): Resource | undefined {
   return model.resources.find((resource) => resource.id === resourceId)
 }
@@ -287,32 +280,4 @@ function mapKeys<T>(
   hash[''] = func('', null)
 
   return hash
-}
-
-// the defs and their instances, per key (a def in several resources is in each). slicing takes the lane's
-function splitEventStore(eventStore: EventStore, model: ResourceDayTableModel): { [key: string]: EventStore } {
-  let stores = mapKeys(model, (): EventStore => ({ defs: {}, instances: {} }))
-
-  for (let defId in eventStore.defs) {
-    let def = eventStore.defs[defId]
-
-    for (let key of getDefKeys(def)) {
-      if (stores[key]) {
-        stores[key].defs[defId] = def
-      }
-    }
-  }
-
-  for (let instanceId in eventStore.instances) {
-    let instance = eventStore.instances[instanceId]
-    let def = eventStore.defs[instance.defId]
-
-    for (let key of getDefKeys(def)) {
-      if (stores[key] && stores[key].defs[instance.defId]) {
-        stores[key].instances[instanceId] = instance
-      }
-    }
-  }
-
-  return stores
 }
