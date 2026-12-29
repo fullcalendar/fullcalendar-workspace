@@ -87,3 +87,17 @@ it('checks assigned events during an unassigned selection', async () => {
   await new TimeGridModel(calendar.el).selectRange(from, to)
   expect(select).not.toHaveBeenCalled()
 })
+
+it('does not collide with itself when eventDragStart reassigns the event', async () => {
+  const eventDrop = vi.fn()
+  const calendar = initCalendar({
+    ...options, initialView: 'resourceTimeGridDay', eventOverlap: false, eventDrop,
+    events: [{ id: 'move', start: from, resourceId: 'a' }],
+    eventDragStart({ event }) { event.setResources(['b']) },
+  })
+  await waitForSettle()
+  await new TimeGridModel(calendar.el).dragEvent('move',
+    { date: from, resourceId: 'a' }, { date: from, resourceId: 'b' })
+  expect(eventDrop).toHaveBeenCalledOnce()
+  expect(calendar.getEventById('move')!.getResources().map((room) => room.id)).toEqual(['b'])
+})

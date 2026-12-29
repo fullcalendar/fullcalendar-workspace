@@ -170,7 +170,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
       let receivingOptions = receivingContext.options
 
       if (
-        initialContext === receivingContext ||
+        isSameCalendar(initialContext, receivingContext) ||
         (receivingOptions.editable && receivingOptions.droppable)
       ) {
         mutation = computeEventMutation(
@@ -214,7 +214,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
       // back on its own dates in its own calendar, from whichever target (ex: the more-popover)
       if (
         hit &&
-        initialContext === receivingContext &&
+        isSameCalendar(initialContext, receivingContext) &&
         isDateSpansEqual(initialHit.dateSpan, hit.dateSpan)
       ) {
         mutation = null
@@ -264,7 +264,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
 
       if (validMutation) {
         // dropped within same calendar
-        if (receivingContext === initialContext) {
+        if (isSameCalendar(receivingContext, initialContext)) {
           if (eventInstance) {
             ({ relevantEvents, mutatedRelevantEvents } = rebaseInteractionEvents(
               eventInstance.instanceId, relevantEvents, mutatedRelevantEvents, validMutation, initialContext,
@@ -369,10 +369,10 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
     let prevContext = this.receivingContext
 
     // does the previous calendar need to be cleared?
-    if (prevContext && prevContext !== nextContext) {
+    if (prevContext && !isSameCalendar(prevContext, nextContext)) {
       // does the initial calendar need to be cleared?
       // if so, don't clear all the way. we still need to to hide the affectedEvents
-      if (prevContext === initialContext) {
+      if (isSameCalendar(prevContext, initialContext)) {
         prevContext.dispatch({
           type: 'SET_EVENT_DRAG',
           state: {
@@ -402,7 +402,7 @@ export class EventDragging extends Interaction { // TODO: rename to EventSelecti
     }
 
     // the initial calendar might have an dummy drag state from displayDrag
-    if (initialCalendar !== receivingContext) {
+    if (!isSameCalendar(initialCalendar, receivingContext)) {
       initialCalendar.dispatch({ type: 'UNSET_EVENT_DRAG' })
     }
   }
@@ -477,4 +477,9 @@ function getTouchDelay(target: HitTarget): number | null {
   }
 
   return delay
+}
+
+// whether two contexts are one calendar's. A calendar's context is rebuilt when an option changes
+function isSameCalendar(context0: CalendarContext | null, context1: CalendarContext | null): boolean {
+  return Boolean(context0 && context1 && context0.calendarApi === context1.calendarApi)
 }
