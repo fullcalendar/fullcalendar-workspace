@@ -49,7 +49,7 @@ export function buildResourceHierarchy(
   orderSpecs: OrderSpec<ResourceApi>[],
   groupSpecs: GenericGroupSpec[] = [],
 ): (GroupNode | ResourceNode)[] {
-  const nodeHash: ResourceNodeHash = {}
+  const nodeHash: ResourceNodeHash = Object.create(null)
   const topNodes: (GroupNode | ResourceNode)[] = []
 
   for (const resourceId in resourceStore) {

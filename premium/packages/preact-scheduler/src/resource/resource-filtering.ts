@@ -65,7 +65,7 @@ function filterEventInstancesInRange({ defs, instances }: EventStore, activeRang
 }
 
 function computeHasEvents(eventInstances: EventInstanceHash, eventDefs: EventDefHash) {
-  let hasEvents = {}
+  let hasEvents = Object.create(null)
 
   for (let instanceId in eventInstances) {
     let instance = eventInstances[instanceId]
@@ -83,7 +83,7 @@ mark resources as having events if any of their ancestors have them
 NOTE: resourceStore might not have all the resources that hasEvents{} has keyed
 */
 function computeAncestorHasEvents(hasEvents: { [resourceId: string]: boolean }, resourceStore: ResourceHash) {
-  let res = {}
+  let res = Object.create(null)
 
   for (let resourceId in hasEvents) {
     let resource
@@ -128,7 +128,7 @@ export function computeHasEventsByDate(
   zone: TimeZone,
   nextDayThreshold: Duration | null = null,
 ): HasEventsByDate {
-  let hasEventsByDate: HasEventsByDate = dayCols.map(() => ({}))
+  let hasEventsByDate: HasEventsByDate = dayCols.map(() => Object.create(null))
   let civilDayRanges = dayCols.map((dayCol) => ({
     start: dayCol.date,
     end: addDays(dayCol.date, 1),

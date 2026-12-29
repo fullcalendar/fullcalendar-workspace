@@ -107,7 +107,7 @@ function flattenResources(rawResources: ResourceInput[]): {
 }
 
 export function buildResourceHash(entries: Entry<Resource>[]): ResourceHash {
-  let hash: ResourceHash = {}
+  let hash: ResourceHash = Object.create(null)
 
   for (let { item } of entries) {
     hash[item.id] = item

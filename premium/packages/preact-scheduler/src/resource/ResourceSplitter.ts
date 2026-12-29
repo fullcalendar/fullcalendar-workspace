@@ -22,7 +22,7 @@ export class ResourceSplitter {
   private splitEventStore = memoize(splitEventStore)
   private splitEventDrag = memoize(splitInteraction)
   private splitEventResize = memoize(splitInteraction)
-  private eventUiBuilders: { [key: string]: typeof buildSectionEventUiBases } = {}
+  private eventUiBuilders: { [key: string]: typeof buildSectionEventUiBases } = Object.create(null)
 
   splitProps(props: SplittableResourceProps): { [key: string]: SplittableProps } {
     let keyInfos: { [key: string]: { ui?: EventUi, businessHours?: EventStore } } = {
@@ -34,14 +34,13 @@ export class ResourceSplitter {
     let eventStores = this.splitEventStore(props.eventStore, defKeys)
     let eventDrags = this.splitEventDrag(props.eventDrag)
     let eventResizes = this.splitEventResize(props.eventResize)
-    let splitProps: { [key: string]: SplittableProps } = {}
-
-    this.eventUiBuilders = mapHash(keyInfos, (info, key) => this.eventUiBuilders[key] || memoize(buildSectionEventUiBases))
+    const splitProps: { [key: string]: SplittableProps } = Object.create(null)
+    const builders: typeof this.eventUiBuilders = Object.create(null)
 
     for (let key in keyInfos) {
       let keyInfo = keyInfos[key]
       let eventStore = eventStores[key] || EMPTY_EVENT_STORE
-      let buildEventUi = this.eventUiBuilders[key]
+      const buildEventUi = builders[key] = this.eventUiBuilders[key] || memoize(buildSectionEventUiBases)
 
       splitProps[key] = {
         businessHours: keyInfo.businessHours || props.businessHours,
@@ -54,6 +53,7 @@ export class ResourceSplitter {
       }
     }
 
+    this.eventUiBuilders = builders
     return splitProps
   }
 }
@@ -77,7 +77,7 @@ function getKeysForEventDefs(eventStore: EventStore): { [defId: string]: string[
 }
 
 function splitDateSpan(dateSpan: DateSpan | null): { [key: string]: DateSpan } {
-  let dateSpans = {}
+  let dateSpans = Object.create(null)
 
   if (dateSpan) {
     for (let key of getKeysForDateSpan(dateSpan)) {
@@ -90,7 +90,7 @@ function splitDateSpan(dateSpan: DateSpan | null): { [key: string]: DateSpan } {
 
 function splitEventStore(eventStore: EventStore, defKeys: { [defId: string]: string[] }): KeyedEventStores {
   let { defs, instances } = eventStore
-  let splitStores: KeyedEventStores = {}
+  let splitStores: KeyedEventStores = Object.create(null)
 
   for (let defId in defs) {
     for (let key of defKeys[defId]) {
@@ -116,7 +116,7 @@ function splitEventStore(eventStore: EventStore, defKeys: { [defId: string]: str
 }
 
 function splitInteraction(interaction: EventInteractionState | null): { [key: string]: EventInteractionState } {
-  let splitStates: { [key: string]: EventInteractionState } = {}
+  let splitStates: { [key: string]: EventInteractionState } = Object.create(null)
 
   if (interaction) {
     let affectedStores = splitEventStore(

@@ -39,7 +39,7 @@ CalendarApiImpl.prototype.addResource = function ( // eslint-disable-line func-n
     resource = input._resource
     resourceHash = { [resource.id]: resource }
   } else {
-    let entries = parseResources([], [input], false, false, {}, currentState) // with its children
+    let entries = parseResources([], [input], false, false, Object.create(null), currentState) // with its children
     resource = entries[0].item
     resourceHash = buildResourceHash(entries)
   }

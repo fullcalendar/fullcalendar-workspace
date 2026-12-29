@@ -10,12 +10,12 @@ export function reduceResourceStore(
   source: ResourceSource<any>,
 ): ResourceHash {
   if (!store || !action) {
-    return {}
+    return Object.create(null)
   }
 
   switch (action.type) {
     case 'RESET_RESOURCE_SOURCE': // the `resources` option, removed: no resources
-      return source ? store : {}
+      return source ? store : Object.create(null)
 
     case 'RECEIVE_RESOURCES':
       return source && source.latestFetchId === action.fetchId // a source removed mid-fetch has none
@@ -23,7 +23,7 @@ export function reduceResourceStore(
         : store
 
     case 'ADD_RESOURCE':
-      return addResource(store, action.resourceHash)
+      return Object.assign(Object.create(null), store, action.resourceHash)
 
     case 'REMOVE_RESOURCE':
       return removeResource(store, action.resourceId)
@@ -39,14 +39,8 @@ export function reduceResourceStore(
   }
 }
 
-function addResource(existingStore: ResourceHash, additions: ResourceHash) {
-  // TODO: warn about duplicate IDs
-
-  return { ...existingStore, ...additions }
-}
-
 function removeResource(existingStore: ResourceHash, resourceId: string) {
-  let newStore = { ...existingStore } as ResourceHash
+  const newStore: ResourceHash = Object.assign(Object.create(null), existingStore)
 
   delete newStore[resourceId]
 
@@ -69,13 +63,12 @@ function setResourceProp(existingStore: ResourceHash, resourceId: string, name: 
   // TODO: sanitization
 
   if (existingResource) {
-    return {
-      ...existingStore,
+    return Object.assign(Object.create(null), existingStore, {
       [resourceId]: {
         ...existingResource,
         [name]: value,
       },
-    }
+    })
   }
 
   return existingStore
@@ -85,8 +78,7 @@ function setResourceExtendedProp(existingStore: ResourceHash, resourceId: string
   let existingResource = existingStore[resourceId]
 
   if (existingResource) {
-    return {
-      ...existingStore,
+    return Object.assign(Object.create(null), existingStore, {
       [resourceId]: {
         ...existingResource,
         extendedProps: {
@@ -94,7 +86,7 @@ function setResourceExtendedProp(existingStore: ResourceHash, resourceId: string
           [name]: value,
         },
       },
-    }
+    })
   }
 
   return existingStore

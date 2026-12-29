@@ -7,15 +7,12 @@ export function reduceResourceEntityExpansions(
   action: ResourceAction | null,
 ): ResourceEntityExpansions {
   if (!expansions || !action) {
-    return {}
+    return Object.create(null)
   }
 
   switch (action.type) {
     case 'SET_RESOURCE_ENTITY_EXPANDED':
-      return {
-        ...expansions,
-        [action.id]: action.isExpanded,
-      }
+      return Object.assign(Object.create(null), expansions, { [action.id]: action.isExpanded })
 
     default:
       return expansions

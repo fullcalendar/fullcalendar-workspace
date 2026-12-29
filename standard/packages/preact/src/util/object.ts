@@ -9,7 +9,7 @@ const { hasOwnProperty } = Object.prototype
 // -------------------------------------------------------------------------------------------------
 
 export function filterHash(hash, func) {
-  let filtered = {}
+  let filtered = Object.create(Object.getPrototypeOf(hash))
 
   for (let key in hash) {
     if (func(hash[key], key)) {
@@ -191,7 +191,7 @@ export function keepEqualValues<Values extends object>(
   }
 
   let prevKeys = Object.keys(prevValues)
-  let keptValues = {} as Values
+  let keptValues: Values = Object.create(Object.getPrototypeOf(values))
   let isSame = prevKeys.length === Object.keys(values).length
   let i = 0
 
