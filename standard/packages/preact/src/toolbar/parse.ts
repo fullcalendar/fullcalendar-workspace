@@ -1,8 +1,8 @@
 import { CalendarApiImpl } from '../api/CalendarApiImpl'
 import { CalendarOptionsRefined } from '../options/options'
-import { ViewSpec, ViewSpecHash } from '../views/view-spec'
+import { ViewSpecHash } from '../views/view-spec'
 import { MergedButtonInput, ToolbarInput, ToolbarModel, ToolbarWidget } from './toolbar-types'
-import { formatWithOrdinals } from '../util/misc'
+import { getButtonHint, getButtonText } from './button-text'
 
 export function parseToolbars(
   calendarOptions: CalendarOptionsRefined,
@@ -82,81 +82,23 @@ function parseSection(
           return { name, customElement: customElements[name] }
         }
 
-        let viewSpec: ViewSpec
-        let buttonInput: MergedButtonInput = calendarButtons[name] || {}
-        let buttonText: string
-        let buttonHint: string | ((unitText: string) => string)
-        let buttonClick: (ev: MouseEvent) => void
+        const viewSpec = viewSpecs[name]
+        const buttonInput: MergedButtonInput = calendarButtons[name] || {}
+        const buttonText = getButtonText(name, viewSpec, calendarOptions)
+        const buttonHint = viewSpec || name === 'prevYear' || name === 'nextYear'
+          ? getButtonHint(name, buttonText, viewSpec, calendarOptions)
+          : (unit: string) => getButtonHint(name, buttonText, undefined, calendarOptions, unit)
 
-        if ((viewSpec = viewSpecs[name])) {
+        if (viewSpec) {
           viewsWithButtons.push(name)
-          const buttonTextKey = viewSpec.optionDefaults.buttonTextKey as string
+        }
 
-          buttonText = buttonInput.text ||
-            (buttonTextKey ? calendarOptions[buttonTextKey] : '') ||
-            (viewSpec.singleUnit
-              ? (calendarOptions[viewSpec.singleUnit + 'TextLong'] ||
-                  calendarOptions[viewSpec.singleUnit + 'Text'])
-              : '') ||
-            name
-
-          /*
-          buttons{}.hint(viewButtonText, viewName)
-          viewHint(viewButtonText, viewName)
-          */
-          buttonHint = formatWithOrdinals(
-            buttonInput.hint || calendarOptions.viewHint,
-            [buttonText, name], // ordinal arguments
-            buttonText, // fallback text
-          )
-
-          buttonClick = (ev: MouseEvent) => {
-            buttonInput?.click?.(ev)
-            if (!ev.defaultPrevented) {
+        function buttonClick(ev: MouseEvent) {
+          buttonInput.click?.(ev)
+          if (!ev.defaultPrevented) {
+            if (viewSpec) {
               calendarApi.changeView(name)
-            }
-          }
-        } else {
-          buttonText = buttonInput.text ||
-            calendarOptions[name + 'TextLong'] ||
-            calendarOptions[name + 'Text'] ||
-            name
-
-          /*
-          buttons{}.hint(currentUnitText, currentUnit)
-          prevHint(currentUnitUnitext, currentUnit)
-          nextHint -- same
-          todayHint -- same
-          */
-          if (name === 'prevYear') {
-            buttonHint = formatWithOrdinals(
-              buttonInput.hint || calendarOptions.prevHint,
-              [calendarOptions.yearText, 'year'],
-              buttonText,
-            )
-          } else if (name === 'nextYear') {
-            buttonHint = formatWithOrdinals(
-              buttonInput.hint || calendarOptions.nextHint,
-              [calendarOptions.yearText, 'year'],
-              buttonText,
-            )
-          } else {
-            buttonHint = (currentUnit: string) => { // dynamic
-              return formatWithOrdinals(
-                buttonInput.hint || calendarOptions[name + 'Hint'], // todayHint/prevHint/nextHint
-                [ // ordinal arguments
-                  calendarOptions[currentUnit + 'TextLong'] ||
-                    calendarOptions[currentUnit + 'Text'],
-                  currentUnit
-                ],
-                buttonText, // fallback text
-              )
-            }
-          }
-
-          buttonClick = (ev: MouseEvent) => {
-            buttonInput?.click?.(ev)
-            if (!ev.defaultPrevented) {
+            } else {
               calendarApi[name]?.()
             }
           }

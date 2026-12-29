@@ -32,8 +32,7 @@ import {
   EventInput,
 } from './public-types'
 import { NavButtonState, ButtonStateMap } from '../toolbar/button-state'
-import { formatWithOrdinals } from '../util/misc'
-import { CalendarOptionsRefined } from '../options/options'
+import { getButtonHint, getButtonText } from '../toolbar/button-text'
 
 export class CalendarApiImpl implements CalendarApi {
   store?: CalendarStore // set by the store, which is created together with this
@@ -471,72 +470,29 @@ export class CalendarApiImpl implements CalendarApi {
   // -----------------------------------------------------------------------------------------------------------------
 
   getButtonState(): ButtonStateMap {
-    const currentData = this.getCurrentData()
-    const { toolbarProps } = currentData
+    const { toolbarProps, calendarOptions: options, viewSpecs } = this.getCurrentData()
 
-    const options = currentData.calendarOptions
-    const buttonConfigs = options.buttons || {}
-    const viewSpecs = currentData.viewSpecs
-
-    const currentUnit = currentData.viewSpec.singleUnit
-    const currentHintOrdinal = [
-      currentUnit ? getSingleUnitText(currentUnit, options) : '',
-      currentUnit,
-    ]
-
-    const buttonState: ButtonStateMap = {
-      today: {
-        text: options.todayText,
-        hint: formatWithOrdinals(options.todayHint, currentHintOrdinal, options.todayText),
-        isDisabled: !toolbarProps.isTodayEnabled,
-      } as NavButtonState,
-
-      prev: {
-        text: options.prevText,
-        hint: formatWithOrdinals(options.prevHint, currentHintOrdinal, options.prevText),
-        isDisabled: !toolbarProps.isPrevEnabled,
-      } as NavButtonState,
-
-      next: {
-        text: options.nextText,
-        hint: formatWithOrdinals(options.nextHint, currentHintOrdinal, options.nextText),
-        isDisabled: !toolbarProps.isNextEnabled,
-      } as NavButtonState,
-
-      prevYear: {
-        text: options.prevYearText,
-        hint: formatWithOrdinals(options.prevHint, [options.yearText, 'year'], options.prevYearText),
-        isDisabled: false,
-      } as NavButtonState,
-
-      nextYear: {
-        text: options.prevYearText,
-        hint: formatWithOrdinals(options.nextHint, [options.yearText, 'year'], options.nextYearText),
-        isDisabled: false,
-      } as NavButtonState,
+    function navButton(name: string, isDisabled: boolean): NavButtonState {
+      const text = getButtonText(name, undefined, options)
+      return {
+        text,
+        hint: getButtonHint(name, text, undefined, options, toolbarProps.navUnit),
+        isDisabled,
+      }
     }
 
-    for (const viewSpecName in viewSpecs) {
-      const viewSpec = viewSpecs[viewSpecName]
-      const { singleUnit } = viewSpec
-      const buttonTextKey = viewSpec.optionDefaults.buttonTextKey
+    const buttonState: ButtonStateMap = {
+      today: navButton('today', !toolbarProps.isTodayEnabled),
+      prev: navButton('prev', !toolbarProps.isPrevEnabled),
+      next: navButton('next', !toolbarProps.isNextEnabled),
+      prevYear: navButton('prevYear', false),
+      nextYear: navButton('nextYear', false),
+    }
 
-      const buttonText =
-        buttonConfigs[viewSpecName]?.text ||
-        (buttonTextKey ? options[buttonTextKey] : '') ||
-        (singleUnit ? getSingleUnitText(singleUnit, options) : '') ||
-        viewSpecName
-
-      const buttonHint = formatWithOrdinals(
-        options.viewHint,
-        [buttonText, viewSpecName], // ordinal arguments
-        buttonText, // fallback text
-      )
-
-      buttonState[viewSpecName] = {
-        text: buttonText,
-        hint: buttonHint,
-      }
+    for (const name in viewSpecs) {
+      const view = viewSpecs[name]
+      const text = getButtonText(name, view, options)
+      buttonState[name] = { text, hint: getButtonHint(name, text, view, options) }
     }
 
     return buttonState
@@ -587,8 +543,4 @@ function getUnitViewSpec(data: CalendarData, unit: string): ViewSpec | null {
   }
 
   return null
-}
-
-function getSingleUnitText(singleUnit: string, options: CalendarOptionsRefined): string {
-  return options[singleUnit + 'TextLong'] || options[singleUnit + 'Text']
 }

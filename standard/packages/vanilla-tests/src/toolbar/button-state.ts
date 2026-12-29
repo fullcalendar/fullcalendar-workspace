@@ -101,3 +101,45 @@ describe('toolbar button state', () => {
     })
   })
 })
+
+describe('button text and accessible labels', () => {
+  it.each([
+    ['today', 'Now', 'Jump to now'],
+    ['next', 'Next', 'Forward one Month (month)'],
+    ['nextYear', 'NY', 'Next Year'],
+    ['dayGridWeek', 'W', 'Week view'],
+  ])('reports the same text and hint as the rendered %s button', async (name, text, hint) => {
+    const calendar = initCalendar({
+      initialView: 'dayGridMonth',
+      headerToolbar: { start: name },
+      buttonDisplay: 'text',
+      prevYearText: 'PY',
+      nextYearText: 'NY',
+      buttons: {
+        today: { text: 'Now', hint: 'Jump to now' },
+        next: { hint: (label, unit) => `Forward one ${label} (${unit})` },
+        dayGridWeek: { text: 'W', hint: 'Week view' },
+      },
+    })
+    await waitForSettle()
+
+    const button = ToolbarModel.header(calendar.el)!.getButton(hint)
+    expect(button.textContent!.trim()).toBe(text)
+    expect(calendar.getButtonState()[name]).toMatchObject({ text, hint: button.getAttribute('aria-label') })
+  })
+
+  it('passes the same unit arguments to navigation and custom hints in a three-day view', async () => {
+    const hint = (label: string, unit: string) => `Move [${label}] [${unit}]`
+    const calendar = initCalendar({
+      initialView: 'threeDays',
+      views: { threeDays: { type: 'dayGrid', duration: { days: 3 } } },
+      headerToolbar: { start: 'next custom' },
+      buttons: { next: { hint }, custom: { hint } },
+    })
+    await waitForSettle()
+
+    const labels = ToolbarModel.header(calendar.el)!.getButtons().map((button) => button.getAttribute('aria-label'))
+    expect(labels).toEqual(['Move [undefined] []', 'Move [undefined] []'])
+    expect(calendar.getButtonState().next.hint).toBe(labels[0])
+  })
+})
