@@ -7,6 +7,8 @@ import {
   buildDayGridLevelPlacements,
   buildDayGridPixelPlacements,
   buildDayGridSegSources,
+  computeDayGridFgDims,
+  placeDayGridRow,
   computeDayGridDomCandidateMaxLevels,
   computeDayGridMoreLinkTakesLevel,
   estimateLevelCapacity,
@@ -533,4 +535,36 @@ it('keeps a recut slice mounted under its start key as its measured height chang
       expect(layout.columns[0].contentHeight).toBe(height)
     }
   }
+})
+
+describe('DayGrid row placement from measurements', () => {
+  const cells = [{ key: 'a' }, { key: 'b' }, { key: 'c', isDisabled: true }]
+  const headers = new Map([['a', 10], ['b', 30]])
+  const mains = new Map([['a', 80], ['b', 90]])
+
+  it('uses the tallest enabled header and the lowest available bottom', () => {
+    expect(computeDayGridFgDims(cells, headers, mains)).toEqual([30, 60])
+    expect(computeDayGridFgDims(cells, headers, new Map())).toEqual([30, undefined])
+    expect(computeDayGridFgDims(cells, new Map([['a', 10]]), mains)).toEqual([10, undefined])
+    expect(computeDayGridFgDims([cells[2]], headers, mains)).toEqual([undefined, undefined])
+  })
+
+  it.each([
+    [undefined, undefined, 3],
+    [1, undefined, 1],
+    [undefined, 2, 1],
+    [true, 1, 2],
+    [1, true, 2],
+  ] as const)('routes event limit %s and row limit %s using the current heights', (events, rows, count) => {
+    const segs = ['X', 'Y', 'Z'].map((id) => makeSeg(id, 0, 2))
+    const slices = new Map([['X:0', 25], ['Y:0', 25], ['Z:0', 25]])
+    const place = () => placeDayGridRow(segs, cells, events, rows, false, true, 10, 8, { headers, mains, slices })
+    const { columns, sliceCoords } = place()
+    expect(sliceCoords.size).toBe(count)
+    expect(columns[0]).toMatchObject({ mainOffset: 20, fgHeight: 20 + count * 25 })
+    expect(columns[1]).toMatchObject({ mainOffset: 0, fgHeight: count * 25 })
+    expect(columns[2].fgHeight).toBeUndefined()
+    slices.set('X:0', 20)
+    expect(place().columns[0].fgHeight).toBe(15 + count * 25)
+  })
 })

@@ -39,10 +39,8 @@ import {
   type DayGridSourceSeg,
   DEFAULT_LEVEL_CAPACITY,
   buildDayGridPopoverSegs,
-  buildDayGridLevelPlacements,
-  buildDayGridPixelPlacements,
-  computeDayGridDomCandidateMaxLevels,
-  computeDayGridMoreLinkTakesLevel,
+  computeDayGridFgDims,
+  placeDayGridRow,
   estimateLevelCapacity,
   resolveDayGridPlacementMode,
 } from '../seg-placement-adapter'
@@ -186,63 +184,28 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   let printColumns: DayGridPrintBandSlot[][] | null = null
   let screenColumns: DayGridPlacementColumn[] | null = null
   let screenSliceCoords: ReadonlyMap<string, number> = new Map()
-  let screenMainOffsetsByCol: (number | undefined)[] = []
-  let screenHeightsByCol: (number | undefined)[] = []
 
   if (printPlan) {
-    printColumns = buildDayGridPrintColumns(
-      printPlan,
-      measures.printSegHeightRefMap.current,
-    )
+    printColumns = buildDayGridPrintColumns(printPlan, measures.printSegHeightRefMap.current)
   } else {
-    const placementMode = resolveDayGridPlacementMode(
+    // every render: the maps are updated in place, so there is nothing to memoize on
+    const screenLayout = placeDayGridRow(
+      fgEventSegs,
+      cells,
       props.dayMaxEvents,
       props.dayMaxEventRows,
+      options.eventOrderStrict,
+      options.eventSlicing,
+      props.moreLinkHeight,
+      levelCapacityRef.current,
+      {
+        headers: measures.headerHeightRefMap.current,
+        mains: measures.mainHeightRefMap.current,
+        slices: measures.sliceHeightRefMap.current,
+      },
     )
-    const [maxMainTop, minMainHeight] = computeFgDims(props.cells, measures)
-    const screenLayout = placementMode === 'auto'
-      ? buildDayGridPixelPlacements(
-        fgEventSegs,
-        options.eventOrderStrict,
-        options.eventSlicing,
-        cells.length,
-        minMainHeight,
-        props.moreLinkHeight,
-        levelCapacityRef.current,
-        measures.sliceHeightRefMap.current,
-      )
-      : buildDayGridLevelPlacements(
-        fgEventSegs,
-        computeDayGridDomCandidateMaxLevels(
-          placementMode,
-          props.dayMaxEvents,
-          props.dayMaxEventRows,
-          Infinity,
-        ),
-        computeDayGridMoreLinkTakesLevel(placementMode),
-        options.eventOrderStrict,
-        options.eventSlicing,
-        cells.length,
-        measures.sliceHeightRefMap.current,
-      )
     screenColumns = screenLayout.columns
     screenSliceCoords = screenLayout.sliceCoords
-
-    if (maxMainTop != null) {
-      for (let col = 0; col < cells.length; col++) {
-        const cellHeaderHeight = headerHeightRefMap.current.get(cells[col].key)
-        const mainOffset = cellHeaderHeight != null
-          ? maxMainTop - cellHeaderHeight
-          : undefined
-
-        screenMainOffsetsByCol.push(mainOffset)
-        screenHeightsByCol.push(
-          mainOffset != null
-            ? screenColumns[col].contentHeight + mainOffset
-            : undefined,
-        )
-      }
-    }
   }
 
   const highlightSegs = getHighlightSegs(props)
@@ -349,7 +312,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
             col,
           )
           : null
-        const screenRenderSlices = printPlan ? null : screenColumns![col].renderSlices
+        const screenColumn = screenColumns?.[col]
         let fg: ReactElement[]
 
         if (printPlan) {
@@ -359,8 +322,8 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
             ...renderLevelFgSegs(
               props,
               context,
-              screenMainOffsetsByCol[col],
-              screenRenderSlices!,
+              screenColumn!.mainOffset,
+              screenColumn!.renderSlices,
               screenSliceCoords,
               measures.sliceHeightRefMap,
             ),
@@ -368,7 +331,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
               props,
               context,
               col,
-              screenMainOffsetsByCol[col],
+              screenColumn!.mainOffset,
               screenSliceCoords,
             ),
           ]
@@ -391,11 +354,11 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
 
             // content
             fills={fillsByCol[col]}
-            segs={printPopover ? printPopover.segs : screenColumns![col].segs}
-            hiddenSegs={printPopover ? printPopover.hiddenSegs : screenColumns![col].hiddenSegs}
+            segs={printPopover ? printPopover.segs : screenColumn!.segs}
+            hiddenSegs={printPopover ? printPopover.hiddenSegs : screenColumn!.hiddenSegs}
             fgLiquidHeight={printPlan ? false : screenFgLiquidHeight}
             fg={fg}
-            fgIsList={Boolean(screenRenderSlices?.length)}
+            fgIsList={Boolean(screenColumn?.renderSlices.length)}
             eventDrag={printPlan ? null : props.eventDrag}
             eventResize={printPlan ? null : props.eventResize}
             eventSelection={props.eventSelection}
@@ -407,7 +370,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
             className={cell.className}
 
             // dimensions
-            fgHeight={printPlan ? undefined : screenHeightsByCol[col]}
+            fgHeight={screenColumn?.fgHeight}
             width={props.colWidth}
 
             // refs
@@ -692,51 +655,6 @@ function appendFillSegs(
 // Sizing
 // -------------------------------------------------------------------------------------------------
 
-function computeFgDims(
-  cells: DayTableCell[],
-  measures: RowMeasures,
-): [maxMainTop: number | undefined, minMainHeight: number | undefined] {
-  const headerHeightMap = measures.headerHeightRefMap.current
-  const mainHeightMap = measures.mainHeightRefMap.current
-  let maxMainTop: number | undefined
-  let minMainBottom: number | undefined
-  let isComplete = true
-
-  for (const cell of cells) {
-    if (cell.isDisabled) {
-      continue
-    }
-
-    const mainTop = headerHeightMap.get(cell.key)
-    const mainHeight = mainHeightMap.get(cell.key)
-
-    if (mainTop == null || mainHeight == null) {
-      isComplete = false
-    }
-
-    if (mainTop != null) {
-      if (maxMainTop === undefined || mainTop > maxMainTop) {
-        maxMainTop = mainTop
-      }
-
-      if (mainHeight != null) {
-        const mainBottom = mainTop + mainHeight
-
-        if (minMainBottom === undefined || mainBottom < minMainBottom) {
-          minMainBottom = mainBottom
-        }
-      }
-    }
-  }
-
-  return [
-    maxMainTop,
-    isComplete && minMainBottom != null && maxMainTop != null
-      ? minMainBottom - maxMainTop
-      : undefined,
-  ]
-}
-
 /**
  * Grows the row-local DOM candidate frontier from one post-size snapshot.
  * This is the only monotone state auto placement needs: the engine itself
@@ -754,7 +672,11 @@ function updateAutoPlacementRatchets(
     return
   }
 
-  const [, canvasHeight] = computeFgDims(props.cells, measures)
+  const [, canvasHeight] = computeDayGridFgDims(
+    props.cells,
+    measures.headerHeightRefMap.current,
+    measures.mainHeightRefMap.current,
+  )
   if (canvasHeight != null) {
     const smallestSliceHeight = Math.min(...measures.sliceHeightRefMap.current.values())
     levelCapacityRef.current = Math.max(

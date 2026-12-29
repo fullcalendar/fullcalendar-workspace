@@ -31,6 +31,10 @@ export interface DayGridPlacementColumn {
   renderSlices: Slice<DayGridSourceSeg>[]
   /** Deepest visible slice bottom crossing this column. */
   contentHeight: number
+  /** Distance below this cell’s header to the common top of the row’s events. */
+  mainOffset?: number
+  /** Space reserved for the offset and events together. */
+  fgHeight?: number
   /** Every source crossing this column, cut for more-link APIs. */
   segs: DayRowEventRangePart[]
   /** Hidden source membership projected from the kernel's hidden slices. */
@@ -62,6 +66,106 @@ export const DEFAULT_LEVEL_CAPACITY = estimateLevelCapacity(
   DEFAULT_UNMEASURED_EVENT_AREA_HEIGHT,
   DEFAULT_UNMEASURED_EVENT_THICKNESS,
 )
+
+/** What placing a row needs to know of a cell. `DayTableCell` has both. */
+export interface DayGridRowCell {
+  key: string
+  isDisabled?: boolean
+}
+
+/** What a row has measured so far. The maps are live: sizes arrive in them in place. */
+export interface DayGridRowHeights {
+  headers: ReadonlyMap<string, number> // by cell key
+  mains: ReadonlyMap<string, number> // by cell key
+  slices: ReadonlyMap<string, number> // by slice key
+}
+
+/**
+ * Places one row's events from what it has measured so far. Pure, and run on
+ * every render: the maps are updated in place as sizes arrive, so a result
+ * can't be kept against them.
+ */
+export function placeDayGridRow(
+  eventOrderedSegs: readonly DayGridEventSeg[],
+  cells: readonly DayGridRowCell[],
+  dayMaxEvents: boolean | number | undefined,
+  dayMaxEventRows: boolean | number | undefined,
+  orderStrict: boolean,
+  eventSlicing: boolean,
+  moreLinkHeight: number | undefined,
+  levelCapacity: number,
+  heights: DayGridRowHeights,
+): DayGridPlacementLayout {
+  const mode = resolveDayGridPlacementMode(dayMaxEvents, dayMaxEventRows)
+  const [maxHeaderHeight, canvasHeight] = computeDayGridFgDims(cells, heights.headers, heights.mains)
+  const layout = mode === 'auto'
+    ? buildDayGridPixelPlacements(
+      eventOrderedSegs,
+      orderStrict,
+      eventSlicing,
+      cells.length,
+      canvasHeight,
+      moreLinkHeight,
+      levelCapacity,
+      heights.slices,
+    )
+    : buildDayGridLevelPlacements(
+      eventOrderedSegs,
+      computeDayGridDomCandidateMaxLevels(mode, dayMaxEvents, dayMaxEventRows, Infinity),
+      computeDayGridMoreLinkTakesLevel(mode),
+      orderStrict,
+      eventSlicing,
+      cells.length,
+      heights.slices,
+    )
+
+  if (maxHeaderHeight != null) {
+    for (let col = 0; col < cells.length; col++) {
+      const headerHeight = heights.headers.get(cells[col].key)
+      if (headerHeight != null) {
+        const column = layout.columns[col]
+        column.mainOffset = maxHeaderHeight - headerHeight
+        column.fgHeight = column.mainOffset + column.contentHeight
+      }
+    }
+  }
+
+  return layout
+}
+
+/** A shared top can be known before every enabled cell has reported its available height. */
+export function computeDayGridFgDims(
+  cells: readonly DayGridRowCell[],
+  headerHeights: ReadonlyMap<string, number>,
+  mainHeights: ReadonlyMap<string, number>,
+): [maxHeaderHeight: number | undefined, canvasHeight: number | undefined] {
+  let maxHeaderHeight: number | undefined
+  let minBottom: number | undefined
+  let complete = true
+
+  for (const cell of cells) {
+    if (cell.isDisabled) {
+      continue
+    }
+    const header = headerHeights.get(cell.key)
+    const main = mainHeights.get(cell.key)
+    if (header == null || main == null) {
+      complete = false
+    }
+    if (header != null) {
+      maxHeaderHeight = maxHeaderHeight == null ? header : Math.max(maxHeaderHeight, header)
+      if (main != null) {
+        const bottom = header + main
+        minBottom = minBottom == null ? bottom : Math.min(minBottom, bottom)
+      }
+    }
+  }
+
+  return [
+    maxHeaderHeight,
+    complete && minBottom != null && maxHeaderHeight != null ? minBottom - maxHeaderHeight : undefined,
+  ]
+}
 
 /** Converts sorted production ranges into the shared source vocabulary. */
 export function buildDayGridSegSources(
