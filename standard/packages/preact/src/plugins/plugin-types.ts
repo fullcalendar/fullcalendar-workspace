@@ -11,7 +11,7 @@ import { ViewConfigInputHash } from '../views/view-config'
 import { ViewProps } from '../views/view-props'
 import { CalendarContentProps } from '../calendar/CalendarInner'
 import { CalendarContext } from '../context/CalendarContext'
-import { IsPropsValidTester } from '../validation/constraint'
+import type { ValidationScoper } from '../validation/validation'
 import { InteractionClass } from '../interactions/interaction'
 import { EventSourceDef } from '../event-sources/event-source-def'
 import { CmdDateFormatterFunc } from '../datelib/formatting-interface'
@@ -48,7 +48,7 @@ export interface PluginInput {
   dateSpanTransforms?: DateSpanTransform[]
   views?: ViewConfigInputHash
   viewPropsTransformers?: ViewPropsTransformerClass[]
-  isPropsValid?: IsPropsValidTester
+  validationScoper?: ValidationScoper
   externalDefTransforms?: ExternalDefTransform[]
   viewContainerAppends?: ViewContainerAppend[]
   eventDropTransformers?: EventDropTransformer[]
@@ -87,7 +87,7 @@ export interface PluginHooks {
   dateSpanTransforms: DateSpanTransform[]
   views: ViewConfigInputHash // TODO: parse before gets to this step?
   viewPropsTransformers: ViewPropsTransformerClass[]
-  isPropsValid: IsPropsValidTester | null
+  validationScoper: ValidationScoper | null
   externalDefTransforms: ExternalDefTransform[]
   viewContainerAppends: ViewContainerAppend[]
   eventDropTransformers: EventDropTransformer[]

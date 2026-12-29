@@ -6,7 +6,7 @@ import { generateEventDefResourceMembers, EVENT_REFINERS } from './event-resourc
 import { massageEventDragMutation, applyEventDefMutation, transformEventDrop, transformIsDraggable } from './interactions/event-dragging'
 import { transformDateSelectionJoin } from './interactions/date-selecting'
 import { transformDateSpan } from './date-span'
-import { isPropsValidWithResources } from './validation'
+import { isChangeValidInResources } from './validation'
 import { transformExternalDef } from './interactions/external-element-dragging'
 import { optionChangeHandlers } from './option-change-handlers'
 import { handleResourceStore } from './resource-crud'
@@ -28,7 +28,7 @@ export default {
   datePointTransforms: [transformDateSpan],
   dateSpanTransforms: [transformDateSpan],
   viewPropsTransformers: [ResourceDataAdder, ResourceEventConfigAdder],
-  isPropsValid: isPropsValidWithResources,
+  validationScoper: isChangeValidInResources,
   externalDefTransforms: [transformExternalDef],
   eventDropTransformers: [transformEventDrop],
   optionChangeHandlers,

@@ -1,6 +1,6 @@
 import { splitEventStoreByResource, EMPTY_EVENT_STORE } from './membership'
 import {
-  SplittableProps, DateSpan, EventUi, EventInteractionState,
+  SplittableProps, DateSpan, EventStore, EventUi, EventInteractionState,
   memoize, buildSectionEventUiBases,
 } from '@fullcalendar/preact/protected-api'
 import { ResourceHash } from './resource'

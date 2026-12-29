@@ -32,7 +32,7 @@ const HOOK_COMBINERS: { [Name in keyof PluginHooks]-?: HookCombiner } = {
   dateSpanTransforms: concat,
   views: mergeViews,
   viewPropsTransformers: concat,
-  isPropsValid: takeLast,
+  validationScoper: takeLast,
   externalDefTransforms: concat,
   viewContainerAppends: concat,
   eventDropTransformers: concat,
@@ -57,7 +57,7 @@ const HOOK_DEFAULTS: Partial<PluginHooks> = {
   premiumReleaseDate: undefined,
   elementDraggingImpl: null,
   initialView: '',
-  isPropsValid: null,
+  validationScoper: null,
   cmdFormatter: null,
   scrollerSyncerClass: null,
 }

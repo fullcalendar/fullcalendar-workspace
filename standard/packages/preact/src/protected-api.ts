@@ -184,7 +184,7 @@ export {
 
 export type { EventMutation } from './events/event-mutation'
 export type { Constraint } from './validation/constraint'
-export { isPropsValid } from './validation/validation'
+export type { ScopedChange, ValidationScoper } from './validation/validation'
 
 export { requestJson } from './util/requestJson'
 export { fracToCssDim } from './util/html'

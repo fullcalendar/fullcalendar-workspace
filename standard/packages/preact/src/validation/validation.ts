@@ -6,8 +6,10 @@ import { EventImpl, getEventApi } from '../api/EventImpl'
 import { compileEventUis } from '../event-segs/event-ranges'
 import { excludeInstances } from '../store/reducers/event-store'
 import { EventInteractionState } from '../interactions/event-interaction-state'
-import { SplittableProps } from '../event-segs/slicing'
-import { mapHash } from '../util/object'
+import { EventUi, EventUiBases } from '../events/event-ui'
+import { EventStore } from '../events/event-store'
+import { CalendarData } from '../store/data-types'
+import { Dictionary, mapHash } from '../util/object'
 import { CalendarContext } from '../context/CalendarContext'
 import { buildDateSpanApiWithContext } from '../interactions/date-callbacks'
 import { allConstraintsPass } from './constraint'
@@ -30,7 +32,7 @@ export function isInteractionValid(
       return false
     }
   }
-  return isNewPropsValid({ eventDrag: interaction }, context) // HACK: the eventDrag props is used for ALL interactions
+  return isChangeValid(null, interaction, context)
 }
 
 export function isDateSelectionValid(
@@ -41,44 +43,60 @@ export function isDateSelectionValid(
   if (!rangeContainsRange(dateProfile.validRange, toPlainRange(dateSelection, context.dateEnv.zone))) {
     return false
   }
-  return isNewPropsValid({ dateSelection }, context)
+  return isChangeValid(dateSelection, null, context)
 }
 
-function isNewPropsValid(newProps, context: CalendarContext) {
-  let calendarState = context.getCurrentData()
-
-  let props = {
-    businessHours: calendarState.businessHours,
-    dateSelection: '',
-    eventStore: calendarState.eventStore,
-    eventUiBases: calendarState.eventUiBases,
-    eventSelection: '',
-    eventDrag: null,
-    eventResize: null,
-    ...newProps,
-  }
-
-  return (context.pluginHooks.isPropsValid || isPropsValid)(props, context)
+/*
+Where a proposed change is checked: the events it could collide with, and the settings and business
+hours that apply there. Without resources, the calendar is the one scope. With them, each resource the
+change is in is one
+*/
+export interface ValidationScope {
+  eventStore: EventStore
+  eventUiBases: EventUiBases
+  businessHours: EventStore
+  spanProps?: Dictionary // added to the span that `allow` functions get: `{ resourceId }`
+  refineUi?: (ui: EventUi) => EventUi // premium: a constraint to events of another resource can't pass
 }
 
-export function isPropsValid(state: SplittableProps, context: CalendarContext, dateSpanMeta = {}, filterConfig?): boolean {
-  if (state.eventDrag && !isInteractionPropsValid(state, context, dateSpanMeta, filterConfig)) {
-    return false
-  }
-
-  if (state.dateSelection && !isDateSelectionPropsValid(state, context, dateSpanMeta, filterConfig)) {
-    return false
-  }
-
-  return true
+// a change's part in one scope. One of the two is set
+export interface ScopedChange {
+  scope: ValidationScope
+  dateSelection: DateSpan | null
+  interaction: EventInteractionState | null // a drag, a resize, or a drop from outside
 }
 
-// Moving Event Validation
-// ------------------------------------------------------------------------------------------------------------------------
+/*
+The plugin hook, in place of `isPropsValid`. Checks the change in each of its scopes, by calling
+`isValidInScope`, and stops at the first that refuses. The order it calls in is the order the app's
+`allow` and overlap functions are called in
+*/
+export type ValidationScoper = (
+  dateSelection: DateSpan | null,
+  interaction: EventInteractionState | null,
+  data: CalendarData,
+  isValidInScope: (change: ScopedChange) => boolean,
+) => boolean
 
-function isInteractionPropsValid(state: SplittableProps, context: CalendarContext, dateSpanMeta: any, filterConfig): boolean {
-  let currentState = context.getCurrentData()
-  let interaction = state.eventDrag // HACK: the eventDrag props is used for ALL interactions
+function isChangeValid(
+  dateSelection: DateSpan | null,
+  interaction: EventInteractionState | null,
+  context: CalendarContext,
+): boolean {
+  let data = context.getCurrentData()
+  let { validationScoper } = context.pluginHooks
+  const isValidInScope = ({ interaction, scope, dateSelection }: ScopedChange) => interaction
+    ? isInteractionValidInScope(interaction, scope, context)
+    : isDateSelectionValidInScope(dateSelection, scope, context)
+
+  return validationScoper
+    ? validationScoper(dateSelection, interaction, data, isValidInScope)
+    : isValidInScope({ scope: data, dateSelection, interaction }) // the calendar's data has a scope's three fields
+}
+
+function isInteractionValidInScope(interaction: EventInteractionState, scope: ValidationScope, context: CalendarContext): boolean {
+  const { spanProps, refineUi } = scope
+  const currentState = context.getCurrentData()
 
   let subjectEventStore = interaction.mutatedEvents
   let subjectDefs = subjectEventStore.defs
@@ -86,20 +104,20 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
   let subjectConfigs = compileEventUis(
     subjectDefs,
     interaction.isEvent ?
-      state.eventUiBases :
+      scope.eventUiBases :
       { base: currentState.selectionConfig, bySource: {} }, // if not a real event, validate as a selection, without the section's UI
   )
 
-  if (filterConfig) {
-    subjectConfigs = mapHash(subjectConfigs, filterConfig)
+  if (refineUi) {
+    subjectConfigs = mapHash(subjectConfigs, refineUi)
   }
 
   // exclude the subject events. TODO: exclude defs too?
-  let otherEventStore = excludeInstances(state.eventStore, interaction.affectedEvents.instances)
+  let otherEventStore = excludeInstances(scope.eventStore, interaction.affectedEvents.instances)
 
   let otherDefs = otherEventStore.defs
   let otherInstances = otherEventStore.instances
-  let otherConfigs = compileEventUis(otherDefs, state.eventUiBases)
+  let otherConfigs = compileEventUis(otherDefs, scope.eventUiBases)
 
   for (let subjectInstanceId in subjectInstances) {
     let subjectInstance = subjectInstances[subjectInstanceId]
@@ -108,7 +126,7 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
     let subjectDates = getEventDates(subjectDef, subjectInstance)
 
     // constraint
-    if (!allConstraintsPass(subjectConfig.constraints, subjectDates, otherEventStore, state.businessHours, context)) {
+    if (!allConstraintsPass(subjectConfig.constraints, subjectDates, otherEventStore, scope.businessHours, context)) {
       return false
     }
 
@@ -149,7 +167,7 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
 
     for (let subjectAllow of subjectConfig.allows) {
       let subjectDateSpan: DateSpan = {
-        ...dateSpanMeta,
+        ...spanProps,
         ...subjectDates,
         allDay: subjectDef.allDay,
       }
@@ -179,20 +197,20 @@ function isInteractionPropsValid(state: SplittableProps, context: CalendarContex
 // Date Selection Validation
 // ------------------------------------------------------------------------------------------------------------------------
 
-function isDateSelectionPropsValid(state: SplittableProps, context: CalendarContext, dateSpanMeta: any, filterConfig): boolean {
-  let relevantEventStore = state.eventStore
+function isDateSelectionValidInScope(selection: DateSpan, scope: ValidationScope, context: CalendarContext): boolean {
+  const { spanProps, refineUi } = scope
+  let relevantEventStore = scope.eventStore
   let relevantDefs = relevantEventStore.defs
   let relevantInstances = relevantEventStore.instances
 
-  let selection = state.dateSelection
   let { selectionConfig } = context.getCurrentData()
 
-  if (filterConfig) {
-    selectionConfig = filterConfig(selectionConfig)
+  if (refineUi) {
+    selectionConfig = refineUi(selectionConfig)
   }
 
   // constraint
-  if (!allConstraintsPass(selectionConfig.constraints, selection, relevantEventStore, state.businessHours, context)) {
+  if (!allConstraintsPass(selectionConfig.constraints, selection, relevantEventStore, scope.businessHours, context)) {
     return false
   }
 
@@ -222,7 +240,7 @@ function isDateSelectionPropsValid(state: SplittableProps, context: CalendarCont
 
   // allow (a function)
   for (let selectionAllow of selectionConfig.allows) {
-    let fullDateSpan = { ...dateSpanMeta, ...selection }
+    let fullDateSpan = { ...spanProps, ...selection }
 
     if (!selectionAllow(
       buildDateSpanApiWithContext(fullDateSpan, context),

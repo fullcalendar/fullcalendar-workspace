@@ -1,38 +1,66 @@
-import { SplittableProps, EventUi, isPropsValid, Constraint, mergeEventStores, CalendarContext } from '@fullcalendar/preact/protected-api'
-import { ResourceSplitter } from './ResourceSplitter'
+import {
+  DateSpan, Constraint, CalendarData, EventInteractionState, ScopedChange, buildSectionEventUiBases,
+} from '@fullcalendar/preact/protected-api'
+import { Resource } from './resource'
+import { splitEventStoreByResource, getDefResourceKeys, EMPTY_EVENT_STORE } from './membership'
 
-export function isPropsValidWithResources(combinedProps: SplittableProps, context: CalendarContext): boolean {
-  let splitter = new ResourceSplitter()
+export function isChangeValidInResources(
+  dateSelection: DateSpan | null,
+  interaction: EventInteractionState | null,
+  data: CalendarData,
+  isValidInScope: (change: ScopedChange) => boolean,
+): boolean {
+  let { resourceStore } = data
+  let keys = new Set<string>() // the resources the change is in. '' is none
 
-  let sets = splitter.splitProps({
-    ...combinedProps,
-    resourceStore: context.getCurrentData().resourceStore,
-  })
+  if (dateSelection) {
+    keys.add(dateSelection.resourceId || '')
+  }
 
-  for (let resourceId in sets) {
-    let props = sets[resourceId]
-
-    // merge in event data from the non-resource segment
-    if (resourceId && sets['']) { // current segment is not the non-resource one, and there IS a non-resource one
-      props = {
-        ...props,
-        eventStore: mergeEventStores(sets[''].eventStore, props.eventStore),
+  if (interaction) {
+    for (let defId in interaction.mutatedEvents.defs) {
+      for (let key of getDefResourceKeys(interaction.mutatedEvents.defs[defId])) {
+        keys.add(key)
       }
     }
+  }
 
-    if (!isPropsValid(props, context, { resourceId }, filterConfig.bind(null, resourceId))) {
+  // split once, for those resources only. An event in no resource is in each of them, and so is
+  // one whose resource ids include ''
+  let eventStores = splitEventStoreByResource(data.eventStore, keys, true)
+  let mutatedStores = interaction && splitEventStoreByResource(interaction.mutatedEvents)
+  let affectedStores = interaction && splitEventStoreByResource(interaction.affectedEvents) // step 5 removes this
+
+  function isValidIn(key: string, resource: Resource | undefined): boolean {
+    return isValidInScope({
+      scope: {
+        // in the store's order, which is the order overlap functions are asked in
+        eventStore: eventStores[key] || EMPTY_EVENT_STORE,
+        eventUiBases: buildSectionEventUiBases(data.eventUiBases, resource && resource.ui),
+        businessHours: (resource && resource.businessHours) || data.businessHours,
+        spanProps: { resourceId: key },
+        refineUi: (ui) => ({ ...ui, constraints: filterConstraints(key, ui.constraints) }),
+      },
+      dateSelection,
+      interaction: interaction && {
+        affectedEvents: affectedStores[key] || EMPTY_EVENT_STORE,
+        mutatedEvents: mutatedStores[key] || EMPTY_EVENT_STORE,
+        isEvent: interaction.isEvent,
+      },
+    })
+  }
+
+  /*
+  No resource and the loaded resources, in the order validation has always visited them, which the
+  app's callbacks see: an object's key order, so ids that look like whole numbers go first
+  */
+  for (let key in { '': null, ...resourceStore }) {
+    if (keys.has(key) && !isValidIn(key, resourceStore[key])) {
       return false
     }
   }
 
   return true
-}
-
-function filterConfig(resourceId, config: EventUi) {
-  return {
-    ...config,
-    constraints: filterConstraints(resourceId, config.constraints),
-  }
 }
 
 function filterConstraints(resourceId: string, constraints: Constraint[]) {

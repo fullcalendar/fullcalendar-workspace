@@ -4,7 +4,6 @@ import { DateValueRange, OpenDateValueRange, dateValueRangeContains } from '../d
 import { EventInput, ParsedEvent, parseEventDates } from '../events/event-parse'
 import { DateSpanApi } from '../events/date-span'
 import { EventImpl } from '../api/EventImpl'
-import { SplittableProps } from '../event-segs/slicing'
 import { CalendarContext } from '../context/CalendarContext'
 
 // TODO: rename to "criteria" ?
@@ -12,7 +11,6 @@ export type ConstraintInput = 'businessHours' | string | EventInput | EventInput
 export type Constraint = 'businessHours' | string | ParsedEvent[] | false // false means won't pass at all
 export type OverlapFunc = ((stillEvent: EventImpl, movingEvent: EventImpl | null) => boolean)
 export type AllowFunc = (span: DateSpanApi, movingEvent: EventImpl | null) => boolean
-export type IsPropsValidTester = (props: SplittableProps, context: CalendarContext) => boolean
 
 export function normalizeConstraint(input: ConstraintInput, context: CalendarContext): Constraint | null {
   if (typeof input === 'object' && input) { // non-null object
