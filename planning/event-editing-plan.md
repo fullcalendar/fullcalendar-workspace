@@ -1855,8 +1855,8 @@ Each has a proposed answer. "Reviewed" is what the third review said.
 6. **[D21](decisions/5-phases-1-to-4.html#D21), decided 2026-12-29 — A.** Recommend
    `setResources` once per refused `setProp` call for either `resourceId` or `resourceIds`.
    Keep the event unchanged and fire no `eventChange`.
-7. **Drag and resize are not restructured.** Say so if you want that step back. Reviewed: leave the
-   classes alone.
+7. **[D22](decisions/5-phases-1-to-4.html#D22), decided 2026-12-29 — A.** Keep the drag and
+   resize classes. Fix B5 by comparing `CalendarApi` references in all six identity checks.
 
 Not a question any more: premium's patch of `setProp` stays. Replacing it with a plugin hook measured
 about 90 B more, and the second review agreed to keep it.

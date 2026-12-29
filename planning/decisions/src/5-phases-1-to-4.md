@@ -828,15 +828,9 @@ Phase 3 checks the calendar’s identity in six places so an option update no lo
 
 Review also uncovered state subtleties the proposed rewrite missed, including resizes that leave and return, differing `SET_EVENT_DRAG` and `UNSET_EVENT_DRAG` sequences for local drops versus transfers, plugin `eventDrop` fields computed after store updates, and differing times when drags and resizes snapshot group members. The existing handlers can already be driven directly in Node tests. A future rewrite would make sense if a second caller needs drop logic without a pointer (such as keyboard dragging or FullGrid's pointer layer).
 
-::: open p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | A
+::: decided p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | A. Fix the bugs in the existing classes.
 
-[[A]] Fix the bugs in the existing classes
-
-Preserve the timing of callbacks, animations and screen updates. Revisit the structure when another feature, such as keyboard dragging, needs it.
-
-[[B]] Rewrite the drag and resize classes
-
-Make the stages of a gesture more explicit, at the cost of retesting subtle interaction timing without a demonstrated size saving.
+**Decided 2026-12-29.** Use the stable `CalendarApi` reference in all six calendar identity checks. Changing an option during a drag must keep a local drop local. Preserve the existing gesture handling, callback timing and animations. Revisit restructuring when a concrete feature needs it.
 
 :::
 

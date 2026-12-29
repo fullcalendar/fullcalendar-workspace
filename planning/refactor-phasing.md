@@ -156,8 +156,9 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
 2. **Validation (item 3):** a function over a proposed change and the events it could touch, with no
    made-up render props. Resource membership becomes its own piece, shared with the resource
    day-table's slicing. Today, selecting in one of 1,000 resources runs 1,001 validations.
-3. **Drag and resize orchestration (item 7):** `EventDragging.ts` as explicit states, on top of the new
-   validation. Pointer and hit code were just redone and stay. Hit geometry and autoscroll are held.
+3. **Drag and resize (item 7).** Keep the existing classes. Use stable `CalendarApi` references
+   in `EventDragging.ts` so option changes during a drag preserve calendar identity.
+   [D22](decisions/5-phases-1-to-4.html#D22) defers the broader rewrite.
 
 ## Notes
 
