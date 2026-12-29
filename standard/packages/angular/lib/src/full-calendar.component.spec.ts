@@ -1,5 +1,6 @@
 import { Component, TemplateRef, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { FullCalendarModule } from './full-calendar.module';
 import { FullCalendarComponent } from './full-calendar.component';
 
@@ -290,6 +291,11 @@ describe('HostComponentWithTemplate', () => {
     let eventEl = fixture.nativeElement.querySelector('.my-event');
     expect(eventEl).toHaveClass('my-list-item-event');
   })
+
+  it('should destroy the calendar when the offscreen fragment is already detached', () => {
+    fixture.debugElement.query(By.css('offscreen-fragment')).nativeElement.remove();
+    expect(() => fixture.destroy()).not.toThrow();
+  });
 })
 
 // Regression test for an Angular-rendered event spanning adjacent view ranges.
