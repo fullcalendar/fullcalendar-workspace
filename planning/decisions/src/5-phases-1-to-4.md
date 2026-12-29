@@ -749,7 +749,7 @@ The developer enables dragging with `editable: true` and writes `eventAllow: () 
 
 **Why the view matters.** In `resourceTimeGridWeek`, a booking assigned only to ZZ has no room column and ordinarily won’t appear. A booking assigned to both A and ZZ can appear in A’s column. Scheduler checks A but skips ZZ.
 
-The missing ID can be temporary while resources load, or permanent if the server never returns ZZ. Both choices below restore validation. They differ when two bookings refer to the same missing room.
+The missing ID can be temporary while resources load, or permanent if the server never returns ZZ.
 
 [[details]]
 
@@ -763,15 +763,11 @@ The [recorded test](../event-editing-plan.md#b4-an-event-in-a-resource-that-isnt
 
 A selection started in a resource that is removed mid-selection stays unvalidated either way and is pinned as-is, because validating it would pass `resource: null` to `selectAllow`, a shape no `selectAllow` callback receives today.
 
-::: open p3-unloaded-resource | How should Scheduler validate a drag when a room is missing? | A
+::: decided p3-unloaded-resource | How should Scheduler validate a drag when a room is missing? | A. Check each missing room by ID.
 
-[[A]] Check each missing room by ID
+**Decided 2026-12-29.** Use each distinct resource ID in the proposed change even when its resource data hasn’t loaded. Check bookings in the same room and unassigned events for conflicts. Use calendar settings and business hours together with any source and event overrides.
 
-Detect conflicts with bookings for the same missing room and with unassigned events. Leave `info.resource` out of the callback. Apps receive an extra `eventAllow` call per missing ID and need to handle an absent resource.
-
-[[B]] Treat the booking as unassigned
-
-Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.
+Call `eventAllow` once per missing ID after checking loaded resources. Omit `info.resource` for those calls. In the example above, the callback now rejects the move and the booking stays at 9 am.
 
 :::
 

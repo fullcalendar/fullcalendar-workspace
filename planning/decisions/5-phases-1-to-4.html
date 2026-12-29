@@ -471,7 +471,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (14)"><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (18)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Can app code move a locked meeting?</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (13)"><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (19)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Can app code move a locked meeting?</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -479,33 +479,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="p3-unloaded-resource" data-status="Open">
-  <span id="D19"></span><span id="dragging-an-event-before-its-room-has-loaded"></span><span id="an-event-in-a-resource-that-isnt-loaded"></span><span id="phase-3-event-editing"></span>
-  <noscript>
-
-    Open
-<a href="#p3-no-resource-view">Next →</a>
-  </noscript>
-  <div class="phase"><a href="#D19">D19</a> · Phase 3 · event editing</div>
-  <h1 tabindex="-1"><a href="#p3-unloaded-resource">Dragging an event before its room has loaded</a></h1>
-  <p>The app uses <strong>ordinary <code>timeGridWeek</code> with Scheduler installed</strong>. Each column is a day. The 9 am booking has loaded and appears in its day column. Its only assignment is <code>resourceId: &#39;zz&#39;</code>, but the resource list contains only rooms A and B.</p>
-<p>The developer enables dragging with <code>editable: true</code> and writes <code>eventAllow: () =&gt; false</code> to reject every drop. Drag the booking to 10 am. In 7.2.0 Scheduler skips the callback for this booking, so the move succeeds.</p>
-<figure class="example"><figcaption>timeGridWeek · Drag from 9 to 10 am · eventAllow always returns false</figcaption><div class="panels"><div class="panel"><strong>Assigned to A · Room loaded</strong><div class="view"><div class="resource"><b>09:00</b><span><span class="bar">Booking</span></span></div><div class="resource"><b>10:00</b><span></span></div></div><div class="caption">The calendar calls eventAllow. The booking stays at 9 am.</div></div><div class="panel"><strong>Assigned to ZZ · Room missing</strong><div class="view"><div class="resource"><b>09:00</b><span></span></div><div class="resource"><b>10:00</b><span><span class="bar">Booking</span></span></div></div><div class="caption">Validation skips the booking entirely. It moves to 10 am.</div></div></div></figure><p><strong>Why the view matters.</strong> In <code>resourceTimeGridWeek</code>, a booking assigned only to ZZ has no room column and ordinarily won’t appear. A booking assigned to both A and ZZ can appear in A’s column. Scheduler checks A but skips ZZ.</p>
-<p>The missing ID can be temporary while resources load, or permanent if the server never returns ZZ. Both choices below restore validation. They differ when two bookings refer to the same missing room.</p>
-<details><summary>Technical details and evidence</summary><p>The <a href="../event-editing-plan.md#b4-an-event-in-a-resource-that-isnt-loaded-skips-validation">recorded test</a> called Scheduler’s validator directly with a one-day move and a constraint that rejects every move. The 9 am example illustrates the same skipped check using a callback.</p>
-<div class="table"><table><thead><tr><th>The event&#39;s <code>resourceIds</code></th><th>Resources loaded</th><th>Drag result when every check refuses</th></tr></thead><tbody><tr><td><code>[&#39;a&#39;]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[&#39;zz&#39;]</code></td><td>a, b</td><td><strong>allowed</strong></td></tr></tbody></table></div>
-<p>A selection started in a resource that is removed mid-selection stays unvalidated either way and is pinned as-is, because validating it would pass <code>resource: null</code> to <code>selectAllow</code>, a shape no <code>selectAllow</code> callback receives today.</p>
-</details><section class="box open">
-<p class="box-title">How should Scheduler validate a drag when a room is missing?</p><div class="choice"><span class="letter">A</span><div><div class="choice-title"><strong>Check each missing room by ID</strong><span class="choice-tag">Recommended</span></div><p>Detect conflicts with bookings for the same missing room and with unassigned events. Leave <code>info.resource</code> out of the callback. Apps receive an extra <code>eventAllow</code> call per missing ID and need to handle an absent resource.</p></div></div>
-<div class="choice"><span class="letter">B</span><div><div class="choice-title"><strong>Treat the booking as unassigned</strong></div><p>Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.</p></div></div>
-</section>
-<p class="reply">Reply in chat with D19 and your choice letter. Paging leaves the decision open.</p>
-</article>
-
 <article id="p3-no-resource-view" data-status="Open">
-  <span id="D20"></span><span id="selecting-time-over-a-meeting-with-a-room"></span><span id="selections-and-events-in-a-view-without-resources"></span>
+  <span id="D20"></span><span id="selecting-time-over-a-meeting-with-a-room"></span><span id="selections-and-events-in-a-view-without-resources"></span><span id="phase-3-event-editing"></span>
   <noscript>
-<a href="#p3-unloaded-resource">← Previous</a>
+
     Open
 <a href="#p3-setprop-warning">Next →</a>
   </noscript>
@@ -1333,7 +1310,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#p2-7930-order">← Previous</a>
     Decided
-
+<a href="#p3-unloaded-resource">Next →</a>
   </noscript>
   <div class="phase"><a href="#D18">D18</a> · Phase 3 · event editing</div>
   <h1 tabindex="-1"><a href="#p3-api-moves-locked">Can app code move a locked meeting?</a></h1>
@@ -1354,6 +1331,30 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="p3-unloaded-resource" data-status="Decided">
+  <span id="D19"></span><span id="dragging-an-event-before-its-room-has-loaded"></span><span id="an-event-in-a-resource-that-isnt-loaded"></span>
+  <noscript>
+<a href="#p3-api-moves-locked">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase"><a href="#D19">D19</a> · Phase 3 · event editing</div>
+  <h1 tabindex="-1"><a href="#p3-unloaded-resource">Dragging an event before its room has loaded</a></h1>
+  <p>The app uses <strong>ordinary <code>timeGridWeek</code> with Scheduler installed</strong>. Each column is a day. The 9 am booking has loaded and appears in its day column. Its only assignment is <code>resourceId: &#39;zz&#39;</code>, but the resource list contains only rooms A and B.</p>
+<p>The developer enables dragging with <code>editable: true</code> and writes <code>eventAllow: () =&gt; false</code> to reject every drop. Drag the booking to 10 am. In 7.2.0 Scheduler skips the callback for this booking, so the move succeeds.</p>
+<figure class="example"><figcaption>timeGridWeek · Drag from 9 to 10 am · eventAllow always returns false</figcaption><div class="panels"><div class="panel"><strong>Assigned to A · Room loaded</strong><div class="view"><div class="resource"><b>09:00</b><span><span class="bar">Booking</span></span></div><div class="resource"><b>10:00</b><span></span></div></div><div class="caption">The calendar calls eventAllow. The booking stays at 9 am.</div></div><div class="panel"><strong>Assigned to ZZ · Room missing</strong><div class="view"><div class="resource"><b>09:00</b><span></span></div><div class="resource"><b>10:00</b><span><span class="bar">Booking</span></span></div></div><div class="caption">Validation skips the booking entirely. It moves to 10 am.</div></div></div></figure><p><strong>Why the view matters.</strong> In <code>resourceTimeGridWeek</code>, a booking assigned only to ZZ has no room column and ordinarily won’t appear. A booking assigned to both A and ZZ can appear in A’s column. Scheduler checks A but skips ZZ.</p>
+<p>The missing ID can be temporary while resources load, or permanent if the server never returns ZZ.</p>
+<details><summary>Technical details and evidence</summary><p>The <a href="../event-editing-plan.md#b4-an-event-in-a-resource-that-isnt-loaded-skips-validation">recorded test</a> called Scheduler’s validator directly with a one-day move and a constraint that rejects every move. The 9 am example illustrates the same skipped check using a callback.</p>
+<div class="table"><table><thead><tr><th>The event&#39;s <code>resourceIds</code></th><th>Resources loaded</th><th>Drag result when every check refuses</th></tr></thead><tbody><tr><td><code>[&#39;a&#39;]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[]</code></td><td>a, b</td><td>refused</td></tr><tr><td><code>[&#39;zz&#39;]</code></td><td>a, b</td><td><strong>allowed</strong></td></tr></tbody></table></div>
+<p>A selection started in a resource that is removed mid-selection stays unvalidated either way and is pinned as-is, because validating it would pass <code>resource: null</code> to <code>selectAllow</code>, a shape no <code>selectAllow</code> callback receives today.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> How should Scheduler validate a drag when a room is missing?</p>
+<p><strong>Answer: A. Check each missing room by ID.</strong></p><p><strong>Decided 2026-12-29.</strong> Use each distinct resource ID in the proposed change even when its resource data hasn’t loaded. Check bookings in the same room and unassigned events for conflicts. Use calendar settings and business hours together with any source and event overrides.</p>
+<p>Call <code>eventAllow</code> once per missing ID after checking loaded resources. Omit <code>info.resource</code> for those calls. In the example above, the callback now rejects the move and the booking stays at 9 am.</p>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.</p>
@@ -1363,7 +1364,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <h4><a href="#p1-list-view">Phase 1: event placement</a></h4><p>The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid&#39;s placement adapter while keeping identical output, and consolidates a DayGrid row&#39;s placement into one function.</p>
 <h4><a href="#p2-cut-slots">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
-<h4><a href="#p3-unloaded-resource">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
+<h4><a href="#p3-no-resource-view">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#x-edge-starts">Outside the plans</a></h4><p>Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up. None was a deliberate decision.</p>
 

@@ -1828,10 +1828,10 @@ Each has a proposed answer. "Reviewed" is what the third review said.
    `undefined`.
 3. **B3, [D18](decisions/5-phases-1-to-4.html#D18), decided 2026-12-29 — A.** Keep editability
    restrictions on user gestures. API date changes apply to locked events, including group members.
-4. **B4: for an event in a resource that isn't loaded, call `eventAllow` with no `info.resource`?**
-   Proposed: yes. Reviewed: yes, with the property left out. The other choice is to check it as if
-   it had no resource, with no extra call. Selections in a removed resource stay unvalidated either
-   way.
+4. **B4, [D19](decisions/5-phases-1-to-4.html#D19), decided 2026-12-29 — A.** Validate each
+   distinct resource ID in the proposed event change, including unloaded IDs. Check each missing
+   ID separately against events with that ID and unassigned events. Call `eventAllow` once per
+   missing ID with `info.resource` omitted. Selections in a removed resource remain unchanged.
 5. **In a view without resources, with the scheduler plugin,** a selection isn't blocked by events
    that are in a resource, and an event in no resource isn't blocked by one in a resource. Leave it,
    and pin it? Proposed: yes. Reviewed: yes.
@@ -1884,7 +1884,7 @@ The review's verdict was "not ready". Each finding was run again in Node before 
    resources beside it. B3's table is per method and flag, and matches the review's: deltas are what's
    blocked. B3's fix takes `null` settings in the same argument position, and was checked on a copy.
 7. **B4's callback contract. Accepted.** `info.resource` is absent for an unloaded resource, the extra
-   calls are documented, and question 4 asks Adam.
+   calls are documented. D19 confirms this behavior.
 
 On the review's other notes:
 
