@@ -1,6 +1,6 @@
 # Data lifecycle: options, fetching, plugins, the store's late stage (2026-12-23)
 
-Status: proposal, not built. Revised after its three reviews
+Status: Steps 2 and 3 (B5 and B6) implemented in [Phase 0](refactor-phasing.md#phase-0-pin-the-bugs-and-take-the-two-small-wins). The rest remains planned. Revised after its three reviews
 ([data-lifecycle-plan-review-1.md](data-lifecycle-plan-review-1.md),
 [data-lifecycle-plan-review-2.md](data-lifecycle-plan-review-2.md),
 [data-lifecycle-plan-review-3.md](data-lifecycle-plan-review-3.md)); what each changed is at the end.

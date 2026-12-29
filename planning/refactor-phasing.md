@@ -1,6 +1,6 @@
 # What to rearchitect next, around FullGrid (2026-12-23)
 
-Status: a proposal. Nothing here is started.
+Status: Phase 0 implemented. Next is [Phase 1](event-placement-plan.md). The detailed phase plans supersede the original proposals below.
 
 A second pass over the standard and premium code found twelve subsystems worth rearchitecting, and
 some smaller ones. Adam wants to do them, except where they would collide with FullGrid
@@ -57,18 +57,26 @@ steps that each pass both suites, a review of the result.
 
 ### Phase 0. Pin the bugs, and take the two small wins
 
-The second pass reproduced its bugs by calling functions, not in a browser. Before building on them:
+Chromium reproduced the following bugs. Keep these seven specs as `it.fails` until each
+owning phase fixes the behavior, then promote them to ordinary tests.
 
-- Write each as a failing spec (`it.fails`), in a browser where it has a visible effect:
-  - TimeGrid with a partial last slot (`slotMaxTime: '10:15'`, 30-minute slots): a 10:00 event sits
-    below the 10:00 line, and a click there selects past the maximum.
-  - Timeline with a hidden day inside a two-day slot: two slots drawn, 1.5 counted.
-  - `refetchResourcesOnNavigate`: go to B, go back to A before B answers, and B's resources win.
-  - `event.setProp('constraint' | 'allow' | 'class', …)` doesn't change what the event does.
-  - The adaptive plugin adds an `_unmount` handler per init and never removes it.
-- **Toolbar button model (item 12).** One model for the rendered toolbar and `getButtonState()`. They
-  have drifted: `nextYear.text` reads `prevYearText` (`CalendarApiImpl.ts:513`, confirmed by reading).
-- **A plugin's init can return its cleanup (part of item 9).** Fixes the handler leak above.
+- **Phase 4** — [Resource fetching](../premium/packages/vanilla-scheduler-tests/src/resource-data/refetch-on-navigate.ts).
+  Navigate A → B → A before B answers. The late response displays B’s resources on A.
+- **Phase 2** — [TimeGrid](../standard/packages/vanilla-tests/src/time-slots/slot-min-max-time.ts).
+  With half-hour rows ending at 10:15, a 10:00 event sits below its line and a selection ends at 10:30.
+  [Timeline](../premium/packages/vanilla-scheduler-tests/src/time-slots/timeline.ts) draws two
+  two-day slots but sizes the canvas for 1.5 with Tuesday hidden and daily snaps.
+- **Phase 3** — [Event fields](../standard/packages/vanilla-tests/src/event-api/set-prop.ts).
+  Changing `class` leaves the old class in the DOM. Changing `allow` or `constraint` fails to block a drag.
+
+Two fixes from the [data lifecycle plan](data-lifecycle-plan.md) were implemented in Phase 0.
+Skip its implementation steps 2 and 3 when starting Phase 4.
+
+- **Toolbar (B5).** The built-in toolbar and `getButtonState()` share text and hint resolution.
+  This includes year navigation, custom labels, view buttons and views with no single navigation unit.
+- **Adaptive printing (B6).** Each mount releases its own `_unmount` listener. The plugin retains
+  only mounted emitters. The plugin initialization contract stays unchanged. Counting window
+  listeners alone missed the retained emitter handler in vanilla, so tests check both.
 
 ### Phase 1. Event placement (item 1)
 
@@ -187,6 +195,4 @@ Checking a box here means the ticket was filed. Implementation is separate.
 
 ## Notes
 
-- Two of the second pass's claims were checked by reading the code (the toolbar text, the `_unmount`
-  handler). The rest are its own function-level results, which phase 0 confirms or throws out.
 - The group key collision in `follow-ups.md` is in the row projection, so it can be fixed any time.
