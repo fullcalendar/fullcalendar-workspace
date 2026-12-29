@@ -117,7 +117,7 @@ export const examples = {
     panel('A · Two reads', calendar(['Mon 5'], ['Final']), 'A changing getter can change the title. Plain data renders identically.'),
     panel('B · One read', calendar(['Mon 5'], ['Draft']), 'The title comes from the first read.')),
 
-  'x-preact10-switch': example('Which compatibility code ships in each build?',
-    panel('A · With a build switch', row('Vanilla', 'Preact 11 only') + row('Preact', 'Preact 10 + 11'), 'Only Vanilla gets smaller. Apps that supply Preact 10 keep support.'),
-    panel('B · One build path', row('Vanilla', 'Preact 10 + 11') + row('Preact', 'Preact 10 + 11'), 'Vanilla bundles Preact 11, so the older code never runs there.')),
+  'x-preact10-switch': example('Where do the helpers come from?',
+    panel('Before · Custom helpers', row('Vanilla', 'Shared version check') + row('Preact', 'Shared version check'), 'FullCalendar maintained both paths.'),
+    panel('Decided · Official helpers', row('Vanilla', 'Preact 11 compat') + row('Preact', 'Installed Preact compat'), 'Each build uses the helpers supplied by its own Preact version.')),
 }

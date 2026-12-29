@@ -13,8 +13,7 @@ Supporting research for the plans in the folder above. Each explains a set of qu
 **Follow the plans, not these.** The decisions of documents 1 to 4 were carried over once, on December 13,
 and those four aren't kept up to date with later changes to the plans.
 
-Document 5 is different: it is still open. It lists every question the four phase plans leave to the owner
-(December 27, 2026, against 7.2.0), and each answer is recorded there and in its plan.
+Document 5 records all 32 decisions for the four phases and links to the follow-up checklist.
 
 | Document | Its plans |
 |---|---|
@@ -22,7 +21,7 @@ Document 5 is different: it is still open. It lists every question the four phas
 
 The HTML is generated from the Markdown in `src/`: `npm install` there once, then `npm run build`.
 
-Document 5 opens at the first unanswered question. Previous and Next stay within the current group.
+When questions remain, document 5 opens at the first unanswered question. Previous and Next stay within the current group.
 Use the menu to revisit a recorded decision. Each decision has a stable link based on its ID.
 
 In the source, give each decision a heading like `### D14 · A calendar that closes halfway through a row`.

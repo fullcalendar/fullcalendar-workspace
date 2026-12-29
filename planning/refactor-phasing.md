@@ -177,25 +177,13 @@ complexity. The tickets below are in `fullcalendar-architecture/planning/bugs/`.
 
 ## End-of-plan ticket checklist
 
-When the last open question in the [decision walkthrough](decisions/5-phases-1-to-4.html)
-is answered, work through this list before closing planning. Link each resulting ticket here
-and check off the item. If an optional ticket is declined, record why.
+All 32 decisions are recorded. The following tickets are filed in the architecture workspace.
+Checking a box here means the ticket was filed. Implementation is separate.
 
-- [ ] **[D22](decisions/5-phases-1-to-4.html#D22) — Create a planning ticket for drag and resize
-  restructuring.** Capture how a future feature such as keyboard dragging could reuse the logic
-  for proposing, validating and committing a change without a pointer. Include the existing
-  constraints on callback order, mirror animations, cancellation and cross-calendar transfers.
-  File the ticket at the end of planning even if no feature needs it yet. Phase 3 keeps the
-  existing classes and fixes calendar identity separately.
-- [ ] **[D24](decisions/5-phases-1-to-4.html#D24) — Create a planning ticket for refreshing
-  date-dependent resources on time-zone changes.** Cover a `resources` function with
-  `refetchResourcesOnNavigate: true` whose response depends on the zone or date offsets.
-  Check that changing `timeZone` refreshes rooms even when the displayed dates stay the same.
-  Leave static resources alone. This work is deferred beyond Phase 4.
-- [ ] **[D14](decisions/5-phases-1-to-4.html#D14) — Decide whether to file a TimeGrid styling
-  ticket.** Consider shading the unused part of a full-height final row when closing time falls
-  inside it. For example, a 10:15 close leaves the bottom half of the 10:00–10:30 row blank.
-  Keep the agreed event and interaction cutoff regardless of styling.
+- [x] [D14](decisions/5-phases-1-to-4.html#D14) — Consider shading unused time in the final TimeGrid row. Keep the event and interaction cutoff independent of styling. [Ticket](/Users/adam/Code/fullcalendar-architecture/planning/features/timegrid-unused-slot-shading.md)
+- [x] [D22](decisions/5-phases-1-to-4.html#D22) — Revisit drag and resize structure when a feature such as keyboard dragging needs it. [Ticket](/Users/adam/Code/fullcalendar-architecture/planning/features/drag-resize-structure.md)
+- [x] [D24](decisions/5-phases-1-to-4.html#D24) — Refresh date-dependent resources on time-zone changes. [Ticket](/Users/adam/Code/fullcalendar-architecture/planning/bugs/time-zone-resource-refetch.md)
+- [x] [D32](decisions/5-phases-1-to-4.html#D32) — Use official `preact/compat` and `preact/compat/client` in the shared VDOM module. Revisit optimization only if final minified and gzipped vanilla and Scheduler sizes warrant it. [Ticket](/Users/adam/Code/fullcalendar-architecture/planning/features/preact-compat-size.md)
 
 ## Notes
 

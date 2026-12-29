@@ -6,9 +6,7 @@
 
 ## Decisions for you
 
-**After the last decision**, review the [end-of-plan ticket checklist](../refactor-phasing.md#end-of-plan-ticket-checklist) and record the outcome for each follow-up.
-
-Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.
+All 32 decisions are recorded. Use **Previous** and **Next** or the arrow keys to review them. The [ticket checklist](../refactor-phasing.md#end-of-plan-ticket-checklist) links to the follow-ups.
 
 The calendar examples illustrate the behavior under discussion. **Today** means FullCalendar 7.2.0. **The branch** means the refactor, including changes already made. **The review** refers to independent reviews of the plans. Bundle sizes are minified and gzipped.
 
@@ -1073,22 +1071,16 @@ This double read comes from `data-sources/reconcile.ts` in an earlier phase on t
 
 :::
 
-### D32 · Preact 10 code in the vanilla download
+### D32 · Who maintains Preact compatibility?
 
-A site loads the vanilla `fullcalendar` bundle, which includes Preact 11. Other apps import the Preact packages and supply their own Preact 10 or 11. The refactor shares compatibility code across both builds, so vanilla users download Preact 10 code they can never run.
+Vanilla bundles Preact 11. Apps using the Preact connector can supply Preact 10 or 11. Our custom helpers detected the installed version and relied on Preact internals that could change in a routine update.
 
 [[example]]
 
-A build-time switch would let the bundler remove the unused code from vanilla. The estimated saving is **about 400 compressed bytes**. It hasn’t been measured in a real build yet.
+::: decided x-preact10-switch | Should we maintain our own compatibility helpers? | Use the official Preact entry points.
 
-::: open x-preact10-switch | Should the vanilla build strip out the Preact 10 code? | A
+**Decided 2026-12-29.** Use `preact/compat` for refs, memoization, portals and synchronous updates, and `preact/compat/client` for roots. Preact maintains the implementation for each version. Remove our version check and skip the proposed build switch.
 
-[[A]] Add the switch if a build confirms the saving
-
-Reduce the vanilla download. Test both builds to make sure the standalone packages still support Preact 10 and 11.
-
-[[B]] Keep one build path
-
-Avoid an extra build setting and accept the unused bytes in vanilla.
+After the refactor, measure minified and gzipped vanilla and Scheduler builds. Revisit this only if the final sizes warrant more work. See the [D32 follow-up](../refactor-phasing.md#end-of-plan-ticket-checklist).
 
 :::

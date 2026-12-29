@@ -42,7 +42,10 @@ export function createTestConfig(options: {
 }): ViteUserConfig {
   return defineConfig({
     optimizeDeps: {
-      include: options.optimizeDepsInclude || [],
+      include: [
+        ...(options.optimizeDepsInclude || []),
+        ...(process.env.FORCE_REACT ? [] : ['fullcalendar > preact/compat', 'fullcalendar > preact/compat/client']),
+      ],
     },
     server: {
       fs: {
