@@ -68,7 +68,7 @@ export const examples = {
     panel('Assigned to A · Room loaded', row('09:00', 'Booking', true) + row('10:00'), 'The calendar calls eventAllow. The booking stays at 9 am.'),
     panel('Assigned to ZZ · Room missing', row('09:00') + row('10:00', 'Booking', true), 'Validation skips the booking entirely. It moves to 10 am.')),
 
-  'p3-no-resource-view': example('Select the occupied hour · Same TimeGrid, with Scheduler installed',
+  'p3-no-resource-view': example('7.2.0 before the fix · Select the occupied hour with Scheduler installed',
     panel('Meeting has no resource', row('09:00', 'Meeting', true) + row('10:00'), 'Selecting 9 am is refused.'),
     panel('Meeting belongs to Room A', row('09:00', 'Meeting', true) + row('10:00'), 'Selecting 9 am succeeds. The room assignment is invisible in this view.')),
 

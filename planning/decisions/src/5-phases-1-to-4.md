@@ -788,17 +788,13 @@ In 7.2.0 and on the branch, a selection without a room checks only unassigned ev
 | drags an event that is in resource a | an event in no resource | refused |
 | drags an event that is in no resource | an event in resource a | **allowed** |
 
-The scheduler scopes overlap checks by resource membership, so an unassigned selection or event checks only the unassigned bucket while an event in resource `a` checks both resource `a` and unassigned events.
+Today the unassigned group sees only unassigned events. Each room sees its own events plus unassigned events. That makes the result depend on which event the user moves.
 
-::: open p3-no-resource-view | Should a view without room columns still use room-specific overlap rules? | A
+::: decided p3-no-resource-view | Which events should an unassigned event or selection check for overlap? | Treat unassigned events and selections as spanning every resource for overlap checks.
 
-[[A]] Keep room-specific overlap checks
+**Decided 2026-12-29.** With overlap disabled, moving a Room A meeting onto an unassigned meeting is refused. Moving the unassigned meeting onto Room A must also be refused. An unassigned selection over either meeting is refused too.
 
-Pin the current rules with tests. Existing Scheduler apps can continue to select or drop an unassigned event over a room booking.
-
-[[B]] Check every visible event
-
-The same gesture always gives the same result in this view. Some apps would lose the ability to make selections they allow today.
+Keep separate rooms independent. Room A and Room B can still use the same time. The rule changes overlap checks only. It leaves resource assignments and rendering alone.
 
 :::
 

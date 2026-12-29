@@ -584,7 +584,7 @@ Question 1.
   resources, with the scheduler plugin and `selectOverlap: false`: selecting over an event in no
   resource is refused, and over an event in resource a is allowed. Events are the same: one with a
   resource can't be dropped on one without, and the other way round it can. Without the scheduler
-  plugin every one of these is refused. Maybe intended. Not changed here, and pinned: question 5.
+  plugin every one of these is refused. D20 corrects this asymmetry in step 5a.
 - **A selection in a resource that isn't loaded isn't validated.** Start selecting in resource zz of
   a resource time grid, remove zz, move on into a: the selection keeps zz, and `selectAllow`,
   `selectConstraint` and `selectOverlap` are skipped. B4 for selections. The gesture was read in
@@ -1656,7 +1656,7 @@ snippet it's 2 B smaller than today.
      - `eventAllow`'s calls for an event in resources `2, 1, a` in a group with one in none: the order
        and `info.resource`;
      - the selection and overlap cases between events with and without a resource, in a view without
-       resources (question 5);
+       resources (D20). Mark the two incorrectly allowed cases as `it.fails` until step 5a;
      - `Object.isFrozen(event.extendedProps)` after parsing, and that an object inside it isn't
        frozen. `it.fails` for the same after `setExtendedProp`, after a `setProp` that follows it,
        and after reverting that `setProp`.
@@ -1699,6 +1699,22 @@ snippet it's 2 B smaller than today.
    now drawn separately, and may differ in decision or trace only in part 5's two families. If step 2
    was left out, a fixture's unassigned event leaves `resourceId` out, since `resourceId: undefined`
    is then still the resource "undefined".
+**5a. Symmetric overlap checks ([D20](decisions/5-phases-1-to-4.html#D20), decided 2026-12-29).**
+After step 5, change only the set of other events considered for overlap. An unassigned event
+or selection checks the whole event store in store order. An assigned event checks its own
+resources and unassigned events as before. Exclude all affected occurrences in either direction.
+Keep a single unassigned scope for constraints, business hours and allow callbacks. Do not
+duplicate the moving event into every room. Preserve normal short-circuiting on rejection.
+
+- In ordinary `timeGridWeek` with Scheduler, promote both D20 failures to passing specs.
+  With overlap disabled, refuse assigned onto unassigned, the reverse, unassigned onto
+  unassigned, and same-room moves. Allow a move between times occupied by disjoint rooms.
+  An unassigned selection must check assigned and unassigned meetings alike.
+- With overlap callbacks, check an existing multi-room occurrence once for an unassigned
+  proposal. Include missing room IDs and grouped moves. Compare against step 5, allowing
+  differences only from newly considered overlap candidates and resulting short-circuits.
+  Keep D19's removed-resource selection case unchanged.
+
 6. **A calendar is its `CalendarApi`** (B5), in the six comparisons. The twelve gestures become a
    Node test that drives the real class and asserts, for each, the whole trace and how it ends. B5's
    specs become `it`.
@@ -1777,6 +1793,8 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, when each step lan
 - `eventOverlap` and `selectOverlap`: the order the function is asked about other events, and
   `eventAllow`: the order it's asked about a group's events, as question 1 settles it.
   (`docs/eventOverlap`, `docs/selectOverlap`, `docs/eventAllow`)
+- D20 changelog and overlap docs. Unassigned events and selections now check all rooms.
+  Previously accepted overlaps may be refused and overlap callbacks may see additional events.
 - Nothing for step 6: its visible change is a fix.
 
 `standard/CHANGELOG.md`, under "unreleased": a FIX line each for B1, B4, B5 and B6, with step
@@ -1832,9 +1850,8 @@ Each has a proposed answer. "Reviewed" is what the third review said.
    distinct resource ID in the proposed event change, including unloaded IDs. Check each missing
    ID separately against events with that ID and unassigned events. Call `eventAllow` once per
    missing ID with `info.resource` omitted. Selections in a removed resource remain unchanged.
-5. **In a view without resources, with the scheduler plugin,** a selection isn't blocked by events
-   that are in a resource, and an event in no resource isn't blocked by one in a resource. Leave it,
-   and pin it? Proposed: yes. Reviewed: yes.
+5. **D20, decided 2026-12-29.** For overlap checks an unassigned event spans all resources
+   in either direction. Apply the same rule to unassigned selections. Keep disjoint rooms independent.
 6. **The warning for `setProp('resourceId' | 'resourceIds')`** says to use `setExtendedProp`. Name
    `setResources` in it, once per refused call, for 60 B more in the scheduler? Proposed: yes.
    Reviewed: yes.
