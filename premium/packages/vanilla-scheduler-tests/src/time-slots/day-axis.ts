@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { TimelineModel } from '../lib/models/timeline'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
-import { getEventEls } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { getEventEls, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { expectElAtX, getSlotDates, getSlotEdgeX, getSlotHeaderDates } from '../lib/models/timeline-layout'
 
@@ -122,3 +122,18 @@ for (const direction of ['ltr', 'rtl'] as const) {
     expect(select.mock.calls[0][0]).toMatchObject({ startStr: '2026-03-29', endStr: '2026-04-01' })
   })
 }
+
+it('preserves business days and inverts the expanded event on a daily Timeline', async () => {
+  const calendar = initCalendar({
+    ...options, duration: { days: 7 }, weekends: true, slotDuration: { days: 1 },
+    slotPrecision: 'slot', businessHours: true,
+    events: [{ display: 'inverse-background', start: '2026-01-05T09:00', end: '2026-01-05T17:00' }],
+  })
+  await waitForSettle()
+  const nonBusiness = queryParts(calendar.el, 'nonBusinessHours')
+  expect(nonBusiness).toHaveLength(1)
+  expect(Math.abs(nonBusiness[0].getBoundingClientRect().left - getSlotEdgeX(calendar.el, 5))).toBeLessThan(3)
+  const bg = queryParts(calendar.el, 'backgroundEvent')
+  expect(bg).toHaveLength(1)
+  expect(Math.abs(bg[0].getBoundingClientRect().left - getSlotEdgeX(calendar.el, 1))).toBeLessThan(3)
+})

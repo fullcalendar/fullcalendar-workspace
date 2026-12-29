@@ -51,6 +51,7 @@ export class TimelineLaneSlicer {
     context: CalendarContext,
     ...axis: Axis
   ): SlicedProps<TimelineRange> {
+    const businessThreshold = nextDayThreshold
     const { slotPrecision } = axis[2]
     if (slotPrecision === 'time' || slotPrecision === 'slot') {
       nextDayThreshold = null
@@ -60,7 +61,7 @@ export class TimelineLaneSlicer {
 
     return {
       dateSelectionSegs: this.sliceDateSelection(props.dateSelection, eventUiBases, context, ...axis),
-      businessHourSegs: this.sliceBusinessHours(props.businessHours, nextDayThreshold, context, ...axis),
+      businessHourSegs: this.sliceBusinessHours(props.businessHours, businessThreshold, context, ...axis),
       fgEventSegs: eventSegs.fg,
       bgEventSegs: eventSegs.bg,
       eventDrag: this.sliceEventDrag(props.eventDrag, eventUiBases, nextDayThreshold, ...axis),

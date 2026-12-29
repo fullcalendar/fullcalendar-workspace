@@ -1,3 +1,4 @@
+import { computeDateSlotCoverage } from '../../../preact-scheduler/src/timeline/slot-coverage'
 import { expect, it } from 'vitest'
 import { DateEnv, type DateProfileGenerator, type PlainMs, createDuration, addDays } from '@fullcalendar/preact/protected-api'
 import type { TimelineDateProfile } from '../../../preact-scheduler/src/timeline/timeline-date-profile'
@@ -21,4 +22,17 @@ it.each([false, true])('keeps the day just inside a fractional slot boundary, RT
     DateEnv.prototype, { isHiddenDay: () => false } as unknown as DateProfileGenerator,
   )
   expect(hit!.dateSpan.range.start).toBe(Date.UTC(2024, 7, 12))
+})
+
+it('keeps adjacent day edges bit-identical at a minimum event width', () => {
+  const start = Date.UTC(2026, 0, 5) as PlainMs
+  const axis = {
+    slots: [0, 3].map((i) => ({
+      date: addDays(start, i), endDate: addDays(start, i + 3),
+      days: [0, 1, 2].map((d) => addDays(start, i + d)),
+    })),
+    slotDuration: createDuration({ days: 3 }), usesVisibleDayGroups: true, snapDiffToIndex: [],
+  } as unknown as TimelineDateProfile
+  const x = (day: number) => computeDateSlotCoverage(addDays(start, day), axis, DateEnv.prototype) * 60
+  expect(x(4) + 20).toBe(x(5))
 })

@@ -157,6 +157,7 @@ export function computeSegHorizontals(
   slotWidth: number,
   clipStart = 0, // uses it as a new origin!
   clipEnd = Infinity,
+  rounding: 'out' | 'in' | 'none' = 'out',
 ): CoordRange | undefined {
   // Round before multiplying by the pixel width. A shared boundary must stay exact.
   const startSlot = seg.startMs != null
@@ -165,9 +166,10 @@ export function computeSegHorizontals(
   const endSlot = seg.endMs != null
     ? computeMsSlotCoverage(seg.endMs, tDateProfile)
     : computeDateSlotCoverage(seg.endDate, tDateProfile, dateEnv)
-  const round = tDateProfile.slotPrecision === 'slot'
-  let startCoord = (round ? Math.floor(startSlot) : startSlot) * slotWidth
-  let endCoord = (round ? Math.ceil(endSlot) : endSlot) * slotWidth
+  const round = tDateProfile.slotPrecision === 'slot' && rounding !== 'none'
+  const inward = rounding === 'in'
+  let startCoord = (round ? (inward ? Math.ceil : Math.floor)(startSlot) : startSlot) * slotWidth
+  let endCoord = (round ? (inward ? Math.floor : Math.ceil)(endSlot) : endSlot) * slotWidth
 
   startCoord = Math.max(startCoord, clipStart)
   endCoord = Math.min(endCoord, clipEnd)

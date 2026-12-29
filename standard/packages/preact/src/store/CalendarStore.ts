@@ -673,9 +673,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   /*
   Calls only the validRange function (once), and only if the range changed by value, rebuilds the profile
   as it was built (reusing this result instead of calling the function again) and installs it through
-  REFRESH_DATE_PROFILE: then the events and datesSet follow, as for navigation. A rebuilt profile with no
-  valid date (no active range) isn't installed: the views can't render one (the same TypeError as creating
-  the calendar that day), so the old profile stays, as before this. Built-in generators only: a custom class
+  REFRESH_DATE_PROFILE: then the events and datesSet follow, including when no valid dates remain.
+  Built-in generators only: a custom class
   has no rebuild protocol yet. See planning/phase-10-date-profile.md §4
   */
   function probeNewDayValidRange(dateProfile: DateProfile, generator: DateProfileGenerator, nowDate: PlainMs) {

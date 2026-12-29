@@ -70,7 +70,11 @@ function renderSegs(
   return (
     <>
       {segs.map((seg) => {
-        const horizontal = computeSegHorizontals(seg, undefined, dateEnv, tDateProfile, slotWidth)
+        // The complement shrinks when the event expands. Business hours and selections
+        // retain their own boundaries regardless of display precision.
+        const rounding = fillType !== 'bg-event' ? 'none'
+          : seg.eventRange.ui.display === 'inverse-background' ? 'in' : 'out'
+        const horizontal = computeSegHorizontals(seg, undefined, dateEnv, tDateProfile, slotWidth, 0, Infinity, rounding)
 
         if (horizontal) {
           let { start, end } = horizontal

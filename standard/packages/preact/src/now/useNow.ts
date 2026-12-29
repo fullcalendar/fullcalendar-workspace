@@ -28,7 +28,7 @@ export function useNow(unit: string, unitValue?: number, isTimeScale?: boolean):
   // Only slot-based views opt in. An explicit v7 override always has precedence.
   // Slot boundaries come from the displayed axis, so that mode needs an unsnapped clock.
   let { nowIndicatorSnap, slotPrecision } = options
-  if (isTimeScale != null && nowIndicatorSnap === 'auto' && slotPrecision !== 'auto') {
+  if (options.nowIndicator && isTimeScale != null && nowIndicatorSnap === 'auto' && slotPrecision !== 'auto') {
     nowIndicatorSnap = slotPrecision === 'day' && !isTimeScale
     if (nowIndicatorSnap) {
       unit = 'day'

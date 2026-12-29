@@ -130,3 +130,21 @@ describe('now indicator in timeGrid', () => {
     })
   })
 })
+
+it('leaves working hours clear and rounds inverse backgrounds inward on a shift grid', async () => {
+  const calendar = initCalendar({
+    initialView: 'timeGridDay', initialDate: '2026-01-05', slotDuration: '12:00',
+    slotPrecision: 'slot', businessHours: true, height: 650, expandRows: true,
+    events: [{ display: 'inverse-background', start: '2026-01-05T09:00', end: '2026-01-05T17:00' }],
+  })
+  await waitForSettle()
+  const lane = new TimeGridModel(calendar.el).getDayLane('2026-01-05')
+  const noon = getSlotTop(calendar.el, '12:00:00')
+  const fills = queryParts(lane, 'nonBusinessHours')
+  expect(fills).toHaveLength(2)
+  for (const el of fills) {
+    const rect = el.getBoundingClientRect()
+    expect(rect.bottom < noon || rect.top > noon).toBe(true)
+  }
+  expect(queryParts(lane, 'backgroundEvent')).toHaveLength(0)
+})

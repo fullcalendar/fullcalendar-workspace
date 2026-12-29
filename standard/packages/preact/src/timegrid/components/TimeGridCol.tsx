@@ -230,7 +230,7 @@ function renderPositionedMirrorSegs(
   context: ViewContext,
   segs: (TimeGridRange & EventRangeProps)[],
 ) {
-  let segVerticals = computeSegVerticals(props, context.options, segs)
+  let segVerticals = computeSegVerticals(props, context.options, segs, segs !== props.dateSelectionSegs)
 
   return segs.map((seg, index) => renderPositionedSeg(
     props,
@@ -318,6 +318,7 @@ function computeSegVerticals(
   props: TimeGridColProps,
   options: ViewOptionsRefined,
   segs: (TimeGridRange & EventRangeProps)[],
+  isEvent = true,
 ) {
   let isMeasured = props.slatHeight != null
 
@@ -328,6 +329,7 @@ function computeSegVerticals(
     props.slatHeight ?? ESTIMATED_SLAT_HEIGHT,
     isMeasured ? options.eventMinHeight : undefined,
     options.eventShortHeight,
+    isEvent && props.axis.roundEvents,
   )
 }
 
@@ -371,13 +373,16 @@ function renderFillSegs(
   fillType: string,
 ) {
   let { options, dateEnv } = context
-  let segVerticals = computeSegVerticals(props, options, segs)
+  let segVerticals = computeSegVerticals(props, options, segs, fillType === 'bg-event')
 
   return (
     <>
       {segs.map((seg, index) => {
         const { eventRange } = seg
         const segVertical: Partial<TimeGridSegVertical> = segVerticals[index] || {}
+        if (props.axis.roundEvents && eventRange.ui.display === 'inverse-background' && segVertical.size <= 0) {
+          return null
+        }
 
         return (
           <div

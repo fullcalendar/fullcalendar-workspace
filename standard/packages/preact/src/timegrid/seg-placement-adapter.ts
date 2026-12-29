@@ -46,12 +46,13 @@ export interface TimeGridSegVertical {
  * but no production caller passes one.
  */
 export function computeFgSegVerticals(
-  segs: TimeGridRange[],
+  segs: (TimeGridRange & Partial<EventRangeProps>)[],
   colDate: PlainMs,
   axis: TimeSlatAxis,
   slatHeight: number | undefined, // in pixels
   eventMinHeight: number | undefined, // in pixels
   eventShortHeight: number, // in pixels
+  roundEvents = axis.roundEvents,
 ): TimeGridSegVertical[] {
   const res: TimeGridSegVertical[] = []
 
@@ -61,13 +62,16 @@ export function computeFgSegVerticals(
     for (const seg of segs) {
       const startMs = seg.startDate - colDate
       const endMs = seg.endDate - colDate
-      const startFrac = timeToShare(axis, axis.roundEvents ? slatBoundary(axis, startMs, Math.floor) : startMs)
-      const endFrac = timeToShare(axis, axis.roundEvents ? Math.min(axis.maxMs, slatBoundary(axis, endMs, Math.ceil)) : endMs)
+      const inward = seg.eventRange?.ui?.display === 'inverse-background'
+      const startFrac = timeToShare(axis, roundEvents ? slatBoundary(axis, startMs, inward ? Math.ceil : Math.floor) : startMs)
+      const endFrac = timeToShare(axis, roundEvents && endMs < axis.maxMs
+        ? Math.min(axis.maxMs, slatBoundary(axis, endMs, inward ? Math.floor : Math.ceil))
+        : endMs)
       const startCoord = startFrac * totalHeight
       let endCoord = endFrac * totalHeight
       let height = endCoord - startCoord
 
-      if (eventMinHeight != null && height < eventMinHeight) {
+      if (!(roundEvents && inward) && eventMinHeight != null && height < eventMinHeight) {
         height = eventMinHeight
         endCoord = startCoord + height
       }

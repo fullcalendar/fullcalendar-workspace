@@ -32,13 +32,15 @@ export function computeDateSlotCoverage(date: PlainMs, axis: TimelineDateProfile
   const slot = slots[i]
   if (!slot) {
     const last = slots[i - 1]
-    return last && usesVisibleDayGroups ? i - 1 + last.days.length / slotDuration.days : i
+    return last && usesVisibleDayGroups ? ((i - 1) * slotDuration.days + last.days.length) / slotDuration.days : i
   }
   if (date <= slot.date) {
     return i
   }
   if (slot.days) {
-    return i + shownBefore(slot.days, date) / (usesVisibleDayGroups ? slotDuration.days : slot.days.length)
+    const count = usesVisibleDayGroups ? slotDuration.days : slot.days.length
+    // Divide once, so a shared edge stays exact when the previous event has a minimum width.
+    return (i * count + shownBefore(slot.days, date)) / count
   }
 
   // Whole months get equal shares within quarters and years. Within a month, interpolate
@@ -48,7 +50,7 @@ export function computeDateSlotCoverage(date: PlainMs, axis: TimelineDateProfile
     const monthCount = dateEnv.diffWholeMonths(slot.date, slot.endDate)
     const elapsedMonths = dateEnv.diffWholeMonths(slot.date, month)
     const fraction = (date - month) / (dateEnv.addMonths(month, 1) - month)
-    return i + (elapsedMonths + fraction) / monthCount
+    return (i * monthCount + elapsedMonths + fraction) / monthCount
   }
 
   return i + (date - slot.date) / (slot.endDate - slot.date)
