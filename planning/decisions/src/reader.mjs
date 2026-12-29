@@ -56,12 +56,23 @@ export function renderReader({ doc, docs, decisions, read, inline, slug, parse, 
       if (after !== undefined && !examples[id]) {
         throw new Error(`No example for ${id}`)
       }
+      let decision = parse(box.replace(` id="${id}"`, '') + rationale)
+        .replace('<span class="tag">Open</span> ', '')
+      if (isOpen) {
+        const letters = []
+        decision = decision.replace(/<p>\[\[([A-Z])\]\] (.*?)<\/p>\s*<p>(.*?)<\/p>/gs, (_, letter, label, body) => {
+          letters.push(letter)
+          const tag = letter === answer ? '<span class="choice-tag">Recommended</span>' : ''
+          return `<div class="choice"><span class="letter">${letter}</span><div><div class="choice-title"><strong>${label}</strong>${tag}</div><p>${body}</p></div></div>`
+        })
+        if (letters.length < 2 || !letters.includes(answer) || !'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.startsWith(letters.join(''))) {
+          throw new Error(`Invalid choices for ${number}`)
+        }
+      }
       const content = parse(opening) +
         (after === undefined ? '' : examples[id] + parse(after)) +
         (details ? `<details><summary>Technical details and evidence</summary>${parse(details)}</details>` : '') +
-        parse(box.replace(` id="${id}"`, '') + rationale)
-          .replace('<span class="tag">Open</span> ', '')
-          .replace('</p>', isOpen ? `</p><p class="recommend"><strong>Recommendation</strong> ${inline(answer)}</p>` : '</p>')
+        decision
       const name = inline(title)
       const aliases = new Set([number, slug(name), oldTopics[id]])
       aliases.delete(undefined)
@@ -95,7 +106,7 @@ ${i + 1 < ordered.length ? `<a href="#${ordered[i + 1].id}">${ordered[i + 1].isO
   <div class="phase"><a href="#${number}">${number}</a> · ${phase.replace(': ', ' · ')}</div>
   <h1 tabindex="-1"><a href="#${id}">${name}</a></h1>
   ${content}
-${isOpen ? `<p class="reply">Reply in chat with ${number} and your choice. Paging leaves the decision open.</p>` : ''}
+${isOpen ? `<p class="reply">Reply in chat with ${number} and your choice letter. Paging leaves the decision open.</p>` : ''}
 </article>`).join('\n')
 
   return `<!doctype html>

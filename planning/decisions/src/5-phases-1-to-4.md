@@ -6,7 +6,7 @@
 
 ## Decisions for you
 
-Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.
+Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.
 
 The calendar examples illustrate the behavior under discussion. **Today** means FullCalendar 7.2.0. **The branch** means the refactor, including changes already made. **The review** refers to independent reviews of the plans. Bundle sizes are minified and gzipped.
 
@@ -713,7 +713,7 @@ The app calls `prep.moveDates({ days: 1 })`. Nobody is dragging anything. Should
 
 [[example]]
 
-Now imagine Review has no group at all. If the app calls `review.moveDates({ days: 1 })` directly, 7.2.0 leaves Review on Wednesday but still fires `eventChange`. Under the recommendation, Review moves to Thursday. Either way, users still can’t drag Review by hand.
+Now imagine Review has no group at all. If the app calls `review.moveDates({ days: 1 })` directly, 7.2.0 leaves Review on Wednesday but still fires `eventChange`. With option A, Review moves to Thursday. Either way, users still can’t drag Review by hand.
 
 [[details]]
 
@@ -731,11 +731,15 @@ setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 
 `startEditable: false` blocks `moveDates`, `setStart(..., { maintainDuration: true })`, and same-duration `setDates`. `durationEditable: false` blocks `moveStart`, `moveEnd`, plain `setStart`, `setEnd`, and duration-changing `setDates`. `EventImpl.mutate` passes synthetic overrides commented `"HACK. always allow API to mutate events"`, trying to bypass calendar and source lock flags, yet the event's own settings still compile on top and win. Removing those permission checks saved about 50 B in an isolated comparison.
 
-::: open p3-api-moves-locked | Should `editable: false` block date changes made by app code? | No. Keep the lock on user drags and resizes only. App code can move Review directly or as part of its group.
+::: open p3-api-moves-locked | What should `editable: false` prevent? | A
 
-This keeps Prep and Review two days apart. It changes v6 and v7 behavior, so apps that rely on the lock to stop their own code would need to check it before calling the API.
+[[A]] Only user drags and resizes
 
-**Alternative — keep the current behavior.** The lock also blocks API moves. Existing apps keep working as before, but a group can split when only some meetings are locked.
+App code can move Review directly or along with Prep. The meetings stay two days apart. Apps that rely on the current lock to block their own API calls would need to add a check.
+
+[[B]] User gestures and API moves
+
+Keep the v6 and v7 behavior. Moving Prep leaves Review behind, and even a direct call to move Review can fire `eventChange` without changing its date.
 
 :::
 
@@ -757,10 +761,15 @@ Scheduler runs the checks once per loaded room assigned to the booking. If none 
 
 A selection started in a resource that is removed mid-selection stays unvalidated either way and is pinned as-is, because validating it would pass `resource: null` to `selectAllow`, a shape no `selectAllow` callback receives today.
 
-::: open p3-unloaded-resource | How should Scheduler validate a drag when a room is missing? | Check each missing room by ID. Omit `info.resource` from those callbacks.
+::: open p3-unloaded-resource | How should Scheduler validate a drag when a room is missing? | A
 
-- **Check each ID separately.** Detect conflicts with bookings for the same missing room and with unassigned events. Apps receive an extra `eventAllow` call per missing ID and need to handle an absent resource.
-- **Treat the booking as unassigned.** Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.
+[[A]] Check each missing room by ID
+
+Detect conflicts with bookings for the same missing room and with unassigned events. Leave `info.resource` out of the callback. Apps receive an extra `eventAllow` call per missing ID and need to handle an absent resource.
+
+[[B]] Treat the booking as unassigned
+
+Avoid extra per-room calls, but two bookings for the same missing room can overlap undetected.
 
 :::
 
@@ -783,10 +792,15 @@ In 7.2.0 and on the branch, a selection without a room checks only unassigned ev
 
 The scheduler scopes overlap checks by resource membership, so an unassigned selection or event checks only the unassigned bucket while an event in resource `a` checks both resource `a` and unassigned events.
 
-::: open p3-no-resource-view | Should a view without room columns still use room-specific overlap rules? | Keep the current rules and cover them with tests.
+::: open p3-no-resource-view | Should a view without room columns still use room-specific overlap rules? | A
 
-- **Keep room-specific checks.** Existing Scheduler apps can continue to select or drop an unassigned event over a room booking.
-- **Check every visible event.** The same gesture always gives the same result in this view. Some apps would lose the ability to make selections they allow today.
+[[A]] Keep room-specific overlap checks
+
+Pin the current rules with tests. Existing Scheduler apps can continue to select or drop an unassigned event over a room booking.
+
+[[B]] Check every visible event
+
+The same gesture always gives the same result in this view. Some apps would lose the ability to make selections they allow today.
 
 :::
 
@@ -802,10 +816,15 @@ Both options keep rejecting `setProp` for `resourceId` and `resourceIds`. The di
 
 The plan calls for one warning per refused call, no `eventChange` and a separate commit with a 70 B limit. The 60 B estimate comes from an isolated code comparison.
 
-::: open p3-setprop-warning | Is the corrected warning worth the extra Scheduler code? | Name `setResources` in the warning.
+::: open p3-setprop-warning | Is the corrected warning worth the extra Scheduler code? | A
 
-- **Correct the message.** Add an estimated 60 compressed bytes to Scheduler. The standard bundle stays the same size.
-- **Leave it alone.** Save those bytes and keep pointing developers to a method that cannot move a booking.
+[[A]] Recommend setResources in the warning
+
+Add an estimated 60 compressed bytes to Scheduler. The standard bundle stays the same size.
+
+[[B]] Keep the setExtendedProp warning
+
+Save those bytes and keep pointing developers to a method that cannot move a booking.
 
 :::
 
@@ -821,10 +840,15 @@ The fix changes six comparisons in the existing drag code. An earlier proposal a
 
 Review also uncovered state subtleties the proposed rewrite missed, including resizes that leave and return, differing `SET_EVENT_DRAG` and `UNSET_EVENT_DRAG` sequences for local drops versus transfers, plugin `eventDrop` fields computed after store updates, and differing times when drags and resizes snapshot group members. The existing handlers can already be driven directly in Node tests. A future rewrite would make sense if a second caller needs drop logic without a pointer (such as keyboard dragging or FullGrid's pointer layer).
 
-::: open p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | Keep the existing classes and make the targeted fixes.
+::: open p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | A
 
-- **Limit the change.** Preserve the timing of callbacks, animations and screen updates. Revisit the structure when another feature, such as keyboard dragging, needs it.
-- **Rewrite now.** Make the stages of a gesture more explicit, at the cost of retesting subtle interaction timing without a demonstrated size saving.
+[[A]] Fix the bugs in the existing classes
+
+Preserve the timing of callbacks, animations and screen updates. Revisit the structure when another feature, such as keyboard dragging, needs it.
+
+[[B]] Rewrite the drag and resize classes
+
+Make the stages of a gesture more explicit, at the cost of retesting subtle interaction timing without a demonstrated size saving.
 
 :::
 
@@ -844,10 +868,15 @@ Copied components pass theme settings as ordinary props. FullCalendar can’t di
 
 Vanilla theme forks are unaffected because they register as plugin modules with `optionDefaults` and `views`. Changing framework theme generators to pass themes as plugins would still miss copies already committed in users' repositories, and would also alter how app props override theme props and icon defaults.
 
-::: open p4-theme-props | Should the replacement rule also apply to copied components? | Apply the rule and document how to keep the theme’s styles.
+::: open p4-theme-props | Should the replacement rule also apply to copied components? | A
 
-- **Ship with guidance.** Explain in the shadcn, MUI and forked-theme docs how to pass changes through component props so the component can combine the styles.
-- **Wait for themes to use plugins.** Newly generated components could preserve their defaults. The change still wouldn’t reach copies already in apps.
+[[A]] Replace the theme props and document the change
+
+Explain in the shadcn, MUI and forked-theme docs how to pass changes through component props so the component can combine the styles.
+
+[[B]] Wait for theme components to use plugins
+
+Newly generated components could preserve their defaults. The change still wouldn’t reach copies already in apps.
 
 :::
 
@@ -863,10 +892,15 @@ A `resources` function that depends on the date range receives the time zone too
 
 This gap also showed up in Phase 4's randomized lifecycle tests as the only failing resource-freshness check after a `timeZone` change. It sits outside Phase 4's current scope and applies only to resource sources that take a date range (such as when `refetchResourcesOnNavigate` is enabled).
 
-::: open p4-timezone-resources | Should a time-zone change also refresh rooms for the visible dates? | Track the extra request in a separate ticket.
+::: open p4-timezone-resources | Should a time-zone change also refresh rooms for the visible dates? | A
 
-- **Refresh date-dependent resources.** The list catches up automatically. Servers may receive an extra request even when their answer stays the same.
-- **Refresh events only.** Apps that need a different list have to call `refetchResources()` themselves.
+[[A]] File a separate ticket to refresh date-dependent rooms
+
+The list catches up automatically. Servers may receive an extra request even when their answer stays the same.
+
+[[B]] Refresh events only
+
+Apps that need a different list have to call `refetchResources()` themselves.
 
 :::
 
@@ -894,10 +928,15 @@ Across 11 tested sequences, these 5 draw more recurring days while loading, 6 dr
 
 Two ways to match `gotoDate` while loading were prototyped and dropped. Trimming cached occurrences to the last settled range when a wait starts added 70 B (116 B with resources) and hid valid occurrences that 7.2.0 draws after moving one day forward and one day back. Re-expanding held events with 7.2.0's bounds added 147 B (232 B with resources), called recurrence plugins again solely for the loading state, created a new store object in 13 of 100 navigation runs, and was verified only for built-in and RRULE rules.
 
-::: open p4-early-occurrences | Is it OK for an option change to show cached meetings sooner than navigation? | Show the meetings immediately and test the difference.
+::: open p4-early-occurrences | Is it OK for an option change to show cached meetings sooner than navigation? | A
 
-- **Use the cached meetings.** Users see known bookings sooner, with no extra code. Two ways of visiting the same dates can look different while loading.
-- **Match navigation exactly.** Run recurrence calculations again just for the loading state. The prototype added 147 compressed bytes, or 232 with resources.
+[[A]] Show cached meetings immediately
+
+Cover the difference with tests. Users see known bookings sooner, with no extra code. Two ways of visiting the same dates can look different while loading.
+
+[[B]] Match navigation while loading
+
+Run recurrence calculations again just for the loading state. The prototype added 147 compressed bytes, or 232 with resources.
 
 :::
 
@@ -922,10 +961,15 @@ The third review found six cases like this. A thrown error can also lose a data 
 
 The individual estimates differ from the combined cost because the guards share code.
 
-::: open p4-third-review | Should Phase 4 include all six fixes? | Keep all six. The total bundle size for the phase stays nearly flat.
+::: open p4-third-review | Should Phase 4 include all six fixes? | A
 
-- **Keep them.** Including the agreed retry change and other Phase 4 savings, the standard bundle is projected to grow by 4 bytes and the resource build to shrink by 12.
-- **Drop the two rarest.** Save about 26 bytes on queued replies and 35 in Scheduler on resource errors. A failed update could still lose a reply, and a throwing resource function could still lose its source.
+[[A]] Keep all six safeguards
+
+Including the agreed retry change and other Phase 4 savings, the standard bundle is projected to grow by 4 bytes and the resource build to shrink by 12.
+
+[[B]] Drop the two rarest safeguards
+
+Save about 26 bytes on queued replies and 35 in Scheduler on resource errors. A failed update could still lose a reply, and a throwing resource function could still lose its source.
 
 :::
 
@@ -958,10 +1002,15 @@ Starting from a 3-day view of June 1 to 3, while the next fetch is still in flig
 | to June 2, back to June 1 | June 1, 2, 3 | June 2, 3 |
 | a daily RRULE, to June 4 | June 4 | nothing |
 
-::: open x-edge-starts | Should the branch wait for a fix for these missing meetings? | Open a separate ticket and fix the gap before landing the branch.
+::: open x-edge-starts | Should the branch wait for a fix for these missing meetings? | A
 
-- **Fix before landing.** Keep every valid occurrence 7.2.0 already shows, including while loading. The size of the fix is still unknown.
-- **Accept the gap.** Keep the simpler calculation and allow a brief blank day on slow connections.
+[[A]] Fix missing meetings before landing the branch
+
+Open a separate ticket to keep every valid occurrence 7.2.0 already shows, including while loading. The size of the fix is still unknown.
+
+[[B]] Accept the temporary gap
+
+Keep the simpler calculation and allow a brief blank day on slow connections.
 
 :::
 
@@ -979,10 +1028,15 @@ The measured example used a 34-day view from July 24, 2024 and 33.3 px per slot.
 
 Previously `slotMinTime: { days: -0.5 }` produced 48 slots in one version and 24 in the other. The [slot bound decision](#slot-bound-days) already settles that case. Both will use 12 hours before midnight.
 
-::: open x-negative-part-day | Which rounding rule should we keep? | Keep the branch’s rule so the reported date matches the cell.
+::: open x-negative-part-day | Which rounding rule should we keep? | A
 
-- **Keep the branch behavior.** A click at this boundary reports the date of the slot under the pointer.
-- **Restore 7.2.0.** Preserve the old arithmetic, including the one-day error at these boundaries.
+[[A]] Keep the branch’s rounding
+
+A click at this boundary reports the date of the slot under the pointer.
+
+[[B]] Restore 7.2.0 rounding
+
+Preserve the old arithmetic, including the one-day error at these boundaries.
 
 :::
 
@@ -1009,11 +1063,19 @@ calendar.setOption('firstDay', undefined)
 
 Passing `undefined` in initial calendar options already stores `undefined` on both 7.2.0 and the branch. Falling back to each option's default is tracked separately in the architecture repo ticket `bugs/options-explicitly-undefined.md`.
 
-::: open x-setoption-undefined | What should happen until the default-reset fix is ready? | Keep the branch’s handling of `undefined` for now.
+::: open x-setoption-undefined | What should happen until the default-reset fix is ready? | A
 
-- **Store the value directly.** Avoid the crash and accidental conversions. Apps still need to supply the desired default explicitly.
-- **Restore the old conversions.** Retain compatibility for apps relying on them, including the risk of a crash.
-- **Restore defaults now.** Address both initial and updated options together, bringing a separate ticket into this release.
+[[A]] Store undefined directly for now
+
+Avoid the crash and accidental conversions. Apps still need to supply the desired default explicitly.
+
+[[B]] Restore the old conversions
+
+Retain compatibility for apps relying on them, including the risk of a crash.
+
+[[C]] Restore option defaults now
+
+Address both initial and updated options together, bringing a separate ticket into this release.
 
 :::
 
@@ -1043,16 +1105,21 @@ Three bugs remain on the branch after Phase 3.
 
 Two of those three bugs (the `__proto__` crash and the auto-expanded `constructor` children) are new on the branch because 7.2.0 dropped those resources before they reached the store.
 
-::: open x-proto-resource | Should all three resource lookup bugs be fixed before the branch lands? | Fix them in a separate resource-store ticket before landing.
+::: open x-proto-resource | Should all three resource lookup bugs be fixed before the branch lands? | A
 
-- **Fix now.** Use lookups that separate room IDs from inherited properties. This also covers two regressions exposed by keeping these rooms.
-- **Defer.** Land the editing changes sooner. Apps using these uncommon IDs can still encounter crashes.
+[[A]] Fix all three lookups before landing the branch
+
+Open a separate resource-store ticket. Use lookups that separate room IDs from inherited properties. This also covers two regressions exposed by keeping these rooms.
+
+[[B]] Defer the lookup fixes
+
+Land the editing changes sooner. Apps using these uncommon IDs can still encounter crashes.
 
 :::
 
 ### D31 · Reading an event title twice
 
-A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose `title` getter returns A the first time and B the second. Which title appears depends on how often the calendar reads it.
+A JavaScript getter runs code each time an app reads a property. Imagine a deliberately unusual event whose `title` getter returns “Draft” the first time and “Final” the second. Which title appears depends on how often the calendar reads it.
 
 [[example]]
 
@@ -1062,10 +1129,15 @@ The branch reads each event once to parse it and again to match it against futur
 
 This double read comes from `data-sources/reconcile.ts` in an earlier phase on the branch, which lets events keep their internal identity and `EventApi` instances across updated `events` arrays. Only an event input with a side-effecting or stateful getter can observe the difference.
 
-::: open x-events-read-twice | Should we change the array handling to guarantee one read? | Keep the two reads.
+::: open x-events-read-twice | Should we change the array handling to guarantee one read? | A
 
-- **Keep the simpler code.** No known app depends on a getter that changes its answer between reads.
-- **Read once.** Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.
+[[A]] Keep reading each event twice
+
+No known app depends on a getter that changes its answer between reads.
+
+[[B]] Read each event once
+
+Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.
 
 :::
 
@@ -1077,9 +1149,14 @@ A site using the vanilla `fullcalendar` bundle downloads Preact 11 with it. The 
 
 A build-time switch would let the bundler remove the unused code from vanilla. The estimated saving is **about 400 compressed bytes**. It hasn’t been measured in a real build yet.
 
-::: open x-preact10-switch | Should the vanilla build strip out the Preact 10 code? | Add the switch if a build confirms the estimated saving.
+::: open x-preact10-switch | Should the vanilla build strip out the Preact 10 code? | A
 
-- **Add the switch.** Reduce the vanilla download. Test both builds to make sure the standalone packages still support Preact 10 and 11.
-- **Keep one build path.** Avoid an extra build setting and accept the unused bytes in vanilla.
+[[A]] Add the switch if a build confirms the saving
+
+Reduce the vanilla download. Test both builds to make sure the standalone packages still support Preact 10 and 11.
+
+[[B]] Keep one build path
+
+Avoid an extra build setting and accept the unused bytes in vanilla.
 
 :::

@@ -58,7 +58,7 @@ header {
 .jump select { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; cursor: pointer; }
 .jump:focus-within, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 main { padding-block: 32px 64px; overflow-wrap: anywhere; }
-.phase, .recommend strong, .example figcaption {
+.phase, .example figcaption {
   display: block;
   font-size: 13px;
   font-weight: 650;
@@ -86,8 +86,6 @@ details[open] summary { margin-bottom: 14px; }
   background: none;
 }
 .open .box-title { font-size: 21px; letter-spacing: -.012em; text-wrap: pretty; }
-.recommend { border-left: 3px solid var(--accent); padding: 10px 15px; background: var(--tint); }
-.recommend strong { margin-bottom: 2px; }
 .box.open > p, .box.open > ul { max-width: none; }
 .reply { color: var(--soft); font-size: 14px; }
 article ul { padding-left: 1.35em; }
@@ -203,3 +201,25 @@ article li { margin-bottom: 9px; }
   header, #decisions-for-you, .reply { display: none; }
   .example { break-inside: avoid; print-color-adjust: exact; }
 }
+
+.choice {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+}
+.letter {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-weight: 650;
+  text-align: center;
+  line-height: 28px;
+  align-self: start;
+}
+.choice-title { display: flex; gap: 5px 10px; flex-wrap: wrap; align-items: center; min-height: 30px; }
+.choice-tag { background: var(--tint); color: var(--accent); font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 12px; }
+.choice p { margin: 5px 0 0; font-size: 15px; }
