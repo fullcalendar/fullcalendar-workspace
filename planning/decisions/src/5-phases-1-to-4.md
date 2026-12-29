@@ -705,13 +705,15 @@ Only Phase 2’s empty-view step depends on Phase 4. Event editing (Phase 3) is 
 
 Six bug fixes in `setProp`, the API's date methods and validation. The first two questions are under [Answer these first](#answer-these-first).
 
-### D18 · Moving a locked event through the API
+### D18 · Can app code move a locked meeting?
 
-An app sets `editable: false` so users can’t drag a review meeting. Later a sync job calls `event.moveDates({ days: 1 })`. In 7.2.0 the dates stay put, yet the app still receives `eventChange`.
+A team schedules **Prep on Monday** and **Review on Wednesday**. Both meetings have the same `groupId`, which tells FullCalendar to move them together. Review has `editable: false` so users can’t drag or resize it. Prep is editable.
+
+The app calls `prep.moveDates({ days: 1 })`. Nobody is dragging anything. Should Review move too?
 
 [[example]]
 
-The same lock blocks `setStart` and `setEnd` with dates, while clearing the end or changing the title works. When events share a `groupId`, moving one can leave its locked partners behind.
+Now imagine Review has no group at all. If the app calls `review.moveDates({ days: 1 })` directly, 7.2.0 leaves Review on Wednesday but still fires `eventChange`. Under the recommendation, Review moves to Thursday. Either way, users still can’t drag Review by hand.
 
 [[details]]
 
@@ -729,10 +731,11 @@ setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 
 `startEditable: false` blocks `moveDates`, `setStart(..., { maintainDuration: true })`, and same-duration `setDates`. `durationEditable: false` blocks `moveStart`, `moveEnd`, plain `setStart`, `setEnd`, and duration-changing `setDates`. `EventImpl.mutate` passes synthetic overrides commented `"HACK. always allow API to mutate events"`, trying to bypass calendar and source lock flags, yet the event's own settings still compile on top and win. Removing those permission checks saved about 50 B in an isolated comparison.
 
-::: open p3-api-moves-locked | Should the lock apply to API date changes? | Allow API moves, including locked members of the same group.
+::: open p3-api-moves-locked | Should `editable: false` block date changes made by app code? | No. Keep the lock on user drags and resizes only. App code can move Review directly or as part of its group.
 
-- **Limit the lock to user gestures.** The app can reschedule the entire group. Apps relying on the v6 and v7 restriction would need their own guard, so document the change.
-- **Keep the lock on API calls.** Existing apps retain their behavior. A change notification can still describe a move that never happened.
+This keeps Prep and Review two days apart. It changes v6 and v7 behavior, so apps that rely on the lock to stop their own code would need to check it before calling the API.
+
+**Alternative — keep the current behavior.** The lock also blocks API moves. Existing apps keep working as before, but a group can split when only some meetings are locked.
 
 :::
 

@@ -60,9 +60,9 @@ export const examples = {
     panel('With the empty-view fix alone', calendar(weekdays.slice(0, 3)), 'The dates return. No request goes out, so the event stays missing until navigation.'),
     panel('With fetching fixed too', calendar(weekdays.slice(0, 3), ['09:00']), 'The option change requests the new range. The event appears when the server responds.')),
 
-  'p3-api-moves-locked': example('The app calls moveDates({ days: 1 }) on a locked all-day event',
-    panel('7.2.0 · Stays put', calendar(weekdays.slice(0, 3), ['Review']), 'The app gets a change notification even though Review stays on Monday.'),
-    panel('Proposed · Moves one day', calendar(weekdays.slice(0, 3), ['', 'Review']), 'The API moves Review to Tuesday. Dragging it by hand is still disabled.')),
+  'p3-api-moves-locked': example('After the app moves Prep one day later · Review is locked',
+    panel('7.2.0 · Only Prep moves', calendar(weekdays.slice(0, 4), ['', 'Prep', 'Review']), 'Prep moves to Tuesday. Review stays on Wednesday, one day after Prep.'),
+    panel('Recommended · Both move', calendar(weekdays.slice(0, 4), ['', 'Prep', '', 'Review']), 'Prep moves to Tuesday and Review moves to Thursday. They stay two days apart.')),
 
   'p3-unloaded-resource': example('Drag a booking to 10 am · The app rejects every move',
     panel('Room A is loaded', row('09:00', 'Booking', true) + row('10:00'), 'The calendar calls eventAllow. The booking stays at 9 am.'),
