@@ -567,7 +567,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   const enableNowIndicator = // TODO: DRY
     options.nowIndicator &&
-    isNowInTimelineRange(props.nowDate, props.dateProfile, props.tDateProfile)
+    isNowInTimelineRange(props.nowDate, props.tDateProfile)
 
   return (
     <ViewContainer

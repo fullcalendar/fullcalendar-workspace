@@ -93,7 +93,6 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
     nowDate,
     model,
     dateProfile,
-    options.nextDayThreshold,
     datesAboveResources,
     !props.forPrint && Boolean(options.nowIndicator),
   )

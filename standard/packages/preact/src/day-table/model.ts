@@ -61,7 +61,7 @@ export function buildDayTableModel(
   config: DayTableModelConfig,
 ): DayTableModel {
   const daySeries = buildDaySeries(dateProfile.renderRange, hiddenDays)
-  const { activeRange } = dateProfile
+  const activeRange = dateProfile.activeDayRange || dateProfile.activeRange
   const { majorUnit, slotRange } = config
   const { dates } = daySeries
   let daysPerRow: number
@@ -109,11 +109,11 @@ export function buildDayTableModel(
       ? {
         start: dateEnv.add(cell.date, slotRange.slotMinTime),
         end: dateEnv.add(cell.date, slotRange.slotMaxTime),
-        }
+      }
       : {
         start: cell.date,
         end: addDays(cell.date, 1),
-        },
+      },
   }))
 
   return {

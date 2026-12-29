@@ -38,11 +38,11 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
         elWidth,
         props.colWidth,
         colCount,
-        isRtl
+        isRtl,
       )
       const cell = props.cells[col]
 
-      if (cell.isInert) {
+      if (cell.isInert || cell.isDisabled) {
         return null
       }
 
@@ -85,7 +85,7 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
       {needsMoreLinkProbe && (
         <MoreLinkTrigger
           num={1}
-          display='row'
+          display="row"
           isNarrow={props.cellIsNarrow}
           isMicro={props.cellIsMicro}
           elRef={moreLinkElRef}

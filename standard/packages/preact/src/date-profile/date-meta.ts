@@ -19,7 +19,8 @@ export function getDateMeta(
   dateProfile?: DateProfile,
   todayRange?: DayRange,
 ): DateMeta {
-  const isDisabled = Boolean(dateProfile && (!dateProfile.activeRange || !rangeContainsMarker(dateProfile.activeRange, dateMarker)))
+  const days = dateProfile && (dateProfile.activeDayRange || dateProfile.activeRange)
+  const isDisabled = Boolean(dateProfile && (!days || !rangeContainsMarker(days, dateMarker)))
   return {
     date: dateEnv.toDate(dateMarker),
     dow: dayOfWeek(dateMarker),

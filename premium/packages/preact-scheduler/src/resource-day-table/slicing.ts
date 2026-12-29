@@ -244,18 +244,17 @@ export function useResourceNowIndicatorSegsByCol(
   nowDate: PlainMs,
   model: ResourceDayTableModel,
   dateProfile: DateProfile,
-  nextDayThreshold: Duration | null,
   datesAboveResources: boolean,
   isEnabled: boolean,
 ): TimeGridRange[][] {
   return useMemo(
     () => organizeSegsByCol(
       isEnabled
-        ? expandNowIndicatorSegs(sliceDayTableNowIndicator(nowDate, model, dateProfile, nextDayThreshold), model, datesAboveResources)
+        ? expandNowIndicatorSegs(sliceDayTableNowIndicator(nowDate, model, dateProfile), model, datesAboveResources)
         : null,
       model.colCount,
     ),
-    [isEnabled, nowDate, model, dateProfile, nextDayThreshold, datesAboveResources],
+    [isEnabled, nowDate, model, dateProfile, datesAboveResources],
   )
 }
 

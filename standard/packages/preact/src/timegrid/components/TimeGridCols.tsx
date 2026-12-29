@@ -53,7 +53,7 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
       const { col, left, right } = computeColFromPosition(positionLeft, elWidth, colWidth, colCount, isRtl)
       const cell = cells[col]
 
-      if (cell.isInert) {
+      if (cell.isInert || cell.isDisabled) {
         return null
       }
 

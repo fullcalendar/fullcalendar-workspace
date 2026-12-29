@@ -14,6 +14,12 @@ import { CalendarContext } from '../context/CalendarContext'
 import { buildDateSpanApiWithContext } from '../interactions/date-callbacks'
 import { allConstraintsPass } from './constraint'
 import { DateProfile } from '../date-profile/DateProfileGenerator'
+import { adjustActiveRange } from '../date-profile/steps'
+
+// Extend validRange's own edges. A moved event can span more than the visible page.
+function validRangeFor(profile: DateProfile, allDay: boolean, context: CalendarContext) {
+  return allDay ? profile.validRange : adjustActiveRange(context.getCurrentData().dateProfileGenerator, profile.validRange)
+}
 
 // high-level segmenting-aware tester functions
 // ------------------------------------------------------------------------------------------------------------------------
@@ -28,7 +34,7 @@ export function isInteractionValid(
     let instance = instances[instanceId]
     let dates = getEventDates(defs[instance.defId], instance)
 
-    if (!rangeContainsRange(dateProfile.validRange, toPlainRange(dates, context.dateEnv.zone))) {
+    if (!rangeContainsRange(validRangeFor(dateProfile, dates.kind === 'plain', context), toPlainRange(dates, context.dateEnv.zone))) {
       return false
     }
   }
@@ -40,7 +46,7 @@ export function isDateSelectionValid(
   dateProfile: DateProfile,
   context: CalendarContext,
 ) {
-  if (!rangeContainsRange(dateProfile.validRange, toPlainRange(dateSelection, context.dateEnv.zone))) {
+  if (!rangeContainsRange(validRangeFor(dateProfile, dateSelection.allDay, context), toPlainRange(dateSelection, context.dateEnv.zone))) {
     return false
   }
   return isChangeValid(dateSelection, null, context)

@@ -19,7 +19,7 @@ export function buildTitleParts(
   if (/^(year|month)$/.test(dateProfile.currentRangeUnit)) {
     plainRange = dateProfile.currentRange
   } else { // for day units or smaller, use the actual day range
-    plainRange = dateProfile.activeRange || dateProfile.currentRange
+    plainRange = dateProfile.activeDayRange || dateProfile.activeRange || dateProfile.currentRange
   }
 
   let parts: DateTimeRangeFormatPartWithWeek[]

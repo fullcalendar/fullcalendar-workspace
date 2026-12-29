@@ -139,7 +139,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const enableNowIndicator =
     options.nowIndicator &&
     slotWidth != null &&
-    isNowInTimelineRange(nowDate, props.dateProfile, tDateProfile)
+    isNowInTimelineRange(nowDate, tDateProfile)
 
   return (
     <ViewContainer

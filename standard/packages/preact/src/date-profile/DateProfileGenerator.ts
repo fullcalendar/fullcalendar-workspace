@@ -11,7 +11,8 @@ export interface DateProfile {
   isValid: boolean
   validRange: OpenDateRange // dates in past/present/future the user can interact with
   renderRange: DateRange // dates that get rendered (even if they're completely blank)
-  activeRange: DateRange | null // dates where content is rendered
+  activeRange: DateRange | null // fetched dates, including extra hours of eligible days
+  activeDayRange?: DateRange // civil days when slot hours extend beyond them
   currentRange: DateRange // dates for current interval (TODO: include slotMinTime/slotMaxTime?)
   currentRangeUnit: string
   isRangeAllDay: boolean

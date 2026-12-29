@@ -1,5 +1,5 @@
 import { Duration } from '@fullcalendar/preact/public-api'
-import { DateEnv, DateRange, PlainMs, ZonedRange } from '@fullcalendar/preact/protected-api'
+import { DateEnv, DateRange, ZonedRange } from '@fullcalendar/preact/protected-api'
 
 /*
 The slots of a timed timeline, as moments. Each window (the visible hours of one day) has its own grid of
@@ -13,7 +13,6 @@ export function buildTimeAxis(
   windows: DateRange[],
   slotDuration: Duration,
   dateEnv: DateEnv,
-  isDateVisible: (date: PlainMs) => boolean,
 ): ZonedRange[] {
   const { zone } = dateEnv
   const slots: ZonedRange[] = []
@@ -39,9 +38,7 @@ export function buildTimeAxis(
 
     starts.sort((a, b) => a - b)
     starts.forEach((start, i) => {
-      if (isDateVisible(zone.toPlain(start))) {
-        slots.push({ start, end: starts[i + 1] ?? windowEnd })
-      }
+      slots.push({ start, end: starts[i + 1] ?? windowEnd })
     })
   }
 

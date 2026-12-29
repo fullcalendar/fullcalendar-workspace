@@ -5,7 +5,7 @@ Status: phase 2 implementation plan. [Slot precision and day grouping](#slot-pre
 [time-axis-plan-review-2.md](time-axis-plan-review-2.md),
 [time-axis-plan-review-3.md](time-axis-plan-review-3.md)). The third review's verdict is "ready with
 the changes listed", and they are applied below. Its statements about today were then run again on
-7.2.0: see "Run again on 7.2.0". Nothing here is built. It is phase 2 of
+7.2.0: see "Run again on 7.2.0". Implementation and review notes follow. It is phase 2 of
 [refactor-phasing.md](refactor-phasing.md).
 
 Scope: how Timeline and TimeGrid turn options into slots, where a date falls on them, which date a
@@ -476,7 +476,7 @@ alone can leave an empty span.
 
 ### B10. Hours past midnight let in events from outside the view
 
-**Not fixed in this phase.** Found by the second review's finding 3.
+**D01 supersedes the original deferral.** Found by the second review's finding 3.
 
 The active range is already widened for a bound below 00:00 or above 24:00 (`adjustActiveRange`,
 `date-profile/steps.ts:205`), and then cut to `validRange`. The framing that events are sliced to adds
@@ -1877,20 +1877,28 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 ## Questions for Adam
 
-### Open
+### D01 implementation step after the empty-range work
 
-1. **B10: hours past midnight, at the edge of what the view shows.** Two forms, both today's
-   behaviour, both left alone here with `it.fails` specs:
-   - `slotMaxTime: '26:00'` and a `validRange` that ends that day: an event at 01:00 the next morning
-     is drawn, in a disabled slot;
-   - a month in week slots with `slotMinTime: '-02:00'`: an event at any time on the day before the
-     month is drawn as a bar in the first week slot. First slots that this phase brings back (B3, B4)
-     get it too.
+The first Opus review identified four edge cases. The following rules supersede B10's
+original deferral and the historical tables above.
 
-   Leave both (proposed), or should hours outside the valid range, and the day before the view, be
-   empty? The review would leave B10 out of this phase too, and favours empty. If empty, it is a
-   step of its own after step 6: the event framing stops at the valid range and at the view's first
-   day.
+- Intersect civil days with validRange before extending. With no day left, skip adjustment.
+  Civil days control day columns, titles, all-day events and hits. Timed windows run from the
+  first eligible day plus slotMinTime to the last plus slotMaxTime, including inward bounds.
+  Fetch, expansion, activeStart, activeEnd and datesSet cover their union. This can extend a
+  fetch beyond validRange by the extra hours of its first or last eligible day.
+- Disabled TimeGrid columns stay inert even where their hours overlap another day. Timeline's
+  continuous axis admits shared hours when a visible eligible window owns them. Filter by
+  the owning day's hidden state. Use wall-clock offsets at transitions. Preserve slot steps.
+- Timed validation extends the non-null edges of validRange itself, independently of the
+  displayed page. Never restrict an otherwise valid edit to the visible page.
+- On date axes, including single days, check timed event eligibility before applying the
+  threshold. An event only in an extended edge belongs to the first or last civil day.
+  Project that day before automatic unit rounding, day or full-slot rounding. At time
+  precision retain the fraction within the owner's extended window for those extra hours.
+  With April displayed and -02:00 to 26:00, March 31 at 23:00 and May 1 at 01:00 are in,
+  noon and all-day events on those dates are out. This also applies to a week starting
+  at the view edge. All-day events keep civil bounds regardless of slot precision.
 
 ### Decided 2026-12-28
 

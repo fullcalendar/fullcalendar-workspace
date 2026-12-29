@@ -46,7 +46,6 @@ function TimeGridViewBody(props: ViewProps) {
     nowDate,
     model,
     dateProfile,
-    options.nextDayThreshold,
     !props.forPrint && Boolean(options.nowIndicator),
   )
 

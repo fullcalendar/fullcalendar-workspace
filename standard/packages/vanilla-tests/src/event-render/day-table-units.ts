@@ -308,7 +308,6 @@ describe('day-table units', () => {
       utc('2024-01-02', '10:00:00'),
       model as any,
       { activeRange: { start: dates[0], end: utc('2024-01-04') } } as any,
-      createDuration(0),
     )
 
     expect(segs.map((seg) => [seg.col, seg.showDot])).toEqual([[1, undefined]])

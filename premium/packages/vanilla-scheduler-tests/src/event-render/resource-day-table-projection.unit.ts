@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildDaySeries, createDuration, sliceDayTableNowIndicator, DAY_GRID_LANE, TIME_GRID_TIMED_LANE,
+  buildDaySeries, sliceDayTableNowIndicator, DAY_GRID_LANE, TIME_GRID_TIMED_LANE,
   addDays, type PlainMs,
 } from '@fullcalendar/preact/protected-api'
 import {
@@ -229,7 +229,7 @@ describe('resource day-table projection', () => {
 
     function sliceNow(model, datesAboveResources) {
       return expandNowIndicatorSegs(
-        sliceDayTableNowIndicator(NOW, model, DATE_PROFILE, createDuration(0)),
+        sliceDayTableNowIndicator(NOW, model, DATE_PROFILE),
         model,
         datesAboveResources,
       )

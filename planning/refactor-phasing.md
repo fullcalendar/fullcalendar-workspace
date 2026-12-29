@@ -158,7 +158,7 @@ complexity. The tickets below are in `fullcalendar-architecture/planning/bugs/`.
 
 - [x] **D27** Fix missing recurring meetings during navigation before landing.
   See `recurring-events-missing-while-loading.md`. Keep D25’s earlier option-driven display.
-- [ ] **D28** Pin the branch’s correct RTL date at the fractional slot boundary in Phase 2.
+- [x] **D28** Pin the branch’s correct RTL date at the fractional slot boundary in Phase 2.
 - [x] **D29** Test the branch’s `setOption(name, undefined)` behavior for `firstDay`,
   `weekends` and `eventDisplay`. Document the difference. Keep general default restoration
   in the v8 ticket `options-explicitly-undefined.md`.

@@ -60,7 +60,7 @@ export function timeToCoord( // pixels
   if (!dateProfile.activeRange) {
     return 0
   }
-  let date = dateEnv.add(dateProfile.activeRange.start, time)
+  let date = dateEnv.add((dateProfile.activeDayRange || dateProfile.activeRange).start, time)
 
   if (!tDateProfile.isTimeScale) {
     date = startOfDay(date)
@@ -256,8 +256,21 @@ export function slotToSnap(
   const cell = { start: step, end: step + 1, of: snapsPerSlot }
   if (slot.range) {
     const snapMs = asRoughMs(snapDuration)
-    const start = slot.range.start + step * snapMs as ZonedMs
-    const end = Math.min(start + snapMs, slot.range.end) as ZonedMs
+    const rawStart = slot.range.start + step * snapMs
+    let start = rawStart as ZonedMs
+    const rawEnd = Math.min(rawStart + snapMs, slot.range.end) as ZonedMs
+    let end = rawEnd
+    if (bounds) {
+      start = Math.max(start, dateEnv.zone.toZoned(bounds.start)) as ZonedMs
+      end = Math.min(end, dateEnv.zone.toZoned(bounds.end)) as ZonedMs
+      if (start !== rawStart || end !== rawEnd) {
+        cell.start = (start - slot.range.start) / snapMs
+        cell.end = (end - slot.range.start) / snapMs
+        if (fraction * snapsPerSlot < cell.start || fraction * snapsPerSlot >= cell.end) {
+          return null
+        }
+      }
+    }
     return start < end ? { range: { kind: 'zoned', range: { start, end } }, ...cell } : null
   }
 

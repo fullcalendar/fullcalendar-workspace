@@ -1,8 +1,8 @@
 import { BaseOptionsRefined } from '@fullcalendar/core/protected-api'
 import { Duration, DateTimeFormatPartWithWeek } from '@fullcalendar/preact/public-api'
 import {
-  config, intersectRanges, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, PlainMs,
-  startOfDay, createDuration, DateEnv, diffWholeDays, asRoughMs, createFormatter, greatestDurationDenominator,
+  config, computeVisibleDayRange, DateProfile, asCleanDays, addDays, wholeDivideDurations, PlainMs,
+  startOfDay, createDuration, DateEnv, diffWholeDays, computeActiveRange, addMs, createFormatter, greatestDurationDenominator,
   asRoughMinutes, padStart, asRoughSeconds, DateRange, isInt, DateProfileGenerator,
   computeMajorUnit,
   isMajorUnit,
@@ -28,7 +28,6 @@ export interface TimelineDateProfile {
   snapDuration: Duration
   snapsPerSlot: number
   normalizedRange: DateRange // snaps to unit. adds in slotMinTime/slotMaxTime
-  timeWindowMs: number
   slots: TimelineSlot[] // the visible ones
   dayBounds?: DateRange | null // active dates clipped to the view
   usesVisibleDayGroups?: boolean
@@ -154,10 +153,6 @@ export function buildTimelineDateProfile(
   tDateProfile.snapDuration = snapDuration
   tDateProfile.snapsPerSlot = snapsPerSlot
 
-  // more...
-
-  let timeWindowMs = asRoughMs(dateProfile.slotMaxTime) - asRoughMs(dateProfile.slotMinTime)
-
   // TODO: why not use normalizeRange!?
   let normalizedStart = normalizeDate(dateProfile.renderRange.start, tDateProfile, dateEnv)
   let normalizedEnd = dateProfile.renderRange.end
@@ -172,24 +167,29 @@ export function buildTimelineDateProfile(
     )
   }
 
-  tDateProfile.timeWindowMs = timeWindowMs
   tDateProfile.normalizedRange = { start: normalizedStart, end: normalizedEnd }
 
   const majorUnit = computeMajorUnit(dateProfile, dateEnv)
-  const isDateVisible = (date: PlainMs) => isValidDate(date, tDateProfile, dateProfile, dateProfileGenerator)
   const buildSlot = (key: string, date: PlainMs, range?: ZonedRange): TimelineSlot => ({
     key, date, range, isMajor: isMajorUnit(date, majorUnit, dateEnv),
   })
 
   if (tDateProfile.isTimeScale) {
-    tDateProfile.dayBounds = dateProfile.activeRange
+    const bounds = tDateProfile.dayBounds = computeActiveRange(dateProfile, false)
+    const start = bounds && dateEnv.zone.toZoned(bounds.start)
+    const end = bounds && dateEnv.zone.toZoned(bounds.end)
     tDateProfile.snapDiffToIndex = []
     tDateProfile.slots = buildTimeAxis(
-      buildDayWindows(tDateProfile.normalizedRange, timeWindowMs),
+      buildDayWindows(tDateProfile.normalizedRange, dateProfile, dateProfileGenerator),
       tDateProfile.slotDuration,
       dateEnv,
-      isDateVisible,
-    ).map((range) => buildSlot(String(range.start), dateEnv.zone.toPlain(range.start), range))
+    ).map((range) => {
+      const slot = buildSlot(String(range.start), dateEnv.zone.toPlain(range.start), range)
+      slot.activeDate = bounds && range.end > start && range.start < end
+        ? dateEnv.zone.toPlain(Math.max(start, range.start) as ZonedMs)
+        : null
+      return slot
+    })
   } else {
     buildDaySlots(tDateProfile, dateProfile, dateEnv, dateProfileGenerator, buildSlot)
   }
@@ -215,7 +215,7 @@ function buildDaySlots(
   const multiDay = !months && !years && days > 1 && isInt(days)
   // In v7, seven-day multiples keep their calendar span, even without explicit week alignment.
   const group = axis.usesVisibleDayGroups = multiDay && !slotDuration.specifiedWeeks && days % 7 !== 0
-  const bounds = axis.dayBounds = profile.activeRange && intersectRanges(profile.activeRange, profile.renderRange)
+  const bounds = axis.dayBounds = computeActiveRange(profile, true)
   const slots: TimelineSlot[] = []
   const table: number[] = []
   let date = normalizedRange.start
@@ -274,13 +274,27 @@ function buildDaySlots(
 }
 
 // the visible hours of each day. Those past midnight (slotMaxTime: '26:00') end with a window on the next day
-function buildDayWindows(normalizedRange: DateRange, timeWindowMs: number): DateRange[] {
-  const windows: DateRange[] = []
-
-  for (let { start, end } = normalizedRange; start < end; start = addDays(start, 1)) {
-    windows.push({ start, end: Math.min(start + Math.min(timeWindowMs, 86400000), end) as PlainMs })
+// A visible day can reach into a hidden one. Pick the latest owner to avoid counting shared hours twice.
+function windowEnd(date: PlainMs, profile: DateProfile, generator: DateProfileGenerator): PlainMs | null {
+  const { renderRange, slotMinTime, slotMaxTime } = profile
+  let day = Math.min(startOfDay(addMs(date, -slotMinTime.milliseconds)), startOfDay(addMs(renderRange.end, -1))) as PlainMs
+  while (day >= startOfDay(renderRange.start) && day + slotMaxTime.milliseconds > date) {
+    if (!generator.isHiddenDay(day)) {
+      return addMs(day, slotMaxTime.milliseconds)
+    }
+    day = addDays(day, -1)
   }
+  return null
+}
 
+function buildDayWindows(normalizedRange: DateRange, profile: DateProfile, generator: DateProfileGenerator): DateRange[] {
+  const windows: DateRange[] = []
+  for (let start = normalizedRange.start; start < normalizedRange.end; start = addDays(start, 1)) {
+    const end = windowEnd(start, profile, generator)
+    if (end != null) {
+      windows.push({ start, end: Math.min(addDays(start, 1), end, normalizedRange.end) as PlainMs })
+    }
+  }
   return windows
 }
 
@@ -301,21 +315,9 @@ export function normalizeDate(date: PlainMs, tDateProfile: TimelineDateProfile, 
   return normalDate
 }
 
-/*
-snaps to appropriate unit
-*/
-/*
-Time-scale axes include hours past midnight when slotMaxTime is beyond a day (#6394).
-Day-or-coarser axes ignore slotMinTime/slotMaxTime, so only check the current range for them.
-*/
-export function isNowInTimelineRange(nowDate: PlainMs, dateProfile: DateProfile, tDateProfile: TimelineDateProfile): boolean {
-  if (!dateProfile.activeRange) {
-    return false
-  }
-  return rangeContainsMarker(dateProfile.currentRange, nowDate) || (
-    tDateProfile.isTimeScale &&
-    rangeContainsMarker(tDateProfile.normalizedRange, nowDate)
-  )
+// Day axes keep the indicator on civil dates. Timed axes include their overnight hours.
+export function isNowInTimelineRange(nowDate: PlainMs, axis: TimelineDateProfile): boolean {
+  return Boolean(axis.dayBounds && rangeContainsMarker(axis.dayBounds, nowDate))
 }
 
 export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): DateRange {
@@ -350,20 +352,9 @@ export function isValidDate(
   dateProfile: DateProfile,
   dateProfileGenerator: DateProfileGenerator,
 ) {
-  if (dateProfileGenerator.isHiddenDay(date)) {
-    return false
-  }
-
-  if (tDateProfile.isTimeScale) {
-    // determine if the time is within slotMinTime/slotMaxTime, which may have wacky values
-    let day = startOfDay(date)
-    let timeMs = date - day
-    let ms = timeMs - asRoughMs(dateProfile.slotMinTime) // milliseconds since slotMinTime
-    ms = ((ms % 86400000) + 86400000) % 86400000 // make negative values wrap to 24hr clock
-    return ms < tDateProfile.timeWindowMs // before the slotMaxTime?
-  }
-
-  return true
+  return tDateProfile.isTimeScale
+    ? windowEnd(date, dateProfile, dateProfileGenerator) != null
+    : !dateProfileGenerator.isHiddenDay(date)
 }
 
 function validateLabelAndSlot(tDateProfile: TimelineDateProfile, dateProfile: DateProfile, dateEnv: DateEnv) {

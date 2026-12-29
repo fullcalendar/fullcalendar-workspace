@@ -46,7 +46,7 @@ export type ViewContentInfo = Omit<ViewProps, 'dateProfile' | 'dateSelection'> &
 type UtcDateRange = { start: Date, end: Date }
 
 export interface ViewContentDateProfile extends Omit<
-  DateProfile, 'currentDate' | 'validRange' | 'renderRange' | 'activeRange' | 'currentRange'
+  DateProfile, 'currentDate' | 'validRange' | 'renderRange' | 'activeRange' | 'activeDayRange' | 'currentRange'
 > {
   currentDate: Date
   validRange: { start: Date | null, end: Date | null }
@@ -74,8 +74,9 @@ export function buildViewContentDateProfile(
   slotMinTime: Duration,
   slotMaxTime: Duration,
 ): ViewContentDateProfile {
+  const { activeDayRange, ...publicProfile } = dateProfile
   const contentDateProfile: ViewContentDateProfile = {
-    ...dateProfile,
+    ...publicProfile,
     slotMinTime,
     slotMaxTime,
     currentDate: markerToUtcDate(dateProfile.currentDate),

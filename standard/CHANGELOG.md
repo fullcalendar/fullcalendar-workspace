@@ -46,6 +46,13 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Views
 
+- FEATURE: `slotPrecision` in TimeGrid, Timeline and Resource Timeline controls how events and the now indicator fit into slots. Choose `'slot'` to fill each touched slot, `'day'` for individual days on a larger date axis, or `'time'` for actual times. The default `'auto'` keeps the existing rounding rules. `nowIndicatorSnap` is deprecated. Explicit booleans still override indicator positioning in v7
+- CHANGE: Timeline groups consecutive visible days into multi-day slots. With weekends hidden, Friday and Monday can share a two-day slot. In v7, multiples of seven days still count calendar days. Use `{ weeks: 1 }` to align weeks to `firstDay`, with `slotPrecision: 'day'` for daily bars (#6925)
+- FIX: Timeline header and body slots agree across hidden dates. Changing `snapDuration` changes interaction steps without moving bars. Dates near the end of a month use its actual length
+- FIX: TimeGrid keeps the last row full height when `slotMaxTime` falls inside it. Events, clicks and selections stop at closing. A slot time given with a `days` component now works consistently across views
+- FIX: A valid day keeps its overnight hours in TimeGrid and Timeline. An invalid day stays disabled. Queries, activeStart, activeEnd and datesSet now include extra hours at validRange boundaries. A date-based Timeline checks these hours before rounding an event to its day, week or month
+- FIX: When no displayed day is valid, views show disabled dates or an empty list. Both active endpoints and both `datesSet` endpoints are the current range's start. Date-dependent requests resume when valid dates return (#7930)
+
 - FIX: DayGrid: after printing, the scroll position reset to the current date instead of staying where the user had scrolled
 - FIX: TimeGrid: when the slot height changed before the user scrolled (resizing with `expandRows`, for example), the scroll stayed at its old offset instead of following `scrollTime`
 - FIX: TimeGrid: a week-number header label taller than it is wide (a custom `weekNumberHeaderContent`, for example) widened the time axis to the label's height

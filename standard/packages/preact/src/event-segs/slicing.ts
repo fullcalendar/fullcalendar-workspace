@@ -152,7 +152,7 @@ TODO: should be part of DateProfile!
 TimelineDateProfile already does this btw
 */
 export function computeActiveRange(dateProfile: DateProfile, isComponentAllDay: boolean): DateRange | null {
-  let range = dateProfile.activeRange
+  const range = dateProfile.activeDayRange || dateProfile.activeRange
 
   if (!range || isComponentAllDay) {
     return range

@@ -137,3 +137,49 @@ it('preserves business days and inverts the expanded event on a daily Timeline',
   expect(bg).toHaveLength(1)
   expect(Math.abs(bg[0].getBoundingClientRect().left - getSlotEdgeX(calendar.el, 1))).toBeLessThan(3)
 })
+
+describe('hours owned by the edge days', () => {
+  it.each([
+    [{ days: 1 }, 'auto'], [{ weeks: 1 }, 'auto'], [{ months: 1 }, 'auto'],
+    [{ weeks: 1 }, 'day'], [{ weeks: 1 }, 'slot'], [{ weeks: 1 }, 'time'],
+  ] as const)('checks actual hours before rounding %j with %s precision', async (slotDuration, slotPrecision) => {
+    const calendar = initCalendar({
+      initialView: 'timeline', initialDate: '2026-04-01', firstDay: 3, duration: { months: 1 },
+      slotMinTime: '-02:00', slotMaxTime: '26:00', slotDuration, slotPrecision,
+      events: [
+        { id: 'early', start: '2026-03-31T23:00', end: '2026-03-31T23:30' },
+        { id: 'late', start: '2026-05-01T01:00', end: '2026-05-01T01:30' },
+        { start: '2026-03-31T12:00' }, { start: '2026-05-01T12:00' },
+        { start: '2026-03-31' }, { start: '2026-05-01' },
+      ],
+    })
+    await waitForSettle()
+    expect(getEventEls(calendar.el, 'early')).toHaveLength(1)
+    expect(getEventEls(calendar.el, 'late')).toHaveLength(1)
+    expect(getEventEls(calendar.el)).toHaveLength(2)
+  })
+
+  it('allows Monday evening through 02:00 while rejecting Sunday night, even after midnight', async () => {
+    const select = vi.fn()
+    const disabled = new Map<string, boolean>()
+    const calendar = initCalendar({
+      initialView: 'timeline', initialDate: '2026-01-05', firstDay: 0, duration: { weeks: 1 },
+      validRange: { start: '2026-01-05', end: '2026-01-06' },
+      slotMinTime: '08:00', slotMaxTime: '26:00', slotDuration: '01:00',
+      selectable: true, select,
+      slotLaneClass(info) {
+        disabled.set(info.date.toISOString(), info.isDisabled)
+        return ''
+      },
+    })
+    await waitForSettle()
+    const timeline = new TimelineModel(calendar.el)
+    for (const date of ['2026-01-05T01:00', '2026-01-06T01:00']) {
+      expect(disabled.get(date + ':00.000Z')).toBe(date === '2026-01-05T01:00')
+      await pointer.click(timeline.pointForDateTime(date))
+      await waitForSettle()
+    }
+    expect(select).toHaveBeenCalledOnce()
+    expect(select.mock.calls[0][0]).toMatchObject({ startStr: '2026-01-06T01:00:00Z', endStr: '2026-01-06T02:00:00Z' })
+  })
+})

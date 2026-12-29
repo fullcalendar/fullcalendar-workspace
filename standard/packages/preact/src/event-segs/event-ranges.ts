@@ -46,6 +46,7 @@ export function sliceEventStore(
   framing: DateValueRange | null,
   zone: TimeZone,
   nextDayThreshold?: Duration,
+  projectTimed?: (range: GenericRange) => GenericRange | null,
 ): { bg: EventRenderRange[], fg: EventRenderRange[] } {
   if (!framing?.range) {
     return { bg: [], fg: [] }
@@ -82,6 +83,12 @@ export function sliceEventStore(
     let ui = uiByDefId[def.defId]
     let { range: normalRange } = convertRange(getEventDates(def, instance), kind, zone) as GenericDates
 
+    if (!def.allDay && projectTimed) {
+      normalRange = projectTimed(normalRange)
+      if (!normalRange) {
+        continue
+      }
+    }
     if (!def.allDay && nextDayThreshold) {
       normalRange = computeVisibleDayRange(normalRange, nextDayThreshold) as GenericRange
     }

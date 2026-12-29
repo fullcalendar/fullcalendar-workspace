@@ -105,8 +105,9 @@ export function build(
     activeRange = intersectRanges(activeRange, currentInfo.range)
   }
 
-  activeRange = gen.adjustActiveRange(activeRange)
-  activeRange = shownValidRange ? intersectRanges(activeRange, validRange) : null
+  // A valid day owns all its hours, including those on the other side of midnight.
+  const days = activeRange && shownValidRange && intersectRanges(activeRange, validRange)
+  activeRange = days && gen.adjustActiveRange(days)
 
   // it's invalid if the originally requested date is not contained,
   // or if the range is completely outside of the valid range.
@@ -154,6 +155,9 @@ export function build(
     // pass a fallback (might be null) ^
   }
 
+  if (props.usesMinMaxTime && days && activeRange && (days.start !== activeRange.start || days.end !== activeRange.end)) {
+    dateProfile.activeDayRange = days
+  }
   dateProfileAnchors.set(dateProfile, anchor)
 
   return dateProfile
@@ -213,13 +217,13 @@ export function adjustActiveRange(gen: DateProfileGenerator, range: DateRange) {
 
   if (usesMinMaxTime) {
     // expand active range if slotMinTime is negative (why not when positive?)
-    if (asRoughDays(slotMinTime) < 0) {
+    if (start != null && asRoughDays(slotMinTime) < 0) {
       start = startOfDay(start) // necessary?
       start = dateEnv.add(start, slotMinTime)
     }
 
     // expand active range if slotMaxTime is beyond one day (why not when negative?)
-    if (asRoughDays(slotMaxTime) > 1) {
+    if (end != null && asRoughDays(slotMaxTime) > 1) {
       end = startOfDay(end) // necessary?
       end = addDays(end, -1)
       end = dateEnv.add(end, slotMaxTime)

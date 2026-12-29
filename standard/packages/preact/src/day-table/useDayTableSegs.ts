@@ -129,14 +129,13 @@ export function useNowIndicatorSegsByCol(
   nowDate: PlainMs,
   model: DayTableModel,
   dateProfile: DateProfile,
-  nextDayThreshold: Duration | null,
   isEnabled: boolean,
 ): TimeGridRange[][] {
   return useMemo(
     () => organizeSegsByCol(
-      isEnabled ? sliceDayTableNowIndicator(nowDate, model, dateProfile, nextDayThreshold) : null,
+      isEnabled ? sliceDayTableNowIndicator(nowDate, model, dateProfile) : null,
       model.colCount,
     ),
-    [isEnabled, nowDate, model, dateProfile, nextDayThreshold],
+    [isEnabled, nowDate, model, dateProfile],
   )
 }
