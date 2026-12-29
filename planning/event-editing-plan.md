@@ -1857,6 +1857,8 @@ Each has a proposed answer. "Reviewed" is what the third review said.
    Keep the event unchanged and fire no `eventChange`.
 7. **[D22](decisions/5-phases-1-to-4.html#D22), decided 2026-12-29 — A.** Keep the drag and
    resize classes. Fix B5 by comparing `CalendarApi` references in all six identity checks.
+   [Create a planning ticket](refactor-phasing.md#end-of-plan-ticket-checklist) for restructuring
+   after the last decision.
 
 Not a question any more: premium's patch of `setProp` stays. Replacing it with a plugin hook measured
 about 90 B more, and the second review agreed to keep it.

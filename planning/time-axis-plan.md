@@ -1933,7 +1933,8 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 ## End-of-plan ticket triage
 
 - **D14.** Should TimeGrid gray out the unused portion of a final row to signal that it
-  cannot be selected? Phase 2 leaves it blank. Revisit after the remaining decisions.
+  cannot be selected? Phase 2 leaves it blank. Record the outcome in the
+  [end-of-plan ticket checklist](refactor-phasing.md#end-of-plan-ticket-checklist).
 
 ## For a last look
 

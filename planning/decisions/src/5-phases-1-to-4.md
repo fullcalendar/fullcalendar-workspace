@@ -6,6 +6,8 @@
 
 ## Decisions for you
 
+**After the last decision**, review the [end-of-plan ticket checklist](../refactor-phasing.md#end-of-plan-ticket-checklist) and record the outcome for each follow-up.
+
 Use **Previous** and **Next** or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.
 
 The calendar examples illustrate the behavior under discussion. **Today** means FullCalendar 7.2.0. **The branch** means the refactor, including changes already made. **The review** refers to independent reviews of the plans. Bundle sizes are minified and gzipped.
@@ -632,7 +634,7 @@ A separate v7 regression places a 10:00 event 40 px too low when each row is 100
 
 **Decided 2026-12-29.** The time label can determine the row’s minimum height, so a half-height row can’t be guaranteed. Keep the normal scale and leave the unused portion blank. Events and selection highlights stop at 10:15 in this example. The lower half accepts no clicks, selections or drop targets.
 
-**For final triage.** Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.
+**[For final triage](../refactor-phasing.md#end-of-plan-ticket-checklist).** Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.
 
 :::
 
@@ -831,6 +833,8 @@ Review also uncovered state subtleties the proposed rewrite missed, including re
 ::: decided p3-drag-resize | Should Phase 3 also rewrite the drag and resize classes? | A. Fix the bugs in the existing classes.
 
 **Decided 2026-12-29.** Use the stable `CalendarApi` reference in all six calendar identity checks. Changing an option during a drag must keep a local drop local. Preserve the existing gesture handling, callback timing and animations. Revisit restructuring when a concrete feature needs it.
+
+**[End-of-plan follow-up](../refactor-phasing.md#end-of-plan-ticket-checklist).** Create a planning ticket for the broader rewrite even if there is no immediate need to implement it.
 
 :::
 

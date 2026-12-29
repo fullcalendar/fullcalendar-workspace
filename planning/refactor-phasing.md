@@ -160,6 +160,23 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
    in `EventDragging.ts` so option changes during a drag preserve calendar identity.
    [D22](decisions/5-phases-1-to-4.html#D22) defers the broader rewrite.
 
+## End-of-plan ticket checklist
+
+When the last open question in the [decision walkthrough](decisions/5-phases-1-to-4.html)
+is answered, work through this list before closing planning. Link each resulting ticket here
+and check off the item. If an optional ticket is declined, record why.
+
+- [ ] **[D22](decisions/5-phases-1-to-4.html#D22) — Create a planning ticket for drag and resize
+  restructuring.** Capture how a future feature such as keyboard dragging could reuse the logic
+  for proposing, validating and committing a change without a pointer. Include the existing
+  constraints on callback order, mirror animations, cancellation and cross-calendar transfers.
+  File the ticket at the end of planning even if no feature needs it yet. Phase 3 keeps the
+  existing classes and fixes calendar identity separately.
+- [ ] **[D14](decisions/5-phases-1-to-4.html#D14) — Decide whether to file a TimeGrid styling
+  ticket.** Consider shading the unused part of a full-height final row when closing time falls
+  inside it. For example, a 10:15 close leaves the bottom half of the 10:00–10:30 row blank.
+  Keep the agreed event and interaction cutoff regardless of styling.
+
 ## Notes
 
 - Two of the second pass's claims were checked by reading the code (the toolbar text, the `_unmount`

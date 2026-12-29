@@ -1178,7 +1178,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </details><section class="box decided">
 <p class="box-title"><span class="tag">Decided</span> How should TimeGrid handle a closing time partway through a row?</p>
 <p><strong>Answer: Keep the full row. Stop event bars and selections at <code>slotMaxTime</code>.</strong></p><p><strong>Decided 2026-12-29.</strong> The time label can determine the row’s minimum height, so a half-height row can’t be guaranteed. Keep the normal scale and leave the unused portion blank. Events and selection highlights stop at 10:15 in this example. The lower half accepts no clicks, selections or drop targets.</p>
-<p><strong>For final triage.</strong> Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.</p>
+<p><strong><a href="../refactor-phasing.md#end-of-plan-ticket-checklist">For final triage</a>.</strong> Consider graying out the unused area so it looks unavailable. Decide at the end of planning whether to file a styling ticket.</p>
 </section>
 
 </article>
@@ -1353,12 +1353,14 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </details><section class="box decided">
 <p class="box-title"><span class="tag">Decided</span> Should Phase 3 also rewrite the drag and resize classes?</p>
 <p><strong>Answer: A. Fix the bugs in the existing classes.</strong></p><p><strong>Decided 2026-12-29.</strong> Use the stable <code>CalendarApi</code> reference in all six calendar identity checks. Changing an option during a drag must keep a local drop local. Preserve the existing gesture handling, callback timing and animations. Revisit restructuring when a concrete feature needs it.</p>
+<p><strong><a href="../refactor-phasing.md#end-of-plan-ticket-checklist">End-of-plan follow-up</a>.</strong> Create a planning ticket for the broader rewrite even if there is no immediate need to implement it.</p>
 </section>
 
 </article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
-  <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.</p>
+  <p><strong>After the last decision</strong>, review the <a href="../refactor-phasing.md#end-of-plan-ticket-checklist">end-of-plan ticket checklist</a> and record the outcome for each follow-up.</p>
+<p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID and a choice letter, for example D18 A. Each answer goes here and in its plan.</p>
 <p>The calendar examples illustrate the behavior under discussion. <strong>Today</strong> means FullCalendar 7.2.0. <strong>The branch</strong> means the refactor, including changes already made. <strong>The review</strong> refers to independent reviews of the plans. Bundle sizes are minified and gzipped.</p>
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>
