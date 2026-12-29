@@ -329,7 +329,7 @@ With step 9 as it was drafted, the first row got worse: B stayed, so the catch-u
   request is out it can draw them sooner than navigation does (section 9, "While a request is
   out"). Question 5 for Adam.
 - Resources are not fetched again on a `timeZone` change, though a `resources` function is given the
-  zone and offset strings. Events are. Same on 7.2.0. Question 3 for Adam.
+  zone and offset strings. Events are. Same on 7.2.0. Deferred under D24.
 - The time-zone refetch reads the current view's options; every other fetch reads the root's. With
   `eventSourceSuccess` at the root (R) and in `views.dayGrid` (V): the first fetch runs R, a zone
   change runs V, navigation runs R again. Left as it is, so that this plan changes no answer's data.
@@ -2162,8 +2162,9 @@ What nobody but the author has looked at:
    Keep existing wrapper merges for outer `className` and `scopeClass` without extending them
    to every class hook. Preserve plugin defaults and the separate root-to-view joining rule.
    Document the behavior in the theme guides.
-3. **Should a `timeZone` change fetch resources again,** as it does events? A `resources` function is
-   told the zone. Not in this plan. Recommended: yes, as its own ticket, for sources that take a range.
+3. **[D24](decisions/5-phases-1-to-4.html#D24), decided 2026-12-29 — A.** Keep Phase 4’s
+   existing behavior on `timeZone` changes. [Create a future planning ticket](refactor-phasing.md#end-of-plan-ticket-checklist)
+   for automatic refetching of resource sources that take a date range.
 4. **After a failed fetch, should moving to dates inside those that failed ask again?** Today
    navigation doesn't (B10); only `refetchEvents()` does. Recommended: yes, for navigation and options
    alike, a `gotoDate` to the date in view included (step 8, 12 B). If no, step 8 is dropped and an

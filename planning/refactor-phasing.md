@@ -172,6 +172,11 @@ and check off the item. If an optional ticket is declined, record why.
   constraints on callback order, mirror animations, cancellation and cross-calendar transfers.
   File the ticket at the end of planning even if no feature needs it yet. Phase 3 keeps the
   existing classes and fixes calendar identity separately.
+- [ ] **[D24](decisions/5-phases-1-to-4.html#D24) — Create a planning ticket for refreshing
+  date-dependent resources on time-zone changes.** Cover a `resources` function with
+  `refetchResourcesOnNavigate: true` whose response depends on the zone or date offsets.
+  Check that changing `timeZone` refreshes rooms even when the displayed dates stay the same.
+  Leave static resources alone. This work is deferred beyond Phase 4.
 - [ ] **[D14](decisions/5-phases-1-to-4.html#D14) — Decide whether to file a TimeGrid styling
   ticket.** Consider shading the unused part of a full-height final row when closing time falls
   inside it. For example, a 10:15 close leaves the bottom half of the 10:00–10:30 row blank.

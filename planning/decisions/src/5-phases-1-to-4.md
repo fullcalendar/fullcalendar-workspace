@@ -874,15 +874,11 @@ A `resources` function that depends on the date range receives the time zone too
 
 This gap also showed up in Phase 4's randomized lifecycle tests as the only failing resource-freshness check after a `timeZone` change. It sits outside Phase 4's current scope and applies only to resource sources that take a date range (such as when `refetchResourcesOnNavigate` is enabled).
 
-::: open p4-timezone-resources | Should a time-zone change also refresh rooms for the visible dates? | A
+::: decided p4-timezone-resources | Should a time-zone change also refresh rooms for the visible dates? | A. Defer automatic resource refetching to a future planning ticket.
 
-[[A]] File a separate ticket to refresh date-dependent rooms
+**Decided 2026-12-29.** Phase 4 keeps the current behavior. Changing `timeZone` refetches events. Apps that also need fresh resources can call `refetchResources()`.
 
-The list catches up automatically. Servers may receive an extra request even when their answer stays the same.
-
-[[B]] Refresh events only
-
-Apps that need a different list have to call `refetchResources()` themselves.
+**[End-of-plan follow-up](../refactor-phasing.md#end-of-plan-ticket-checklist).** Create a ticket for automatically refetching date-dependent resources when the time zone changes.
 
 :::
 
