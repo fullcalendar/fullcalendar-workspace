@@ -25,9 +25,9 @@ export class OffscreenFragmentComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  // invoked BEFORE component removed from DOM
   ngOnDestroy() {
-    if (dummyContainer) {
+    // Angular may already have detached the host when destroying the view.
+    if (dummyContainer && this.element.nativeElement.parentNode === dummyContainer) {
       dummyContainer.removeChild(this.element.nativeElement)
     }
   }
