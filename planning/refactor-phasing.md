@@ -1,6 +1,51 @@
 # What to rearchitect next, around FullGrid (2026-12-23)
 
-Status: Phase 0 complete and reviewed. [Phase 1](event-placement-plan.md) complete and reviewed. Next is [Phase 4](data-lifecycle-plan.md). The detailed phase plans supersede the original proposals below.
+Status: Phases 0, 1, 4, 2 and 3 implemented and reviewed locally. The detailed phase plans
+and the 32 decisions supersede the original proposals below.
+
+## Final verification
+
+Opus 5.6 on high reasoning reviewed each phase. The last Phase 4 condition was coverage
+for firstDay shifts in both directions. Both tests passed on each renderer. The Phase 3
+recheck accepted the room-level overlap fix and the stationary-pointer drag case. The
+last Phase 2 recheck accepted the threshold, inverse groups and builder split at 92cedfd7d
+without conditions.
+
+| Targeted checks at 92cedfd7d | Passed | Skipped | Failed |
+| --- | ---: | ---: | ---: |
+| Standard, Preact | 637 | 13 | 0 |
+| Scheduler, Preact | 471 | 0 | 0 |
+| Standard, React | 650 | 0 | 0 |
+| Scheduler, React | 471 | 0 | 0 |
+| React lifecycle | 24 | 0 | 0 |
+
+The 13 skips are React Activity cases. All ran on React. Standard, Scheduler and React test
+packages passed TypeScript checks. These are targeted runs. Earlier runs in each plan overlap
+with these and are counted separately.
+
+Against the Phase 0 baseline, 186 of 187 DOM fixtures matched on each renderer.
+The overnight TimeGrid now titles January 17 as one day and adds the past class to
+its all-day event after midnight. The comparison reports this intentional difference
+on both renderers. All 43 render-hook count scenarios were unchanged. The harness
+suppressed ResizeObserver loop errors in 24 fixtures in both baseline and final runs.
+
+| Minified and gzipped global build | After Phase 0 | Final | Change |
+| --- | ---: | ---: | ---: |
+| Standard | 95,859 B | 97,077 B | +1,218 B |
+| Scheduler extension | 35,704 B | 37,475 B | +1,771 B |
+| Combined | 131,563 B | 134,552 B | +2,989 B |
+
+The shared build still uses official Preact compatibility helpers. Size work is tracked
+under D32. The more-link sweep remains on hold because it changes results for empty spans.
+The list-view optimization was dropped as decided. The larger layout and interaction
+rewrites remain separate.
+
+See [placement](event-placement-plan.md#implementation-results),
+[lifecycle](data-lifecycle-plan.md#implementation-results),
+[time axes](time-axis-plan.md#implementation-results) and
+[event editing](event-editing-plan.md#implementation-results) for the individual results.
+
+## Scope
 
 A second pass over the standard and premium code found twelve subsystems worth rearchitecting, and
 some smaller ones. Adam wants to do them, except where they would collide with FullGrid
@@ -57,8 +102,8 @@ steps that each pass both suites, a review of the result.
 
 ### Phase 0. Pin the bugs, and take the two small wins
 
-Chromium reproduced the following bugs. Keep these seven specs as `it.fails` until each
-owning phase fixes the behavior, then promote them to ordinary tests.
+Chromium reproduced the following bugs. The seven regression tests are now ordinary
+passing tests in their respective phases.
 
 - **Phase 4** — [Resource fetching](../premium/packages/vanilla-scheduler-tests/src/resource-data/refetch-on-navigate.ts).
   Navigate A → B → A before B answers. The late response displays B’s resources on A.
@@ -66,8 +111,7 @@ owning phase fixes the behavior, then promote them to ordinary tests.
   With half-hour rows ending at 10:15, a 10:00 event sits below its line and a selection ends at 10:30.
   [Timeline](../premium/packages/vanilla-scheduler-tests/src/time-slots/timeline.ts) draws two
   two-day slots but sizes the canvas for 1.5 with Tuesday hidden and daily snaps.
-  When promoting the test, verify all three assertions. The width failure currently stops the
-  test before it checks the Monday and Thursday slot dates and Thursday’s event position.
+  The test now checks the width, slot dates and event placement.
 - **Phase 3** — [Event fields](../standard/packages/vanilla-tests/src/event-api/set-prop.ts).
   Changing `class` leaves the old class in the DOM. Changing `allow` or `constraint` fails to block a drag.
 
@@ -135,8 +179,8 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
   In v7 Timeline counts visible days except for day multiples of seven. Add `slotPrecision` to
   Timeline and TimeGrid, preserving legacy automatic indicator behavior. In v8 remove the
   counting exception and `nowIndicatorSnap`.
-- `timeline-date-profile.ts` (695 lines) splits into option checks, the choice of intervals and
-  formats, and the slots themselves.
+- `slot-options.ts` resolves durations and validates them. `header-formats.ts` formats the rows.
+  `timeline-date-profile.ts` builds the slots from those values.
 - With it, the date-side leftovers: an empty active range (#7930), and MultiMonth's month profiles.
 
 ### Phase 3. Editing events (items 4, 3, then 7)

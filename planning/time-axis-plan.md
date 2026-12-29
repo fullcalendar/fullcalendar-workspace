@@ -1,12 +1,42 @@
 # The time axes, in slot units (2026-12-23)
 
-Status: phase 2 implementation plan. [Slot precision and day grouping](#slot-precision-and-day-grouping) decided 2026-12-28, after three reviews
+Status: implemented locally. See [implementation results](#implementation-results). [Slot precision and day grouping](#slot-precision-and-day-grouping) decided 2026-12-28, after three reviews
 ([time-axis-plan-review-1.md](time-axis-plan-review-1.md),
 [time-axis-plan-review-2.md](time-axis-plan-review-2.md),
 [time-axis-plan-review-3.md](time-axis-plan-review-3.md)). The third review's verdict is "ready with
 the changes listed", and they are applied below. Its statements about today were then run again on
 7.2.0: see "Run again on 7.2.0". Implementation and review notes follow. It is phase 2 of
 [refactor-phasing.md](refactor-phasing.md).
+
+## Implementation results
+
+- TimeGrid keeps the final slat full height and ends events, selections and hits at the
+  actual closing time. Day-valued bounds use the same wall-clock offsets everywhere.
+- Timeline groups visible days independently of snap duration. The v7 compatibility
+  exception keeps multiples of seven days on calendar intervals. Month fractions use
+  actual boundaries, with one division for a shared edge to preserve stacking.
+- The display policy applies to screen and print. Business hours and highlights retain
+  their boundaries. Inverse fills shrink at event edges and keep partial view edges.
+- MultiMonth builds month profiles independently of rendering. Empty active ranges
+  clear stale requests, emit equal endpoints and recover when valid days return.
+- D01 separates eligible days from the timed window. The fetch range covers both.
+  Extended hours on date axes are checked before rounding, including events crossing
+  either outer bound. At time precision only the drawing coordinates are projected.
+  The indicator uses the same scale and hooks keep actual times.
+- The first review checked 2,496 generated axes and 276,748 pointer samples in both
+  directions. Targeted checks after the first corrections passed on each renderer
+  (288 standard and 204 Scheduler). The second corrections passed 16 standard and
+  40 Scheduler checks on each, including a resize starting outside the visible page.
+  These runs overlap. The historical prototype counts below are separate from the
+  implementation checks. We did not repeat every historical random comparison at each step.
+- At final review, a start-only extension no longer changes whether the end passes the
+  next-day threshold. Mixed inverse backgrounds use one frame in either definition order.
+  All three checks failed on the prior build and passed on both renderers after the fix.
+- The three-part builder split was completed after the geometry work. A temporary old/new
+  comparison matched 3,000 generated profiles, 153,137 slots and 2,235 warnings. It compared
+  rendered header cells, including their text, instead of formatter object identity.
+  Cases included UTC and local time, DST transitions, hidden days, different week starts,
+  custom formats and different limits on the number of slots. The old copy was then removed.
 
 Scope: how Timeline and TimeGrid turn options into slots, where a date falls on them, which date a
 position means, what the snaps are, and how header cells span slots. Also two date-side leftovers:
@@ -1839,7 +1869,7 @@ order. Step 6a follows steps 2 and 6. Step 8 depends on phase 4, not on the othe
 ## Success
 
 - B1 to B6, B8 and B9 fixed as far as the answers below allow, each with a spec that failed before.
-  B7 fixed in step 8. B10 on record as `it.fails`.
+  B7 fixed in step 8. D01 supersedes the original B10 deferral.
 - With default options, no other DOM change in the snapshots, and no render-hook count higher outside the fixed calendars.
 - Every event coordinate and placement result equal to the bit on unchanged axes with default precision,
   in the comparisons against the real code.
@@ -1875,7 +1905,7 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 - **`date-display/datesSet.md`, `view-api/view-object.md`:** what `start`, `end`, `activeStart` and
   `activeEnd` are then.
 
-## Questions for Adam
+## Decisions
 
 ### D01 implementation step after the empty-range work
 
@@ -1941,17 +1971,12 @@ original deferral and the historical tables above.
 
 ## End-of-plan ticket triage
 
-- **D14.** Should TimeGrid gray out the unused portion of a final row to signal that it
-  cannot be selected? Phase 2 leaves it blank. Record the outcome in the
-  [end-of-plan ticket checklist](refactor-phasing.md#end-of-plan-ticket-checklist).
+- **D14.** Phase 2 leaves the unused portion of the final row blank. Optional shading
+  is filed in the [end-of-plan ticket checklist](refactor-phasing.md#end-of-plan-ticket-checklist).
 
-## For a last look
+## Implementation review
 
-The reviews predate the grouping, precision and B6 decisions. Recheck the date map and its inverse,
-the v7 timer behavior and month/year detail. Two earlier changes also postdate review, described under
-"What the third review changed":
-
-1. The framing's cut is taken only on an axis whose end was extended, with the mixed-unit case that
-   an unconditional cut gets wrong.
-2. B10's second form at the start of a week, month or year axis, which is today's behaviour, is left
-   alone, and shows on first slots that B3 and B4 bring back.
+The implementation review covered the v7 compatibility rules, month interpolation, grouping,
+slot boundaries, clipping, indicator timing and overnight hours. The D01 rules above replace
+the earlier proposal to leave B10 unchanged. Opus 5.6 on high reasoning accepted both
+the final corrections and the builder split at 92cedfd7d with no remaining conditions.
