@@ -1067,15 +1067,9 @@ The branch reads each event once to parse it and again to match it against futur
 
 This double read comes from `data-sources/reconcile.ts` in an earlier phase on the branch, which lets events keep their internal identity and `EventApi` instances across updated `events` arrays. Only an event input with a side-effecting or stateful getter can observe the difference.
 
-::: open x-events-read-twice | Should we change the array handling to guarantee one read? | A
+::: decided x-events-read-twice | Should we change the array handling to guarantee one read? | A. Keep the two reads.
 
-[[A]] Keep reading each event twice
-
-No known app depends on a getter that changes its answer between reads.
-
-[[B]] Read each event once
-
-Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.
+**Decided 2026-12-29.** Keep the existing event matching code. Ordinary event data behaves the same, and no known app relies on a getter changing its answer between reads.
 
 :::
 

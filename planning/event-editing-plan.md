@@ -599,7 +599,7 @@ Question 1.
   a getter can tell: a `title` getter that gives "A" and then "B" is the event "A" on 7.2.0 and "B"
   on the branch. The second read is the copy kept to match later arrays
   (`data-sources/reconcile.ts:57`), from an earlier phase. Found when the plan was run again on
-  7.2.0. Not here: it belongs with event sources. Nothing in this plan depends on it, and the specs
+  7.2.0. [D31](decisions/5-phases-1-to-4.html#D31) keeps the two reads. The specs
   that need one read use `addEvent`.
 - **An event created with an `allow` that isn't a function throws at its first drag:** "subjectAllow
   is not a function". `allow: false`, `0`, `''`, `'x'`, `1` and `true` were run, on the branch and on

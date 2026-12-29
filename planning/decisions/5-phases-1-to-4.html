@@ -471,7 +471,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (2)"><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (30)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Can app code move a locked meeting?</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (1)"><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (31)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Can app code move a locked meeting?</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -479,29 +479,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="x-events-read-twice" data-status="Open">
-  <span id="D31"></span><span id="reading-an-event-title-twice"></span><span id="an-events-array-is-read-twice"></span><span id="outside-the-plans"></span>
-  <noscript>
-
-    Open
-<a href="#x-preact10-switch">Next →</a>
-  </noscript>
-  <div class="phase"><a href="#D31">D31</a> · Outside the plans</div>
-  <h1 tabindex="-1"><a href="#x-events-read-twice">Reading an event title twice</a></h1>
-  <p>An app passes an <code>events</code> array with one meeting. Its <code>title</code> is a JavaScript getter, so reading it runs code. In this deliberately unusual example the first read returns “Draft” and the second returns “Final”. Which title appears depends on how often FullCalendar reads the object.</p>
-<figure class="example"><figcaption>One event · Its title getter returns Draft on the first read and Final on the second</figcaption><div class="panels"><div class="panel"><strong>A · Two reads</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">Final</span></div></div></div><div class="caption">A changing getter can change the title. Plain data renders identically.</div></div><div class="panel"><strong>B · One read</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">Draft</span></div></div></div><div class="caption">The title comes from the first read.</div></div></div></figure><p>The branch reads each event once to parse it and again to match it against future <code>events</code> arrays. That lets the calendar preserve event identity between updates. Ordinary data like <code>{ title: &#39;Review&#39; }</code> gives the same result either way.</p>
-<details><summary>Technical details and evidence</summary><p>This double read comes from <code>data-sources/reconcile.ts</code> in an earlier phase on the branch, which lets events keep their internal identity and <code>EventApi</code> instances across updated <code>events</code> arrays. Only an event input with a side-effecting or stateful getter can observe the difference.</p>
-</details><section class="box open">
-<p class="box-title">Should we change the array handling to guarantee one read?</p><div class="choice"><span class="letter">A</span><div><div class="choice-title"><strong>Keep reading each event twice</strong><span class="choice-tag">Recommended</span></div><p>No known app depends on a getter that changes its answer between reads.</p></div></div>
-<div class="choice"><span class="letter">B</span><div><div class="choice-title"><strong>Read each event once</strong></div><p>Restore 7.2.0 behavior for changing getters. This requires changing the code that matches events across updates.</p></div></div>
-</section>
-<p class="reply">Reply in chat with D31 and your choice letter. Paging leaves the decision open.</p>
-</article>
-
 <article id="x-preact10-switch" data-status="Open">
-  <span id="D32"></span><span id="preact-10-code-in-the-vanilla-download"></span><span id="preact-10-code-in-the-vanilla-bundle"></span>
+  <span id="D32"></span><span id="preact-10-code-in-the-vanilla-download"></span><span id="preact-10-code-in-the-vanilla-bundle"></span><span id="outside-the-plans"></span>
   <noscript>
-<a href="#x-events-read-twice">← Previous</a>
+
     Open
 <a href="#p2-edge-hours">Review recorded decisions</a>
   </noscript>
@@ -1337,7 +1318,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#x-setoption-undefined">← Previous</a>
     Decided
-
+<a href="#x-events-read-twice">Next →</a>
   </noscript>
   <div class="phase"><a href="#D30">D30</a> · Outside the plans</div>
   <h1 tabindex="-1"><a href="#x-proto-resource">When a room ID is also a JavaScript property</a></h1>
@@ -1358,6 +1339,25 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="x-events-read-twice" data-status="Decided">
+  <span id="D31"></span><span id="reading-an-event-title-twice"></span><span id="an-events-array-is-read-twice"></span>
+  <noscript>
+<a href="#x-proto-resource">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase"><a href="#D31">D31</a> · Outside the plans</div>
+  <h1 tabindex="-1"><a href="#x-events-read-twice">Reading an event title twice</a></h1>
+  <p>An app passes an <code>events</code> array with one meeting. Its <code>title</code> is a JavaScript getter, so reading it runs code. In this deliberately unusual example the first read returns “Draft” and the second returns “Final”. Which title appears depends on how often FullCalendar reads the object.</p>
+<figure class="example"><figcaption>One event · Its title getter returns Draft on the first read and Final on the second</figcaption><div class="panels"><div class="panel"><strong>A · Two reads</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">Final</span></div></div></div><div class="caption">A changing getter can change the title. Plain data renders identically.</div></div><div class="panel"><strong>B · One read</strong><div class="view"><div class="days"><div class="day"><b>Mon 5</b><span class="bar">Draft</span></div></div></div><div class="caption">The title comes from the first read.</div></div></div></figure><p>The branch reads each event once to parse it and again to match it against future <code>events</code> arrays. That lets the calendar preserve event identity between updates. Ordinary data like <code>{ title: &#39;Review&#39; }</code> gives the same result either way.</p>
+<details><summary>Technical details and evidence</summary><p>This double read comes from <code>data-sources/reconcile.ts</code> in an earlier phase on the branch, which lets events keep their internal identity and <code>EventApi</code> instances across updated <code>events</code> arrays. Only an event input with a side-effecting or stateful getter can observe the difference.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> Should we change the array handling to guarantee one read?</p>
+<p><strong>Answer: A. Keep the two reads.</strong></p><p><strong>Decided 2026-12-29.</strong> Keep the existing event matching code. Ordinary event data behaves the same, and no known app relies on a getter changing its answer between reads.</p>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p><strong>After the last decision</strong>, review the <a href="../refactor-phasing.md#end-of-plan-ticket-checklist">end-of-plan ticket checklist</a> and record the outcome for each follow-up.</p>
@@ -1370,7 +1370,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
 <h4><a href="#p3-api-moves-locked">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
-<h4><a href="#x-events-read-twice">Outside the plans</a></h4><p>Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up. None was a deliberate decision.</p>
+<h4><a href="#x-preact10-switch">Outside the plans</a></h4><p>Places where earlier work on the branch already differs from 7.2.0, or adds bytes, outside the four plans. Re-checking the plans on 7.2.0 turned these up. None was a deliberate decision.</p>
 
   <h4>Earlier decision records</h4>
   <ul><li><a href="1-data-model.html">Data model and change detection</a></li><li><a href="2-event-dates-and-time-zones.html">Event dates and time zones</a></li><li><a href="3-recurrence.html">Recurrence: rrule and iCalendar</a></li><li><a href="4-daylight-saving.html">Daylight saving</a></li></ul>
