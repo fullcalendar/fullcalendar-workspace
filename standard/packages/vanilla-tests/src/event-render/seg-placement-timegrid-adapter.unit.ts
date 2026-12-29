@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { createDuration } from '../../../preact/src/datelib/duration'
+import type { PlainMs } from '../../../preact/src/datelib/marker'
+import type { DateProfile } from '../../../preact/src/date-profile/DateProfileGenerator'
 import {
+  computeFgSegVerticals,
   buildTimeGridSegPlacements,
   type TimeGridEventSeg,
   type TimeGridSegPlacementResult,
@@ -391,3 +395,74 @@ function issue7879Fixture(): AdapterFixture {
     (right[2] - right[1]) - (left[2] - left[1]),
   ))
 }
+
+function geometry(result: TimeGridSegPlacementResult) {
+  return result.placements.map((p) => [
+    placementId(p), p.levelCoord, p.thickness, p.stackDepth, Boolean(p.stackForward),
+  ])
+}
+
+describe('TimeGrid collision groups', () => {
+  it('widens through a skipped level until the nearest deeper collision', () => {
+    const { segs, verticals } = buildFixture([
+      ['A', 5, 6], ['B', 2, 6], ['C', 6, 7], ['D', 3, 7], ['E', 5, 6],
+    ])
+    expect(geometry(buildTimeGridSegPlacements(segs, verticals, true))).toEqual([
+      ['B', 0.25, 0.25, 1, true], ['D', 0.5, 0.25, 2, true],
+      ['A', 0, 0.25, 0, true], ['E', 0.75, 0.25, 3, false], ['C', 0, 0.5, 0, true],
+    ])
+  })
+
+  it.each([false, true])('keeps groups separate when the only bridge is hidden (strict %s)', (strict) => {
+    const { segs, verticals } = buildFixture([
+      ['A', 0, 2], ['B', 0, 2], ['C', 0, 2], ['D', 4, 6], ['E', 4, 6], ['bridge', 1, 5],
+    ])
+    const result = buildTimeGridSegPlacements(segs, verticals, strict, 3)
+    expect(result.hiddenGroups[0].key).toBe('bridge')
+    expect(geometry(result).slice(-2)).toEqual([['D', 0, 0.5, 0, true], ['E', 0.5, 0.5, 1, false]])
+  })
+
+  it('connects out-of-order events through a later bridge', () => {
+    const { segs, verticals } = buildFixture([['A', 0, 2], ['B', 4, 6], ['C', 1, 5]])
+    expect(geometry(buildTimeGridSegPlacements(segs, verticals, false, Infinity))).toEqual([
+      ['A', 0, 0.5, 0, true], ['C', 0.5, 0.5, 1, false], ['B', 0, 0.5, 0, true],
+    ])
+  })
+
+  it('uses thirds throughout a strictly ordered chain', () => {
+    const { segs, verticals } = buildFixture([['A', 0, 2], ['B', 1, 3], ['C', 2, 4]])
+    expect(geometry(buildTimeGridSegPlacements(segs, verticals, true))).toEqual([
+      ['A', 0, 1 / 3, 0, true], ['B', 1 / 3, 1 / 3, 1, true], ['C', 2 / 3, 1 / 3, 2, false],
+    ])
+  })
+
+  it('counts collisions created by the event minimum height', () => {
+    const segs = [makeSeg('A'), makeSeg('B')].map((seg, i) => ({
+      ...seg, startDate: (i * 60000) as PlainMs, endDate: ((i + 1) * 60000) as PlainMs,
+    }))
+    const profile = { slotMinTime: createDuration(0), slotMaxTime: createDuration({ hours: 1 }) } as DateProfile
+    const verticals = computeFgSegVerticals(segs, profile, 0 as PlainMs, 2, 30, 10, 12)
+    expect(geometry(buildTimeGridSegPlacements(segs, verticals))).toEqual([
+      ['A', 0, 0.5, 0, true], ['B', 0.5, 0.5, 1, false],
+    ])
+  })
+
+  it.each([false, true])('preserves current widths around an empty span (strict %s)', (strict) => {
+    const { segs, verticals } = buildFixture([
+      ['A', 0, 0], ['B', 0, 180], ['C', 120, 360], ['D', 0, 60], ['E', 240, 360], ['F', 240, 360],
+    ])
+    expect(geometry(buildTimeGridSegPlacements(segs, verticals, strict))).toEqual([
+      ['A', 0, 1, 0, false], ['B', 0, 0.5, 0, true], ['D', 0.5, 0.5, 1, false],
+      ['C', 0, 1 / 3, 0, true], ['E', 1 / 3, 1 / 3, 1, true], ['F', 2 / 3, 1 / 3, 2, false],
+    ])
+  })
+
+  it.each([
+    [180, 0, ['B', 'A']], [0, 180, ['B', 'A']], [0, 0, ['B', 'A']],
+  ] as const)('preserves current hidden group order for heights %i and %i', (a, b, keys) => {
+    const { segs, verticals } = buildFixture([['A', 0, a], ['B', 0, b]])
+    const result = buildTimeGridSegPlacements(segs, verticals, false, 0)
+    expect(result.placements).toEqual([])
+    expect(result.hiddenGroups.map((group) => group.key)).toEqual(keys)
+  })
+})

@@ -366,7 +366,7 @@ describe('Timeline production placement adapter', () => {
       'hidden-a',
       'hidden-b',
     ])
-    expect(beforeLinkMeasurement.contentHeight).toBe(20)
+    expect(beforeLinkMeasurement).toMatchObject({ contentHeight: 20, isSettled: true })
 
     const moreLinkKey = beforeLinkMeasurement.moreLinks[0].key
     expect(place(
@@ -375,7 +375,7 @@ describe('Timeline production placement adapter', () => {
       new Map([[moreLinkKey, 12]]),
       false,
       1,
-    ).contentHeight).toBe(32)
+    )).toMatchObject({ contentHeight: 32, isSettled: true })
     expect(place(
       sourceSegs,
       heights,

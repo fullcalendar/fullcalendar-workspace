@@ -606,3 +606,58 @@ function auditCoverage(
     expect(cursor).toBe(source.end)
   }
 }
+
+describe('placement work order', () => {
+  it('prunes in queue order and recomputes tops after each removal', () => {
+    const sources = segs([['A', 1, 3], ['B', 0, 3], ['C', 0, 2]])
+    const heights = new Map([['A:1', 5], ['B:0', 5], ['C:0', 25], ['C:0:0:slice', 35]])
+    const layout = buildPixelLimitedLayout(sources, false, true, heights, 25, 8, 5)
+    expect(layout.sliceCoords).toEqual(new Map([['A:1', 0], ['B:0', 5]]))
+    expect(projectSlices(layout.hiddenSlices)).toEqual(expect.arrayContaining([['C', 0, 1], ['C', 1, 2]]))
+    expect(layout.hiddenSlices).toHaveLength(2)
+    expect(layout.renderSlices.map(getSliceKey)).toEqual(expect.arrayContaining(['C:0', 'C:0:0:slice']))
+  })
+
+  function placeWithLink(specs: [string, number, number][]) {
+    const { segLevels, excludedSegs } = buildSegLevels(segs(specs), false, 2)
+    return placeExtraSlicesInLevels(
+      convertSegLevelsToWholeSlices(segLevels), convertSegsToWholeSlices(excludedSegs),
+      false, true, findFinalLevel,
+    ).sliceLevels.map(projectSlices)
+  }
+
+  it('gives the free flank to C before processing D in non-strict order', () => {
+    expect(placeWithLink([['A', 1, 2], ['B', 1, 3], ['C', 1, 3], ['D', 1, 3]])).toEqual([
+      [['A', 1, 2], ['C', 2, 3]], [],
+    ])
+  })
+
+  it('reserves link space before placing the next extra', () => {
+    expect(placeWithLink([['A', 0, 1], ['B', 0, 2], ['C', 0, 1], ['D', 0, 2]])).toEqual([
+      [['A', 0, 1], ['B', 1, 2]], [['D', 1, 2]],
+    ])
+  })
+
+  it('moves a flank to the first free level when a link displaces its event', () => {
+    expect(placeWithLink([['A', 0, 2], ['B', 1, 3], ['C', 1, 2]])[0]).toContainEqual(['B', 2, 3])
+  })
+
+  it('reserves the uncovered parts of a span from left to right', () => {
+    const [base, ...extras] = segs([['A', 0, 5], ['B', 1, 2], ['C', 3, 4], ['D', 0, 5]])
+    const calls: number[][] = []
+    placeExtraSlicesInLevels(
+      convertSegLevelsToWholeSlices([[base]]), convertSegsToWholeSlices(extras), false, false,
+      ({ start, end }) => {
+        calls.push([start, end])
+        return 1
+      },
+    )
+    expect(calls).toEqual([[1, 2], [3, 4], [0, 1], [2, 3], [4, 5]])
+  })
+
+  it('groups without reordering the caller’s slices', () => {
+    const slices = Object.freeze(convertSegsToWholeSlices(segs([['A', 2, 3], ['B', 0, 1]])))
+    expect(groupLaterallyIntersecting(slices).map((group) => group.start)).toEqual([0, 2])
+    expect(projectSlices(slices)).toEqual([['A', 2, 3], ['B', 0, 1]])
+  })
+})

@@ -517,3 +517,20 @@ function segIds(segs: DayGridEventSeg[]): string[] {
 function segId(seg: DayGridEventSeg): string {
   return seg.eventRange.instance.instanceId
 }
+
+it('keeps a recut slice mounted under its start key as its measured height changes', () => {
+  const a = makeSeg('A', 2, 7)
+  const x = makeSeg('X', 0, 3)
+  const y = makeSeg('Y', 1, 2)
+  for (const height of [10, 35]) {
+    for (const cut of [false, true]) {
+      const layout = layoutLevelRow(cut ? [a, y, x] : [a, x], 7, 1, undefined, {
+        heights: { 'X:0:0:slice': height },
+      })
+      const slices = layout.columns[0].renderSlices
+      expect(slices.map(getSliceKey)).toEqual(['X:0:0:slice'])
+      expect(slices[0].end).toBe(cut ? 1 : 2)
+      expect(layout.columns[0].contentHeight).toBe(height)
+    }
+  }
+})

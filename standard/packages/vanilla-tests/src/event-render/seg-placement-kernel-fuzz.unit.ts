@@ -24,7 +24,7 @@ describe('pure positioning kernel fuzzing', () => {
       const maxLevels = 1 + seed % 3
       const strict = seed % 2 === 0
       const slicing = seed % 3 !== 0
-      const tax = seed % 2 === 1
+      const tax = seed % 4 < 2
       const built = buildSegLevels(sources, strict, maxLevels)
       invariant(
         built.excludedSegs.every((seg, i) =>
@@ -84,8 +84,8 @@ describe('pure positioning kernel fuzzing', () => {
       const label = JSON.stringify({ seed, maxPixels, moreLinkHeight, frontier, strict, slicing })
 
       auditGroups(groupLaterallyIntersecting(layout.hiddenSlices), label)
-      auditPixelPlacement(layout, heights, maxPixels, moreLinkHeight, label)
-      auditAccountability(sources, layout, label)
+      auditPixelPlacement(layout, heights, maxPixels, moreLinkHeight, strict, label)
+      auditCoverage(sources, [visibleSlices(layout)], layout.hiddenSlices, label)
       auditRenderSet(layout, heights, label)
 
       const rerun = buildPixelLimitedLayout(
@@ -135,7 +135,7 @@ describe('pure positioning kernel fuzzing', () => {
       )
       const label = JSON.stringify({ seed, maxPixels, moreLinkHeight })
 
-      auditPixelPlacement(layout, heights, maxPixels, moreLinkHeight, label)
+      auditPixelPlacement(layout, heights, maxPixels, moreLinkHeight, strict, label)
       auditGroups(groupLaterallyIntersecting(layout.hiddenSlices), label)
       auditRenderSet(layout, heights, label)
 
@@ -365,6 +365,7 @@ function auditPixelPlacement(
   heights: ReadonlyMap<string, number>,
   maxPixels: number,
   moreLinkHeight: number,
+  strict: boolean,
   label: string,
 ): void {
   const moreLinkEventMax = Math.max(0, maxPixels - moreLinkHeight)
@@ -398,6 +399,9 @@ function auditPixelPlacement(
       const leftTop = layout.sliceCoords.get(getSliceKey(left))!
       const leftBottom = leftTop + heights.get(getSliceKey(left))!
       const rightTop = layout.sliceCoords.get(getSliceKey(right))!
+      if (strict && left.sourceSeg.orderIndex < right.sourceSeg.orderIndex) {
+        invariant(leftBottom <= rightTop + GEOMETRY_TOLERANCE, 'strict pixel order inverted', label)
+      }
       const rightBottom = rightTop + heights.get(getSliceKey(right))!
       invariant(
         leftBottom <= rightTop + GEOMETRY_TOLERANCE ||
@@ -406,29 +410,6 @@ function auditPixelPlacement(
         label,
       )
     }
-  }
-}
-
-/** Every source is visible, hidden behind a link, or both. */
-function auditAccountability(
-  sources: readonly TestSeg[],
-  layout: {
-    renderSlices: Slice<TestSeg>[]
-    hiddenSlices: Slice<TestSeg>[]
-    sliceCoords: ReadonlyMap<string, number>
-  },
-  label: string,
-): void {
-  const accounted = new Set<TestSeg>()
-  for (const slice of visibleSlices(layout)) {
-    accounted.add(slice.sourceSeg)
-  }
-  for (const slice of layout.hiddenSlices) {
-    accounted.add(slice.sourceSeg)
-  }
-
-  for (const source of sources) {
-    invariant(accounted.has(source), `${source.key} disappeared`, label)
   }
 }
 

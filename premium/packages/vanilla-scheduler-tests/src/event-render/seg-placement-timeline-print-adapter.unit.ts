@@ -6,6 +6,7 @@ import {
   groupLaterallyIntersecting,
 } from '@fullcalendar/preact/protected-api'
 import {
+  TimelinePrintHeights,
   buildTimelinePrintLayout,
   buildTimelinePrintPlan,
 } from '../../../preact-scheduler/src/timeline/print-adapter'
@@ -312,3 +313,20 @@ function makeSeg(
     },
   } as unknown as TimelineEventSeg // only the fields that placement reads
 }
+
+it('retains print event heights across band moves but forgets removed links', () => {
+  const heights = new TimelinePrintHeights(() => {})
+  const event = heights.segHeightRefMap.createRef('a')
+  const link = heights.moreLinkHeightRefMap.createRef('link')
+  event(35)
+  link(15)
+  event(null)
+  link(null)
+
+  const plan = buildTimelinePrintPlan(
+    [makeTimedSeg('a', 0, MS_PER_HOUR)], EMPTY_DATE_ENV, uniformTimedProfile(1), 60, undefined, false,
+  )
+  expect(heights.segHeightRefMap.current.get('a')).toBe(35)
+  expect(heights.buildLayout(plan).eventBands[0].thickness).toBe(35)
+  expect(heights.moreLinkHeightRefMap.current.has('link')).toBe(false)
+})
