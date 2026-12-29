@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { DayGridModel } from '../lib/models/day-grid'
 import { initCalendar } from '../lib/calendar'
 import { waitForSettle } from '../lib/settle'
 import { getRenderedEventTitles } from '../lib/event-sources'
@@ -74,4 +75,45 @@ describe('EventApi.setProp', () => {
 
     expect(calendar.getEventById('1')!.extendedProps).toEqual({ a: 1, b: 2 })
   })
+})
+
+describe('setProp updates parsed event fields', () => {
+  it.fails('replaces the event class in the DOM', async () => {
+    const calendar = initCalendar({
+      initialDate: '2026-01-05',
+      events: [{ id: 'a', start: '2026-01-05', class: 'original' }],
+    })
+    await waitForSettle()
+    expect(getEventEls(calendar.el, 'a')[0].classList.contains('original')).toBe(true)
+    calendar.getEventById('a')!.setProp('class', 'updated')
+    await waitForSettle()
+    const classes = getEventEls(calendar.el, 'a')[0].classList
+    expect(classes.contains('updated')).toBe(true)
+    expect(classes.contains('original')).toBe(false)
+  })
+
+  for (const field of ['allow', 'constraint']) {
+    it.fails(`enforces a new ${field} on the next drag`, async () => {
+      const eventDrop = vi.fn()
+      const eventDragStart = vi.fn()
+      const calendar = initCalendar({
+        initialView: 'dayGridWeek',
+        initialDate: '2026-01-05',
+        editable: true,
+        events: [{ id: 'a', start: '2026-01-05' }],
+        eventDragStart,
+        eventDrop,
+      })
+      const allow = vi.fn(() => false)
+      calendar.getEventById('a')!.setProp(field, field === 'allow' ? allow : { start: '2026-01-05', end: '2026-01-06' })
+      await waitForSettle()
+
+      await new DayGridModel(calendar.el).dragEvent('a', '2026-01-05', '2026-01-06')
+      expect(eventDragStart).toHaveBeenCalledOnce()
+      expect(eventDrop).not.toHaveBeenCalled()
+      if (field === 'allow') {
+        expect(allow).toHaveBeenCalled()
+      }
+    })
+  }
 })

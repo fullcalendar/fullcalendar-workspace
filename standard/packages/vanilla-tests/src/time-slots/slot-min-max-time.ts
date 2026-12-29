@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { TimeGridModel } from '../lib/models/time-grid'
 import { initCalendar } from '../lib/calendar'
 import { getMajorSlotLabelTexts } from '../lib/models/slots'
 import { waitForSettle } from '../lib/settle'
@@ -42,5 +43,37 @@ describe('slotMaxTime', () => {
     await waitForSettle()
 
     expect(getMajorSlotLabelTexts(calendar.el).at(-1)).toBe(label)
+  })
+})
+
+describe('closing halfway through the last TimeGrid slot', () => {
+  const options = {
+    initialView: 'timeGridDay',
+    initialDate: '2026-01-05',
+    slotMinTime: '09:00',
+    slotMaxTime: '10:15',
+    slotDuration: '00:30',
+    height: 'auto',
+  }
+
+  it.fails('aligns a 10:00 event with the start of the last row', async () => {
+    const calendar = initCalendar({
+      ...options,
+      events: [{ start: '2026-01-05T10:00', end: '2026-01-05T10:30' }],
+    })
+    await waitForSettle()
+    const grid = new TimeGridModel(calendar.el)
+    const row = grid.getSlotLanes()[2].getBoundingClientRect()
+    const event = grid.getEventEls()[0].getBoundingClientRect()
+    expect(Math.abs(event.top - row.top)).toBeLessThan(2)
+  })
+
+  it.fails('ends a selection in the last row at closing time', async () => {
+    const select = vi.fn()
+    const calendar = initCalendar({ ...options, selectable: true, select })
+    await waitForSettle()
+    await new TimeGridModel(calendar.el).clickDateTime('2026-01-05T10:05')
+    expect(select).toHaveBeenCalledOnce()
+    expect(select.mock.calls[0][0].endStr).toBe('2026-01-05T10:15:00Z')
   })
 })

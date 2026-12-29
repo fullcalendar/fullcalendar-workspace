@@ -724,3 +724,25 @@ describe('timeline time slots', () => {
     })
   })
 })
+
+// #6925. With Tuesday hidden, Monday and Wednesday share the first slot.
+it.fails('places Thursday at the second two-day slot after a hidden Tuesday', async () => {
+  const calendar = initCalendar({
+    initialView: 'timeline',
+    initialDate: '2026-01-05',
+    duration: { days: 4 },
+    hiddenDays: [2],
+    slotDuration: { days: 2 },
+    snapDuration: { days: 1 },
+    events: [{ start: '2026-01-08' }],
+  })
+  await waitForSettle()
+
+  const lanes = getSlotLanes(calendar.el)
+  expect(lanes).toHaveLength(2)
+  const scroller = getHorizontalScroller(lanes[0])
+  expect(scroller.scrollWidth).toBe(scroller.clientWidth)
+  expect(getSlotDates(calendar.el)).toEqual(['2026-01-05', '2026-01-08'])
+  const event = getEventEls(calendar.el)[0].getBoundingClientRect()
+  expect(Math.abs(event.left - getSlotEdgeX(calendar.el, 1))).toBeLessThan(2)
+})

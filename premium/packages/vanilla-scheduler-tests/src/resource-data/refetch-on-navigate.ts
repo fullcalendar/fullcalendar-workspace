@@ -292,3 +292,22 @@ describe('refetchResourcesOnNavigate', () => {
     })
   })
 })
+
+it.fails('ignores a late resource response after navigating back to the original week', async () => {
+  const held = createHeldFetch((call) => [{ id: 'room', title: call === 2 ? 'Week B' : 'Week A' }])
+  const calendar = initCalendar({
+    initialView: 'resourceTimelineWeek',
+    initialDate: '2026-01-05',
+    refetchResourcesOnNavigate: true,
+    resources: held.fetch,
+  })
+  await held.release(1)
+  expect(getTimelineResourceTitles(calendar.el)).toEqual(['Week A'])
+
+  calendar.next()
+  await waitForSettle()
+  calendar.prev()
+  await waitForSettle()
+  await held.release(2)
+  expect(getTimelineResourceTitles(calendar.el)).toEqual(['Week A'])
+})
