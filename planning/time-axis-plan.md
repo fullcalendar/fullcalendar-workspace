@@ -1247,8 +1247,12 @@ The toolbar's three probes (`toolbar/toolbar-props.ts:17`) go through the same l
 | premium's `resource-filtering.ts`, from three views | no event is in range |
 | the store's midnight probe (`CalendarStore.ts:571`) | installs the new profile. Its guard exists only because views couldn't render one. `visible-range/date-profile-locks.ts:289` pins the old profile staying, and is rewritten. |
 
-The view draws its days, all disabled. (c) is left as an error, with a message that says a
-`visibleRange` of only hidden days has no days to show. See question 7.
+In (a) and (b) the view draws its days, all disabled. In (c) every requested date is hidden.
+Throw a configuration error before passing a null range to `trimHiddenDays`. For
+[D16](decisions/5-phases-1-to-4.html#D16), test a weekend-only `visibleRange` with
+`weekends: false` and assert the message below.
+
+> Every day in visibleRange is hidden. Check weekends and hiddenDays.
 
 **Who does what, with phase 4.** When the dates come back through navigation, the reducers fetch.
 When they come back through `setOption('validRange', …)` or a reset of the options, today they don't:
@@ -1913,9 +1917,11 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
    Test a Monday-first week of January 5–11, 2026 with only the weekend valid and weekends hidden.
    Expect five disabled weekdays and both endpoints at midnight on January 5.
 
+7. **All dates in `visibleRange` hidden (D16).** Keep throwing. Name the conflicting
+   `visibleRange`, `weekends` and `hiddenDays` options in the message.
+
 ### Remaining recommendations from the review
 
-7. **A `visibleRange` of only hidden days stays an error,** with a message that says so.
 8. **B9: a bound with a `days` part is a time of day,** so `slotMinTime: { days: 0.5 }` is noon. The
    option getters and a custom view's `info.dateProfile` still return the bound as written. Phase 1's
    plan asks the same (its question 2).

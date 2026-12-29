@@ -451,7 +451,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (17)"><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (15)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (16)"><option value="p2-7930-order">D17 · Getting events back after dates become valid</option><option value="p3-api-moves-locked">D18 · Moving a locked event through the API</option><option value="p3-unloaded-resource">D19 · Dragging an event before its room has loaded</option><option value="p3-no-resource-view">D20 · Selecting time over a meeting with a room</option><option value="p3-setprop-warning">D21 · A warning that sends developers to the wrong method</option><option value="p3-drag-resize">D22 · How much drag and resize code to change</option><option value="p4-theme-props">D23 · When a theme loses styles after an option change</option><option value="p4-timezone-resources">D24 · Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">D25 · Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">D26 · When an app error leaves the calendar loading forever</option><option value="x-edge-starts">D27 · A meeting disappears when you go back one day</option><option value="x-negative-part-day">D28 · A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">D29 · Clearing an option with undefined</option><option value="x-proto-resource">D30 · When a room ID is also a JavaScript property</option><option value="x-events-read-twice">D31 · Reading an event title twice</option><option value="x-preact10-switch">D32 · Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (16)"><option value="p2-edge-hours">D01 · Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">D02 · Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">D03 · Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">D04 · Phase 3: a field given as null or undefined</option><option value="p4-views-join">D05 · Phase 4: does views keep joining?</option><option value="p4-failed-fetch">D06 · Phase 4: asking again after a failed fetch</option><option value="p1-list-view">D07 · The list view step</option><option value="p1-hidden-order">D08 · A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">D09 · A test of DOM that nobody sees</option><option value="p1-zero-height">D10 · A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">D11 · A slot that sticks out of the view</option><option value="p2-shared-slot">D12 · A hidden day inside a slot of several days</option><option value="p2-month-slots">D13 · Why August 31 can land in September</option><option value="p2-last-slot-click">D14 · A calendar that closes halfway through a row</option><option value="p2-no-valid-date">D15 · What an empty week reports to the app</option><option value="p2-visible-range-hidden">D16 · When the app hides every date it asks to show</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -459,33 +459,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="p2-visible-range-hidden" data-status="Open">
-  <span id="D16"></span><span id="when-the-app-hides-every-date-it-asks-to-show"></span><span id="a-visiblerange-of-only-hidden-days"></span><span id="phase-2-the-time-axis"></span>
-  <noscript>
-
-    Open
-<a href="#p2-7930-order">Next →</a>
-  </noscript>
-  <div class="phase"><a href="#D16">D16</a> · Phase 2 · the time axis</div>
-  <h1 tabindex="-1"><a href="#p2-visible-range-hidden">When the app hides every date it asks to show</a></h1>
-  <p>The app requests a weekend view for January 10–11 and also sets <code>weekends: false</code>. FullCalendar 7.2.0 crashes inside the code that removes hidden days. The error gives the developer little clue which options conflict.</p>
-<figure class="example"><figcaption>January 2026 · The app requests only the weekend</figcaption><div class="panels"><div class="panel"><strong>Requested dates</strong><div class="view"><div class="days"><div class="day"><b>Sat 10</b></div><div class="day"><b>Sun 11</b></div></div></div><div class="caption">The end date, Monday the 12th, is exclusive.</div></div><div class="panel"><strong>After hiding weekends</strong><div class="view"><div class="output">0 columns</div></div><div class="caption">There is no weekday left to draw, even as a disabled column.</div></div></div></figure><p><code>visibleRange</code> determines <strong>which columns exist</strong>. By contrast, <code>validRange</code> limits which dates can be used. If only the allowed dates are hidden, the calendar can still draw disabled weekdays. Here there are no columns at all.</p>
-<details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>Two-day weekend view</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">visibleRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-10'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-12'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
-<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weekends</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
-<p>The current error occurs when <code>trimHiddenDays</code> receives <code>null</code>.</p>
-</details><section class="box open">
-<p class="box-title">How should the calendar handle this configuration?</p><p class="recommend"><strong>Recommendation</strong> Keep throwing and explain which options conflict.</p><ul>
-<li><strong>Report a configuration error.</strong> For example, “Every day in visibleRange is hidden. Check weekends and hiddenDays.” Developers get a direct fix.</li>
-<li><strong>Render an empty view.</strong> A dynamically chosen range can land on a weekend without throwing. Every layout would need to handle zero visible days.</li>
-</ul>
-</section>
-<p class="reply">Reply in chat with D16 and your choice. Paging leaves the decision open.</p>
-</article>
-
 <article id="p2-7930-order" data-status="Open">
-  <span id="D17"></span><span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span>
+  <span id="D17"></span><span id="getting-events-back-after-dates-become-valid"></span><span id="7930-waits-for-phase-4"></span><span id="phase-2-the-time-axis"></span>
   <noscript>
-<a href="#p2-visible-range-hidden">← Previous</a>
+
     Open
 <a href="#p3-api-moves-locked">Next →</a>
   </noscript>
@@ -1345,7 +1322,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#p2-last-slot-click">← Previous</a>
     Decided
-
+<a href="#p2-visible-range-hidden">Next →</a>
   </noscript>
   <div class="phase"><a href="#D15">D15</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-no-valid-date">What an empty week reports to the app</a></h1>
@@ -1359,6 +1336,30 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="p2-visible-range-hidden" data-status="Decided">
+  <span id="D16"></span><span id="when-the-app-hides-every-date-it-asks-to-show"></span><span id="a-visiblerange-of-only-hidden-days"></span>
+  <noscript>
+<a href="#p2-no-valid-date">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase"><a href="#D16">D16</a> · Phase 2 · the time axis</div>
+  <h1 tabindex="-1"><a href="#p2-visible-range-hidden">When the app hides every date it asks to show</a></h1>
+  <p>The app requests a weekend view for January 10–11 and also sets <code>weekends: false</code>. FullCalendar 7.2.0 crashes inside the code that removes hidden days. The error gives the developer little clue which options conflict.</p>
+<figure class="example"><figcaption>January 2026 · The app requests only the weekend</figcaption><div class="panels"><div class="panel"><strong>Requested dates</strong><div class="view"><div class="days"><div class="day"><b>Sat 10</b></div><div class="day"><b>Sun 11</b></div></div></div><div class="caption">The end date, Monday the 12th, is exclusive.</div></div><div class="panel"><strong>After hiding weekends</strong><div class="view"><div class="output">0 columns</div></div><div class="caption">There is no weekday left to draw, even as a disabled column.</div></div></div></figure><p><code>visibleRange</code> determines <strong>which columns exist</strong>. By contrast, <code>validRange</code> limits which dates can be used. If only the allowed dates are hidden, the calendar can still draw disabled weekdays. Here there are no columns at all.</p>
+<details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>Two-day weekend view</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">visibleRange</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: { </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">start</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-10'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">, </span><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">end</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'2026-01-12'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3"> },</span></span>
+<span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">weekends</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#023B95;--shiki-dark:#79C0FF">false</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span></code></pre></figure>
+<p>The current error occurs when <code>trimHiddenDays</code> receives <code>null</code>.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> How should the calendar handle this configuration?</p>
+<p><strong>Answer: Keep throwing and explain which options conflict.</strong></p><p><strong>Decided 2026-12-29.</strong> Throw a configuration error when every date in <code>visibleRange</code> is hidden. Unlike <a href="#D15">D15</a>, there are no visible dates left to render.</p>
+<blockquote>
+<p>Every day in visibleRange is hidden. Check weekends and hiddenDays.</p>
+</blockquote>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the permanent ID (for example, D14) and your choice. Each answer goes here and in its plan.</p>
@@ -1366,7 +1367,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>
 <h4><a href="#p1-list-view">Phase 1: event placement</a></h4><p>The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid&#39;s placement adapter while keeping identical output, and consolidates a DayGrid row&#39;s placement into one function.</p>
-<h4><a href="#p2-visible-range-hidden">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
+<h4><a href="#p2-7930-order">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
 <h4><a href="#p3-api-moves-locked">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>

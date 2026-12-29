@@ -673,10 +673,11 @@ weekends: false,
 
 The current error occurs when `trimHiddenDays` receives `null`.
 
-::: open p2-visible-range-hidden | How should the calendar handle this configuration? | Keep throwing and explain which options conflict.
+::: decided p2-visible-range-hidden | How should the calendar handle this configuration? | Keep throwing and explain which options conflict.
 
-- **Report a configuration error.** For example, “Every day in visibleRange is hidden. Check weekends and hiddenDays.” Developers get a direct fix.
-- **Render an empty view.** A dynamically chosen range can land on a weekend without throwing. Every layout would need to handle zero visible days.
+**Decided 2026-12-29.** Throw a configuration error when every date in `visibleRange` is hidden. Unlike [D15](#D15), there are no visible dates left to render.
+
+> Every day in visibleRange is hidden. Check weekends and hiddenDays.
 
 :::
 
