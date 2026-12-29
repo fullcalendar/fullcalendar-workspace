@@ -19,7 +19,11 @@ function months(position) {
 
 function times(clipped) {
   return `<div class="slats${clipped ? ' clipped' : ''}">
+    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
     <div>09:00</div><div>09:30</div><div>10:00</div>
+    <span class="appointment regular">Checkup</span>
+    <span class="appointment short">Review</span>
+    <span class="appointment crossing">Consult</span>
   </div>`
 }
 
@@ -41,9 +45,9 @@ export const examples = {
     panel('7.2.0 · Unsnapped indicator', months((1 + 2 / 30) * 50), 'The line falls about 7% of the way into September.'),
     panel('Correct position', months(30 / 31 * 50), 'August still has one full day left. The line belongs just inside August.')),
 
-  'p2-last-slot-click': example('TimeGrid · 30-minute rows · Closing time set to 10:15',
-    panel('7.2.0 and current plan', times(false), 'Three full rows. The bottom edge corresponds to 10:30 on the proposed scale.'),
-    panel('Alternative · Clip at closing', times(true), 'Two and a half rows. The bottom edge is 10:15.')),
+  'p2-last-slot-click': example('TimeGrid · January 2026 · 30-minute rows · Closing time 10:15',
+    panel('Current plan · Full last row', times(false), 'Both bars stop at 10:15. The blank half-row below them remains visible.'),
+    panel('Alternative · Clip at closing', times(true), 'The bars are the same height. The grid ends flush with them at 10:15.')),
 
   'p2-no-valid-date': example('Proposed week view · Only Saturday and Sunday are valid, and both are hidden',
     panel('January 2026', calendar(weekdays, [], [0, 1, 2, 3, 4]), 'All five weekdays are disabled. Both API choices below draw this same calendar.')),

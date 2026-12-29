@@ -151,13 +151,35 @@ article li { margin-bottom: 9px; }
 }
 .pointer { position: absolute; left: calc(50% + 11px); bottom: 7px; transform: translateX(-50%); color: var(--bug); font: 20px sans-serif; }
 .panel:has(.slats) .view { align-self: start; }
-.slats > div {
+.slats { position: relative; }
+.slats .dates { display: grid; grid-template-columns: 1fr 1fr; margin-left: 60px; height: 32px; text-align: center; line-height: 32px; }
+.slats > div:not(.dates) {
   height: 56px;
   padding: 3px 8px;
   background: linear-gradient(to right, var(--code) 59px, var(--rule) 59px 60px, transparent 60px);
 }
 .slats > div + div { border-top: 1px solid var(--rule); }
-.slats.clipped > div:last-child { height: 28px; }
+.slats.clipped > div:last-of-type { height: 28px; }
+.slats::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% + 30px);
+  border-left: 1px solid var(--rule);
+}
+.appointment {
+  position: absolute;
+  left: 63px;
+  width: calc(50% - 36px);
+  top: 144px;
+  height: 28px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: white;
+  background: #205fa8;
+  font-weight: 600;
+}
+.appointment.regular { top: 88px; height: 55px; background: #317467; }
+.appointment.crossing { left: calc(50% + 33px); border-radius: 4px 4px 0 0; }
 .disabled {
   background: repeating-linear-gradient(135deg, var(--code) 0 6px, var(--line) 6px 7px);
   color: var(--soft);

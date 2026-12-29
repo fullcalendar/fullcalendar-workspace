@@ -608,7 +608,11 @@ Two earlier attempts moved event edges that were already correct. [Phase 2](../t
 
 A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. **The 10:00 row stays full height** in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.
 
+Monday’s **Checkup** runs 9:30–10:00 and fills one row. **Review** runs 10:00–10:15 and ends exactly at closing. Tuesday’s **Consult** runs 10:00–10:30, so only its first 15 minutes are visible.
+
 [[example]]
+
+The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view. The examples assume the minimum event height fits within 15 minutes.
 
 **Click behavior.** In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.
 

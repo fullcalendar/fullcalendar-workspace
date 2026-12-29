@@ -383,13 +383,35 @@ article li { margin-bottom: 9px; }
 }
 .pointer { position: absolute; left: calc(50% + 11px); bottom: 7px; transform: translateX(-50%); color: var(--bug); font: 20px sans-serif; }
 .panel:has(.slats) .view { align-self: start; }
-.slats > div {
+.slats { position: relative; }
+.slats .dates { display: grid; grid-template-columns: 1fr 1fr; margin-left: 60px; height: 32px; text-align: center; line-height: 32px; }
+.slats > div:not(.dates) {
   height: 56px;
   padding: 3px 8px;
   background: linear-gradient(to right, var(--code) 59px, var(--rule) 59px 60px, transparent 60px);
 }
 .slats > div + div { border-top: 1px solid var(--rule); }
-.slats.clipped > div:last-child { height: 28px; }
+.slats.clipped > div:last-of-type { height: 28px; }
+.slats::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% + 30px);
+  border-left: 1px solid var(--rule);
+}
+.appointment {
+  position: absolute;
+  left: 63px;
+  width: calc(50% - 36px);
+  top: 144px;
+  height: 28px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: white;
+  background: #205fa8;
+  font-weight: 600;
+}
+.appointment.regular { top: 88px; height: 55px; background: #317467; }
+.appointment.crossing { left: calc(50% + 33px); border-radius: 4px 4px 0 0; }
 .disabled {
   background: repeating-linear-gradient(135deg, var(--code) 0 6px, var(--line) 6px 7px);
   color: var(--soft);
@@ -447,11 +469,21 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <div class="phase"><a href="#D14">D14</a> · Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-last-slot-click">A calendar that closes halfway through a row</a></h1>
   <p>A clinic opens at 9 am and closes at 10:15. TimeGrid uses 30-minute rows. <strong>The 10:00 row stays full height</strong> in 7.2.0 and in the Phase 2 proposal. Closing time falls halfway down that row. There’s no visible cutoff at 10:15.</p>
-<figure class="example"><figcaption>TimeGrid · 30-minute rows · Closing time set to 10:15</figcaption><div class="panels"><div class="panel"><strong>7.2.0 and current plan</strong><div class="view"><div class="slats">
+<p>Monday’s <strong>Checkup</strong> runs 9:30–10:00 and fills one row. <strong>Review</strong> runs 10:00–10:15 and ends exactly at closing. Tuesday’s <strong>Consult</strong> runs 10:00–10:30, so only its first 15 minutes are visible.</p>
+<figure class="example"><figcaption>TimeGrid · January 2026 · 30-minute rows · Closing time 10:15</figcaption><div class="panels"><div class="panel"><strong>Current plan · Full last row</strong><div class="view"><div class="slats">
+    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
     <div>09:00</div><div>09:30</div><div>10:00</div>
-  </div></div><div class="caption">Three full rows. The bottom edge corresponds to 10:30 on the proposed scale.</div></div><div class="panel"><strong>Alternative · Clip at closing</strong><div class="view"><div class="slats clipped">
+    <span class="appointment regular">Checkup</span>
+    <span class="appointment short">Review</span>
+    <span class="appointment crossing">Consult</span>
+  </div></div><div class="caption">Both bars stop at 10:15. The blank half-row below them remains visible.</div></div><div class="panel"><strong>Alternative · Clip at closing</strong><div class="view"><div class="slats clipped">
+    <div class="dates"><b>Mon 5</b><b>Tue 6</b></div>
     <div>09:00</div><div>09:30</div><div>10:00</div>
-  </div></div><div class="caption">Two and a half rows. The bottom edge is 10:15.</div></div></div></figure><p><strong>Click behavior.</strong> In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.</p>
+    <span class="appointment regular">Checkup</span>
+    <span class="appointment short">Review</span>
+    <span class="appointment crossing">Consult</span>
+  </div></div><div class="caption">The bars are the same height. The grid ends flush with them at 10:15.</div></div></div></figure><p>The two blue bars look equally long because they show the same 15 minutes. Consult still ends at 10:30 in the event data. An event starting at 10:15 would be entirely outside the view. The examples assume the minimum event height fits within 15 minutes.</p>
+<p><strong>Click behavior.</strong> In 7.2.0 a click anywhere in the last row selects 10:00–10:30. The proposal limits that range to 10:00–10:15 and ignores clicks in the lower half. That leaves visible space that looks usable after closing.</p>
 <p>Clipping the grid at 10:15 would remove that space. It would be an additional layout change. The event-positioning fix goes ahead either way.</p>
 <details><summary>Technical details and evidence</summary><figure class="code app"><figcaption><span class="kind">App code</span><span>TimeGrid</span></figcaption><pre class="shiki shiki-themes github-light-high-contrast github-dark-default" style="--shiki-light:#0e1116;--shiki-dark:#e6edf3;--shiki-light-bg:#ffffff;--shiki-dark-bg:#0d1117" tabindex="0"><code><span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMinTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'09:00'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
 <span class="line"><span style="--shiki-light:#702C00;--shiki-dark:#FFA657">slotMaxTime</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">: </span><span style="--shiki-light:#032563;--shiki-dark:#A5D6FF">'10:15'</span><span style="--shiki-light:#0E1116;--shiki-dark:#E6EDF3">,</span></span>
