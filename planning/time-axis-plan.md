@@ -28,7 +28,7 @@ arithmetic changing results that are right today, by one bit, and a floor (`even
 `eventMinHeight`) turning that bit into a different layout. So this version is smaller:
 
 Keep the existing arithmetic for unchanged axes. Steps 0–6 cover geometry and default rendering.
-Step 6a adds the public precision option. The earlier reviews and prototype results predate the
+Step 6a fixes calendar positions before adding the public precision option. The earlier reviews and prototype results predate the
 decision below.
 
 - **Timeline's timed axis** retains its DST-aware slots and exact projection.
@@ -40,15 +40,14 @@ decision below.
   result is exactly what today's code gives on the axis whose maximum is the last slat's end.
 - **A hit keeps the slot's index and the fraction inside it apart,** as today and as FullGrid's `hit`
   returns them.
+- **Timeline month and year positions (B6)** use actual calendar boundaries in step 6a,
+  including slots that combine months or years with days. This corrects the existing projection
+  as well as supporting the new precision modes. Decided 2026-12-29, after review.
 
-Left out, and why (details below):
+Scope limits and dependencies
 
-- **B6** (a date inside a month or year slot is placed by 30-day months) is **not fixed here.** Its
-  existing projection remains a separate question for the default path. New precision modes need
-  exact calendar boundaries. See step 6a before enabling those modes on month and year axes.
-- **Mixed-unit slots** (`{ months: 1, days: 15 }`), **slots of part days** (`{ days: 2.5 }`) and
-  **snaps of part of a day** get no new rules. The first two keep today's rough arithmetic. The
-  third fall back to the slot.
+- Slots of part days (`{ days: 2.5 }`) keep their existing arithmetic. Snaps of part of a day
+  fall back to the slot.
 - **#7930 comes last,** after phase 4's fix for an option that moves the dates.
 
 This fixes the two bugs the second pass reported, three that lose events (B3, B4, and B9's
@@ -293,7 +292,7 @@ All eight findings held. Where they stand after the second revision:
 | 3 | A calendar can stay empty after validity returns. | #7930 is the last step and follows phase 4. The split of work is restated below. |
 | 4 | TimeGrid's new arithmetic moves an edge by a bit. | The projection is today's statements, with one operand changed. |
 | 5 | Index plus fraction as one number changes hits at snap boundaries. | Kept apart, in both views, and in the maximum check too. |
-| 6 | Sharing a slot by shown days moves month and year boundaries. | Month and year slots are never shared out. Their arithmetic is today's. |
+| 6 | Sharing a slot by shown days moves month and year boundaries. | Month and year slots keep their calendar boundaries. Step 6a corrects positions between them. |
 | 7 | Disabled days inside a slot; `isEnd` next to a hidden day. | Disabled days keep their width and give no hit. B8 is narrowed (above). |
 | 8 | Step-by-step corrections. | Kept, where the step still exists. |
 
@@ -408,7 +407,7 @@ of the week, and for a slot that `validRange` cuts.
 
 ### B6. Timeline: a date inside a month or year slot is placed by 30-day months
 
-**Not fixed in this phase.**
+**[Decided 2026-12-29](decisions/5-phases-1-to-4.html#p2-month-slots). Fix in Phase 2, step 6a.**
 
 `countDurationsBetween` falls back to `asRoughMs` when the two dates aren't whole months apart. In a
 year of month slots, August 31 is placed 7% into September, and January 31 at the start of February.
@@ -419,13 +418,11 @@ the active range's start, and with `validRange.start` on January 31 that is the 
 A `slotDuration` of mixed units has the same arithmetic at every boundary, and there it reaches
 events. With `{ months: 1, days: 15 }` slots and a view from January 10, 2027, an event on March 30,
 2028 isn't drawn. In the comparison below, 118 of 15,653 events on mixed-unit axes are lost this way,
-today and after this phase.
+both in 7.2.0 and in the prototype that preceded this decision.
 
-Why it is left: the fix is a second way of counting inside `computeDateSnapCoverage`, which every
-day-axis event edge passes through. Two versions of this plan tried to change that function and both
-moved edges that are right. The month and year case is a line a few pixels off with a non-default
-option. The mixed-unit case loses events, on a `slotDuration` nobody is known to use. Step 0 writes
-both as `it.fails` specs, so they are on record. Question 4 for Adam.
+Two earlier rewrites of `computeDateSnapCoverage` moved correct event edges on other axes.
+Limit the change to calendar slots containing months or years. Keep whole-unit rounding,
+hidden-day rules and the existing hit fixes. The stored dates and public ranges stay unchanged.
 
 ### B7. A view with no valid date throws (#7930)
 
@@ -638,16 +635,17 @@ This table covers default precision. Step 6a describes explicit modes.
 | Axis | Path | Bug |
 |---|---|---|
 | Timeline, timed (slots shorter than a day) | **Today's. No function is edited:** `buildTimeAxis`, `computeMsSlotCoverage`, `msToCoord`, `sliceMoments`, `slot.range`. A hit's dates are today's lines, moved. | none |
-| Timeline, day axis: the same slots and the same table as today | **Today's.** `computeDateSnapCoverage`, `dateToCoord` and `computeSegHorizontals` are not edited, and they are given the same numbers. | none |
+| Timeline, unchanged day axes outside B6 | **Today's.** `computeDateSnapCoverage`, `dateToCoord` and `computeSegHorizontals` are not edited, and they are given the same numbers. | none |
 | Whole-day groups crossing hidden dates | Accumulate visible days, including across weekends. | B1, B3 |
 | Calendar weeks and v7 day multiples of seven | Keep the calendar span and divide it among visible days. | B1, #6925 |
 | A calendar span whose first day is hidden and another isn't | The slot exists. | B3 |
 | A snap of months that starts on a hidden day | The snap counts. Arithmetic today's. | B1 |
 | The slot count | `slots.length`. | B1 |
-| The range ends inside a week, month or year | One more slot. Arithmetic today's. | B4 |
+| The range ends inside a week, month or year | One more slot. Keep the full nominal span. | B4 |
 | A slot that sticks out of the range, or that `validRange` cuts | Drawn as today. Its hit is cut to what can be picked. A cut snap of months or years is placed in its cell by its own days. | B5 |
 | Week, month and year slots: an event's flags | Today's, without the hidden-day test. | B8 |
-| A slot of mixed units; a slot of part days; a slot of months or years in any calendar system | **Today's,** rough where today is rough. No new rule. | B6, left |
+| Slots containing months or years, including mixed calendar units | Actual boundaries for each slot and positions within it. | B6 |
+| Slots of fractional days | Existing arithmetic. | unchanged |
 | A snap of part of a day | Falls back to the slot, as a snap that doesn't divide it does today. | B1 |
 | TimeGrid, a slot that divides the hours | **Today's** statements and the same numbers. | none |
 | TimeGrid, a slot that doesn't | Today's statements, with the slats' span as the denominator. | B2 |
@@ -759,7 +757,7 @@ unchanged axes. The following replaces the prototype's fixed stride for every da
 3. **Fixed calendar spans.** Step weeks from the aligned week boundary and v7 seven-day multiples
    from the view start. Keep the nominal start even when hidden. Include a slot if any of its days
    is visible (B3). For weeks, months and years include a final partial slot (B4). In day and week
-   slots give hidden days zero width. Preserve the existing month/year projection by default (B6).
+   slots give hidden days zero width. Use the calendar boundaries in step 6a for months and years (B6).
 4. **Index by actual dates.** For a regrouped axis keep ordered slot starts, exclusive ends and
    the visible dates in each group. A prefix count (`shownBefore`) can map each civil boundary to
    the number of shown days before it. Use the same map in both directions. Once a hidden day has
@@ -821,7 +819,7 @@ same bits as today. With weekends hidden: today counts 2.67 slots. Proposed: 4 s
 1/3, and a hit over February is February 2 (its first shown day) to March 1.
 
 2026 in month slots with weekends hidden: 12 slots where today has 8. An event on February 10 is
-drawn. August 31 stays 7% into September (B6).
+drawn. August 31 starts 30/31 of the way through August (B6).
 
 January 2026 in Sunday-aligned week slots with weekends hidden has five slots where today it has
 none. Under automatic precision a Monday January 5 event fills its week's slot.
@@ -961,9 +959,8 @@ Read by case:
   a day hit never ends at 02:00 with `slotMaxTime: '26:00'`. A pointer over the part that was cut off
   gets no hit. Its cell is what is left of it:
   - **a snap of days:** where its remaining dates are drawn, which is exact;
-  - **a snap of months or years:** its nominal cell, divided by the snap's own days. Where a date is
-    drawn inside a month is rough (B6): January 31 is drawn at the very end of January's slot, so by
-    the drawing it would have no cell and couldn't be picked. With `validRange.start` on January 31
+  - **a snap of months or years:** its nominal cell, divided by the snap's own days. Step 6a aligns the
+    drawing with these real calendar boundaries. With `validRange.start` on January 31
     in a year of month slots, the cell is the last 1/31 of the slot, and a pointer at 99 of 100 px
     gets January 31. The same for August 31 and December 31, in both directions.
 - **A fixed calendar span with hidden days:** look up the visible date under the pointer,
@@ -1384,7 +1381,7 @@ Why each of the 2,669 changed (an axis can have more than one reason, and none h
 | Only the table: a snap of months starts on a hidden day (B1) | 195 |
 | A snap of part of a day, now the slot | 109 |
 
-On all 6,017 axes:
+On all 6,017 axes in the earlier prototype, before the B6 fix was added to scope:
 
 - **Order.** 1,917,236 steps of a day. On day slots every one is in order. The 36,505 that aren't are
   inside month, year or mixed-unit slots, where today puts the 31st past the 1st (B6). They are
@@ -1497,7 +1494,7 @@ for automatic precision.
 | `datelib/duration.ts`, `store/CalendarStore.ts` | `toTimeOfDay` and its two memos | |
 | `views/view-props.ts`, `views/view-config.tsx` | the content date profile takes the two bounds as the options give them | |
 | `timeline/timeline-date-profile.ts` | split in three; the day axis's slot and table loop; the end's rounding; a snap of part of a day | |
-| `timeline/slot-coverage.ts` | gains `computeDateSlotCoverage`. `computeDateSnapCoverage` and `computeMsSlotCoverage` are not edited. | |
+| `timeline/slot-coverage.ts` | gains `computeDateSlotCoverage`, including the calendar calculation in step 6a. `computeDateSnapCoverage` and `computeMsSlotCoverage` are not edited. | |
 | `timeline/timeline-time-axis.ts` | nothing | |
 | `timeline/timeline-positioning.ts` | `computeSnapRange` becomes `slotToSnap`. `dateToCoord`'s day half calls `computeDateSlotCoverage`. `dateToSlot` is added. `computeTimelineHitData` takes the snap's cell. `msToCoord` and `computeSegHorizontals` are not edited. | `computeSlotWidth`, `timeToCoord`, `timeToScrollX`, `computeTimelineScrollX`, `clampScrollX` |
 | `timeline/TimelineLaneSlicer.ts` | the day path's guard and flags, and the framing's end on an extended day axis. `sliceMoments` is not edited. | |
@@ -1526,7 +1523,6 @@ For v7 with automatic precision, apart from the listed bug fixes and new day gro
 - `computeDateSnapCoverage`, `snapDiffToIndex`, `snapCnt`, `slotCnt` and every other field of the
   profile.
 - `normalizeRange`, and so how an event is rounded on week, month and year slots.
-- Where a date falls inside a month or year slot, and everything about a mixed-unit one.
 - The automatic choice of `slotDuration`, `slotHeaderInterval` and header formats, and its warnings.
 - Slot and header keys on unchanged axes. Regrouped columns follow their actual first dates.
 - `DateProfileGenerator`, its steps and its memo key.
@@ -1548,7 +1544,7 @@ For v7 with automatic precision, apart from the listed bug fixes and new day gro
   B5). Then January's last 7-day slot is three wide days. It changes the first week slot of every
   month that starts midweek, which is drawn consistently today. The days outside keep their place
   instead, and only the hit is cut.
-- **Fix B6 by counting months by the calendar.** See B6.
+- **Replace the shared snap arithmetic for B6.** This moved correct edges elsewhere. Step 6a isolates the calendar calculation.
 - **Rules for snaps that don't hold equal units.** The second review sketched them. The shapes are
   rough today and nobody is known to use them.
 - **A second floor rule for TimeGrid axes that don't divide.** See finding 2.
@@ -1598,7 +1594,8 @@ Every comparison named in a step is exact, on every number, and runs through the
        that ends inside a quarter.
      - B5: a click in the last slot of a month of 7-day slots; and with `validRange` cutting a slot.
      - B6: the now indicator in a month slot, with `nowIndicator: true, nowIndicatorSnap: false`;
-       and an event on the last day of a `{ months: 1, days: 15 }` slot. **These stay `it.fails`.**
+       initial scroll with `validRange.start` on January 31, and the missing March 30, 2028 event
+       in B6. Start as `it.fails` and promote to passing specs in step 6a.
      - B7: its three calendars. (c) asserts the error's message.
      - B8: an event on week slots with Saturdays hidden has an end, and its end can be dragged.
      - B9: TimeGrid with `slotMinTime: { days: 0.5 }`: labels from 12:00, no 09:00 event, a 13:00
@@ -1725,7 +1722,28 @@ Every comparison named in a step is exact, on every number, and runs through the
 
    Decided 2026-12-28. Keep the view dates unchanged and draw the full edge slots.
 
-**6a. Display precision in v7** (after steps 2 and 6).
+**6a. Calendar positions (B6) and display precision in v7** (after steps 2 and 6).
+
+First fix the existing rendering path in a separate commit, with the public options unchanged.
+
+- In `computeDateSlotCoverage`, locate the date between the actual slot start and exclusive
+  end built by the calendar. For mixed units use the same sequence of boundaries as the header.
+  Keep a full last slot even when the view clips it. Return exact integer positions at slot edges.
+- Within a single month, divide the elapsed civil days, including the fraction of the current
+  day, by that month's actual length. In quarters and years preserve equal subdivisions for
+  whole months and interpolate within the containing month. For mixed month/day spans use
+  elapsed civil days over the actual span. Keep hidden dates in the calendar scale. Derive
+  positions independently of `snapDuration`. Reuse this calculation for scrolling, the
+  unsnapped indicator and event endpoints after the existing rounding rules.
+- Promote the B6 tests from step 0. Check January 31, August 31, both February lengths,
+  year rollover, quarter boundaries and calendars with variable month lengths. Check clipped
+  hits in both directions. The first instant of September must follow every instant of August.
+- Repeat the order, edge and event-loss comparisons above, including the 15,653 mixed-unit
+  events. Require zero backwards steps and zero missing eligible events on these axes.
+  Compare previously correct event edges, stacking and more links against step 6. Investigate
+  any movement outside the corrected positions. Require bit-for-bit parity on unaffected axes.
+
+Then add the precision option using the corrected projection.
 
 - Add the option to the shared public types, refiners and defaults. Resolve the policy once for
   both Timeline views and TimeGrid. Keep alignment separate from event rounding. Feed the same
@@ -1736,10 +1754,7 @@ Every comparison named in a step is exact, on every number, and runs through the
   on a week, bypass whole-week expansion. For `'time'` preserve actual endpoints before the
   day slicer would discard the hours. Round only for display. Resolve the indicator according
   to the v7 precedence table, including on view and option changes.
-- Validate exact positioning inside months and years before shipping. Use actual calendar
-  boundaries for fine detail, including leap February, August 31, hidden dates, quarter slots
-  and calendar systems with varying month lengths. The 30-day approximation in B6 cannot
-  serve this path. The separate B6 question concerns changing the existing default projection.
+- Exercise the same month and year fixtures at day and time precision, including hidden dates.
 - Check all four modes with each indicator override and with both options omitted. Pin the
   10:35 example, timer wakeups, `isPast` and `isFuture`, weekly Wednesday and 12-hour shift
   examples, a boundary end, overlaps after expansion, DST, RTL and option updates. Confirm
@@ -1806,14 +1821,14 @@ order. Step 6a follows steps 2 and 6. Step 8 depends on phase 4, not on the othe
 
 ## Success
 
-- B1 to B5, B8 and B9 fixed as far as the answers below allow, each with a spec that failed before.
-  B7 fixed in step 8. B6 and B10 on record as `it.fails`.
+- B1 to B6, B8 and B9 fixed as far as the answers below allow, each with a spec that failed before.
+  B7 fixed in step 8. B10 on record as `it.fails`.
 - With default options, no other DOM change in the snapshots, and no render-hook count higher outside the fixed calendars.
 - Every event coordinate and placement result equal to the bit on unchanged axes with default precision,
   in the comparisons against the real code.
 - No pointer over a shown, active day without a hit, no snap that can be picked and can't be
-  reached, and no event with a shown day in the view left undrawn, outside slots of mixed units or
-  part days.
+  reached, and no event with a shown day in the view left undrawn, except for the existing
+  fractional-day slot limitations.
 - No event from after the view's last day drawn in a slot that sticks out past it.
 - No file in the "held" column changes beyond the lines listed. Step 6a passes the precision and
   compatibility matrix. No new option changes the dates stored on an event.
@@ -1824,7 +1839,7 @@ order. Step 6a follows steps 2 and 6. Step 8 depends on phase 4, not on the othe
 
 For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
-- **The release's changelog:** B1 (#6925), B2, B3, B4, B5, B8, B9 and #7930 as fixes, naming the
+- **The release's changelog:** B1 (#6925), B2, B3, B4, B5, B6, B8, B9 and #7930 as fixes, naming the
   options that show them.
 - **`date-display/slotDuration.md`:** document visible-day grouping, the v7 exception for
   multiples of seven and the v8 migration to `{ weeks: 1 }` with `slotPrecision: 'day'` for
@@ -1872,11 +1887,12 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
    Friday and Monday share a two-day column. In v7 only, day multiples of seven retain their
    calendar span. Preserve the hourly indicator when both options are automatic in v7.
 
+### Decided 2026-12-29
+
+4. **B6.** Fix month, year and mixed calendar slot positioning in step 6a.
+
 ### Remaining recommendations from the review
 
-4. **B6 is left alone, with `it.fails` specs.** A now indicator a few pixels off inside a month slot
-   with snapping off, and events lost on slots of mixed units (`{ months: 1, days: 15 }`) or part
-   days (`{ days: 2.5 }`). What is fixed here is the hit: a month the range cut can be picked.
 5. **TimeGrid, `slotMaxTime: '10:15'` with 30-minute slots:** a click on 10:00 selects 10:00 to 10:15,
    and a click on or below the 10:15 line does nothing.
 6. **With no valid date, `view.activeStart`, `view.activeEnd` and `datesSet`** both report the current
@@ -1890,7 +1906,7 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 
 ## For a last look
 
-The reviews predate the new grouping and precision decision. Recheck the date map and its inverse,
+The reviews predate the grouping, precision and B6 decisions. Recheck the date map and its inverse,
 the v7 timer behavior and month/year detail. Two earlier changes also postdate review, described under
 "What the third review changed":
 

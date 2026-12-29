@@ -427,7 +427,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
         <rect x="2" y="4" width="16" height="14" rx="2"/><path d="M2 8h16M6 1v5M14 1v5M5 12h4M11 12h4"/>
       </svg>
       <span id="position" aria-live="polite"></span> <span aria-hidden="true">⌄</span>
-      <select aria-label="Jump to an open or decided question"><optgroup label="Open (20)"><option value="p2-month-slots">1. Why August 31 can land in September</option><option value="p2-last-slot-click">2. A calendar that closes halfway through a row</option><option value="p2-no-valid-date">3. What an empty week reports to the app</option><option value="p2-visible-range-hidden">4. When the app hides every date it asks to show</option><option value="p2-7930-order">5. Getting events back after dates become valid</option><option value="p3-api-moves-locked">6. Moving a locked event through the API</option><option value="p3-unloaded-resource">7. Dragging an event before its room has loaded</option><option value="p3-no-resource-view">8. Selecting time over a meeting with a room</option><option value="p3-setprop-warning">9. A warning that sends developers to the wrong method</option><option value="p3-drag-resize">10. How much drag and resize code to change</option><option value="p4-theme-props">11. When a theme loses styles after an option change</option><option value="p4-timezone-resources">12. Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">13. Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">14. When an app error leaves the calendar loading forever</option><option value="x-edge-starts">15. A meeting disappears when you go back one day</option><option value="x-negative-part-day">16. A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">17. Clearing an option with undefined</option><option value="x-proto-resource">18. When a room ID is also a JavaScript property</option><option value="x-events-read-twice">19. Reading an event title twice</option><option value="x-preact10-switch">20. Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (12)"><option value="p2-edge-hours">1. Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">2. Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">3. Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">4. Phase 3: a field given as null or undefined</option><option value="p4-views-join">5. Phase 4: does views keep joining?</option><option value="p4-failed-fetch">6. Phase 4: asking again after a failed fetch</option><option value="p1-list-view">7. The list view step</option><option value="p1-hidden-order">8. A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">9. A test of DOM that nobody sees</option><option value="p1-zero-height">10. A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">11. A slot that sticks out of the view</option><option value="p2-shared-slot">12. A hidden day inside a slot of several days</option></optgroup></select>
+      <select aria-label="Jump to an open or decided question"><optgroup label="Open (19)"><option value="p2-last-slot-click">1. A calendar that closes halfway through a row</option><option value="p2-no-valid-date">2. What an empty week reports to the app</option><option value="p2-visible-range-hidden">3. When the app hides every date it asks to show</option><option value="p2-7930-order">4. Getting events back after dates become valid</option><option value="p3-api-moves-locked">5. Moving a locked event through the API</option><option value="p3-unloaded-resource">6. Dragging an event before its room has loaded</option><option value="p3-no-resource-view">7. Selecting time over a meeting with a room</option><option value="p3-setprop-warning">8. A warning that sends developers to the wrong method</option><option value="p3-drag-resize">9. How much drag and resize code to change</option><option value="p4-theme-props">10. When a theme loses styles after an option change</option><option value="p4-timezone-resources">11. Changing time zones while rooms are loaded</option><option value="p4-early-occurrences">12. Showing familiar meetings while the calendar reloads</option><option value="p4-third-review">13. When an app error leaves the calendar loading forever</option><option value="x-edge-starts">14. A meeting disappears when you go back one day</option><option value="x-negative-part-day">15. A click on the edge of a right-to-left slot</option><option value="x-setoption-undefined">16. Clearing an option with undefined</option><option value="x-proto-resource">17. When a room ID is also a JavaScript property</option><option value="x-events-read-twice">18. Reading an event title twice</option><option value="x-preact10-switch">19. Preact 10 code in the vanilla download</option></optgroup><optgroup label="Decided (13)"><option value="p2-edge-hours">1. Phase 2: hours past midnight at the edge of the view</option><option value="slot-bound-days">2. Phases 1 and 2: a slot bound with a days part</option><option value="p3-callback-order">3. Phase 3: the order the overlap and allow callbacks are asked</option><option value="p3-null-fields">4. Phase 3: a field given as null or undefined</option><option value="p4-views-join">5. Phase 4: does views keep joining?</option><option value="p4-failed-fetch">6. Phase 4: asking again after a failed fetch</option><option value="p1-list-view">7. The list view step</option><option value="p1-hidden-order">8. A hidden event that sorts before a shown one</option><option value="p1-wrapper-test">9. A test of DOM that nobody sees</option><option value="p1-zero-height">10. A zero-height event removes a row&#39;s limit</option><option value="p2-cut-slots">11. A slot that sticks out of the view</option><option value="p2-shared-slot">12. A hidden day inside a slot of several days</option><option value="p2-month-slots">13. Why August 31 can land in September</option></optgroup></select>
     </label>
     <a id="previous" aria-label="Previous decision"><span aria-hidden="true">←</span> Previous</a>
     <a id="next" aria-label="Next decision">Next <span aria-hidden="true">→</span></a>
@@ -435,34 +435,10 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </header>
 <main>
 
-<article id="p2-month-slots" data-status="Open">
-  <span id="why-august-31-can-land-in-september"></span><span id="dates-inside-a-month-or-year-slot"></span><span id="phase-2-the-time-axis"></span>
-  <noscript>
-
-    Open
-<a href="#p2-last-slot-click">Next →</a>
-  </noscript>
-  <div class="phase">Phase 2 · the time axis</div>
-  <h1 tabindex="-1"><a href="#p2-month-slots">Why August 31 can land in September</a></h1>
-  <p>It’s August 31. Your Timeline shows one column per month, starting in January. You’ve set <code>nowIndicatorSnap: false</code> so the red line shows where you are within the month. In 7.2.0 the line has already crossed into September.</p>
-<figure class="example"><figcaption>August 31 at midnight · The red line is the now indicator</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Unsnapped indicator</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:53.333333333333336%"></i></div></div><div class="caption">The line falls about 7% of the way into September.</div></div><div class="panel"><strong>Correct position</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:48.38709677419355%"></i></div></div><div class="caption">August still has one full day left. The line belongs just inside August.</div></div></div></figure><p>The calendar estimates each month at 30 days when positioning dates inside a column. The error accumulates across the year. Event bars still line up by default because the calendar rounds them to whole months first. With an unusual slot like <strong>one month plus 15 days</strong>, the same calculation can hide entire events.</p>
-<p>The <a href="#p2-shared-slot">new precision modes</a> for days and times already require real calendar boundaries. This question concerns the <strong>existing calculation</strong>.</p>
-<details><summary>Technical details and evidence</summary><p>The example uses a 2026 year view with <code>slotDuration: { months: 1 }</code>. August 31 starts 242 days after January 1. Dividing by 30 gives 8.067 columns. The correct position is 7 full months plus 30/31 of August. A view starting at January 31 can also scroll to February by mistake.</p>
-<p>With <code>slotDuration: { months: 1, days: 15 }</code> and a view beginning January 10, 2027, the March 30, 2028 event disappears. In the randomized comparison, 118 of 15,653 mixed-unit events still disappeared after the proposed changes. No app is known to use this combination.</p>
-<p>Phase 2 separately fixes clicks inside clipped month and year slots. See <a href="../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months">the time-axis plan</a>.</p>
-</details><section class="box open">
-<p class="box-title">Should Phase 2 also replace the existing 30-day estimate?</p><p class="recommend"><strong>Recommendation</strong> Defer the change and add tests that reproduce both bugs.</p><ul>
-<li><strong>Defer.</strong> Two previous fixes moved event edges that are correct today. We can flag the known failures with <code>it.fails</code> tests while keeping other timelines stable.</li>
-<li><strong>Fix it now.</strong> Correct the line, initial scroll position and missing events together. This requires retesting every Timeline that shares the calculation.</li>
-</ul>
-</section>
-<p class="reply">Reply in chat with the topic and your choice. Paging leaves the decision open.</p>
-</article>
-
 <article id="p2-last-slot-click" data-status="Open">
-  <span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span>
+  <span id="a-calendar-that-closes-halfway-through-a-row"></span><span id="a-click-in-a-last-slot-that-is-cut-short"></span><span id="phase-2-the-time-axis"></span>
   <noscript>
-<a href="#p2-month-slots">← Previous</a>
+
     Open
 <a href="#p2-no-valid-date">Next →</a>
   </noscript>
@@ -1305,7 +1281,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
   <noscript>
 <a href="#p2-cut-slots">← Previous</a>
     Decided
-
+<a href="#p2-month-slots">Next →</a>
   </noscript>
   <div class="phase">Phase 2 · the time axis</div>
   <h1 tabindex="-1"><a href="#p2-shared-slot">A hidden day inside a slot of several days</a></h1>
@@ -1332,6 +1308,29 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 </section>
 
 </article>
+
+<article id="p2-month-slots" data-status="Decided">
+  <span id="why-august-31-can-land-in-september"></span><span id="dates-inside-a-month-or-year-slot"></span>
+  <noscript>
+<a href="#p2-shared-slot">← Previous</a>
+    Decided
+
+  </noscript>
+  <div class="phase">Phase 2 · the time axis</div>
+  <h1 tabindex="-1"><a href="#p2-month-slots">Why August 31 can land in September</a></h1>
+  <p>It’s August 31. Your Timeline shows one column per month, starting in January. You’ve set <code>nowIndicatorSnap: false</code> so the red line shows where you are within the month. In 7.2.0 the line has already crossed into September.</p>
+<figure class="example"><figcaption>August 31 at midnight · The red line is the now indicator</figcaption><div class="panels"><div class="panel"><strong>7.2.0 · Unsnapped indicator</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:53.333333333333336%"></i></div></div><div class="caption">The line falls about 7% of the way into September.</div></div><div class="panel"><strong>Correct position</strong><div class="view"><div class="axis"><div class="days"><div class="day"><b>August</b></div><div class="day"><b>September</b></div></div><i class="now" style="left:48.38709677419355%"></i></div></div><div class="caption">August still has one full day left. The line belongs just inside August.</div></div></div></figure><p>The calendar estimates each month at 30 days when positioning dates inside a column. The error accumulates across the year. Event bars still line up by default because the calendar rounds them to whole months first. With an unusual slot like <strong>one month plus 15 days</strong>, the same calculation can hide entire events.</p>
+<p>The <a href="#p2-shared-slot">new precision modes</a> for days and times need the same real calendar boundaries. The existing indicator and initial scroll position will use them too.</p>
+<details><summary>Technical details and evidence</summary><p>The example uses a 2026 year view with <code>slotDuration: { months: 1 }</code>. August 31 starts 242 days after January 1. Dividing by 30 gives 8.067 columns. The correct position is 7 full months plus 30/31 of August. A view starting at January 31 can also scroll to February by mistake.</p>
+<p>With <code>slotDuration: { months: 1, days: 15 }</code> and a view beginning January 10, 2027, the March 30, 2028 event disappears. In the randomized comparison, 118 of 15,653 mixed-unit events still disappeared after the proposed changes. No app is known to use this combination.</p>
+<p>Phase 2 separately fixes clicks inside clipped month and year slots. See <a href="../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months">the time-axis plan</a>.</p>
+</details><section class="box decided">
+<p class="box-title"><span class="tag">Decided</span> Should Phase 2 also replace the existing 30-day estimate?</p>
+<p><strong>Answer: Yes. Fix month, year and mixed calendar slots in Phase 2.</strong></p><p><strong>Decided 2026-12-29.</strong> August 31 belongs inside August. Correct the unsnapped indicator, the initial scroll position and missing events in mixed calendar slots. Keep the existing rules for rounding event bars.</p>
+<p>Two earlier attempts moved event edges that were already correct. <a href="../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months">Phase 2</a> will isolate this calculation and check those layouts for regressions.</p>
+</section>
+
+</article>
 <details id="decisions-for-you">
   <summary>About this review and the four plans</summary>
   <p>Use <strong>Previous</strong> and <strong>Next</strong> or the arrow keys to move through open questions. The menu at the top also lists recorded decisions. Reply in chat with the topic and your choice. Each answer goes here and in its plan.</p>
@@ -1339,7 +1338,7 @@ main:not(:has(article:target, article :target)) article:not(:first-child) { disp
 <div class="table"><table><thead><tr><th>Phase</th><th>Plan</th><th>What it is</th></tr></thead><tbody><tr><td>1</td><td><a href="../event-placement-plan.md">event-placement-plan.md</a></td><td>How events are stacked and hidden behind &quot;+more&quot;</td></tr><tr><td>2</td><td><a href="../time-axis-plan.md">time-axis-plan.md</a></td><td>The slots of Timeline and TimeGrid, and a view with no valid date</td></tr><tr><td>3</td><td><a href="../event-editing-plan.md">event-editing-plan.md</a></td><td><code>setProp</code>, the API&#39;s date methods, and validation of drags and selections</td></tr><tr><td>4</td><td><a href="../data-lifecycle-plan.md">data-lifecycle-plan.md</a></td><td>Options, fetching, and errors thrown by an app&#39;s own code</td></tr></tbody></table></div>
 <h4><a href="#p2-edge-hours">Answer these first</a></h4><p>These six decisions change what gets built. The other sections are confirmations and follow-up tickets, and don&#39;t hold up any work.</p>
 <h4><a href="#p1-list-view">Phase 1: event placement</a></h4><p>The stacking algorithm stays as it is. The plan adds tests, simplifies TimeGrid&#39;s placement adapter while keeping identical output, and consolidates a DayGrid row&#39;s placement into one function.</p>
-<h4><a href="#p2-month-slots">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
+<h4><a href="#p2-last-slot-click">Phase 2: the time axis</a></h4><p>Where today&#39;s code already gets the right result, its behaviour stays unchanged. Phase 2 fixes timeline slots that are missing, miscounted, or unclickable; a TimeGrid where <code>slotDuration</code> doesn&#39;t evenly divide the visible hours; and a view with no valid date.</p>
 <p>Each decision changes what a calendar shows or reports. The decision on grouping and precision came after the review.</p>
 <h4><a href="#p3-api-moves-locked">Phase 3: event editing</a></h4><p>Six bug fixes in <code>setProp</code>, the API&#39;s date methods and validation. The first two questions are under <a href="#answer-these-first">Answer these first</a>.</p>
 <h4><a href="#p4-theme-props">Phase 4: the data lifecycle</a></h4><p><code>setOption</code> replaces earlier values. Changing an option that moves the view&#39;s dates now fetches for those dates. A calendar recovers after an app&#39;s own code throws. Two questions are under <a href="#answer-these-first">Answer these first</a>.</p>

@@ -586,7 +586,7 @@ It’s August 31. Your Timeline shows one column per month, starting in January.
 
 The calendar estimates each month at 30 days when positioning dates inside a column. The error accumulates across the year. Event bars still line up by default because the calendar rounds them to whole months first. With an unusual slot like **one month plus 15 days**, the same calculation can hide entire events.
 
-The [new precision modes](#p2-shared-slot) for days and times already require real calendar boundaries. This question concerns the **existing calculation**.
+The [new precision modes](#p2-shared-slot) for days and times need the same real calendar boundaries. The existing indicator and initial scroll position will use them too.
 
 [[details]]
 
@@ -596,10 +596,11 @@ With `slotDuration: { months: 1, days: 15 }` and a view beginning January 10, 20
 
 Phase 2 separately fixes clicks inside clipped month and year slots. See [the time-axis plan](../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months).
 
-::: open p2-month-slots | Should Phase 2 also replace the existing 30-day estimate? | Defer the change and add tests that reproduce both bugs.
+::: decided p2-month-slots | Should Phase 2 also replace the existing 30-day estimate? | Yes. Fix month, year and mixed calendar slots in Phase 2.
 
-- **Defer.** Two previous fixes moved event edges that are correct today. We can flag the known failures with `it.fails` tests while keeping other timelines stable.
-- **Fix it now.** Correct the line, initial scroll position and missing events together. This requires retesting every Timeline that shares the calculation.
+**Decided 2026-12-29.** August 31 belongs inside August. Correct the unsnapped indicator, the initial scroll position and missing events in mixed calendar slots. Keep the existing rules for rounding event bars.
+
+Two earlier attempts moved event edges that were already correct. [Phase 2](../time-axis-plan.md#b6-timeline-a-date-inside-a-month-or-year-slot-is-placed-by-30-day-months) will isolate this calculation and check those layouts for regressions.
 
 :::
 
