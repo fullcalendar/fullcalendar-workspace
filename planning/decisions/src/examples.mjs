@@ -49,8 +49,8 @@ export const examples = {
     panel('Decided · Full last row', times(false), 'Both bars stop at 10:15. The blank half-row below them remains visible.'),
     panel('Rejected · Clip the row at closing', times(true), 'The bars are the same height. The grid ends flush with them at 10:15.')),
 
-  'p2-no-valid-date': example('Proposed week view · Only Saturday and Sunday are valid, and both are hidden',
-    panel('January 2026', calendar(weekdays, [], [0, 1, 2, 3, 4]), 'All five weekdays are disabled. Both API choices below draw this same calendar.')),
+  'p2-no-valid-date': example('Decided week view · Only Saturday and Sunday are valid, and both are hidden',
+    panel('January 2026', calendar(weekdays, [], [0, 1, 2, 3, 4]), 'All five weekdays are disabled. The active range covers zero days.')),
 
   'p2-visible-range-hidden': example('January 2026 · The app requests only the weekend',
     panel('Requested dates', calendar(['Sat 10', 'Sun 11']), 'The end date, Monday the 12th, is exclusive.'),

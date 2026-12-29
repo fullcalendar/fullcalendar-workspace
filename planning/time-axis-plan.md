@@ -1234,7 +1234,7 @@ The toolbar's three probes (`toolbar/toolbar-props.ts:17`) go through the same l
 | Reader | With no active range |
 |---|---|
 | `store/title.ts` | the title is of the current range |
-| `api/ViewImpl.ts` `activeStart`, `activeEnd`; `date-profile/dates-set.ts` | both are the current range's start, as Dates and as strings (question 6 for Adam) |
+| `api/ViewImpl.ts` `activeStart`, `activeEnd`; `date-profile/dates-set.ts` | both are the current range's start, as Dates and as strings ([D15](decisions/5-phases-1-to-4.html#D15), decided) |
 | `store/CalendarStore.ts:535`, `:743`; `store/reducers/event-store.ts` | nothing to expand; `currentDate` becomes the current range's start |
 | `store/reducers/event-store.ts:134`, `MERGE_EVENTS` turning a recurring all-day event into a timed one | nothing to expand |
 | `store/reducers/event-sources.ts`; premium's `resource-source.ts` | a source that needs dates is voided and isn't asked (below). `addSources` already doesn't ask. |
@@ -1907,10 +1907,14 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, once built:
 5. **TimeGrid (D14).** Keep a full final row. Stop event rendering and selections at
    `slotMaxTime`. The unused area accepts no hits.
 
+6. **No valid dates (D15).** Keep the visible dates disabled. Report the current range's start
+   for both `view.activeStart` and `view.activeEnd` and for both endpoints of `datesSet`, including
+   their string forms. The exclusive end makes this a zero-length range. Public types stay unchanged.
+   Test a Monday-first week of January 5–11, 2026 with only the weekend valid and weekends hidden.
+   Expect five disabled weekdays and both endpoints at midnight on January 5.
+
 ### Remaining recommendations from the review
 
-6. **With no valid date, `view.activeStart`, `view.activeEnd` and `datesSet`** both report the current
-   range's start, so the types don't change and an app that loads data for the range loads nothing.
 7. **A `visibleRange` of only hidden days stays an error,** with a message that says so.
 8. **B9: a bound with a `days` part is a time of day,** so `slotMinTime: { days: 0.5 }` is noon. The
    option getters and a custom view's `info.dateProfile` still return the bound as written. Phase 1's

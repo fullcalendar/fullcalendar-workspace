@@ -638,7 +638,7 @@ A separate v7 regression places a 10:00 event 40 px too low when each row is 100
 
 ### D15 · What an empty week reports to the app
 
-A calendar hides weekends. The only dates the app allows in `validRange` are Saturday and Sunday. FullCalendar 7.2.0 throws an error ([#7930](https://github.com/fullcalendar/fullcalendar/issues/7930)). Phase 2 will keep the weekday columns and disable them all.
+A Monday-first week view covers January 5–11, 2026. Only Saturday and Sunday fall inside `validRange`. With weekends shown, those two days are enabled and the five weekdays are disabled. Hiding weekends removes the two enabled columns. FullCalendar 7.2.0 crashes here ([#7930](https://github.com/fullcalendar/fullcalendar/issues/7930)).
 
 [[example]]
 
@@ -648,10 +648,11 @@ An app might use `view.activeStart` and `view.activeEnd`, or the range in `dates
 
 Internally, the date profile already types `activeRange` as `DateRange | null`, and MultiMonth uses `null` for months outside `validRange` (#8134). Publicly, `view.activeStart`, `view.activeEnd`, and `datesSet` report `Date` instances and formatted strings.
 
-::: open p2-no-valid-date | How should the API represent an empty range? | Use the view’s start for both endpoints.
+::: decided p2-no-valid-date | How should the API represent an empty range? | Use the current range’s start for both endpoints.
 
-- **Equal dates.** In the example, both endpoints are January 5 at midnight. The end is exclusive, so the interval covers zero days. Apps can continue working with dates.
-- **Return `null`.** This makes the absence explicit. It also changes the public types in v7 and can break apps that call methods on the returned dates.
+**Decided 2026-12-29.** Keep the five disabled weekdays. In this example, `view.activeStart` and `view.activeEnd` both report January 5 at midnight. The `datesSet` callback reports that same instant for `start` and `end`, with matching `startStr` and `endStr`.
+
+The end is exclusive, so equal endpoints cover zero days. Apps can keep using the existing public types without adding null checks.
 
 :::
 
