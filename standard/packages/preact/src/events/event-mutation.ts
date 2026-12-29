@@ -30,6 +30,9 @@ export interface EventMutation {
   extendedProps?: any // for the def
 }
 
+type EditPermissions = Pick<EventUi, 'startEditable' | 'durationEditable'>
+const API_EDIT: EditPermissions = { startEditable: true, durationEditable: true }
+
 /*
 The dragged or resized events as they are at the drop, and with the interaction's mutation applied
 again. A refetch during the interaction may have changed them (they keep their ids across one). The
@@ -55,18 +58,18 @@ export function rebaseInteractionEvents(
 // applies the mutation to ALL defs/instances within the event store
 export function applyMutationToEventStore(
   eventStore: EventStore,
-  eventConfigBase: EventUiBases,
+  eventConfigBase: EventUiBases | null, // API edits bypass gesture permissions
   mutation: EventMutation,
   context: CalendarContext,
   fromZone?: TimeZone, // of the calendar the events come from, if another
 ): EventStore {
-  let eventConfigs = compileEventUis(eventStore.defs, eventConfigBase)
+  const eventConfigs = eventConfigBase && compileEventUis(eventStore.defs, eventConfigBase)
   let dest = createEmptyEventStore()
 
   for (let defId in eventStore.defs) {
     let def = eventStore.defs[defId]
 
-    dest.defs[defId] = applyMutationToEventDef(def, eventConfigs[defId], mutation, context)
+    dest.defs[defId] = applyMutationToEventDef(def, eventConfigs ? eventConfigs[defId] : API_EDIT, mutation, context)
   }
 
   for (let instanceId in eventStore.instances) {
@@ -74,7 +77,7 @@ export function applyMutationToEventStore(
     let { defId } = instance
 
     dest.instances[instanceId] = applyMutationToEventInstance(
-      instance, eventStore.defs[defId], dest.defs[defId], eventConfigs[defId], mutation, context, fromZone,
+      instance, eventStore.defs[defId], dest.defs[defId], eventConfigs ? eventConfigs[defId] : API_EDIT, mutation, context, fromZone,
     )
   }
 
@@ -83,7 +86,7 @@ export function applyMutationToEventStore(
 
 export type EventDefMutationApplier = (eventDef: EventDef, mutation: EventMutation, context: CalendarContext) => void
 
-function applyMutationToEventDef(eventDef: EventDef, eventConfig: EventUi, mutation: EventMutation, context: CalendarContext): EventDef {
+function applyMutationToEventDef(eventDef: EventDef, eventConfig: EditPermissions, mutation: EventMutation, context: CalendarContext): EventDef {
   let standardProps = mutation.standardProps || {}
 
   // if hasEnd has not been specified, guess a good value based on deltas.
@@ -131,7 +134,7 @@ export function applyMutationToEventInstance(
   eventInstance: EventInstance,
   oldDef: EventDef,
   newDef: EventDef, // modified by applyMutationToEventDef
-  eventConfig: EventUi | null, // null if there are no deltas
+  eventConfig: EditPermissions | null, // null if there are no deltas
   mutation: EventMutation,
   context: CalendarContext,
   fromZone?: TimeZone,

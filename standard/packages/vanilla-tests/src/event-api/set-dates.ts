@@ -274,3 +274,32 @@ describe('setting event dates', () => {
     })
   })
 })
+
+describe('date methods on locked events', () => {
+  it.each([
+    ['setStart', '2026-01-04', '2026-01-04', '2026-01-07'],
+    ['setEnd', '2026-01-09', '2026-01-05', '2026-01-09'],
+    ['moveStart', { days: 1 }, '2026-01-06', '2026-01-07'],
+    ['moveEnd', { days: 1 }, '2026-01-05', '2026-01-08'],
+    ['moveDates', { days: 1 }, '2026-01-06', '2026-01-08'],
+    ['setDates', null, '2026-01-06', '2026-01-09'],
+  ] as const)('allows %s on every group member', (method, input, start, end) => {
+    const calendar = initCalendar({
+      initialDate: '2026-01-05',
+      events: [{ editable: false }, { startEditable: false, durationEditable: false }].map((props) => ({
+        groupId: 'shared', start: '2026-01-05', end: '2026-01-07', allDay: true, ...props,
+      })),
+    })
+    const event = calendar.getEvents()[0]
+    if (method === 'setDates') {
+      event.setDates(start, end, { allDay: true })
+    } else {
+      event[method](input as any)
+    }
+    for (const member of calendar.getEvents()) {
+      expect([member.startStr, member.endStr]).toEqual([start, end])
+      expect(member.startEditable).toBe(false)
+      expect(member.durationEditable).toBe(false)
+    }
+  })
+})

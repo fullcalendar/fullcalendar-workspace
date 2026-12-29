@@ -2,7 +2,7 @@ import { EventDef } from '../events/event-def'
 import { EVENT_NON_DATE_REFINERS, EVENT_DATE_REFINERS } from '../events/event-parse'
 import { EventInstance, getEventDates } from '../events/event-instance'
 import { RangeApi, buildRangeApi } from '../events/date-span'
-import { createEventUi, EVENT_UI_REFINERS, EventUi, EventUiBases } from '../events/event-ui'
+import { createEventUi, EVENT_UI_REFINERS, EventUi } from '../events/event-ui'
 import { DateDelta, EventMutation, applyMutationToEventStore, isDeltasEqual } from '../events/event-mutation'
 import { diffDates, computeAlignedDayRange } from '../util/date'
 import { parseEventDate } from '../events/event-time-zone'
@@ -255,22 +255,7 @@ export class EventImpl extends LiveApi<EventStore> implements EventApi {
       let def = this._def
       let context = this._context
       let relevantEvents = getRelevantEvents(context.eventStore, instance.instanceId)
-      let eventConfigBase: EventUiBases = {
-        base: { // HACK. always allow API to mutate events
-          display: '',
-          startEditable: true,
-          durationEditable: true,
-          constraints: [],
-          overlap: null,
-          allows: [],
-          color: '',
-          contrastColor: '',
-          className: '',
-        },
-        bySource: {}, // a source's editable:false mustn't block the API
-      }
-
-      let mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, eventConfigBase, mutation, context)
+      let mutatedRelevantEvents = applyMutationToEventStore(relevantEvents, null, mutation, context)
 
       this._takeRecord(mutatedRelevantEvents) // if it's a copy
       context.emitter.trigger(
