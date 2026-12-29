@@ -24,7 +24,7 @@ import classNames from '../../styles.module.css'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { RowConfig } from '../../day-table/header-tier'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
-import { TimeSlatMeta } from "../time-slat-meta"
+import { TimeSlatAxis } from "../time-slat-meta"
 import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
@@ -45,7 +45,7 @@ export interface TimeGridLayoutPannableProps {
   nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
-  slatMetas: TimeSlatMeta[]
+  axis: TimeSlatAxis
   forPrint: boolean
 
   // header content
@@ -167,7 +167,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
     options,
   )
 
-  const slatCnt = props.slatMetas.length
+  const slatCnt = props.axis.slats.length
   const [slatHeight, slatLiquidHeight] = computeSlatHeight( // TODO: memo?
     verticalScrolling && options.expandRows,
     slatCnt,
@@ -448,7 +448,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                       absPrint && classNames.fillX,
                     )}
                   >
-                    {props.slatMetas.map((slatMeta, slatI) => (
+                    {props.axis.slats.map((slatMeta, slatI) => (
                       <TimeGridSlatHeader
                         {...slatMeta /* FYI doesn't need isoTimeStr */}
                         key={slatMeta.key}
@@ -465,7 +465,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                     <TimeGridNowIndicatorArrow
                       nowDate={nowDate}
                       dayDate={nowIndicatorDayDate}
-                      dateProfile={props.dateProfile}
+                      axis={props.axis}
                       totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
                     />
                   )}
@@ -527,7 +527,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   nowMs={props.nowMs}
                   todayRange={props.todayRange}
                   cells={props.cells}
-                  slatCnt={slatCnt}
+                  axis={props.axis}
                   isStack={printStackEnabled}
                   className={simplePrint ? '' : classNames.fill}
 
@@ -558,7 +558,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                         absPrint ? classNames.fillX : classNames.rel,
                       )}
                     >
-                      {props.slatMetas.map((slatMeta, slatI) => (
+                      {props.axis.slats.map((slatMeta, slatI) => (
                         <div
                           key={slatMeta.key}
                           className={joinClassNames(

@@ -1,14 +1,13 @@
 import { joinClassNames } from '../../util/html'
 import { PlainMs } from '../../datelib/marker'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { NowIndicatorHeaderContainer } from '../../now-indicator/NowIndicatorHeaderContainer'
-import { computeDateTopFrac } from './time-geometry'
+import { TimeSlatAxis, timeToShare } from '../time-slat-meta'
 import classNames from '../../styles.module.css'
 
 export interface TimeGridNowIndicatorArrowProps {
   nowDate: PlainMs
   dayDate: PlainMs // the column day that nowDate is drawn within
-  dateProfile: DateProfile
+  axis: TimeSlatAxis
   totalHeight: number | undefined
 }
 
@@ -31,7 +30,7 @@ export function TimeGridNowIndicatorArrow(props: TimeGridNowIndicatorArrowProps)
         className={classNames.abs}
         style={{
           top: props.totalHeight != null
-            ? props.totalHeight * computeDateTopFrac(props.nowDate, props.dateProfile, props.dayDate)
+            ? props.totalHeight * timeToShare(props.axis, props.nowDate - props.dayDate)
             : undefined
         }}
         date={props.nowDate}

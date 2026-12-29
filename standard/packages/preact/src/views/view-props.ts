@@ -69,9 +69,15 @@ export function buildViewContentDateSpan(dateSpan: DateSpan | null, zone: TimeZo
 // each content date profile's date profile, for sliceEvents
 const markerDateProfiles = new WeakMap<ViewContentDateProfile, DateProfile>()
 
-export function buildViewContentDateProfile(dateProfile: DateProfile): ViewContentDateProfile {
+export function buildViewContentDateProfile(
+  dateProfile: DateProfile,
+  slotMinTime: Duration,
+  slotMaxTime: Duration,
+): ViewContentDateProfile {
   const contentDateProfile: ViewContentDateProfile = {
     ...dateProfile,
+    slotMinTime,
+    slotMaxTime,
     currentDate: markerToUtcDate(dateProfile.currentDate),
     validRange: {
       start: openEdgeToUtcDate(dateProfile.validRange.start),

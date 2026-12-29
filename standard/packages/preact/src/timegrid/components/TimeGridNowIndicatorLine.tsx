@@ -1,15 +1,14 @@
 import { joinClassNames } from '../../util/html'
 import { PlainMs } from '../../datelib/marker'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { NowIndicatorDot } from '../../now-indicator/NowIndicatorDot'
 import { NowIndicatorLineContainer } from '../../now-indicator/NowIndicatorLineContainer'
 import classNames from '../../styles.module.css'
-import { computeDateTopFrac } from './time-geometry'
+import { TimeSlatAxis, timeToShare } from '../time-slat-meta'
 
 export interface TimeGridNowIndicatorLineProps {
   nowDate: PlainMs
   dayDate: PlainMs
-  dateProfile: DateProfile
+  axis: TimeSlatAxis
   totalHeight: number | undefined
   showDot?: boolean
 }
@@ -20,7 +19,7 @@ TODO: DRY with other NowIndicator components
 */
 export function TimeGridNowIndicatorLine(props: TimeGridNowIndicatorLineProps) {
   const top = props.totalHeight != null
-    ? props.totalHeight * computeDateTopFrac(props.nowDate, props.dateProfile, props.dayDate)
+    ? props.totalHeight * timeToShare(props.axis, props.nowDate - props.dayDate)
     : undefined
 
   return (

@@ -1,4 +1,5 @@
-import { Duration, addDurations, multiplyDuration, wholeDivideDurations } from '../../datelib/duration'
+import { TimeSlatAxis, slatToSnap } from '../time-slat-meta'
+import { PlainMs } from '../../datelib/marker'
 import { ZonedMs } from '../../datelib/time-zone'
 import { DayRange } from '../../datelib/date-range'
 import { joinClassNames } from '../../util/html'
@@ -7,8 +8,7 @@ import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { Hit } from '../../interactions/hit'
-import { memo, useMemo, useRef } from 'react'
-import { useDateEnv, useViewOptions } from '../../context/useGranularContexts'
+import { memo, useRef } from 'react'
 import { useHitTarget } from '../../interactions/useHitTarget'
 import { computeColFromPosition, getCellEl } from '../../day-table/grid-positions'
 import classNames from '../../styles.module.css'
@@ -20,7 +20,7 @@ export interface TimeGridColsProps {
   nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
-  slatCnt: number
+  axis: TimeSlatAxis
   isStack: boolean // print stacks the events in flow, instead of positioning them (eventPrintLayout)
   role?: string
   className?: string
@@ -43,13 +43,7 @@ export interface TimeGridColsProps {
 }
 
 export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps) { // TODO: rename to TimeGridRow
-  const dateEnv = useDateEnv()
-  const options = useViewOptions()
   const rootElRef = useRef<HTMLElement | null>(null)
-  const { snapDuration, snapsPerSlot } = useMemo(
-    () => processSlotOptions(options.slotDuration, options.snapDuration),
-    [options.slotDuration, options.snapDuration],
-  )
 
   useHitTarget(rootElRef, {
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
@@ -66,18 +60,15 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
       const slatIndex = Math.floor(positionTop / slatHeight)
       const slatTop = slatIndex * slatHeight
       const partial = (positionTop - slatTop) / slatHeight // floating point number between 0 and 1
-      const localSnapIndex = Math.floor(partial * snapsPerSlot) // the snap # relative to start of slat
-      const snapIndex = slatIndex * snapsPerSlot + localSnapIndex
+      const snap = slatToSnap(props.axis, slatIndex, partial)
+      if (!snap) {
+        return null
+      }
 
-      const snapHeight = slatHeight / snapsPerSlot
-      const snapTop = slatTop + localSnapIndex * snapHeight
-
-      const time = addDurations(
-        dateProfile.slotMinTime,
-        multiplyDuration(snapDuration, snapIndex),
-      )
-      const start = dateEnv.add(cell.date, time)
-      const end = dateEnv.add(start, snapDuration)
+      const snapHeight = slatHeight / props.axis.snapsPerSlot
+      const snapTop = slatTop + snap.index * snapHeight
+      const start = (cell.date + snap.startMs) as PlainMs
+      const end = (cell.date + snap.endMs) as PlainMs
 
       return {
         dateProfile,
@@ -114,7 +105,7 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
           todayRange={props.todayRange}
           date={cell.date}
           isMajor={cell.isMajor}
-          slatCnt={props.slatCnt}
+          axis={props.axis}
           renderProps={cell.renderProps}
           attrs={cell.attrs}
           dateSpanProps={cell.dateSpanProps}
@@ -141,19 +132,3 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
     </div>
   )
 })
-
-// Utils
-// -------------------------------------------------------------------------------------------------
-
-function processSlotOptions(slotDuration: Duration, snapDurationOverride: Duration | null) {
-  let snapDuration = snapDurationOverride || slotDuration
-  let snapsPerSlot = wholeDivideDurations(slotDuration, snapDuration)
-
-  if (snapsPerSlot === null) {
-    snapDuration = slotDuration
-    snapsPerSlot = 1
-    // TODO: say warning?
-  }
-
-  return { snapDuration, snapsPerSlot }
-}

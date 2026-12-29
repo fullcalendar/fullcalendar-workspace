@@ -18,11 +18,10 @@ import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect
 import { useViewContext } from '../../context/useViewContext'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import classNames from '../../styles.module.css'
-import { buildSlatMetas } from '../time-slat-meta'
+import { buildSlatMetas, buildTimeSlatAxis, timeToShare } from '../time-slat-meta'
 import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridLayoutPannable } from './TimeGridLayoutPannable'
 import { TimeGridLayoutNormal } from './TimeGridLayoutNormal'
-import { computeTimeTopFrac } from './time-geometry'
 import { RowConfig } from '../../day-table/header-tier'
 import { computeViewBorderless } from '../../views/view-borderless'
 
@@ -94,6 +93,11 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     [dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotHeaderInterval, options.slotDuration, dateEnv],
   )
 
+  const axis = useMemo(
+    () => buildTimeSlatAxis(slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration),
+    [slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration],
+  )
+
   const dayScrollerRef = useRef<ScrollerInterface | null>(null)
   const timeScrollerRef = useRef<ScrollerInterface | null>(null)
   const slatHeightRef = useRef<number | null>(null)
@@ -108,7 +112,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
       const slatHeight = slatHeightRef.current
 
       if (slatHeight != null) {
-        let y = computeTimeTopFrac(time, dateProfile) * (slatHeight * slatMetas.length)
+        let y = timeToShare(axis, time.milliseconds) * (slatHeight * slatMetas.length)
 
         if (y) {
           y++ // overcome top border
@@ -149,7 +153,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     nowMs: props.nowMs,
     todayRange: props.todayRange,
     cells: props.cells,
-    slatMetas,
+    axis,
     forPrint: props.forPrint,
 
     // header content

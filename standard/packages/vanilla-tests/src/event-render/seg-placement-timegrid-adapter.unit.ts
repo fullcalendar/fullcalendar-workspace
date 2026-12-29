@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import type { PlainMs } from '../../../preact/src/datelib/marker'
-import type { DateProfile } from '../../../preact/src/date-profile/DateProfileGenerator'
+import { buildTimeSlatAxis, type TimeSlatMeta } from '../../../preact/src/timegrid/time-slat-meta'
 import {
   computeFgSegVerticals,
   buildTimeGridSegPlacements,
@@ -440,8 +440,8 @@ describe('TimeGrid collision groups', () => {
     const segs = [makeSeg('A'), makeSeg('B')].map((seg, i) => ({
       ...seg, startDate: (i * 60000) as PlainMs, endDate: ((i + 1) * 60000) as PlainMs,
     }))
-    const profile = { slotMinTime: createDuration(0), slotMaxTime: createDuration({ hours: 1 }) } as DateProfile
-    const verticals = computeFgSegVerticals(segs, profile, 0 as PlainMs, 2, 30, 10, 12)
+    const axis = buildTimeSlatAxis(new Array<TimeSlatMeta>(2), createDuration(0), createDuration('01:00'), createDuration('00:30'), null)
+    const verticals = computeFgSegVerticals(segs, 0 as PlainMs, axis, 30, 10, 12)
     expect(geometry(buildTimeGridSegPlacements(segs, verticals))).toEqual([
       ['A', 0, 0.5, 0, true], ['B', 0.5, 0.5, 1, false],
     ])

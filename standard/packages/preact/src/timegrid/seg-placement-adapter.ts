@@ -1,6 +1,5 @@
 import { PlainMs } from '../datelib/marker'
 import { type EventRangeProps } from '../event-segs/event-ranges'
-import { DateProfile } from '../date-profile/DateProfileGenerator'
 import {
   buildSegLevels,
   convertSegsToWholeSlices,
@@ -9,7 +8,7 @@ import {
 } from '../seg-placement/kernel'
 import { findIntersections } from '../seg-placement/span-math'
 import { flatArray } from '../util/array'
-import { computeDateTopFrac } from './components/time-geometry'
+import { TimeSlatAxis, timeToShare } from './time-slat-meta'
 import { type TimeGridRange } from '../day-table/time-grid-range'
 
 export type TimeGridEventSeg = TimeGridRange & EventRangeProps
@@ -48,9 +47,8 @@ export interface TimeGridSegVertical {
  */
 export function computeFgSegVerticals(
   segs: TimeGridRange[],
-  dateProfile: DateProfile,
   colDate: PlainMs,
-  slatCnt: number,
+  axis: TimeSlatAxis,
   slatHeight: number | undefined, // in pixels
   eventMinHeight: number | undefined, // in pixels
   eventShortHeight: number, // in pixels
@@ -58,11 +56,11 @@ export function computeFgSegVerticals(
   const res: TimeGridSegVertical[] = []
 
   if (slatHeight != null) {
-    const totalHeight = slatHeight * slatCnt
+    const totalHeight = slatHeight * axis.slats.length
 
     for (const seg of segs) {
-      const startFrac = computeDateTopFrac(seg.startDate, dateProfile, colDate)
-      const endFrac = computeDateTopFrac(seg.endDate, dateProfile, colDate)
+      const startFrac = timeToShare(axis, seg.startDate - colDate)
+      const endFrac = timeToShare(axis, seg.endDate - colDate)
       const startCoord = startFrac * totalHeight
       let endCoord = endFrac * totalHeight
       let height = endCoord - startCoord

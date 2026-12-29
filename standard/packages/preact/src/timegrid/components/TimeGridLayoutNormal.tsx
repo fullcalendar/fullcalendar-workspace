@@ -20,7 +20,7 @@ import classNames from '../../styles.module.css'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { RowConfig } from '../../day-table/header-tier'
-import { TimeSlatMeta } from "../time-slat-meta"
+import { TimeSlatAxis } from "../time-slat-meta"
 import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
@@ -42,7 +42,7 @@ export interface TimeGridLayoutNormalProps {
   nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
-  slatMetas: TimeSlatMeta[],
+  axis: TimeSlatAxis,
   forPrint: boolean
 
   // header content
@@ -127,7 +127,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
   const verticalScrolling = !forPrint && !getIsHeightAuto(options)
   const tableHeaderSticky = !forPrint && getTableHeaderSticky(options)
 
-  const slatCnt = props.slatMetas.length
+  const slatCnt = props.axis.slats.length
   const [slatHeight, slatLiquidHeight] = computeSlatHeight(
     verticalScrolling && options.expandRows,
     slatCnt,
@@ -367,7 +367,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 nowMs={props.nowMs}
                 todayRange={props.todayRange}
                 cells={props.cells}
-                slatCnt={slatCnt}
+                axis={props.axis}
                 isStack={printStackEnabled}
                 className={classNames.liquid}
 
@@ -400,7 +400,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                       : classNames.rel, // needs abs/rel for zIndex
                   )}
                 >
-                  {props.slatMetas.map((slatMeta, slatI) => (
+                  {props.axis.slats.map((slatMeta, slatI) => (
                     <div
                       key={slatMeta.key}
                       className={joinClassNames(
@@ -461,7 +461,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                   <TimeGridNowIndicatorArrow
                     nowDate={nowDate}
                     dayDate={nowIndicatorDayDate}
-                    dateProfile={props.dateProfile}
+                    axis={props.axis}
                     totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
                   />
                 )}

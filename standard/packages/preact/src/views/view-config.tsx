@@ -82,11 +82,11 @@ function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentI
   return function ViewHookComponent(viewProps: ViewProps) {
     const context = useViewContext()
     const { options, viewSpec, dateEnv } = context
-    const { headerToolbar, footerToolbar } = options
+    const { headerToolbar, footerToolbar, slotMinTime, slotMaxTime } = options
     const toolbarOptions = useMemo(() => ({ headerToolbar, footerToolbar }), [headerToolbar, footerToolbar])
     const contentDateProfile = useMemo(
-      () => buildViewContentDateProfile(viewProps.dateProfile),
-      [viewProps.dateProfile],
+      () => buildViewContentDateProfile(viewProps.dateProfile, slotMinTime, slotMaxTime),
+      [viewProps.dateProfile, slotMinTime, slotMaxTime],
     )
     const contentDateSelection = useMemo(
       () => buildViewContentDateSpan(viewProps.dateSelection, dateEnv.zone),

@@ -1,3 +1,4 @@
+import { TimeSlatAxis, timeToShare } from '../time-slat-meta'
 import { DayLaneInfo } from '../info-types'
 import { joinClassNames } from '../../util/html'
 import { BgEvent, renderFill } from '../../events/components/BgEvent'
@@ -39,7 +40,7 @@ export interface TimeGridColProps {
   todayRange: DayRange
   date: PlainMs
   isMajor: boolean
-  slatCnt: number
+  axis: TimeSlatAxis
   attrs?: any
   renderProps?: any
   dateSpanProps?: Dictionary
@@ -273,7 +274,7 @@ function renderPositionedSeg(
       style={{
         visibility: isInvisible ? 'hidden' : undefined,
         top: segVertical.start,
-        height: segVertical.size,
+        height: visibleHeight(props, segVertical.start, segVertical.size),
         ...hStyle,
       }}
     >
@@ -298,6 +299,15 @@ function renderPositionedSeg(
   )
 }
 
+// Keep minimum heights for collision placement, but never paint in a partial row's unused space.
+function visibleHeight(props: TimeGridColProps, top: number, height: number) {
+  const { axis } = props
+  const end = timeToShare(axis, axis.maxMs)
+  return end < 1
+    ? Math.max(0, Math.min(height, end * ((props.slatHeight ?? ESTIMATED_SLAT_HEIGHT) * axis.slats.length) - top))
+    : height
+}
+
 /*
 A pixel floor is only meaningful against a real slat height, so it stays off
 while the height is assumed. See ESTIMATED_SLAT_HEIGHT for why, and for what
@@ -313,9 +323,8 @@ function computeSegVerticals(
 
   return computeFgSegVerticals(
     segs,
-    props.dateProfile,
     props.date,
-    props.slatCnt,
+    props.axis,
     props.slatHeight ?? ESTIMATED_SLAT_HEIGHT,
     isMeasured ? options.eventMinHeight : undefined,
     options.eventShortHeight,
@@ -377,7 +386,7 @@ function renderFillSegs(
             className={classNames.fillX}
             style={{
               top: segVertical.start,
-              height: segVertical.size,
+              height: visibleHeight(props, segVertical.start, segVertical.size),
 
               // HACK to get bg fills to overlap cell-start border
               // which matches how dayGrid looks,
@@ -416,8 +425,8 @@ function renderNowIndicator(props: TimeGridColProps, isStack: boolean) {
       key={i}
       nowDate={seg.startDate}
       dayDate={props.date}
-      dateProfile={props.dateProfile}
-      totalHeight={props.slatHeight != null ? props.slatHeight * props.slatCnt : undefined}
+      axis={props.axis}
+      totalHeight={props.slatHeight != null ? props.slatHeight * props.axis.slats.length : undefined}
       showDot={seg.showDot ?? true}
     />
   ))

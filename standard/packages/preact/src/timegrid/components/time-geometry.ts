@@ -1,6 +1,4 @@
-import { Duration, asRoughMs, createDuration } from '../../datelib/duration'
 import { PlainMs, startOfDay } from '../../datelib/marker'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
 
 export function computeSlatHeight(
   expandRows: boolean,
@@ -59,32 +57,4 @@ export function computeNowIndicatorDayDate(
   }
 
   return firstDayDate
-}
-
-/*
-A `startOfDayDate` must be given for avoiding ambiguity over how to treat midnight.
-*/
-export function computeDateTopFrac(
-  date: PlainMs,
-  dateProfile: DateProfile,
-  startOfDayDate?: PlainMs,
-): number {
-  if (startOfDayDate == null) {
-    startOfDayDate = startOfDay(date)
-  }
-  return computeTimeTopFrac(
-    createDuration(date - startOfDayDate),
-    dateProfile,
-  )
-}
-
-export function computeTimeTopFrac(time: Duration, dateProfile: DateProfile): number {
-  const startMs = asRoughMs(dateProfile.slotMinTime)
-  const endMs = asRoughMs(dateProfile.slotMaxTime)
-  let frac = (time.milliseconds - startMs) / (endMs - startMs)
-
-  frac = Math.max(0, frac)
-  frac = Math.min(1, frac)
-
-  return frac
 }

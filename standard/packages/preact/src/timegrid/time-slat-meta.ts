@@ -74,3 +74,63 @@ function computeLabelInterval(slotDuration) {
 
   return slotDuration // fall back
 }
+
+// `TimeGridAxis` is taken: the axis column's measurements, in useTimeGridAxis.ts
+export interface TimeSlatAxis {
+  minMs: number // asRoughMs of slotMinTime and slotMaxTime, as today
+  maxMs: number
+  slotMs: number
+  snapMs: number
+  snapsPerSlot: number
+  slats: TimeSlatMeta[]
+}
+
+export function buildTimeSlatAxis(
+  slats: TimeSlatMeta[], // from buildSlatMetas, memoized on its own as today
+  slotMinTime: Duration,
+  slotMaxTime: Duration,
+  slotDuration: Duration,
+  snapDuration: Duration | null,
+): TimeSlatAxis {
+  const snapsPerSlot = (snapDuration && wholeDivideDurations(slotDuration, snapDuration)) || 1
+  const slotMs = asRoughMs(slotDuration)
+
+  return {
+    minMs: asRoughMs(slotMinTime),
+    maxMs: asRoughMs(slotMaxTime),
+    slotMs,
+    snapMs: slotMs / snapsPerSlot,
+    snapsPerSlot,
+    slats,
+  }
+}
+
+// The share of the slats' height that comes before a time of day.
+export function timeToShare(axis: TimeSlatAxis, timeMs: number): number {
+  let frac = (timeMs - axis.minMs) / (axis.slats.length * axis.slotMs)
+
+  frac = Math.max(0, frac)
+  frac = Math.min(1, frac)
+
+  return frac
+}
+
+export interface TimeGridSnap {
+  startMs: number // its times, from the day's start
+  endMs: number
+  index: number // which snap of its slat
+}
+
+export function slatToSnap(axis: TimeSlatAxis, slatIndex: number, fraction: number): TimeGridSnap | null {
+  const { minMs, maxMs, slotMs, snapMs, snapsPerSlot } = axis
+  const index = Math.floor(fraction * snapsPerSlot) // from the fraction alone, as today
+  const startMs = minMs + (slatIndex * snapsPerSlot + index) * snapMs
+
+  // nothing to pick above the first slat, in a snap that starts at or past slotMaxTime,
+  // or in the unused part of a last slat
+  if (slatIndex < 0 || startMs >= maxMs || fraction >= (maxMs - (minMs + slatIndex * slotMs)) / slotMs) {
+    return null
+  }
+
+  return { startMs, endMs: Math.min(startMs + snapMs, maxMs), index }
+}

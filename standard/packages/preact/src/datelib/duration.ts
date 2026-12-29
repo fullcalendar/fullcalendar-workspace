@@ -163,6 +163,14 @@ export function asRoughSeconds(dur: Duration) {
   return asRoughMs(dur) / 1000
 }
 
+// A slot bound as a time of day, however the Duration was written: `{ days: 0.5 }` is noon, as '12:00' is.
+// A bound with only hours and smaller comes back as it is
+export function toTimeOfDay(bound: Duration): Duration {
+  return bound.years || bound.months || bound.days
+    ? createDuration(asRoughMs(bound))
+    : bound
+}
+
 export function asRoughMs(dur: Duration) {
   return dur.years * (365 * 864e5) +
     dur.months * (30 * 864e5) +

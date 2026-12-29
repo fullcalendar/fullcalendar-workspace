@@ -1,5 +1,6 @@
 import { memoize, memoizeObjArg } from '../util/memoize'
 import { Action } from './actions'
+import { toTimeOfDay } from '../datelib/duration'
 import { DateEnv } from '../datelib/env'
 import { addDays, PlainMs } from '../datelib/marker'
 import { joinDateTimeFormatParts } from '../datelib/formatting-utils'
@@ -126,6 +127,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   const { calendarApi, isMountGated } = config
 
   const computeCurrentViewDataMemo = memoize(computeCurrentViewData)
+  const toSlotMinTime = memoize(toTimeOfDay)
+  const toSlotMaxTime = memoize(toTimeOfDay)
   const buildDateProfileGeneratorMemo = memoizeObjArg(buildDateProfileGenerator)
   const buildViewApiMemo = memoize(buildViewApi)
   const buildViewUiPropsMemo = memoizeObjArg(buildViewUiProps)
@@ -876,8 +879,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       usesMinMaxTime: viewSpec.optionDefaults.usesMinMaxTime as any,
       dateEnv: optionsData.dateEnv,
       calendarApi,
-      slotMinTime: refinedOptions.slotMinTime,
-      slotMaxTime: refinedOptions.slotMaxTime,
+      slotMinTime: toSlotMinTime(refinedOptions.slotMinTime),
+      slotMaxTime: toSlotMaxTime(refinedOptions.slotMaxTime),
       showNonCurrentDates: refinedOptions.showNonCurrentDates,
       dayCount: refinedOptions.dayCount,
       dateAlignment: refinedOptions.dateAlignment,
