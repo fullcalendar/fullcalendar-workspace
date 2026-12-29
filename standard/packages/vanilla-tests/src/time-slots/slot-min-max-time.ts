@@ -145,3 +145,15 @@ it('keeps overnight hours in their valid column without enabling either neighbor
   expect(select).toHaveBeenCalledOnce()
   expect(select.mock.calls[0][0].startStr).toBe('2026-01-06T00:00:00Z')
 })
+
+it('resizes a booking starting before the page into the last valid night', async () => {
+  const calendar = initCalendar({
+    initialView: 'timeGridDay', initialDate: '2026-01-05', editable: true, scrollTime: '20:00',
+    validRange: { start: '2026-01-01', end: '2026-01-06' }, slotMaxTime: '26:00',
+    events: [{ id: 'a', start: '2026-01-04T21:00', end: '2026-01-05T23:00' }],
+  })
+  await waitForSettle()
+  const grid = new TimeGridModel(calendar.el)
+  await grid.resizeEvent('a', 'end', '2026-01-05T23:00', '2026-01-05T25:00')
+  expect(calendar.getEventById('a')!.endStr).toBe('2026-01-06T01:00:00Z')
+})

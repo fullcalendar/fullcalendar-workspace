@@ -183,3 +183,65 @@ describe('hours owned by the edge days', () => {
     expect(select.mock.calls[0][0]).toMatchObject({ startStr: '2026-01-06T01:00:00Z', endStr: '2026-01-06T02:00:00Z' })
   })
 })
+
+it.each(['auto', 'day', 'slot', 'time'] as const)('clips crossing events at the actual overnight limits with %s precision', async (slotPrecision) => {
+  const eventDidMount = vi.fn()
+  const calendar = initCalendar({
+    initialView: 'timeline', initialDate: '2026-04-01', duration: { months: 1 },
+    slotMinTime: '-02:00', slotMaxTime: '26:00', slotDuration: { weeks: 1 }, slotPrecision,
+    nextDayThreshold: '09:00', eventDidMount,
+    events: [
+      { id: 'early', start: '2026-03-31T18:00', end: '2026-03-31T23:00' },
+      { id: 'late', start: '2026-05-01T01:00', end: '2026-05-01T09:00' },
+    ],
+  })
+  await waitForSettle()
+  expect(getEventEls(calendar.el)).toHaveLength(2)
+  const info = eventDidMount.mock.calls.map(([arg]) => arg)
+  expect(info.find((arg) => arg.event.id === 'early')).toMatchObject({ isStart: false, isEnd: true })
+  expect(info.find((arg) => arg.event.id === 'late')).toMatchObject({ isStart: true, isEnd: false })
+})
+
+it('uses the same scale for the line and events while keeping actual times for event hooks', async () => {
+  const eventDidMount = vi.fn()
+  const calendar = initCalendar({
+    initialView: 'timeline', initialDate: '2026-04-01', duration: { days: 2 },
+    slotDuration: { days: 1 }, slotMinTime: '-02:00', slotPrecision: 'time',
+    nowIndicator: true, now: '2026-04-01T10:30', eventMinWidth: 0, eventDidMount,
+    events: [
+      { id: 'past', start: '2026-04-01T09:00', end: '2026-04-01T10:00' },
+      { id: 'now', start: '2026-04-01T10:30', end: '2026-04-01T11:30' },
+    ],
+  })
+  await waitForSettle()
+  expect(eventDidMount.mock.calls.find(([arg]) => arg.event.id === 'past')![0].isPast).toBe(true)
+  const line = queryParts(calendar.el, 'nowIndicatorLine')[0].getBoundingClientRect()
+  const bar = getEventEls(calendar.el, 'now')[0].getBoundingClientRect()
+  expect(Math.abs(line.left - bar.left)).toBeLessThan(3)
+})
+
+it('reports the current overnight slot and header as today, outside the nominal day', async () => {
+  const slotLaneClass = vi.fn(() => '')
+  const slotHeaderClass = vi.fn(() => '')
+  initCalendar({
+    initialView: 'timelineDay', initialDate: '2026-01-05', now: '2026-01-06T01:15',
+    slotDuration: '01:00', slotHeaderInterval: '01:00', slotMaxTime: '26:00', slotLaneClass, slotHeaderClass,
+  })
+  await waitForSettle()
+  for (const hook of [slotLaneClass, slotHeaderClass]) {
+    const infos = hook.mock.calls.map((args: any[]) => args[0])
+    expect(infos.find((info) => info.date.toISOString() === '2026-01-06T01:00:00.000Z'))
+      .toMatchObject({ isDisabled: false, isToday: true, isOther: true })
+  }
+})
+
+it('keeps the partial last group shaded when an inverse event touches only the first', async () => {
+  const calendar = initCalendar({
+    ...options, duration: { days: 7 }, weekends: true, slotDuration: { days: 3 }, slotPrecision: 'slot',
+    events: [{ display: 'inverse-background', start: '2026-01-05' }],
+  })
+  await waitForSettle()
+  const [fill] = queryParts(calendar.el, 'backgroundEvent')
+  const third = getSlotEdgeX(calendar.el, 2)
+  expectElAtX(fill, false, getSlotEdgeX(calendar.el, 1), third + (getSlotEdgeX(calendar.el, 3) - third) / 3, 3)
+})

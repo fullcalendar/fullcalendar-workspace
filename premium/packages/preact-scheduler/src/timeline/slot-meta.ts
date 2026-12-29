@@ -23,10 +23,8 @@ export function useSlotMeta(
   const dateEnv = useDateEnv()
 
   return useMemo(() => {
-    const dateMeta = getDateMeta(date, dateEnv, dateProfile, todayRange)
-    if (activeDate !== undefined) {
-      dateMeta.isDisabled = activeDate === null
-    }
+    const dateMeta = getDateMeta(date, dateEnv, dateProfile, todayRange,
+      activeDate === undefined ? undefined : activeDate === null)
     const nowDiff = start == null ? date - nowDate : start - nowMs
 
     return {

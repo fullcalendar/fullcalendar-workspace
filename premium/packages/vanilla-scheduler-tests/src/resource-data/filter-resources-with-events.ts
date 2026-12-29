@@ -171,3 +171,13 @@ describe('filterResourcesWithEvents', () => {
     })
   })
 })
+
+it('filters neighboring all-day bookings separately from overnight hours', async () => {
+  const calendar = initCalendar({
+    initialView: 'resourceTimelineDay', initialDate: '2026-01-05', filterResourcesWithEvents: true,
+    resources: [{ id: 'a' }, { id: 'b' }], slotDuration: { days: 1 }, slotMaxTime: '26:00',
+    events: [{ resourceId: 'a', start: '2026-01-06' }, { resourceId: 'b', start: '2026-01-06T01:00' }],
+  })
+  await waitForSettle()
+  expect(getTimelineResourceIds(calendar.el)).toEqual(['b'])
+})

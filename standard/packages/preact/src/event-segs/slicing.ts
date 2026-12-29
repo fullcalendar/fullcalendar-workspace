@@ -54,7 +54,7 @@ Event ranges as segs: each range sliced into coordinates, its isStart/isEnd AND-
 */
 export function sliceEventRangesToSegs<R>(
   eventRanges: EventRenderRange[],
-  sliceRange: (range: any) => R[], // of the axis's kind
+  sliceRange: (range: any, event: EventRenderRange) => R[], // of the axis's kind
   forceDayIfListItem: boolean,
 ): (R & EventRangeProps)[] {
   let segs: (R & EventRangeProps)[] = []
@@ -69,7 +69,7 @@ export function sliceEventRangesToSegs<R>(
       }
     }
 
-    for (let seg of sliceRange(dateRange) as any[]) {
+    for (let seg of sliceRange(dateRange, eventRange) as any[]) {
       seg.eventRange = eventRange
       seg.isStart = eventRange.isStart && seg.isStart
       seg.isEnd = eventRange.isEnd && seg.isEnd

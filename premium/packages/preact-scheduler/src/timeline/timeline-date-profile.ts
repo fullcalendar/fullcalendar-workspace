@@ -29,6 +29,7 @@ export interface TimelineDateProfile {
   snapsPerSlot: number
   normalizedRange: DateRange // snaps to unit. adds in slotMinTime/slotMaxTime
   slots: TimelineSlot[] // the visible ones
+  edgeHours?: DateRange // expanded first and last days, for precise timed events on a date axis
   dayBounds?: DateRange | null // active dates clipped to the view
   usesVisibleDayGroups?: boolean
   snapDiffToIndex: number[] // for single and fractional day slots
@@ -216,6 +217,9 @@ function buildDaySlots(
   // In v7, seven-day multiples keep their calendar span, even without explicit week alignment.
   const group = axis.usesVisibleDayGroups = multiDay && !slotDuration.specifiedWeeks && days % 7 !== 0
   const bounds = axis.dayBounds = computeActiveRange(profile, true)
+  if (profile.activeDayRange && (axis.slotPrecision === 'time' || axis.slotPrecision === 'slot')) {
+    axis.edgeHours = profile.activeRange
+  }
   const slots: TimelineSlot[] = []
   const table: number[] = []
   let date = normalizedRange.start
@@ -317,7 +321,8 @@ export function normalizeDate(date: PlainMs, tDateProfile: TimelineDateProfile, 
 
 // Day axes keep the indicator on civil dates. Timed axes include their overnight hours.
 export function isNowInTimelineRange(nowDate: PlainMs, axis: TimelineDateProfile): boolean {
-  return Boolean(axis.dayBounds && rangeContainsMarker(axis.dayBounds, nowDate))
+  const bounds = axis.edgeHours || axis.dayBounds
+  return Boolean(bounds && rangeContainsMarker(bounds, nowDate))
 }
 
 export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): DateRange {

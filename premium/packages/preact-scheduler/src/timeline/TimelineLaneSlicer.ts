@@ -9,7 +9,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import { Duration, EventRenderRange } from '@fullcalendar/preact/public-api'
 import { normalizeRange, isValidDate, TimelineDateProfile } from './timeline-date-profile'
-import { computeDateSlotCoverage, computeMsSlotCoverage } from './slot-coverage'
+import { computeDateSlotCoverage, computeMsSlotCoverage, projectEdgeTime } from './slot-coverage'
 
 export interface TimelineRange {
   // the point of this range is because it might be different than seg.eventRange.range
@@ -79,7 +79,7 @@ function sliceBusinessHours(
   context: CalendarContext,
   ...axis: Axis
 ): TimelineSeg[] {
-  return sliceRanges(buildBusinessHourRanges(businessHours, buildAxisFraming(axis), nextDayThreshold, context), axis)
+  return sliceRanges(buildBusinessHourRanges(businessHours, buildAxisFraming(axis), nextDayThreshold, context), axis, true)
 }
 
 function sliceEvents(
@@ -134,50 +134,21 @@ function buildAxisFraming(axis: Axis): DateValueRange {
 }
 
 function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayThreshold: Duration | null, axis: Axis) {
-  const [profile, , { isTimeScale, slotPrecision }, dateEnv] = axis
-  const days = profile.activeDayRange
+  const [profile, , { isTimeScale }, dateEnv] = axis
   return sliceEventStore(
     eventStore, eventUiBases, buildAxisFraming(axis), dateEnv.zone, nextDayThreshold,
-    days && !isTimeScale
-      ? (range) => projectEdgeHours(range, days, profile.activeRange, slotPrecision === 'time')
-      : undefined,
+    profile.activeDayRange && !isTimeScale ? profile.activeRange : undefined,
   )
 }
 
-// On a date axis, test the actual hours before applying the day threshold or rounding to a week.
-// At time precision, fit the extra hours into the first and last day, keeping shared edges identical.
-function projectEdgeHours(range: DateRange, days: DateRange, hours: DateRange, precise: boolean): DateRange | null {
-  if (range.end <= hours.start || range.start >= hours.end) {
-    return null
-  }
-  const day = 86400000
-  function project(date: PlainMs): PlainMs {
-    if (date < hours.start || date > hours.end) {
-      return date
+function sliceRanges(eventRanges: EventRenderRange[], axis: Axis, business = false): TimelineSeg[] {
+  return sliceEventRangesToSegs(eventRanges, (range, event) => {
+    // Only geometry uses the projected dates. Hooks and more links keep the actual times.
+    if (!business && !event.def.allDay && axis[2].edgeHours) {
+      range = { start: projectEdgeTime(range.start, axis[2]), end: projectEdgeTime(range.end, axis[2]) }
     }
-    if (!precise) {
-      return Math.max(days.start, Math.min(date, days.end)) as PlainMs
-    }
-    if (days.end - days.start === day) {
-      return (days.start + (date - hours.start) * day / (hours.end - hours.start)) as PlainMs
-    }
-    if (date < days.start + day) {
-      return (days.start + (date - hours.start) * day / (days.start + day - hours.start)) as PlainMs
-    }
-    if (date > days.end - day) {
-      return (days.end - (hours.end - date) * day / (hours.end - days.end + day)) as PlainMs
-    }
-    return date
-  }
-  const start = project(range.start)
-  const end = project(range.end)
-  return start < end ? { start, end }
-    : range.start < days.start ? { start: days.start, end: addMs(days.start, 1) }
-      : { start: addMs(days.end, -1), end: days.end }
-}
-
-function sliceRanges(eventRanges: EventRenderRange[], axis: Axis): TimelineSeg[] {
-  return sliceEventRangesToSegs(eventRanges, (range) => sliceTimelineRange(range, ...axis), false)
+    return sliceTimelineRange(range, ...axis)
+  }, false)
 }
 
 // the range is of the framing's kind

@@ -9,7 +9,8 @@ import { ResourceHash } from './resource'
 Utilities for filterResourcesWithEvents.
 
 View-wide (filterResourceStore, applied by each view for itself): a resource is shown when
-any of its events intersect the view's activeRange — ONE contiguous span.
+any of its events intersect the view's activeRange — one contiguous span. In views with
+separate all-day cells, use just the civil days for all-day events.
 
 That coarseness is deliberate, not an oversight. The rule does not care whether an event
 lands on an invisible period INSIDE the span — an interior hidden day, or a gap outside
@@ -41,6 +42,7 @@ export function filterResourceStore(
   eventStore: EventStore,
   activeRange: DateRange,
   zone: TimeZone,
+  activeDays = activeRange,
 ): ResourceHash {
   if (!doFilterResourcesWithEvents) {
     return resourceStore
@@ -50,7 +52,7 @@ export function filterResourceStore(
     return {}
   }
 
-  let instancesInRange = filterEventInstancesInRange(eventStore, activeRange, zone)
+  let instancesInRange = filterEventInstancesInRange(eventStore, activeRange, activeDays, zone)
   let hasEvents = computeHasEvents(instancesInRange, eventStore.defs)
 
   Object.assign(hasEvents, computeAncestorHasEvents(hasEvents, resourceStore))
@@ -58,10 +60,11 @@ export function filterResourceStore(
   return filterHash(resourceStore, (resource, resourceId) => hasEvents[resourceId])
 }
 
-function filterEventInstancesInRange({ defs, instances }: EventStore, activeRange: DateRange, zone: TimeZone) {
-  return filterHash(instances, (instance) => (
-    rangesIntersect(toPlainRange(getEventDates(defs[instance.defId], instance), zone), activeRange)
-  ))
+function filterEventInstancesInRange({ defs, instances }: EventStore, activeRange: DateRange, activeDays: DateRange, zone: TimeZone) {
+  return filterHash(instances, (instance) => {
+    const def = defs[instance.defId]
+    return rangesIntersect(toPlainRange(getEventDates(def, instance), zone), def.allDay ? activeDays : activeRange)
+  })
 }
 
 function computeHasEvents(eventInstances: EventInstanceHash, eventDefs: EventDefHash) {

@@ -1895,7 +1895,8 @@ original deferral and the historical tables above.
 - On date axes, including single days, check timed event eligibility before applying the
   threshold. An event only in an extended edge belongs to the first or last civil day.
   Project that day before automatic unit rounding, day or full-slot rounding. At time
-  precision retain the fraction within the owner's extended window for those extra hours.
+  precision draw the first and last days on their extended scales, with the same projection
+  for events and the now indicator. Keep actual event times for hooks and more links.
   With April displayed and -02:00 to 26:00, March 31 at 23:00 and May 1 at 01:00 are in,
   noon and all-day events on those dates are out. This also applies to a week starting
   at the view edge. All-day events keep civil bounds regardless of slot precision.

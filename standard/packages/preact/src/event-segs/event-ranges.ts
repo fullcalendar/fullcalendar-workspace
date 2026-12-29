@@ -1,4 +1,4 @@
-import { PlainMs, markerKey } from '../datelib/marker'
+import { PlainMs, markerKey, addDays } from '../datelib/marker'
 import { EventDef, EventDefHash } from '../events/event-def'
 import { getEventDates } from '../events/event-instance'
 import { EventTuple } from '../events/event-parse'
@@ -46,7 +46,7 @@ export function sliceEventStore(
   framing: DateValueRange | null,
   zone: TimeZone,
   nextDayThreshold?: Duration,
-  projectTimed?: (range: GenericRange) => GenericRange | null,
+  timedWindow?: GenericRange, // extra hours on a date axis, in plain time
 ): { bg: EventRenderRange[], fg: EventRenderRange[] } {
   if (!framing?.range) {
     return { bg: [], fg: [] }
@@ -77,23 +77,38 @@ export function sliceEventStore(
     }
   }
 
+  // With a threshold, timed events are already projected onto civil days before clipping.
+  function frameFor(def: EventDef) {
+    return !def.allDay && !nextDayThreshold && timedWindow ? timedWindow : framingRange
+  }
+
   for (let instanceId in instances) {
     let instance = instances[instanceId]
     let def = defs[instance.defId]
     let ui = uiByDefId[def.defId]
     let { range: normalRange } = convertRange(getEventDates(def, instance), kind, zone) as GenericDates
 
-    if (!def.allDay && projectTimed) {
-      normalRange = projectTimed(normalRange)
-      if (!normalRange) {
-        continue
+    const window = !def.allDay && timedWindow
+    const actual = normalRange
+    if (!def.allDay && nextDayThreshold) {
+      normalRange = computeVisibleDayRange(actual, nextDayThreshold) as GenericRange
+      if (window) {
+        if (!intersectRanges(actual, window)) {
+          continue
+        }
+        // Extra hours belong to their edge day even if the threshold would hide it.
+        if (window.start < framingRange.start && actual.start < framingRange.start) {
+          normalRange.start = framingRange.start
+          normalRange.end = Math.max(normalRange.end, addDays(framingRange.start, 1)) as PlainMs
+        }
+        if (window.end > framingRange.end && actual.end > framingRange.end) {
+          normalRange.end = framingRange.end
+          normalRange.start = Math.min(normalRange.start, addDays(framingRange.end, -1)) as PlainMs
+        }
       }
     }
-    if (!def.allDay && nextDayThreshold) {
-      normalRange = computeVisibleDayRange(normalRange, nextDayThreshold) as GenericRange
-    }
 
-    let slicedRange = intersectRanges(normalRange, framingRange)
+    const slicedRange = intersectRanges(normalRange, frameFor(def))
 
     if (slicedRange) {
       if (ui.display === 'inverse-background') {
@@ -109,8 +124,8 @@ export function sliceEventStore(
           instance,
           kind,
           range: slicedRange,
-          isStart: normalRange.start === slicedRange.start,
-          isEnd: normalRange.end === slicedRange.end,
+          isStart: normalRange.start === slicedRange.start && (!window || actual.start >= window.start),
+          isEnd: normalRange.end === slicedRange.end && (!window || actual.end <= window.end),
         })
       }
     }
@@ -119,13 +134,13 @@ export function sliceEventStore(
   for (let groupId in inverseBgByGroupId) { // BY GROUP
     let def = defByGroupId[groupId]
 
-    for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], framingRange)) {
+    for (let invertedRange of invertRanges(inverseBgByGroupId[groupId], frameFor(def))) {
       bg.push({ def, ui: uiByDefId[def.defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }
 
   for (let defId in inverseBgByDefId) {
-    for (let invertedRange of invertRanges(inverseBgByDefId[defId], framingRange)) {
+    for (let invertedRange of invertRanges(inverseBgByDefId[defId], frameFor(defs[defId]))) {
       bg.push({ def: defs[defId], ui: uiByDefId[defId], instance: null, kind, range: invertedRange, isStart: false, isEnd: false })
     }
   }

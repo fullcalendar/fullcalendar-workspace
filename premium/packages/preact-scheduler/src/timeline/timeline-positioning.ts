@@ -1,7 +1,7 @@
 import { addDays, asRoughMs, CoordRange, DateProfileGenerator, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
-import { computeDateSlotCoverage, computeMsSlotCoverage, shownBefore } from './slot-coverage'
+import { computeDateSlotCoverage, computeMsSlotCoverage, projectEdgeTime, shownBefore } from './slot-coverage'
 import { TimelineRange } from './TimelineLaneSlicer'
 
 /*
@@ -125,7 +125,7 @@ export function dateToCoord( // pixels
 export function indicatorCoord(now: ZonedMs, dateEnv: DateEnv, axis: TimelineDateProfile, width: number): number {
   const coverage = axis.isTimeScale
     ? computeMsSlotCoverage(now, axis)
-    : computeDateSlotCoverage(dateEnv.zone.toPlain(now), axis, dateEnv)
+    : computeDateSlotCoverage(projectEdgeTime(dateEnv.zone.toPlain(now), axis), axis, dateEnv)
   return (axis.roundIndicator ? Math.floor(coverage) : coverage) * width
 }
 
@@ -168,8 +168,12 @@ export function computeSegHorizontals(
     : computeDateSlotCoverage(seg.endDate, tDateProfile, dateEnv)
   const round = tDateProfile.slotPrecision === 'slot' && rounding !== 'none'
   const inward = rounding === 'in'
-  let startCoord = (round ? (inward ? Math.ceil : Math.floor)(startSlot) : startSlot) * slotWidth
-  let endCoord = (round ? (inward ? Math.floor : Math.ceil)(endSlot) : endSlot) * slotWidth
+  // A complement only shrinks at an event edge. Keep partial slots at the view's own limits.
+  const bounds = tDateProfile.dayBounds
+  const roundStart = round && !(inward && bounds && seg.startDate === bounds.start)
+  const roundEnd = round && !(inward && bounds && seg.endDate === bounds.end)
+  let startCoord = (roundStart ? (inward ? Math.ceil : Math.floor)(startSlot) : startSlot) * slotWidth
+  let endCoord = (roundEnd ? (inward ? Math.floor : Math.ceil)(endSlot) : endSlot) * slotWidth
 
   startCoord = Math.max(startCoord, clipStart)
   endCoord = Math.min(endCoord, clipEnd)

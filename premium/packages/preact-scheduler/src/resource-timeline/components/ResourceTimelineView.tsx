@@ -93,6 +93,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   /* table hierarchy */
 
+  const activeDays = tDateProfile.isTimeScale ? undefined : dateProfile.activeDayRange
   const resourceStore = useMemo(
     () => filterResourceStore(
       props.resourceStore,
@@ -100,8 +101,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
       props.rawEventStore,
       dateProfile.activeRange,
       zone,
+      activeDays,
     ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
+    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone, activeDays],
   )
   const resourceHierarchy = useMemo(
     () => buildResourceHierarchy(resourceStore, orderSpecs, groupSpecs),

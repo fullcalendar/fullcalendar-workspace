@@ -40,6 +40,7 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
   const { dayCols } = plainModel
   const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day', undefined, true)
 
+  const activeDays = dateProfile.activeDayRange
   const resourceStore = useMemo(
     () => filterResourceStore(
       props.resourceStore,
@@ -47,8 +48,9 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
       props.rawEventStore,
       dateProfile.activeRange,
       zone,
+      activeDays,
     ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
+    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone, activeDays],
   )
   const resourceOrderSpecs = options.resourceOrder || DEFAULT_RESOURCE_ORDER
   const resources = useMemo(

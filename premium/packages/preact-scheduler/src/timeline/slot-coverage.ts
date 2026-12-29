@@ -111,3 +111,21 @@ export function computeMsSlotCoverage(dateMs: ZonedMs, { slots }: TimelineDatePr
     ? index + (dateMs - range.start) / (range.end - range.start)
     : index
 }
+
+// Fit overnight hours and the rest of their owning day in one column. All other days keep their scale.
+export function projectEdgeTime(date: PlainMs, axis: TimelineDateProfile): PlainMs {
+  const { dayBounds: days, edgeHours: hours } = axis
+  const day = 86400000
+  if (hours) {
+    if (days.end - days.start === day) {
+      return (days.start + (date - hours.start) * day / (hours.end - hours.start)) as PlainMs
+    }
+    if (date < days.start + day) {
+      return (days.start + (date - hours.start) * day / (days.start + day - hours.start)) as PlainMs
+    }
+    if (date > days.end - day) {
+      return (days.end - (hours.end - date) * day / (hours.end - days.end + day)) as PlainMs
+    }
+  }
+  return date
+}
