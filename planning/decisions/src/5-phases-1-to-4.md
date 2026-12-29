@@ -906,15 +906,9 @@ Across 11 tested sequences, these 5 draw more recurring days while loading, 6 dr
 
 Two ways to match `gotoDate` while loading were prototyped and dropped. Trimming cached occurrences to the last settled range when a wait starts added 70 B (116 B with resources) and hid valid occurrences that 7.2.0 draws after moving one day forward and one day back. Re-expanding held events with 7.2.0's bounds added 147 B (232 B with resources), called recurrence plugins again solely for the loading state, created a new store object in 13 of 100 navigation runs, and was verified only for built-in and RRULE rules.
 
-::: open p4-early-occurrences | Is it OK for an option change to show cached meetings sooner than navigation? | A
+::: decided p4-early-occurrences | Is it OK for an option change to show cached meetings sooner than navigation? | A. Show cached meetings immediately.
 
-[[A]] Show cached meetings immediately
-
-Cover the difference with tests. Users see known bookings sooner, with no extra code. Two ways of visiting the same dates can look different while loading.
-
-[[B]] Match navigation while loading
-
-Run recurrence calculations again just for the loading state. The prototype added 147 compressed bytes, or 232 with resources.
+**Decided 2026-12-29.** Keep the existing navigation behavior. An option change may show previously known meetings sooner while loading. In 11 comparisons no valid meetings disappeared and the settled results agreed. Matching the temporary frames would require extra recurrence calls or hide valid meetings. Pin the pending, success and failure states in tests.
 
 :::
 
@@ -939,15 +933,9 @@ The third review found six cases like this. A thrown error can also lose a data 
 
 The individual estimates differ from the combined cost because the guards share code.
 
-::: open p4-third-review | Should Phase 4 include all six fixes? | A
+::: decided p4-third-review | Should Phase 4 include all six fixes? | A. Keep all six safeguards.
 
-[[A]] Keep all six safeguards
-
-Including the agreed retry change and other Phase 4 savings, the standard bundle is projected to grow by 4 bytes and the resource build to shrink by 12.
-
-[[B]] Drop the two rarest safeguards
-
-Save about 26 bytes on queued replies and 35 in Scheduler on resource errors. A failed update could still lose a reply, and a throwing resource function could still lose its source.
+**Decided 2026-12-29.** The rare failures can lose replies or leave the calendar stuck loading. Preserve normal callback behavior and test recovery when app code throws. Including the retry change, the projected net Phase 4 cost is 4 bytes more in standard and 12 fewer with resources.
 
 :::
 
@@ -980,15 +968,9 @@ Starting from a 3-day view of June 1 to 3, while the next fetch is still in flig
 | to June 2, back to June 1 | June 1, 2, 3 | June 2, 3 |
 | a daily RRULE, to June 4 | June 4 | nothing |
 
-::: open x-edge-starts | Should the branch wait for a fix for these missing meetings? | A
+::: decided x-edge-starts | Should the branch wait for a fix for these missing meetings? | A. Fix the missing meetings before landing.
 
-[[A]] Fix missing meetings before landing the branch
-
-Open a separate ticket to keep every valid occurrence 7.2.0 already shows, including while loading. The size of the fix is still unknown.
-
-[[B]] Accept the temporary gap
-
-Keep the simpler calculation and allow a brief blank day on slow connections.
+**Decided 2026-12-29.** A slow request must not make a booked hour look free when 7.2.0 shows the meeting. Preserve those occurrences during navigation. D25 still allows earlier display on option changes. Track this separately in `fullcalendar-architecture/planning/bugs/recurring-events-missing-while-loading.md`.
 
 :::
 
@@ -1006,15 +988,9 @@ The measured example used a 34-day view from July 24, 2024 and 33.3 px per slot.
 
 Previously `slotMinTime: { days: -0.5 }` produced 48 slots in one version and 24 in the other. The [slot bound decision](#slot-bound-days) already settles that case. Both will use 12 hours before midnight.
 
-::: open x-negative-part-day | Which rounding rule should we keep? | A
+::: decided x-negative-part-day | Which rounding rule should we keep? | A. Keep the branch’s rounding.
 
-[[A]] Keep the branch’s rounding
-
-A click at this boundary reports the date of the slot under the pointer.
-
-[[B]] Restore 7.2.0 rounding
-
-Preserve the old arithmetic, including the one-day error at these boundaries.
+**Decided 2026-12-29.** The branch reports the date under the pointer. Restoring 7.2.0 would add work to reproduce an off-by-one bug. Pin the August 12 boundary case in both directions.
 
 :::
 
@@ -1041,19 +1017,9 @@ calendar.setOption('firstDay', undefined)
 
 Passing `undefined` in initial calendar options already stores `undefined` on both 7.2.0 and the branch. Falling back to each option's default is tracked separately in the architecture repo ticket `bugs/options-explicitly-undefined.md`.
 
-::: open x-setoption-undefined | What should happen until the default-reset fix is ready? | A
+::: decided x-setoption-undefined | What should happen until the default-reset fix is ready? | A. Keep the branch’s direct handling for now.
 
-[[A]] Store undefined directly for now
-
-Avoid the crash and accidental conversions. Apps still need to supply the desired default explicitly.
-
-[[B]] Restore the old conversions
-
-Retain compatibility for apps relying on them, including the risk of a crash.
-
-[[C]] Restore option defaults now
-
-Address both initial and updated options together, bringing a separate ticket into this release.
+**Decided 2026-12-29.** Avoid the 7.2.0 crash for `firstDay` and accidental string and boolean conversions. Test these three cases and document the changed results. The broader reset-to-default policy affects initialization too and stays in the v8 ticket `bugs/options-explicitly-undefined.md`.
 
 :::
 
@@ -1083,15 +1049,9 @@ Three bugs remain on the branch after Phase 3.
 
 Two of those three bugs (the `__proto__` crash and the auto-expanded `constructor` children) are new on the branch because 7.2.0 dropped those resources before they reached the store.
 
-::: open x-proto-resource | Should all three resource lookup bugs be fixed before the branch lands? | A
+::: decided x-proto-resource | Should all three resource lookup bugs be fixed before the branch lands? | A. Fix all three resource lookups before landing.
 
-[[A]] Fix all three lookups before landing the branch
-
-Open a separate resource-store ticket. Use lookups that separate room IDs from inherited properties. This also covers two regressions exposed by keeping these rooms.
-
-[[B]] Defer the lookup fixes
-
-Land the editing changes sooner. Apps using these uncommon IDs can still encounter crashes.
+**Decided 2026-12-29.** Ordinary data IDs should never cause a crash or silently expand a row. Use prototype-safe lookups and cover the store, public API and expansion state separately from the Phase 3 splitter fix. See `fullcalendar-architecture/planning/bugs/resource-id-inherited-properties.md`.
 
 :::
 

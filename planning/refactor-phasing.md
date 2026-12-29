@@ -160,6 +160,21 @@ TimeGrid keep their own, because wall-clock and elapsed time differ across DST.
    in `EventDragging.ts` so option changes during a drag preserve calendar identity.
    [D22](decisions/5-phases-1-to-4.html#D22) defers the broader rewrite.
 
+## Compatibility checks before landing
+
+Decided 2026-12-29. Compare against 7.2.0. Fix clear bugs directly when the change is local.
+Preserve working behavior unless a small, well-understood difference avoids disproportionate
+complexity. The tickets below are in `fullcalendar-architecture/planning/bugs/`.
+
+- [ ] **D27** Fix missing recurring meetings during navigation before landing.
+  See `recurring-events-missing-while-loading.md`. Keep D25’s earlier option-driven display.
+- [ ] **D28** Pin the branch’s correct RTL date at the fractional slot boundary in Phase 2.
+- [ ] **D29** Test the branch’s `setOption(name, undefined)` behavior for `firstDay`,
+  `weekends` and `eventDisplay`. Document the difference. Keep general default restoration
+  in the v8 ticket `options-explicitly-undefined.md`.
+- [ ] **D30** Fix resource store and expansion lookups alongside the Phase 3 splitter work.
+  See `resource-id-inherited-properties.md`. Require all three regression tests before landing.
+
 ## End-of-plan ticket checklist
 
 When the last open question in the [decision walkthrough](decisions/5-phases-1-to-4.html)

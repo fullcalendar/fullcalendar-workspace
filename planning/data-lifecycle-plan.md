@@ -64,7 +64,7 @@ that adds the specs.
    together no longer leave the first one's sources in place. One difference from navigation is
    left in and named: on a return to dates the view has shown, with a request out and progressive
    rendering off, an option's move draws the recurring events at once, where navigation draws them
-   when the answer comes (Adam's call, question 5).
+   when the answer comes (D25, accepted).
 10. **A late answer is expanded over the dates in view,** not the dates it was asked for.
 11. **`setOption('views', …)` works.** It is ignored today.
 12. **`CalendarInner` becomes a plain function component,** if that comes out smaller.
@@ -1495,8 +1495,7 @@ give those events new occurrences only inside them. Prototyped, it does that: af
 nothing is drawn in July by the option, and the three still are by `gotoDate`. 116 B / 102 B, before
 the same limit in the time-zone block. It is not in this plan, because it makes two rules where
 there is one, and the one is how navigation has always kept recurring events on screen while the
-next dates load. It is part of question 5 for Adam, whose rule is that a view never shows a wrong
-occurrence: whether a rule's own days are wrong after a failed fetch is theirs to say.
+next dates load. D25 preserves this behavior after a failed fetch.
 
 **While a request is out.** With progressive rendering off, the view keeps drawing the store it drew
 before the wait began. That rule is today's and this plan doesn't touch it. After navigation that
@@ -1565,7 +1564,7 @@ Parity with navigation was tried twice, and neither is proposed.
   held, it gave the view a new store object in 13 of 100 navigation runs where today's is the same
   object, and it was shown for the rules probed, not for any recurrence plugin.
 
-So: 0 B, the table above pinned by step 0's tests, and question 5 for Adam.
+So: 0 B, the table above pinned by step 0's tests, as decided in D25.
 
 The sequences from the first two reviews, run on the prototype:
 
@@ -1900,16 +1899,14 @@ the code is in `preact` and `preact-scheduler`, so the `-w-react` mirrors need n
        `dayCount` 5, the answer, `dayCount` 2: the two days are asked again and `loading` ends, with
        `lazyFetching` on and off, the answer a success and a failure; a daily event from an earlier
        answer, after a move whose request fails, is drawn on the days a `gotoDate` to the same dates
-       draws it on, for a move to other dates and for an overlapping one (question 5 may change
-       this one); in React, a prop that moves the dates.
+       draws it on, for a move to other dates and for an overlapping one; in React, a prop that moves the dates.
      - `it.fails`, step 9, for what is drawn while a request is out with progressive rendering
        off: the eleven rows of section 9's table, moved by `visibleRange`. Each asserts the days
        drawn at three points: while the last request is out (the table's right-hand column), after
        it answers `[]`, and after it fails. And the ten that don't switch the mode, with
        progressive rendering on, where the event store's occurrences in view are drawn at every
        point. After each, `getEvents()` still has the occurrences out of view. These pin the option's path as it is, the five rows that draw
-       earlier than navigation included, so the difference is on record. If question 5 is
-       answered the other way, those five change with whatever is built for it.
+       earlier than navigation included, so the difference is on record.
      - `it`, must stay: a change inside the fetched dates doesn't fetch with `lazyFetching`;
        `selectable` never does; a moved occurrence keeps its time through an option change, through
        five days to two and back, and loses it on navigation; a rejected `next()` with
@@ -1921,8 +1918,8 @@ the code is in `preact` and `preact-scheduler`, so the `-w-react` mirrors need n
        dates already answered, asks nothing and draws all five. Each with the function answering at
        once and later. And for what is drawn while a request is out, by `gotoDate`, with
        progressive rendering off and on: the eleven rows of section 9's table as navigation draws
-       them on the branch today (two of them a day short of 7.2.0, which is the last item of
-       "Seen, and left alone" and a ticket of its own); two moves in one drain, the second one
+       them on 7.2.0 (the two missing edge days on the branch are D27 regression tests,
+       initially failing until the separate fix lands); two moves in one drain, the second one
        waiting, draws the days the view before it had; an occurrence the API moved to a day
        outside the view is drawn on that day while a request for it is out.
    - `event-sources/queued-option-changes.ts` (new). `it.fails`, step 9's first commit: the rows of
@@ -2187,7 +2184,7 @@ What nobody but the author has looked at:
    draw with progressive rendering on. The option's path never draws fewer than navigation does on
    the branch.
 
-   Recommended: accept it. 0 B, and step 0's tests put it on record. The other answer is parity
+   **D25 decided 2026-12-29 — A.** Accept the earlier display. Step 0 pins it at no added runtime cost. The other answer is parity
    with navigation, by a mechanism this plan doesn't have. Two were tried, and neither is
    proposed:
    - a limit on the store the view keeps drawing, to the dates it last settled on. 70 B (116 B with
@@ -2203,12 +2200,10 @@ What nobody but the author has looked at:
    move alike. The plan keeps one rule for both. Limiting the option's path alone is 116 B (102 B)
    more, changes that first move, and doesn't cover an event given as data. Limiting both changes
    what navigation draws while it loads, and is its own ticket.
-6. **Keep everything the third review asked for, at 146 B** (153 B with the resource plugin)? It
-   used most of the hook table's saving: the standard bundle ends 8 B smaller and, with the
-   resource plugin, 32 B smaller. Recommended: yes. Each part closes a way to lose a source or
-   leave `loading` on after the app's own code throws. The two that guard the rarest cases, if the
-   bytes matter more: answers kept through a dropped reduction (26 B), and the `try` around a
-   `resources` function (35 B, premium only).
+6. **D26 decided 2026-12-29 — A.** Keep all six recovery fixes from the third review.
+   They cost 146 B standard and 153 B with resources. Including the agreed retry fix and
+   savings elsewhere, Phase 4 projects to +4 B standard and −12 B with resources.
+   Test each failure path, including queued replies across rollback and throwing resource sources.
 
 The reviews' own answers to 1 to 4: yes, accept, separately, yes.
 
