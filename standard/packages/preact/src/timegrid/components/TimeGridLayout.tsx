@@ -94,8 +94,12 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
   )
 
   const axis = useMemo(
-    () => buildTimeSlatAxis(slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration),
-    [slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration],
+    () => buildTimeSlatAxis(
+      slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration,
+      options.slotPrecision === 'slot',
+      options.slotPrecision === 'slot' && options.nowIndicatorSnap === 'auto',
+    ),
+    [slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration, options.slotPrecision, options.nowIndicatorSnap],
   )
 
   const dayScrollerRef = useRef<ScrollerInterface | null>(null)

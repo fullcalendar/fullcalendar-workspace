@@ -38,6 +38,39 @@ describe('whole-day timeline slots', () => {
     })
   }
 
+  it.each(['ltr', 'rtl'] as const)('changes display precision without modifying the event in %s', async (direction) => {
+    const calendar = initCalendar({
+      ...options, direction, slotDuration: { weeks: 1 }, eventMinWidth: 0,
+      events: [{ id: 'wed', start: '2026-01-07T12:00', end: '2026-01-07T18:00' }],
+    })
+    for (const [precision, left, right] of [
+      ['auto', 0, 5], ['day', 2, 3], ['time', 2.5, 2.75], ['slot', 0, 5],
+    ] as const) {
+      calendar.setOption('slotPrecision', precision)
+      await waitForSettle()
+      const x = getSlotEdgeX(calendar.el, 0)
+      const day = (getSlotEdgeX(calendar.el, 1) - x) / 5
+      expectElAtX(getEventEls(calendar.el)[0], direction === 'rtl', x + left * day, x + right * day, 3)
+      expect(calendar.getEventById('wed')!.start!.getUTCHours()).toBe(12)
+    }
+  })
+
+  it('fills only the touched slot and stacks overlapping display ranges', async () => {
+    const calendar = initCalendar({
+      ...options, slotPrecision: 'slot', slotDuration: { days: 2 },
+      events: [
+        { id: 'first', start: '2026-01-09' },
+        { id: 'second', start: '2026-01-12', end: '2026-01-13' },
+      ],
+    })
+    await waitForSettle()
+    const els = getEventEls(calendar.el)
+    for (const el of els) {
+      expectElAtX(el, false, getSlotEdgeX(calendar.el, 2), getSlotEdgeX(calendar.el, 3), 3)
+    }
+    expect(els[0].getBoundingClientRect().top).not.toBe(els[1].getBoundingClientRect().top)
+  })
+
   it('retains calendar spans for seven days without rounding Wednesday to a week', async () => {
     const calendar = initCalendar({
       ...options, slotDuration: { days: 7 }, events: [{ start: '2026-01-07' }],

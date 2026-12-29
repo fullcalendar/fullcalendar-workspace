@@ -3,7 +3,7 @@ import { PlainMs } from '../../datelib/marker'
 import { NowIndicatorDot } from '../../now-indicator/NowIndicatorDot'
 import { NowIndicatorLineContainer } from '../../now-indicator/NowIndicatorLineContainer'
 import classNames from '../../styles.module.css'
-import { TimeSlatAxis, timeToShare } from '../time-slat-meta'
+import { TimeSlatAxis, indicatorShare } from '../time-slat-meta'
 
 export interface TimeGridNowIndicatorLineProps {
   nowDate: PlainMs
@@ -19,7 +19,7 @@ TODO: DRY with other NowIndicator components
 */
 export function TimeGridNowIndicatorLine(props: TimeGridNowIndicatorLineProps) {
   const top = props.totalHeight != null
-    ? props.totalHeight * timeToShare(props.axis, props.nowDate - props.dayDate)
+    ? props.totalHeight * indicatorShare(props.axis, props.nowDate - props.dayDate)
     : undefined
 
   return (

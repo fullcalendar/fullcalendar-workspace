@@ -87,6 +87,32 @@ describe('timeline now-indicator', () => {
     expectIndicatorAtX(calendar.el, getTimeX(calendar.el, start, fraction))
   })
 
+  for (const slotPrecision of ['auto', 'time', 'day', 'slot'] as const) {
+    it('respects v7 indicator overrides on hourly slots with precision ' + slotPrecision, async () => {
+      const calendar = initCalendar({
+        ...options, slotPrecision, now: '2026-01-05T10:35:00', slotDuration: '01:00',
+      })
+      for (const snap of ['auto', false, true] as const) {
+        calendar.setOption('nowIndicatorSnap', snap)
+        await waitForSettle()
+        const rounded = snap === true || (snap === 'auto' && (slotPrecision === 'slot' || slotPrecision === 'auto'))
+        expectIndicatorAtX(calendar.el, getTimeX(calendar.el, '2026-01-05T10:00:00', rounded ? 0 : 35 / 60))
+      }
+    })
+  }
+
+  it('follows the displayed two-day column across a hidden weekend', async () => {
+    const calendar = initCalendar({
+      ...options, initialView: 'resourceTimeline', resources, duration: { days: 14 },
+      initialDate: '2026-01-05', now: '2026-01-12T12:00:00', slotDuration: { days: 2 }, weekends: false,
+    })
+    for (const [precision, fraction] of [['slot', 0], ['day', 0.5], ['time', 0.75]] as const) {
+      calendar.setOption('slotPrecision', precision)
+      await waitForSettle()
+      expectIndicatorAtX(calendar.el, getTimeX(calendar.el, '2026-01-09', fraction))
+    }
+  })
+
   it('moves as time passes', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     onTestFinished(() => {

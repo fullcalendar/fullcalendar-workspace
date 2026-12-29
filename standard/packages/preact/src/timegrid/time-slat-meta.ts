@@ -83,6 +83,8 @@ export interface TimeSlatAxis {
   snapMs: number
   snapsPerSlot: number
   slats: TimeSlatMeta[]
+  roundEvents: boolean
+  roundIndicator: boolean
 }
 
 export function buildTimeSlatAxis(
@@ -91,6 +93,8 @@ export function buildTimeSlatAxis(
   slotMaxTime: Duration,
   slotDuration: Duration,
   snapDuration: Duration | null,
+  roundEvents = false,
+  roundIndicator = false,
 ): TimeSlatAxis {
   const snapsPerSlot = (snapDuration && wholeDivideDurations(slotDuration, snapDuration)) || 1
   const slotMs = asRoughMs(slotDuration)
@@ -102,6 +106,8 @@ export function buildTimeSlatAxis(
     snapMs: slotMs / snapsPerSlot,
     snapsPerSlot,
     slats,
+    roundEvents,
+    roundIndicator,
   }
 }
 
@@ -113,6 +119,14 @@ export function timeToShare(axis: TimeSlatAxis, timeMs: number): number {
   frac = Math.min(1, frac)
 
   return frac
+}
+
+export function indicatorShare(axis: TimeSlatAxis, timeMs: number): number {
+  return timeToShare(axis, axis.roundIndicator ? slatBoundary(axis, timeMs, Math.floor) : timeMs)
+}
+
+export function slatBoundary(axis: TimeSlatAxis, timeMs: number, round: (n: number) => number): number {
+  return axis.minMs + round((timeMs - axis.minMs) / axis.slotMs) * axis.slotMs
 }
 
 export interface TimeGridSnap {

@@ -8,7 +8,7 @@ import {
 } from '../seg-placement/kernel'
 import { findIntersections } from '../seg-placement/span-math'
 import { flatArray } from '../util/array'
-import { TimeSlatAxis, timeToShare } from './time-slat-meta'
+import { TimeSlatAxis, slatBoundary, timeToShare } from './time-slat-meta'
 import { type TimeGridRange } from '../day-table/time-grid-range'
 
 export type TimeGridEventSeg = TimeGridRange & EventRangeProps
@@ -59,8 +59,10 @@ export function computeFgSegVerticals(
     const totalHeight = slatHeight * axis.slats.length
 
     for (const seg of segs) {
-      const startFrac = timeToShare(axis, seg.startDate - colDate)
-      const endFrac = timeToShare(axis, seg.endDate - colDate)
+      const startMs = seg.startDate - colDate
+      const endMs = seg.endDate - colDate
+      const startFrac = timeToShare(axis, axis.roundEvents ? slatBoundary(axis, startMs, Math.floor) : startMs)
+      const endFrac = timeToShare(axis, axis.roundEvents ? Math.min(axis.maxMs, slatBoundary(axis, endMs, Math.ceil)) : endMs)
       const startCoord = startFrac * totalHeight
       let endCoord = endFrac * totalHeight
       let height = endCoord - startCoord

@@ -39,7 +39,7 @@ function TimelineViewBody(props: ViewProps) {
     [props.dateProfile, context.dateEnv, options, context.dateProfileGenerator],
   )
   let { unit: timerUnit, value: timerUnitValue } = greatestDurationDenominator(tDateProfile.slotDuration)
-  const { nowDate, todayRange, nowMs } = useNow(timerUnit, timerUnitValue)
+  const { nowDate, todayRange, nowMs } = useNow(timerUnit, timerUnitValue, tDateProfile.isTimeScale)
 
   /* table positions */
 

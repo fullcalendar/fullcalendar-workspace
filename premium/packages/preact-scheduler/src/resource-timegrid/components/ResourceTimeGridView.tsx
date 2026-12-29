@@ -38,7 +38,7 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
   const { dateProfile } = props
   const plainModel = useTimeGridModel(dateProfile)
   const { dayCols } = plainModel
-  const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day' /* hacky */)
+  const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day', undefined, true)
 
   const resourceStore = useMemo(
     () => filterResourceStore(

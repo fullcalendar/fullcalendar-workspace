@@ -21,7 +21,7 @@ function TimeGridViewBody(props: ViewProps) {
   const { options } = context
   const { dateProfile } = props
   const model = useTimeGridModel(dateProfile)
-  const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day' /* hacky */)
+  const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day', undefined, true)
   const colDates = model.headerDates
   const { colCount } = model
 

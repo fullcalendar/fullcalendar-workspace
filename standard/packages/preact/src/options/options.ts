@@ -325,6 +325,13 @@ export const BASE_OPTION_REFINERS = {
   slotDuration: createDuration,
 
   /**
+   * Display precision for events and the now indicator in TimeGrid and Timeline.
+   * 'auto' preserves the view defaults. 'slot' fills touched slots, 'day' shows whole
+   * days on date axes, and 'time' keeps actual times. Does not change interaction steps.
+   */
+  slotPrecision: identity as Identity<'auto' | 'slot' | 'day' | 'time'>,
+
+  /**
    * The time interval that dragged events and date selections snap to, as a Duration. Defaults to
    * `slotDuration`.
    * @see https://fullcalendar.io/docs/snapDuration
@@ -500,6 +507,7 @@ export const BASE_OPTION_REFINERS = {
   /**
    * Whether the now indicator snaps to the start of the current time unit (such as the hour) instead
    * of tracking the exact time. `'auto'` (the default) decides based on the view's slot duration.
+   * @deprecated Use slotPrecision to control both events and the now indicator.
    */
   nowIndicatorSnap: identity as Identity<boolean | 'auto'>,
 
@@ -2236,6 +2244,7 @@ export const BASE_OPTION_DEFAULTS = {
   _dayHeaderSticky: true,
   rowEventTitleSticky: true,
   columnEventTitleSticky: true,
+  slotPrecision: 'auto',
   nowIndicatorSnap: 'auto',
 
   // daygrid-only

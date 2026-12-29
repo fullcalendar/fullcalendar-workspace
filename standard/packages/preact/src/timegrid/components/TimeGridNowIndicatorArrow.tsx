@@ -1,7 +1,7 @@
 import { joinClassNames } from '../../util/html'
 import { PlainMs } from '../../datelib/marker'
 import { NowIndicatorHeaderContainer } from '../../now-indicator/NowIndicatorHeaderContainer'
-import { TimeSlatAxis, timeToShare } from '../time-slat-meta'
+import { TimeSlatAxis, indicatorShare } from '../time-slat-meta'
 import classNames from '../../styles.module.css'
 
 export interface TimeGridNowIndicatorArrowProps {
@@ -30,8 +30,8 @@ export function TimeGridNowIndicatorArrow(props: TimeGridNowIndicatorArrowProps)
         className={classNames.abs}
         style={{
           top: props.totalHeight != null
-            ? props.totalHeight * timeToShare(props.axis, props.nowDate - props.dayDate)
-            : undefined
+            ? props.totalHeight * indicatorShare(props.axis, props.nowDate - props.dayDate)
+            : undefined,
         }}
         date={props.nowDate}
       />

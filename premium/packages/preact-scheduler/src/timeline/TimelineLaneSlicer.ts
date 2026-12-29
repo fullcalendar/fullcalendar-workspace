@@ -51,11 +51,15 @@ export class TimelineLaneSlicer {
     context: CalendarContext,
     ...axis: Axis
   ): SlicedProps<TimelineRange> {
+    const { slotPrecision } = axis[2]
+    if (slotPrecision === 'time' || slotPrecision === 'slot') {
+      nextDayThreshold = null
+    }
     let { eventUiBases } = props
     let eventSegs = this.sliceEvents(props.eventStore, eventUiBases, nextDayThreshold, ...axis)
 
     return {
-      dateSelectionSegs: this.sliceDateSelection(props.dateSelection, nextDayThreshold, eventUiBases, context, ...axis),
+      dateSelectionSegs: this.sliceDateSelection(props.dateSelection, eventUiBases, context, ...axis),
       businessHourSegs: this.sliceBusinessHours(props.businessHours, nextDayThreshold, context, ...axis),
       fgEventSegs: eventSegs.fg,
       bgEventSegs: eventSegs.bg,
@@ -74,7 +78,7 @@ function sliceBusinessHours(
   context: CalendarContext,
   ...axis: Axis
 ): TimelineSeg[] {
-  return sliceRanges(buildBusinessHourRanges(businessHours, buildAxisFraming(nextDayThreshold, axis), nextDayThreshold, context), axis)
+  return sliceRanges(buildBusinessHourRanges(businessHours, buildAxisFraming(axis), nextDayThreshold, context), axis)
 }
 
 function sliceEvents(
@@ -110,14 +114,13 @@ function sliceInteraction(
 
 function sliceDateSelection(
   dateSpan: DateSpan | null,
-  nextDayThreshold: Duration | null,
   eventUiBases: EventUiBases,
   context: CalendarContext,
   ...axis: Axis
 ): TimelineSeg[] {
   return sliceDateSpanToSegs(
     dateSpan,
-    buildAxisFraming(nextDayThreshold, axis),
+    buildAxisFraming(axis),
     eventUiBases,
     context,
     (range) => sliceTimelineRange(range, ...axis),
@@ -125,9 +128,9 @@ function sliceDateSelection(
 }
 
 // on a timed axis, of moments
-function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateValueRange {
+function buildAxisFraming(axis: Axis): DateValueRange {
   const [dateProfile, , tDateProfile, dateEnv] = axis
-  const framing = buildFraming(dateProfile, Boolean(nextDayThreshold), tDateProfile.isTimeScale ? dateEnv.zone : undefined)
+  const framing = buildFraming(dateProfile, !tDateProfile.isTimeScale, tDateProfile.isTimeScale ? dateEnv.zone : undefined)
   const renderEnd = dateProfile.renderRange.end
 
   // the axis was extended to the end of its last week, month or year: an event after the view's last
@@ -141,7 +144,7 @@ function buildAxisFraming(nextDayThreshold: Duration | null, axis: Axis): DateVa
 
 function sliceStore(eventStore: EventStore, eventUiBases: EventUiBases, nextDayThreshold: Duration | null, axis: Axis) {
   return sliceEventStore(
-    eventStore, eventUiBases, buildAxisFraming(nextDayThreshold, axis), axis[3].zone, nextDayThreshold,
+    eventStore, eventUiBases, buildAxisFraming(axis), axis[3].zone, nextDayThreshold,
   )
 }
 
@@ -161,6 +164,7 @@ function sliceTimelineRange(
     return sliceMoments(origRange as ZonedRange, dateProfile, dateProfileGenerator, tDateProfile, dateEnv)
   }
 
+  const roundsUnit = tDateProfile.largeUnit && tDateProfile.slotPrecision === 'auto'
   let normalRange = normalizeRange(origRange as DateRange, tDateProfile, dateEnv)
   let segs: TimelineRange[] = []
 
@@ -177,9 +181,9 @@ function sliceTimelineRange(
         startDate: slicedRange.start,
         endDate: slicedRange.end,
         isStart: slicedRange.start === normalRange.start
-          && (Boolean(tDateProfile.largeUnit) || isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator)),
+          && (roundsUnit || isValidDate(slicedRange.start, tDateProfile, dateProfile, dateProfileGenerator)),
         isEnd: slicedRange.end === normalRange.end
-          && (Boolean(tDateProfile.largeUnit) || isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator)),
+          && (roundsUnit || isValidDate(addMs(slicedRange.end, -1), tDateProfile, dateProfile, dateProfileGenerator)),
       })
     }
   }

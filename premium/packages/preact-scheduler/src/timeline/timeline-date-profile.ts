@@ -18,6 +18,8 @@ import { buildTimeAxis } from './timeline-time-axis'
 export interface TimelineDateProfile {
   labelInterval: Duration
   slotDuration: Duration
+  slotPrecision: BaseOptionsRefined['slotPrecision']
+  roundIndicator: boolean
   slotsPerLabel: number
   headerFormats: any
   headerFormatUnits: (string | null)[]
@@ -95,6 +97,8 @@ export function buildTimelineDateProfile(
   let tDateProfile = {
     labelInterval: allOptions.slotHeaderInterval,
     slotDuration: allOptions.slotDuration,
+    slotPrecision: allOptions.slotPrecision,
+    roundIndicator: allOptions.slotPrecision === 'slot' && allOptions.nowIndicatorSnap === 'auto',
   } as TimelineDateProfile
 
   validateLabelAndSlot(tDateProfile, dateProfile, dateEnv) // validate after computed grid duration
@@ -311,10 +315,10 @@ export function isNowInTimelineRange(nowDate: PlainMs, dateProfile: DateProfile,
 }
 
 export function normalizeRange(range: DateRange, tDateProfile: TimelineDateProfile, dateEnv: DateEnv): DateRange {
-  if (!tDateProfile.isTimeScale) {
+  if (!tDateProfile.isTimeScale && tDateProfile.slotPrecision !== 'time' && tDateProfile.slotPrecision !== 'slot') {
     range = computeVisibleDayRange(range)
 
-    if (tDateProfile.largeUnit) {
+    if (tDateProfile.largeUnit && tDateProfile.slotPrecision !== 'day') {
       let dayRange = range // preserve original result
 
       range = {
@@ -613,7 +617,7 @@ function computeHeaderFormats(
     formats: ([] as any[]).concat(
       format0 || [],
       format1 || [],
-      format2 || []
+      format2 || [],
     ),
     units: ([] as (string | null)[]).concat(
       format0 ? [unit0] : [],

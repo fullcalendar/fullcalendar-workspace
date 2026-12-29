@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initCalendar } from '../lib/calendar'
-import { queryPart, queryParts } from '../lib/models/events'
+import { getEventEls, queryPart, queryParts } from '../lib/models/events'
 import { getSlotLaneEls, getSlotTop } from '../lib/models/slots'
 import { TimeGridModel } from '../lib/models/time-grid'
 import { waitForSettle } from '../lib/settle'
@@ -75,6 +75,27 @@ describe('now indicator in timeGrid', () => {
       expect(getCenterX(headerEl!)).toBeLessThan(lanesRect.left)
     } else {
       expect(getCenterX(headerEl!)).toBeGreaterThan(lanesRect.right)
+    }
+  })
+
+  it('fills a 12-hour shift only when requested and leaves a boundary end in place', async () => {
+    const calendar = initCalendar({
+      ...options, initialView: 'timeGridDay', nowIndicator: true, slotDuration: '12:00',
+      eventMinHeight: 0, height: 650, expandRows: true,
+      events: [{ start: '2015-12-26T06:00', end: '2015-12-26T12:00' }],
+    })
+    for (const precision of ['auto', 'slot', 'day', 'time'] as const) {
+      calendar.setOption('slotPrecision', precision)
+      await waitForSettle()
+      const start = getSlotTop(calendar.el, '00:00:00')
+      const noon = getSlotTop(calendar.el, '12:00:00')
+      const y = precision === 'slot' ? start : (start + noon) / 2
+      const { lineEl, headerEl } = getNowIndicatorEls(calendar.el)
+      const event = getEventEls(calendar.el)[0].getBoundingClientRect()
+      expect(Math.abs(getCenterY(lineEl!) - y)).toBeLessThan(3)
+      expect(Math.abs(getCenterY(headerEl!) - y)).toBeLessThan(3)
+      expect(Math.abs(event.top - y)).toBeLessThan(3)
+      expect(Math.abs(event.bottom - noon)).toBeLessThan(4)
     }
   })
 

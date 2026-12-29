@@ -9,7 +9,7 @@ mounted: it starts in a layout effect and stops on cleanup, so a hidden <Activit
 replay or a render that never commits leaves none behind. On a remount, a change that came due while
 unmounted is reported right away. See planning/hook-toolkit-spec.md §5.2
 */
-export function useNow(unit: string, unitValue?: number): NowTimerRunnerOutput {
+export function useNow(unit: string, unitValue?: number, isTimeScale?: boolean): NowTimerRunnerOutput {
   const { nowManager, dateEnv, options } = useViewContext()
   const [, setRenderCount] = useState(0)
   const [runner] = useState(() => createNowTimerRunner(() => {
@@ -25,11 +25,21 @@ export function useNow(unit: string, unitValue?: number): NowTimerRunnerOutput {
     }
   }, [])
 
+  // Only slot-based views opt in. An explicit v7 override always has precedence.
+  // Slot boundaries come from the displayed axis, so that mode needs an unsnapped clock.
+  let { nowIndicatorSnap, slotPrecision } = options
+  if (isTimeScale != null && nowIndicatorSnap === 'auto' && slotPrecision !== 'auto') {
+    nowIndicatorSnap = slotPrecision === 'day' && !isTimeScale
+    if (nowIndicatorSnap) {
+      unit = 'day'
+    }
+  }
+
   return runner.update({
     nowManager,
     unit,
     unitValue,
-    nowIndicatorSnap: options.nowIndicatorSnap,
+    nowIndicatorSnap,
     dateEnv,
   })
 }

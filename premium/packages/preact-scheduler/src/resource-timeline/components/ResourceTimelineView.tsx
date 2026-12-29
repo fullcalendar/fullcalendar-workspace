@@ -65,7 +65,7 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     [dateProfile, context.dateEnv, options, context.dateProfileGenerator],
   )
   const { unit: timerUnit, value: timeUnitValue } = greatestDurationDenominator(tDateProfile.slotDuration)
-  const { nowDate, todayRange, nowMs } = useNow(timerUnit, timeUnitValue)
+  const { nowDate, todayRange, nowMs } = useNow(timerUnit, timeUnitValue, tDateProfile.isTimeScale)
 
   /* table settings */
 

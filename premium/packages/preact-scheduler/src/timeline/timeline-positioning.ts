@@ -113,19 +113,17 @@ export function dateToCoord( // pixels
   slotWidth: number,
 ): number {
   if (tDateProfile.isTimeScale) {
-    return msToCoord(dateEnv.zone.toZoned(date), tDateProfile, slotWidth)
+    return computeMsSlotCoverage(dateEnv.zone.toZoned(date), tDateProfile) * slotWidth
   }
 
   return computeDateSlotCoverage(date, tDateProfile, dateEnv) * slotWidth
 }
 
-// for timed axes only
-export function msToCoord( // pixels
-  dateMs: ZonedMs,
-  tDateProfile: TimelineDateProfile,
-  slotWidth: number,
-): number {
-  return computeMsSlotCoverage(dateMs, tDateProfile) * slotWidth
+export function indicatorCoord(now: ZonedMs, dateEnv: DateEnv, axis: TimelineDateProfile, width: number): number {
+  const coverage = axis.isTimeScale
+    ? computeMsSlotCoverage(now, axis)
+    : computeDateSlotCoverage(dateEnv.zone.toPlain(now), axis, dateEnv)
+  return (axis.roundIndicator ? Math.floor(coverage) : coverage) * width
 }
 
 /**
@@ -140,7 +138,7 @@ export function msToCoord( // pixels
  * one adjacency in 250 at ordinary liquid slot widths.
  *
  * A projected end is trustworthy because projection is deterministic: the same
- * instant through `msToCoord` twice is bit-identical, so an end taken from it
+ * instant through the projection twice is bit-identical, so an end taken from it
  * equals the neighbor's start exactly. Returning no `size` is deliberate — it
  * leaves nothing to rebuild an end from. Callers wanting a CSS width take
  * `end - start`, where an ulp cannot render anyway.
@@ -157,13 +155,16 @@ export function computeSegHorizontals(
   clipStart = 0, // uses it as a new origin!
   clipEnd = Infinity,
 ): CoordRange | undefined {
-  // segs on timed axes always carry exact instants; whole-day axes position by civil marker
-  let startCoord = seg.startMs != null
-    ? msToCoord(seg.startMs, tDateProfile, slotWidth)
-    : dateToCoord(seg.startDate, dateEnv, tDateProfile, slotWidth)
-  let endCoord = seg.endMs != null
-    ? msToCoord(seg.endMs, tDateProfile, slotWidth)
-    : dateToCoord(seg.endDate, dateEnv, tDateProfile, slotWidth)
+  // Round before multiplying by the pixel width. A shared boundary must stay exact.
+  const startSlot = seg.startMs != null
+    ? computeMsSlotCoverage(seg.startMs, tDateProfile)
+    : computeDateSlotCoverage(seg.startDate, tDateProfile, dateEnv)
+  const endSlot = seg.endMs != null
+    ? computeMsSlotCoverage(seg.endMs, tDateProfile)
+    : computeDateSlotCoverage(seg.endDate, tDateProfile, dateEnv)
+  const round = tDateProfile.slotPrecision === 'slot'
+  let startCoord = (round ? Math.floor(startSlot) : startSlot) * slotWidth
+  let endCoord = (round ? Math.ceil(endSlot) : endSlot) * slotWidth
 
   startCoord = Math.max(startCoord, clipStart)
   endCoord = Math.min(endCoord, clipEnd)

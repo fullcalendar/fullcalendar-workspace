@@ -3,7 +3,7 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 import { useDateEnv, NowIndicatorDot, NowIndicatorLineContainer, ZonedMs } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineDateProfile } from '../timeline-date-profile'
-import { dateToCoord, msToCoord } from '../timeline-positioning'
+import { indicatorCoord } from '../timeline-positioning'
 
 export interface TimelineNowIndicatorLineProps {
   tDateProfile: TimelineDateProfile
@@ -21,16 +21,9 @@ export const TimelineNowIndicatorLine = memo(function TimelineNowIndicatorLine(p
   const clipStart = props.clipStart ?? 0
   const nowDate = dateEnv.zone.toPlain(props.nowMs)
 
-  const xStyle: { insetInlineStart?: number } =
-    props.slotWidth == null
-      ? {}
-      : {
-          insetInlineStart: (
-          props.tDateProfile.isTimeScale
-              ? msToCoord(props.nowMs, props.tDateProfile, props.slotWidth)
-            : dateToCoord(nowDate, dateEnv, props.tDateProfile, props.slotWidth)
-          ) - clipStart
-        }
+  const xStyle = props.slotWidth == null
+    ? {}
+    : { insetInlineStart: indicatorCoord(props.nowMs, dateEnv, props.tDateProfile, props.slotWidth) - clipStart }
 
   return (
     <div
