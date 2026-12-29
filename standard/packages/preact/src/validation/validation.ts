@@ -53,6 +53,7 @@ change is in is one
 */
 export interface ValidationScope {
   eventStore: EventStore
+  overlapStore?: EventStore // unassigned proposals can overlap any resource
   eventUiBases: EventUiBases
   businessHours: EventStore
   spanProps?: Dictionary // added to the span that `allow` functions get: `{ resourceId }`
@@ -115,8 +116,9 @@ function isInteractionValidInScope(interaction: EventInteractionState, scope: Va
   // exclude the subject events. TODO: exclude defs too?
   let otherEventStore = excludeInstances(scope.eventStore, interaction.affectedEvents.instances)
 
-  let otherDefs = otherEventStore.defs
-  let otherInstances = otherEventStore.instances
+  const { defs: otherDefs, instances: otherInstances } = scope.overlapStore
+    ? excludeInstances(scope.overlapStore, interaction.affectedEvents.instances)
+    : otherEventStore
   let otherConfigs = compileEventUis(otherDefs, scope.eventUiBases)
 
   for (let subjectInstanceId in subjectInstances) {
@@ -200,8 +202,7 @@ function isInteractionValidInScope(interaction: EventInteractionState, scope: Va
 function isDateSelectionValidInScope(selection: DateSpan, scope: ValidationScope, context: CalendarContext): boolean {
   const { spanProps, refineUi } = scope
   let relevantEventStore = scope.eventStore
-  let relevantDefs = relevantEventStore.defs
-  let relevantInstances = relevantEventStore.instances
+  const { defs: relevantDefs, instances: relevantInstances } = scope.overlapStore || relevantEventStore
 
   let { selectionConfig } = context.getCurrentData()
 

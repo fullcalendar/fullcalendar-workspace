@@ -35,6 +35,7 @@ export function isChangeValidInResources(
       scope: {
         // in the store's order, which is the order overlap functions are asked in
         eventStore: eventStores[key] || EMPTY_EVENT_STORE,
+        overlapStore: key ? undefined : data.eventStore,
         eventUiBases: buildSectionEventUiBases(data.eventUiBases, resource && resource.ui),
         businessHours: (resource && resource.businessHours) || data.businessHours,
         spanProps: resource ? { resourceId: key } : undefined,

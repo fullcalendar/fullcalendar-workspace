@@ -51,3 +51,39 @@ it('excludes a grouped unassigned booking when checking the move', async () => {
   expect(await tryDrag({ groupId: 'g', resourceId: 'a' }, [{ groupId: 'g', start: to }], { eventOverlap: false })).toBe(1)
 })
 
+it.each([
+  ['a', 'b', 1], ['a', 'a', 0], ['a', '', 0], ['', 'a', 0], ['', '', 0],
+  ['x', 'y', 1], ['x', '', 0], ['', 'x', 0], ['constructor', 'constructor', 0],
+] as const)('checks a move from "%s" over "%s"', async (moving, other, count) => {
+  const drops = await tryDrag({ resourceId: moving }, [{ start: to, resourceId: other }], { eventOverlap: false })
+  expect(drops).toBe(count)
+})
+
+it('asks once for each unassigned overlap candidate in event order', async () => {
+  const seen: string[] = []
+  await tryDrag({}, [
+    { start: to, id: 'multi', resourceIds: ['a', 'b'] },
+    { start: to, id: 'unassigned' },
+    { start: to, id: 'missing', resourceId: 'x' },
+  ], {
+    eventOverlap(still, moving) {
+      // The pointer passes through an overlapping 10:30 proposal on the way to 11:00.
+      if (moving!.start!.getUTCHours() === 11) {
+        seen.push(still.id)
+      }
+      return true
+    },
+  })
+  expect(seen).toEqual(['multi', 'unassigned', 'missing'])
+})
+
+it('checks assigned events during an unassigned selection', async () => {
+  const select = vi.fn()
+  const calendar = initCalendar({
+    ...options, selectable: true, select, selectOverlap: false,
+    events: [{ start: '2026-01-05T10:00', resourceId: 'a' }],
+  })
+  await waitForSettle()
+  await new TimeGridModel(calendar.el).selectRange(from, to)
+  expect(select).not.toHaveBeenCalled()
+})
