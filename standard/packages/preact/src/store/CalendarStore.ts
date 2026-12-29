@@ -148,6 +148,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
   let actionQueue: (Action & { handler?: unknown, forcedNames?: string[] })[] = []
   let datesMoved = false
   let retryEventInputs = false
+  let expandedRange: DateRange | null = null
   let displayRange: DateRange | null = null
 
   /*
@@ -377,7 +378,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
             if (data) {
               emitter.setOptions(data.options)
             }
-            if (action.type === 'RESET_EVENT_SOURCE') {
+            if (action.type === 'RESET_EVENT_SOURCE' ||
+              (action.type === 'RECEIVE_EVENTS' && Array.isArray(state?.eventSources[action.sourceId]?.meta))) {
               retryEventInputs = true
             }
             if (action.type === 'RECEIVE_EVENTS') {
@@ -501,7 +503,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let nowDate = reduceNowDate(optionsData)
 
     // 4. current date, date profile
-    let { currentDate, dateProfile, datesMovedByOption } = reduceDates(
+    let { currentDate, dateProfile, datesMovedByOption, navigated } = reduceDates(
       prevState, prevData, action, optionsData, currentViewData, nowDate,
     )
 
@@ -532,7 +534,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     let newData = buildData(optionsData, currentViewData, derived, newState, currentDate, dateProfile, nowDate)
 
     // 10. time zone change (writes into the new state and data)
-    reduceNewTimeZone(prevData, optionsData, dateProfile, newState, newData)
+    const zoneChanged = reduceNewTimeZone(prevData, optionsData, dateProfile, newState, newData)
 
     // A zone refetch can start a wait too. Keep edge occurrences around the last settled
     // dates, even when the option that led to this fetch has already moved the date profile.
@@ -555,15 +557,15 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
     runChangeHandlers(prevData, optionsData, newData)
     datesMoved = datesMoved || datesMovedByOption
 
-    // A shrink by option keeps the old occurrences. Remember their wider range for the next wait.
-    if (!waiting && !datesMoved && (
-      !prevState || newState.eventStore !== prevState.eventStore ||
-      prevState.dateProfile !== dateProfile || computeEventSourcesLoading(prevState.eventSources)
-    )) {
-      const range = dateProfile.activeRange
-      if (!(action.type === 'IDLE' && action.datesMoved && displayRange && range && rangeContainsRange(displayRange, range))) {
-        displayRange = range
-      }
+    // Navigation and zone changes re-expand the store. An option shrink keeps the wider
+    // occurrences, even through unrelated edits or replies while the narrower view loads.
+    const range = dateProfile.activeRange
+    if (zoneChanged || navigated ||
+      !expandedRange || !range || !rangeContainsRange(expandedRange, range)) {
+      expandedRange = range
+    }
+    if (!waiting && !datesMoved) {
+      displayRange = expandedRange
     }
 
     return { state: newState, data: newData }
@@ -618,6 +620,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       ? reduceCurrentDate(prevState.currentDate, action)
       : getInitialDate(optionsData.calendarOptions, optionsData.dateEnv, nowManager)
 
+    let navigated = false
     let datesMovedByOption = false
     let dateProfile: DateProfile
     if (!prevState) {
@@ -633,7 +636,8 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
 
       // by an option, not by this action navigating, which fetches and expands in its own reduction. By
       // value: an option may rebuild the generator without moving anything. Either range may be missing
-      datesMovedByOption = dateProfile === builtProfile &&
+      navigated = dateProfile !== builtProfile
+      datesMovedByOption = !navigated &&
         !isInputEqual(dateProfile.activeRange, prevState.dateProfile.activeRange)
 
       // a new day, and nothing rebuilt the profile: a now-dependent validRange may have moved
@@ -650,7 +654,7 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
       currentDate = dateProfile.currentRange.start
     }
 
-    return { currentDate, dateProfile, datesMovedByOption }
+    return { currentDate, dateProfile, datesMovedByOption, navigated }
   }
 
   /*
@@ -857,8 +861,10 @@ export function createCalendarStore(config: CalendarStoreConfig): CalendarStore 
         newState.renderableEventStore = newData.renderableEventStore = renderableEventStore === eventStore
           ? newData.eventStore
           : expand(renderableEventStore)
+        return true
       }
     }
+    return false
   }
 
   // Each handler runs once with the new data. getCurrentData() still returns the previous data.

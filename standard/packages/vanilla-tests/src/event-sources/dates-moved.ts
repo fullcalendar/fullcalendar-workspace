@@ -197,34 +197,58 @@ describe('the last settled display range during a wait', () => {
     ...options, dayCount: undefined, visibleRange: { start: '2026-06-01', end: '2026-06-04' },
   }
 
-  it.each(['zone', 'refetch then zone', 'option', 'shrink'])('keeps edge days after %s', async (via) => {
+  it.each(['shrink', 'shrink then refetch', 'shrink then edit', 'shrink then rebuild', 'shrink while fetching', 'shrink without lazy fetching'])(
+    'retains wide occurrences after %s and a pending move', async (via) => {
+      let answer: () => void
+      const calendar = initCalendar({
+        ...options, plugins: [rrulePlugin], lazyFetching: via !== 'shrink without lazy fetching',
+        eventSources: [
+          [{ rrule: 'DTSTART;VALUE=DATE:20260501\nRRULE:FREQ=DAILY' }],
+          (_info, accept) => { answer = () => accept([]) },
+        ],
+      })
+      answer!()
+      if (via === 'shrink while fetching') {
+        calendar.refetchEvents()
+      }
+      calendar.setOption('dayCount', 2)
+      if (via === 'shrink then edit') {
+        calendar.addEvent({ start: '2026-09-01' })
+      } else if (via === 'shrink then rebuild') {
+        calendar.setOption('firstDay', 1)
+      } else if (via !== 'shrink') {
+        if (via === 'shrink then refetch') {
+          calendar.refetchEvents()
+        }
+        answer!()
+      }
+      calendar.gotoDate('2026-06-04')
+      expect(await drawn(calendar)).toEqual(['06-04'])
+    },
+  )
+
+  it.each(['zone', 'refetch then zone', 'option'])('keeps edge days after %s', async (via) => {
     let answer: () => void
     const calendar = initCalendar({
       ...(via === 'option' ? base : options),
       plugins: [rrulePlugin],
       eventSources: [
-        [via === 'shrink' ? { rrule: 'DTSTART;VALUE=DATE:20260501\nRRULE:FREQ=DAILY' } : meeting],
+        [meeting],
         (_info, accept) => { answer = () => accept([]) },
       ],
     })
     answer!()
-    if (via === 'shrink') {
-      calendar.setOption('dayCount', 2)
-      calendar.gotoDate('2026-06-04')
-      expect(await drawn(calendar)).toEqual(['06-04'])
+    if (via === 'option') {
+      calendar.setOption('visibleRange', { start: '2026-06-03', end: '2026-06-06' })
+      calendar.setOption('visibleRange', { start: '2026-05-31', end: '2026-06-03' })
     } else {
-      if (via === 'option') {
-        calendar.setOption('visibleRange', { start: '2026-06-03', end: '2026-06-06' })
-        calendar.setOption('visibleRange', { start: '2026-05-31', end: '2026-06-03' })
-      } else {
-        if (via === 'refetch then zone') {
-          calendar.refetchEvents()
-        }
-        calendar.setOption('timeZone', 'Europe/London')
-        calendar.gotoDate('2026-05-31')
+      if (via === 'refetch then zone') {
+        calendar.refetchEvents()
       }
-      expect(await drawn(calendar)).toEqual(['05-31', '06-01', '06-02'])
+      calendar.setOption('timeZone', 'Europe/London')
+      calendar.gotoDate('2026-05-31')
     }
+    expect(await drawn(calendar)).toEqual(['05-31', '06-01', '06-02'])
   })
 
   it.each([true, false])('retains earlier visits by option while pending, then settles (failure %s)', async (fail) => {

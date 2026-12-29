@@ -70,6 +70,9 @@ refetch, including a zone change during another refetch, no longer hides the adj
 A throwing idle refresh is retried on the next drain. Replacing queued source changes carries
 forward any named in-place edits. A failed array transformation permits an explicit setter or
 reset retry of the same input. Automatic render retries remain disabled to avoid loops.
+Both newly added and replaced array inputs have retry coverage. Track the expanded range
+separately from the range currently on screen. A shrink retains the wider edges through an
+edit, generator rebuild, or refetch before or after the shrink, including eager fetching.
 Strict Mode and Activity tests check the interaction, dates, context initialization and cleanup
 order on each mount.
 
