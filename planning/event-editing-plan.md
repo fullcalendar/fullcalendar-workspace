@@ -286,7 +286,7 @@ with no source settings ("a source's editable:false mustn't block the API"). The
 are still compiled on top, and win.
 
 The comments say what was meant. In review it was found in v6.1.22 too, so it's old. Still a behaviour
-change, so it's question 3.
+change, covered by the D18 changelog note below.
 
 ### B4. An event in a resource that isn't loaded skips validation
 
@@ -986,7 +986,7 @@ corrections of the third review. `setProp`'s part, 14 B more (765 B to 779 B). P
 part waits for a later step, the five fields together, and step 1's expectations and docs stay as
 they are.
 
-### 3. The API asks no permission, if Adam agrees
+### 3. API date changes ignore editability flags
 
 ```ts
 // applies the mutation to every event in the store
@@ -1679,7 +1679,7 @@ snippet it's 2 B smaller than today.
    `it`. With answer (c) to question 2, the two expectations for `create: null` and
    `create: undefined` are "creates". A CHANGE line in the changelog names every field whose result
    changes.
-3. **The API doesn't ask permission** (B3), if Adam agrees. The comparison above, as a unit test,
+3. **The API doesn't ask permission** (B3, decided in D18). The comparison above, as a unit test,
    before the made-up settings are deleted. B3's specs become `it`.
 4. **Validation by scope,** in two commits.
    - **4a. `membership.ts`,** with the splitter and the day table's slicing onto it, and the
@@ -1747,7 +1747,7 @@ snippet it's 2 B smaller than today.
 
 ## Success
 
-- B1, B4, B5 and B6 fixed, and B2 and B3 if agreed, each with a spec that failed before and was
+- B1, B3, B4, B5 and B6 fixed, and B2 if agreed, each with a spec that failed before and was
   confirmed on 7.2.0. B6 within the bounds its section gives, with its loaded-resource spec failing
   on the branch only.
 - R1 answered, with all twenty-three rows pinned and the order written in the changelog.
@@ -1788,6 +1788,18 @@ For `fullcalendar-evals/queues/docs-changes-big-refactor.md`, when each step lan
 No ticket was looked up for these six. Search before writing the changelog lines, and queue replies
 in `queues/ticket-updates.md`.
 
+### D18 after release
+
+Ship as a v7 bug fix. In the changelog, call out that API date methods can now move locked group
+members too. Apps relying on the old behavior need to guard their own calls.
+
+Once released, verify each reproduction against the published build and update each issue with
+the first fixed version, a changelog link and whether its workaround can be removed.
+
+- [ ] [#6321](https://github.com/fullcalendar/fullcalendar/issues/6321) — event-level `editable: false` blocks `setDates`.
+- [ ] [#6735](https://github.com/fullcalendar/fullcalendar/issues/6735) — read-only calendars need programmatic `setStart` and `setEnd` updates.
+- [ ] [#7858](https://github.com/fullcalendar/fullcalendar/issues/7858) — `durationEditable: false` blocks programmatic date changes.
+
 ## Questions for Adam
 
 Each has a proposed answer. "Reviewed" is what the third review said.
@@ -1814,8 +1826,8 @@ Each has a proposed answer. "Reviewed" is what the third review said.
 
    Proposed: **(b).** Reviewed: (b), keeping "drop only" for a `create` given as `null` or
    `undefined`.
-3. **B3: should the API's date methods move an event with `editable: false`,** and a locked event in
-   its group? Proposed: yes. Reviewed: yes, locked group members too.
+3. **B3, [D18](decisions/5-phases-1-to-4.html#D18), decided 2026-12-29 — A.** Keep editability
+   restrictions on user gestures. API date changes apply to locked events, including group members.
 4. **B4: for an event in a resource that isn't loaded, call `eventAllow` with no `info.resource`?**
    Proposed: yes. Reviewed: yes, with the property left out. The other choice is to check it as if
    it had no resource, with no extra call. Selections in a removed resource stay unvalidated either

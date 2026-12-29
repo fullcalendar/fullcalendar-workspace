@@ -731,15 +731,11 @@ setEnd(null), setAllDay(false), setProp and setExtendedProp do work.
 
 `startEditable: false` blocks `moveDates`, `setStart(..., { maintainDuration: true })`, and same-duration `setDates`. `durationEditable: false` blocks `moveStart`, `moveEnd`, plain `setStart`, `setEnd`, and duration-changing `setDates`. `EventImpl.mutate` passes synthetic overrides commented `"HACK. always allow API to mutate events"`, trying to bypass calendar and source lock flags, yet the event's own settings still compile on top and win. Removing those permission checks saved about 50 B in an isolated comparison.
 
-::: open p3-api-moves-locked | What should `editable: false` prevent? | A
+::: decided p3-api-moves-locked | What should `editable: false` prevent? | A. Only user drags and resizes.
 
-[[A]] Only user drags and resizes
+**Decided 2026-12-29.** App code can move Review directly or along with Prep. The meetings stay two days apart. Document the v7 change for apps that relied on the lock to block their own API calls.
 
-App code can move Review directly or along with Prep. The meetings stay two days apart. Apps that rely on the current lock to block their own API calls would need to add a check.
-
-[[B]] User gestures and API moves
-
-Keep the v6 and v7 behavior. Moving Prep leaves Review behind, and even a direct call to move Review can fire `eventChange` without changing its date.
+[Post-release GitHub checklist](../event-editing-plan.md#d18-after-release)
 
 :::
 
