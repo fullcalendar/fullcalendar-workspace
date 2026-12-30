@@ -41,6 +41,9 @@
       gap: 12px 24px;
     }
     label {
+      display: grid;
+      gap: 4px;
+      max-width: 100%;
       font-weight: 600;
     }
     #controls select, #controls button {
@@ -50,6 +53,14 @@
       background: white;
       border: 1px solid #a1b2c4;
       border-radius: 5px;
+    }
+    select {
+      min-width: 0;
+      max-width: 240px;
+    }
+    #dates {
+      display: flex;
+      gap: 6px;
     }
     output {
       margin-inline-start: auto;
@@ -64,22 +75,23 @@
   <header>
     <div id="controls">
       <label>Calendar system
-        <select id="system"></select>
-      </label>
-      <label>Locale
-        <select id="locale">
-          <option value="en">English</option>
-          <option value="fa">Persian</option>
-          <option value="he">Hebrew</option>
-          <option value="ar">Arabic</option>
+        <select id="system">
+          <option value="">Default (v7)</option>
         </select>
       </label>
-      <button type="button" id="reset">Back to March 25, 2024</button>
+      <label>Locale
+        <select id="locale"></select>
+      </label>
+      <div id="dates" role="group" aria-label="Jump to date">
+        <button type="button" id="reset">March 25, 2024</button>
+        <button type="button" id="islamic-new-year">July 7, 2024</button>
+      </div>
       <output id="range"></output>
     </div>
   </header>
   <main>
-    <p>Switch calendars and follow the March 25 meeting. Try Persian for the start of a new year or Hebrew in year view for both months of Adar.</p>
+    <p>Follow the March 25 meeting across calendars. Try Hebrew in Year view to see both months of Adar.
+      Jump to July 7 in Month view to compare the two Islamic calendars.</p>
     <div id="calendar"></div>
   </main>
 
@@ -129,7 +141,7 @@
       initialView: 'dayGridMonth',
       timeZone: 'UTC',
       calendarSystem: systems[systemSelector.value],
-      locale: localeSelector.value,
+      locale: 'en',
       headerToolbar: {
         left: 'prev,next today',
         center: 'title',
@@ -143,6 +155,7 @@
         { title: 'March 25 meeting', start: '2024-03-25T10:00:00Z', color: '#7540a1' },
         { title: 'Conference', start: '2024-03-30', end: '2024-04-03' },
         { title: 'Review', start: '2024-04-09T14:00:00Z' },
+        { title: 'July 7 meeting', start: '2024-07-07T10:00:00Z', color: '#7540a1' },
       ],
       datesSet({ view }) {
         // The end is exclusive. Show the last included day in UTC.
@@ -153,6 +166,12 @@
     })
     calendar.render()
 
+    const languages = new Intl.DisplayNames('en', { type: 'language' })
+    for (const code of calendar.getAvailableLocaleCodes()) {
+      localeSelector.add(new Option(languages.of(code) + ' (' + code + ')', code))
+    }
+    localeSelector.value = 'en'
+
     systemSelector.addEventListener('change', () => {
       calendar.setOption('calendarSystem', systems[systemSelector.value])
     })
@@ -161,6 +180,9 @@
     })
     document.getElementById('reset').addEventListener('click', () => {
       calendar.gotoDate(initialDate)
+    })
+    document.getElementById('islamic-new-year').addEventListener('click', () => {
+      calendar.gotoDate('2024-07-07')
     })
   </script>
 </body>
