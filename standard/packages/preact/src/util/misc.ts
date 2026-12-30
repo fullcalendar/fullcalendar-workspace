@@ -21,15 +21,6 @@ export function formatWithOrdinals<Args extends any[]>(
   return fallbackText
 }
 
-export function firstDefined(...args) {
-  for (let i = 0; i < args.length; i += 1) {
-    if (args[i] !== undefined) {
-      return args[i]
-    }
-  }
-  return undefined
-}
-
 export function valuesIdentical<T>(a: T, b: T): boolean {
   return a === b
 }

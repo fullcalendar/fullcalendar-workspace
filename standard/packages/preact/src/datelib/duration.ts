@@ -151,10 +151,6 @@ export function asRoughDays(dur: Duration) {
   return asRoughMs(dur) / 864e5
 }
 
-export function asRoughHours(dur: Duration) {
-  return asRoughMs(dur) / (1000 * 60 * 60)
-}
-
 export function asRoughMinutes(dur: Duration) {
   return asRoughMs(dur) / (1000 * 60)
 }

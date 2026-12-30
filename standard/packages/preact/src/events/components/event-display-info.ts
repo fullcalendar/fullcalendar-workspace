@@ -22,6 +22,7 @@ export interface MinimalEventProps {
   eventRange: EventRenderRange // timed/whole-day span
   slicedStart?: PlainMs // view-sliced timed/whole-day span
   slicedEnd?: PlainMs // view-sliced timed/whole-day span
+  // A segment can cover only part of the event.
   isStart: boolean
   isEnd: boolean
   isFirst?: boolean

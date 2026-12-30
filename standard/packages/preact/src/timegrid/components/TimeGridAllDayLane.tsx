@@ -2,33 +2,13 @@ import { DayGridRow, DayGridRowProps } from '../../daygrid/components/DayGridRow
 import { computeColFromPosition, getCellEl } from '../../day-table/grid-positions'
 import { addDays } from '../../datelib/marker'
 import { Hit } from '../../interactions/hit'
-import { memo, useRef, useState } from 'react'
+import { memo, useRef } from 'react'
 import { useHitTarget } from '../../interactions/useHitTarget'
-import { useReportedSize } from '../../layout/useReportedSize'
-import { MoreLinkTrigger } from '../../more-link/MoreLinkContainer'
-import { resolveDayGridPlacementMode } from '../../daygrid/seg-placement-adapter'
-import classNames from '../../styles.module.css'
 
-export interface TimeGridAllDayLaneProps extends DayGridRowProps {
-}
-
-/*
-TimeGrid's all-day row, a DayGridRow registered for hits
-*/
-export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGridAllDayLaneProps) {
-  const [moreLinkHeight, setMoreLinkHeight] = useState<number | undefined>(undefined)
+// TimeGridLayout converts automatic limits to a fixed row count, so this lane needs no more-link probe.
+export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: DayGridRowProps) {
   const rootElRef = useRef<HTMLElement | null>(null)
   const heightRef = useRef<number | null>(null)
-  const needsMoreLinkProbe = !props.forPrint && resolveDayGridPlacementMode(
-    props.dayMaxEvents,
-    props.dayMaxEventRows,
-  ) === 'auto'
-  const moreLinkElRef = useReportedSize({
-    watchHeight: true,
-    onSize(_width, height) {
-      setMoreLinkHeight(height)
-    },
-  })
 
   useHitTarget(rootElRef, {
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
@@ -71,32 +51,5 @@ export const TimeGridAllDayLane = memo(function TimeGridAllDayLane(props: TimeGr
     },
   })
 
-  return (
-    <>
-      <DayGridRow
-        {...props}
-        moreLinkHeight={moreLinkHeight}
-
-        /* BAD: these overwrite the props! caller might want to pass them */
-        rootElRef={rootElRef}
-        heightRef={heightRef} /* ALSO, BAD because it simply watches natural height of row-root-el */
-      />
-      {/* Intrinsic width: row more-link height must not depend on text wrapping. */}
-      {needsMoreLinkProbe && (
-        <MoreLinkTrigger
-          num={1}
-          display="row"
-          isNarrow={props.cellIsNarrow}
-          isMicro={props.cellIsMicro}
-          elRef={moreLinkElRef}
-          className={classNames.offscreen}
-          attrs={PROBE_ATTRS}
-        />
-      )}
-    </>
-  )
+  return <DayGridRow {...props} rootElRef={rootElRef} heightRef={heightRef} />
 })
-
-const PROBE_ATTRS = {
-  'aria-hidden': true, // redundant with .offscreen's visibility, but marks it as a probe
-}

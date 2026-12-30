@@ -20,10 +20,6 @@ export function formatDayString(marker: PlainMs) {
   return markerKey(marker).replace(/T.*$/, '')
 }
 
-export function formatIsoMonthStr(marker: PlainMs) {
-  return markerKey(marker).match(/^\d{4}-\d{2}/)[0]
-}
-
 export function formatIsoTimeString(marker: PlainMs) {
   return markerKey(marker).replace(/^.*T|\..*$/g, '')
 }

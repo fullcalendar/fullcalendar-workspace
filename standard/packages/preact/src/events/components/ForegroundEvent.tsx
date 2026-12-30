@@ -1,13 +1,10 @@
 import { EventDisplay, EventLayer, buildLayerClassName, useEventDisplay } from './useEventDisplay'
 import { memo } from 'react'
 import { DateFormatter } from '../../datelib/formatting-interface'
-import { PlainMs } from '../../datelib/marker'
-import { EventRenderRange } from '../../event-segs/event-ranges'
 import { ElRef } from '../../render-hook/el-props'
 import { useViewContext } from '../../context/useViewContext'
-import { Dictionary } from '../../util/object'
 import { ViewOptionsRefined } from '../../options/options'
-import { EventDisplayInfo } from './event-display-info'
+import { EventDisplayInfo, MinimalEventProps } from './event-display-info'
 import { useEventElRef } from './useEventElRef'
 import { getRevision } from '../../api/live-api'
 import { CustomContent, hasCustomRenderingHandler } from '../../render-hook/CustomContent'
@@ -23,24 +20,10 @@ between callers of the same variant (dragging, resizing, z-indexes, liquid inner
 See planning/phase-4-event-pilot.md
 */
 
-export interface EventProps {
+export interface EventProps extends MinimalEventProps {
   elRef?: ElRef
   attrs?: any
   className?: string
-  eventRange: EventRenderRange // timed/whole-day span
-  slicedStart?: PlainMs // view-sliced timed/whole-day span
-  slicedEnd?: PlainMs // view-sliced timed/whole-day span
-  isStart: boolean // seg could have been split into small pieces
-  isEnd: boolean // "
-  isFirst?: boolean
-  isLast?: boolean
-  isDragging: boolean // rename to isMirrorDragging? make optional?
-  isResizing: boolean // rename to isMirrorResizing? make optional?
-  isMirror: boolean
-  isSelected: boolean
-  isPast: boolean
-  isFuture: boolean
-  isToday: boolean
   disableDragging?: boolean // defaults false
   disableResizing?: boolean // defaults false
   defaultTimeFormat: DateFormatter
@@ -52,7 +35,6 @@ export interface EventProps {
   forcedTimeText?: string
   disableLiquid?: boolean // for inner-element
   disableZindexes?: boolean
-  renderProps?: Dictionary // so can include a resource
 }
 
 export interface ForegroundEventProps extends EventProps {
