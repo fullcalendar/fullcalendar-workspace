@@ -48,5 +48,8 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      - name: Check calendar system bundles
+        run: node scripts/src/check-calendar-bundles.ts
+
       # - name: Test
       #   run: pnpm run test

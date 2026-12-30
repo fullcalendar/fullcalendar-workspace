@@ -4,7 +4,7 @@ import replacePluginLib from '@rollup/plugin-replace'
 import { readFileSync } from 'fs'
 import { readFile } from 'fs/promises'
 import handlebars from 'handlebars'
-import { dirname, join as joinPaths } from 'path'
+import { dirname, join as joinPaths, relative } from 'path'
 import { fileURLToPath } from 'url'
 import { type OutputOptions, type Plugin, type RollupOptions } from 'rollup'
 import dtsPlugin from 'rollup-plugin-dts'
@@ -80,7 +80,7 @@ export async function buildGlobalOptions(
   if (!pkgBundleStruct.globalConfig) {
     return []
   }
-  const { shared, isolated } = buildGlobalInput(pkgBundleStruct)
+  const { shared, isolated, calendarSystems } = buildGlobalInput(pkgBundleStruct)
   const output = await buildGlobalOutputOptions(pkgBundleStruct, sourcemaps)
   const options: RollupOptions[] = [{
     input: shared,
@@ -97,29 +97,77 @@ export async function buildGlobalOptions(
     },
   }]
 
-  // Give each optional script its own graph so shared dependencies cannot leak
-  // into the primary bundle or prevent tree-shaking across optional entries.
+  // Keep both ways of loading optional calendars out of the main script.
+  if (Object.keys(calendarSystems).length) {
+    options.push({
+      input: calendarSystems,
+      plugins: [
+        splitCalendarFactories(),
+        ...calendarPlugins(pkgBundleStruct),
+        iifeSplitPlugin({
+          primary: 'calendar-systems-core/global',
+          primaryGlobal: 'FullCalendar._calendarSystems',
+          sharedProp: 'shared',
+          secondaryProps: {},
+        }),
+      ],
+      // iife-split removes the inner directive for destructured parameters.
+      output: { ...output, banner: `${output.banner}\n'use strict';` },
+    })
+  }
   for (const [name, path] of Object.entries(isolated)) {
     options.push({
       input: { [name]: path },
-      plugins: [
-        generatedContentPlugin(entryStructsToContentMap(pkgBundleStruct.entryStructMap)),
-        nodeResolvePlugin(),
-        {
-          name: 'temporal-module-order',
-          // Rollup 2 must visit Temporal modules in order or it treats reads of imported
-          // constants as possible errors and retains every calendar. Remove on Rollup 3+.
-          moduleParsed(info) {
-            if (/[\\/]node_modules[\\/]temporal-(polyfill|utils)[\\/]/.test(info.id)) {
-              info.moduleSideEffects = true
-            }
-          },
-        },
-      ],
+      plugins: calendarPlugins(pkgBundleStruct),
       output: { ...output, format: 'iife' },
     })
   }
   return options
+}
+
+// Temporal exports all calendar factories from one module. Give each entry its own
+// copy of the factory and metadata modules so Rollup can prune them independently.
+// Keep the date math, record store and adapter shared across the scripts.
+function splitCalendarFactories(): Plugin {
+  const tag = '?calendar-system='
+  return {
+    name: 'split-calendar-factories',
+    async resolveId(source, importer, options) {
+      if (source === 'temporal-polyfill/fns/Calendar' && importer) {
+        const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
+        if (resolved) {
+          return resolved.id + tag + encodeURIComponent(relative(dirname(resolved.id), importer))
+        }
+      }
+      if (importer?.includes(tag) && source.endsWith('/exoticCalendars.js')) {
+        return joinPaths(dirname(importer), source) + importer.slice(importer.indexOf(tag))
+      }
+    },
+    load(id) {
+      if (id.includes(tag)) {
+        const path = id.split(tag)[0]
+        this.addWatchFile(path)
+        return readFile(path, 'utf8')
+      }
+    },
+  }
+}
+
+function calendarPlugins(pkgBundleStruct: PkgBundleStruct): Plugin[] {
+  return [
+    generatedContentPlugin(entryStructsToContentMap(pkgBundleStruct.entryStructMap)),
+    {
+      name: 'temporal-module-order',
+      // Rollup 2 must visit Temporal modules in order or it treats reads of imported
+      // constants as possible errors and retains every calendar. Remove on Rollup 3+.
+      moduleParsed(info) {
+        if (/[\\/]node_modules[\\/]temporal-(polyfill|utils)[\\/]/.test(info.id)) {
+          info.moduleSideEffects = true
+        }
+      },
+    },
+    nodeResolvePlugin(),
+  ]
 }
 
 export function buildDtsOptions(pkgBundleStruct: PkgBundleStruct, isDev: boolean): RollupOptions | undefined {
@@ -166,6 +214,7 @@ function buildGlobalInput(pkgBundleStruct: PkgBundleStruct) {
   const { entryConfigMap, entryStructMap } = pkgBundleStruct
   const shared: InputMap = {}
   const isolated: InputMap = {}
+  const calendarSystems: InputMap = {}
 
   for (let entryAlias in entryStructMap) {
     const entryStruct = entryStructMap[entryAlias]
@@ -174,12 +223,14 @@ function buildGlobalInput(pkgBundleStruct: PkgBundleStruct) {
     if (entryConfig.format === 'global') {
       const distAlias = buildEntryDistAlias(entryAlias, entryStruct.entryGlob, entryConfig)
 
-      const inputs = entryConfig.isolated ? isolated : shared
+      const inputs = entryConfig.isolated === 'calendar-systems'
+        ? calendarSystems
+        : entryConfig.isolated ? isolated : shared
       inputs[distAlias] = entryStruct.entrySrcPath
     }
   }
 
-  return { shared, isolated }
+  return { shared, isolated, calendarSystems }
 }
 
 function buildDtsInput(pkgBundleStruct: PkgBundleStruct): InputMap {

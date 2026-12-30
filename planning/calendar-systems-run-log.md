@@ -3,13 +3,23 @@
 The [v7 plan](calendar-systems-plan.md) was implemented as one integrated change.
 The [v8 default change](calendar-systems-v8-breaking-changes.md) remains separate.
 
-## Manual demo
+## Manual demos
 
-After building vanilla, open the [calendar system switcher](../standard/packages/vanilla-tests/manual/calendar-systems.html)
-directly in a browser. Each optional script loads after `all/global.js` and adds its
-system to `FullCalendar.calendarSystems`. Pass the corresponding value to
+After building vanilla, open either HTML file directly. Both share their controls,
+styles, calendar and example links.
+
+- [All systems and locales](../standard/packages/vanilla-tests/manual/calendar-systems.html)
+  loads `calendar-systems-all/global.js` after `all/global.js`.
+- [Hebrew and Persian](../standard/packages/vanilla-tests/manual/calendar-systems-selected.html)
+  loads `calendar-systems-core/global.js` once, then each selected system and only
+  the corresponding optional locales. Keep the core and individual files on the same version.
+
+Loading scripts adds entries to `FullCalendar.calendarSystems`. Switch with
 `calendar.setOption('calendarSystem', FullCalendar.calendarSystems.persian)`.
-Loading a script leaves the selected system unchanged.
+
+**Open question** — Keep Default (v7) and explicit Gregorian separate in the demo?
+With a Persian locale, omission uses Persian labels with Gregorian month boundaries.
+Explicit Gregorian uses Gregorian labels too. This is separate from the v8 API plan.
 
 - Choose the Persian locale. Compare Default (v7), Gregorian and Persian using the
   ISO range above the calendar to distinguish a label change from a boundary change.
@@ -35,11 +45,13 @@ Loading a script leaves the selected system unchanged.
   It marks Temporal modules as having side effects within each isolated graph so
   Rollup 2 visits their initializers in dependency order and can drop unused factories.
   Revisit this workaround when upgrading to Rollup 3 or later.
-- **Multiple systems on one page.** Standalone global scripts duplicate shared Temporal
-  arithmetic. Four scripts total about 30 KB minified and gzipped. Keep the simple
-  one-system imports for now. Consider a combined script only if there is demand for
-  switching among several calendars on a page. Avoid reimplementing Temporal's month
-  arithmetic solely to reduce optional script size.
+- **Multiple systems on one page.** The original standalone scripts repeated the
+  Temporal runtime. The split build shares it through a separate optional core.
+  Some low-level Temporal helpers also ship with the main calendar. Keeping the
+  optional build separate avoids coupling the scripts to the main bundle's internals.
+  Rollup gives each entry a separate copy of Temporal's calendar factory and metadata
+  modules at build time to discard other systems. Review the `exoticCalendars.js`
+  match when upgrading Temporal. The single combined script uses a separate build.
 - **Salesforce LWC.** Keep the two built-ins. Defer adding alternate systems to its
   separate static resource loader. The supported npm connectors and both download
   archives ship all four systems.
@@ -47,24 +59,39 @@ Loading a script leaves the selected system unchanged.
 ## Size measurements
 
 Vanilla global scripts, Terser 5.46.0 defaults followed by Node gzip defaults.
-The optional rows are individual costs. The download archives ship unminified JS.
+Each request is compressed separately. The archives ship unminified JS.
 
-| Script | Minified + gzip bytes |
-| --- | ---: |
-| Main before | 95,944 |
-| Main after | 96,108 |
-| Hebrew | 7,527 |
-| Persian | 7,401 |
-| Islamic Civil | 7,482 |
-| Islamic Umm al-Qura | 8,001 |
+| Scripts | Original standalone bytes | New bytes |
+| --- | ---: | ---: |
+| Main calendar | 96,108 | 96,096 |
+| Shared optional runtime | — | 7,511 |
+| Hebrew | 7,527 | 811 plus runtime |
+| Persian | 7,401 | 659 plus runtime |
+| Islamic Civil | 7,482 | 692 plus runtime |
+| Islamic Umm al-Qura | 8,001 | 789 plus runtime |
+| Hebrew and Persian together | 14,928 | 8,981 including runtime |
+| All four | 30,411 | 8,858 in one script |
 
-The main bundle grew by 164 bytes. The default and all-inclusive vanilla ESM consumer
-builds contained no exotic calendar module. Each optional global contained only its own
-calendar data. The same held for the esbuild ESM consumer fixtures. A downstream app
-using Rollup 2 to bundle ESM may still retain extra Temporal code before minification.
-The workaround is local to FullCalendar's script-tag builds.
+One system now costs an extra request and a few hundred bytes. For two or more
+up front, prefer the combined script. Use individual scripts for selective or lazy
+loading. The Gregorian and ISO built-ins require neither.
 
-## Verification
+Run `node standard/scripts/src/check-calendar-bundles.ts` after building. CI uses
+the installed esbuild minifier and Node gzip for consistent budgets, so its byte
+counts differ from the Terser comparison. It warns above 90% and fails over budget
+or on a mismatch in emitted calendar metadata. The main bundles have isolation
+checks independent of unrelated calendar UI size changes.
+
+## Split build verification
+
+- Both demos passed in Chromium, WebKit and Firefox, including the footer examples
+  and the Persian locale comparison. Both renderer runs passed 28 targeted tests each.
+- All six global scripts in each ZIP match the vanilla distribution. Verified the
+  combined and individual module imports from seven connectors against Temporal 1.0.7 and 1.0.9.
+- Downstream Rollup 2 consumers may still retain extra Temporal code before
+  minification. The module ordering workaround applies to our script builds.
+
+## Original implementation verification
 
 - Built core types, Preact, React, vanilla and its React mirror, Vue, web component,
   Angular and both Scheduler renderer stacks. Verified the four scripts inside each ZIP
@@ -102,3 +129,8 @@ All 98 targeted calendar-system, native formatter and standalone formatting unit
 Opus 5.6 on high approved the final Rollup-only change. Across all 12 globals,
 the simpler `moduleParsed` hook produced byte-identical results to Fable's suggested
 `resolveId` implementation and to the current files on disk.
+
+Opus 5.6 on high approved the split build. It compared the combined and split
+scripts over 4,000 dates per system in each global package. Extended the CI check
+to reject the optional adapter in the root and all entries of all six ESM builds
+in CI, even when no calendar metadata leaks.

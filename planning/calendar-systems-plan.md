@@ -67,7 +67,8 @@ The locale data does not establish week conventions for alternate year boundarie
 ### Connector entry points
 
 Each connector exports a default value at `calendar-systems/<id>` for `hebrew`, `persian`,
-`islamic-civil` and `islamic-umalqura`. Scheduler apps use their standard connector.
+`islamic-civil` and `islamic-umalqura`. The default export from `calendar-systems-all` is a map keyed
+by those same IDs. Scheduler apps use their standard connector.
 No additional npm package or Gregorian/ISO subpaths.
 
 | Package | Build work |
@@ -85,20 +86,17 @@ scripts in that graph risks sending alternate calendar data to every Gregorian u
 The locale `unshared` exception alone cannot guarantee per-system tree-shaking when
 multiple Temporal factories come from one module.
 
-1. Capture baseline sizes before changing the build. Prototype two systems together
-   (Hebrew and Persian) to expose unwanted sharing. Keep Temporal external in ESM.
-   Build each optional global in a separate Rollup invocation outside the shared
-   `iifeSplit` graph. Measure the cost of duplicated helpers for apps loading both.
-2. After the main script loads, each optional script initializes the map if absent and
-   assigns `FullCalendar.calendarSystems[id]` with bracket notation for hyphenated IDs.
-   Preserve previously loaded systems and leave the active calendar unchanged. Include
-   `dist/calendar-systems/*/global.js` in the [vanilla archive](../standard/packages/vanilla/scripts/archive.ts) and
-   [Scheduler archive](../premium/packages/vanilla-scheduler/scripts/archive.ts).
-3. Inspect emitted modules and rendered exports in the global builds and in bundled
-   ESM consumer fixtures. Check root and `/all` for zero alternate implementations or
-   data. A single-system consumer may include shared arithmetic but no other system's
-   data. If either check fails, resolve it before expanding to the remaining entries.
-   Size deltas alone cannot establish isolation.
+1. Keep Temporal external in ESM. Bundle `calendar-systems-all/global.js` separately
+   so it contains exactly the four supported systems and one copy of their runtime.
+2. For individual scripts, use a second split graph with `calendar-systems-core/global.js`
+   as its primary entry. Load it once after the main script and before any
+   `calendar-systems/<id>/global.js` files. Use matching package versions. Each
+   script adds its own `FullCalendar.calendarSystems[id]` without selecting it.
+   Ship both loading patterns in the vanilla and Scheduler archives.
+3. Run the [bundle check](../standard/scripts/src/check-calendar-bundles.ts) after
+   the build. Check the calendar data in globals and bundled ESM consumer fixtures,
+   exercise script registration and enforce compressed size budgets. A size delta
+   alone can miss an unwanted calendar or a missing implementation.
 
 ### Option identity and compatibility
 

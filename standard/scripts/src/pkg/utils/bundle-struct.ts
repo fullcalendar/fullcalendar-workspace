@@ -50,7 +50,7 @@ export interface EntryConfig {
   generator?: string
   sideEffects?: boolean
   primary?: boolean // primary entry for its format; global entries also drive iifeSplit
-  isolated?: boolean // bundle each global independently of the primary script
+  isolated?: true | 'calendar-systems' // standalone global or part of the optional calendar runtime
   secondaryProp?: string // for iifeSplit
 }
 

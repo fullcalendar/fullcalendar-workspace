@@ -72,6 +72,20 @@
         "format": "global",
         "generator": "./scripts/generate-locales-all-global.ts"
       },
+      "./calendar-systems-all": {
+        "format": "module",
+        "dist": "calendar-systems-all/index"
+      },
+      "./calendar-systems-all/global": {
+        "format": "global",
+        "generator": "../../scripts/src/pkg/calendar-systems.ts",
+        "isolated": true
+      },
+      "./calendar-systems-core/global": {
+        "format": "global",
+        "generator": "../../scripts/src/pkg/calendar-systems.ts",
+        "isolated": "calendar-systems"
+      },
       "./calendar-systems/*": {
         "format": "module",
         "generator": "../../scripts/src/pkg/calendar-systems.ts",
@@ -81,7 +95,7 @@
       "./calendar-systems/*/global": {
         "format": "global",
         "generator": "../../scripts/src/pkg/calendar-systems.ts",
-        "isolated": true
+        "isolated": "calendar-systems"
       },
       "./locales/*": {
         "format": "module",

@@ -11,7 +11,8 @@
   <FullCalendar calendarSystem={persian} />
   ```
 
-  For script tags, load `calendar-systems/persian/global.js` after the main bundle and pass `FullCalendar.calendarSystems.persian`. No plugin registration is required.
+  For all four systems, import the default map from your connector's `calendar-systems-all` entry or load `calendar-systems-all/global.js` after the main script.
+  For two or more systems loaded up front, we recommend the combined script. For a single system or lazy loading, load `calendar-systems-core/global.js` once after the main script, then `calendar-systems/persian/global.js` or other individual systems from the same version. Pass `FullCalendar.calendarSystems.persian` as the option. Module imports need no separate runtime import.
 
   The built-in values `'gregory'` and `'iso8601'` need no imports. Salesforce LWC ships only these built-ins. ISO labels are localized and may put the year first (for example, “2024 March”).
 

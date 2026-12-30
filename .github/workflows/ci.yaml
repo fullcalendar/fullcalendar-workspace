@@ -72,6 +72,9 @@ jobs:
             --filter '!@fullcalendar/theme-fork' \
             run build
 
+      - name: Check calendar system bundles
+        run: node standard/scripts/src/check-calendar-bundles.ts
+
       # execute only connector-package tests, as "smoke" tests. they're fast
       # Vue disabled for now. giving playwright errors:
       #   --filter '@fullcalendar/vue3' \

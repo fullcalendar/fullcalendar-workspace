@@ -78,6 +78,7 @@ const pluginUtilityModules = Object.entries(buildExports)
       './multimonth',
       './interaction',
       './locales-all',
+      './calendar-systems-all',
       './protected-api',
       './protected-styles'
     ].includes(key)
