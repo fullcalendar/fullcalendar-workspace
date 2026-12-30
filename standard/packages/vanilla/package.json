@@ -74,6 +74,9 @@
       "./fullgrid/two-axis": {
         "format": "module"
       },
+      "./fullgrid/tree": {
+        "format": "module"
+      },
       "./protected-styles": {
         "format": "module"
       },

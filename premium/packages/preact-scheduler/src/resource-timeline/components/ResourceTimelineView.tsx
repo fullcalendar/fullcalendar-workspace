@@ -117,8 +117,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
       props.resourceEntityExpansions,
       options.resourcesInitiallyExpanded,
       props.forPrint,
+      props.forPrint ? options.printMaxRows : undefined,
     ),
-    [resourceHierarchy, groupColCnt, props.resourceEntityExpansions, options.resourcesInitiallyExpanded, props.forPrint],
+    [resourceHierarchy, groupColCnt, props.resourceEntityExpansions, options.resourcesInitiallyExpanded, props.forPrint, options.printMaxRows],
   )
 
   /* table positions */

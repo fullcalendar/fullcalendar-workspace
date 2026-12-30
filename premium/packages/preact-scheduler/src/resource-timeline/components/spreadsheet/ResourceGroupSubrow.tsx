@@ -56,6 +56,7 @@ export const ResourceGroupSubrow = memo(function ResourceGroupSubrow(props: Reso
     >
       <ResourceGroupCell
         cellIdPrefix={props.cellIdPrefix}
+        inTreeGrid={props.inTreeGrid}
         cellRowIndex={props.cellRowIndex}
         cellColIndex={props.cellColIndex}
         colSpec={props.colSpec}

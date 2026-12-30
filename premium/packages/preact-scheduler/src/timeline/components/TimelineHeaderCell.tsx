@@ -1,3 +1,4 @@
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { SlotHeaderInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   afterSize,
@@ -9,7 +10,6 @@ import {
   generateClassName,
   renderText,
   useLatest,
-  usePartEl,
   useReportedSize,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
@@ -88,8 +88,6 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
     }
   }
 
-  let renderHookEl = usePartEl(options, 'slotHeader', renderProps)
-
   // a centered sticky label is offset by half its width
   let isCenteredSticky = Boolean(isSticky) && align === 'center'
   let latestRef = useLatest({ isCenteredSticky })
@@ -111,12 +109,11 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
   })
 
   return (
-    <div
-      ref={renderHookEl.ref}
+    <GridCell<'slotHeader', SlotHeaderInfo>
+      part="slotHeader"
+      hooks={options}
+      info={renderProps}
       className={joinClassNames(
-        renderHookEl.className,
-        classNames.noMargin,
-        classNames.noPadding,
         classNames.flexCol,
         classNames.borderlessY,
         classNames.borderlessEnd,
@@ -126,15 +123,13 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
             classNames.alignStart,
         classNames.internalTimelineSlot,
       )}
-      data-date={dateEnv.formatIso(cell.date, {
-        omitTime: !tDateProfile.isTimeScale,
-        omitTimeZoneOffset: true,
-      })}
-      aria-current={dateMeta.isToday ? 'date' : undefined}
-      style={{
-        width: props.slotWidth != null
-          ? props.slotWidth * cell.colspan
-          : undefined,
+      attrs={{
+        'data-date': dateEnv.formatIso(cell.date, {
+          omitTime: !tDateProfile.isTimeScale,
+          omitTimeZoneOffset: true,
+        }),
+        'aria-current': dateMeta.isToday ? 'date' : undefined,
+        style: { width: props.slotWidth != null ? props.slotWidth * cell.colspan : undefined },
       }}
     >
       <div
@@ -171,7 +166,7 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
           fallback={renderText}
         />
       </div>
-    </div>
+    </GridCell>
   )
 })
 

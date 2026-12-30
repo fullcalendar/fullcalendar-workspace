@@ -13,6 +13,7 @@ import { joinClassNames } from '@fullcalendar/preact/public-api'
 
 export interface BodySectionProps {
   cellIdPrefix: string
+  hasNesting: boolean
   inTreeGrid: boolean
   groupRowPositions: ItemPosition<GroupRow>[]
   resourceRowPositions: ItemPosition<ResourceRow>[]
@@ -74,6 +75,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
                 borderBottom={isNotLast}
                 role="presentation"
                 cellIdPrefix={props.cellIdPrefix}
+                inTreeGrid={props.inTreeGrid}
                 cellRowIndex={1 + headerRowSpan + groupCell.index}
                 cellColIndex={colIndex}
                 innerHeightRef={rowInnerHeightRefMap.createRef(groupKey)}
@@ -115,6 +117,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
             >
               <ResourceGroupHeaderCell
                 cellIdPrefix={props.cellIdPrefix}
+                inTreeGrid={props.inTreeGrid}
                 cellRowIndex={1 + headerRowSpan + groupRow.index}
                 cellColIndex={0}
                 group={group}
@@ -138,16 +141,16 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
 
           return (
             <ResourceSubrow
-              key={resource.id /* TODO: use rowPosition.key? */}
+              key={rowPosition.key}
               resource={resource}
               resourceFields={resourceRow.resourceFields}
-              indent={resourceRow.depth + Number(props.inTreeGrid) /* in a tree, room for the expander */}
+              indent={resourceRow.depth + Number(props.hasNesting) /* in a tree, room for the expander */}
               hasChildren={resourceRow.hasChildren}
               isExpanded={resourceRow.isExpanded}
               colStartIndex={groupColCnt}
               colSpecs={props.colSpecs}
               colWidths={colWidths}
-              innerHeightRef={rowInnerHeightRefMap.createRef(resource.id)}
+              innerHeightRef={rowInnerHeightRefMap.createRef(rowPosition.key)}
               className={classNames.fillX}
               borderStart={Boolean(groupColCnt)}
               borderBottom={isNotLast}

@@ -2,7 +2,7 @@ import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { renderFieldValue } from './ResourceCell'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, memoWithEquality, useStableCallback,
+  CustomContent, generateClassName, memoWithEquality,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -44,14 +44,6 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
     view: context.viewApi,
   }
   let spec = props.group.spec as GroupSpec // type HACK
-  let onExpanderClick = useStableCallback(() => {
-    context.dispatch({
-      type: 'SET_RESOURCE_ENTITY_EXPANDED',
-      id: createGroupId(props.group),
-      isExpanded: !props.isExpanded,
-    })
-  })
-
   return (
     <GridCell<'label', ResourceGroupHeaderInfo>
       part="label"
@@ -94,7 +86,8 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
       >
         <ResourceExpander
           isExpanded={props.isExpanded}
-          onExpanderClick={onExpanderClick}
+          entityKey={forPrint ? undefined : createGroupId(props.group)}
+          label={String(props.group.value ?? props.group.spec.field)}
         />
       </ResourceIndent>
       <CustomContent

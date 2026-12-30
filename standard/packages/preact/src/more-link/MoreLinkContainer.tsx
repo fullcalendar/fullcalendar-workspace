@@ -6,7 +6,8 @@ import { DateProfile } from '../date-profile/DateProfileGenerator'
 import { Dictionary } from '../util/object'
 
 import { formatWithOrdinals } from '../util/misc'
-import { memo, useState, type ReactNode, type RefObject } from 'react'
+import { KeyboardGridContext } from '../fullgrid/context'
+import { memo, useContext, useState, type ReactNode, type RefObject } from 'react'
 import { joinClassNames } from '../util/html'
 import { ViewApi } from '../api/ViewApi'
 import { ViewContext } from '../context/ViewContext'
@@ -133,6 +134,7 @@ export const MoreLinkTrigger = memo(function MoreLinkTrigger(props: MoreLinkTrig
 })
 
 export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLinkContainerProps) {
+  const managed = useContext(KeyboardGridContext)
   const context = useViewContext()
   const { options, baseId, dateEnv } = context
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
@@ -206,6 +208,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
           attrs={{
             ...props.attrs,
             ...createAriaClickAttrs(handleClick),
+            ...(managed && { tabIndex: -1, 'data-fg-item': '' }),
             title: hint,
             'role': 'button',
             'aria-haspopup': 'dialog',

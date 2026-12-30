@@ -72,6 +72,7 @@ export const Scroller: ComponentType<ScrollerProps & { ref?: Ref<ScrollerHandle>
     return (
       <div
         ref={scroller.handleEl}
+        tabIndex={props.passive ? -1 : undefined}
         className={joinClassNames(
           props.className,
           classNames.noPadding,

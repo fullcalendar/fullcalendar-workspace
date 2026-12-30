@@ -1,7 +1,8 @@
-import { createElement, memo, type Ref } from 'react'
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
+import { memo, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import type { ColHeaderRenderHooks, ProcessedColSpec } from '../../col-options'
@@ -37,10 +38,8 @@ export const HeaderCell = memo(function HeaderCell(props: ColumnHeaderProps | Sp
   const renderProps: ResourceColumnHeaderInfo = spanning
     ? { level: 1, view: viewApi }
     : { level: 0, field: props.colSpec.field || 'title', index: props.colSpec.index, view: viewApi }
-  const { ref, className } = usePartEl(hooks, 'header', renderProps)
   const innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
-  const tag = forPrint ? 'th' : 'div'
-  const attrs = { ...buildAriaCellAttrs(props), role: 'columnheader', ref }
+  const attrs = { ...buildAriaCellAttrs(props), role: 'columnheader' }
   const label = (
     <div
       ref={innerElRef}
@@ -67,57 +66,51 @@ export const HeaderCell = memo(function HeaderCell(props: ColumnHeaderProps | Sp
     </div>
   )
 
-  if (spanning) {
-    return createElement(tag, {
-      ...attrs,
-      'aria-colspan': props.colSpan,
-      colSpan: forPrint ? props.colSpan : undefined,
-      className: joinClassNames(
-        className,
+  return (
+    <GridCell<'header', ResourceColumnHeaderInfo>
+      part="header"
+      hooks={hooks}
+      info={renderProps}
+      tag={forPrint ? 'th' : undefined}
+      attrs={{
+        ...attrs,
+        'aria-colspan': spanning ? props.colSpan : undefined,
+        colSpan: forPrint && spanning ? props.colSpan : undefined,
+        style: forPrint || spanning ? undefined : { minWidth: 0, width: props.width },
+      }}
+      className={joinClassNames(
         forPrint && options.resourceHeaderRowClass,
-        !forPrint && classNames.liquid,
-        classNames.noMargin,
-        classNames.noPadding,
         !forPrint && classNames.flexCol,
-        classNames.alignStart,
-        classNames.borderlessX,
-        classNames.borderlessTop,
-        !forPrint && classNames.borderlessBottom,
-        !forPrint && classNames.crop,
-      ),
-    }, label)
-  }
-
-  // Crop only the label so the resizer can extend past the column edge.
-  return createElement(
-    tag,
-    {
-      ...attrs,
-      className: joinClassNames(
-        className,
-        forPrint && options.resourceHeaderRowClass,
-        classNames.noMargin,
-        classNames.noPadding,
-        !forPrint && classNames.flexCol,
-        classNames.borderlessY,
-        classNames.borderlessEnd,
-        !props.borderStart && classNames.borderlessStart,
-        classNames.rel,
-      ),
-      style: forPrint ? undefined : { minWidth: 0, width: props.width },
-    },
-    <div className={joinClassNames(classNames.crop, classNames.flexCol, classNames.alignStart)}>
-      {label}
-    </div>,
-    props.resizer && !forPrint && (
-      <div
-        ref={props.resizerElRef}
-        className={joinClassNames(
-          generateClassName(hooks.headerResizerClass, renderProps),
-          classNames.z1,
-          classNames.cursorColResizer,
-        )}
-      />
-    ),
+        spanning ? joinClassNames(
+          !forPrint && classNames.liquid,
+          classNames.alignStart,
+          classNames.borderlessX,
+          classNames.borderlessTop,
+          !forPrint && classNames.borderlessBottom,
+          !forPrint && classNames.crop,
+        ) : joinClassNames(
+          classNames.borderlessY,
+          classNames.borderlessEnd,
+          !props.borderStart && classNames.borderlessStart,
+          classNames.rel,
+        ),
+      )}
+    >
+      {spanning ? label : (
+        <div className={joinClassNames(classNames.crop, classNames.flexCol, classNames.alignStart)}>
+          {label}
+        </div>
+      )}
+      {!spanning && props.resizer && !forPrint && (
+        <div
+          ref={props.resizerElRef}
+          className={joinClassNames(
+            generateClassName(hooks.headerResizerClass, renderProps),
+            classNames.z1,
+            classNames.cursorColResizer,
+          )}
+        />
+      )}
+    </GridCell>
   )
 })

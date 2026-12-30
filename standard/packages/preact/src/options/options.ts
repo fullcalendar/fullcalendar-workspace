@@ -1948,6 +1948,9 @@ export const BASE_OPTION_REFINERS = {
    */
   toolbarTitleClass: refineClassName,
 
+  gridFocusClass: refineClassName,
+  _gridKeyboard: Boolean,
+
   /**
    * Class names for the grid layout of the view, with a header and a body. Shares the view element in
    * grid and timeline views; in multi-month views, each month has its own. A string, or a function that

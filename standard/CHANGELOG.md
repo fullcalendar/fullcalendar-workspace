@@ -151,6 +151,10 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 
 ### Resource Views
 
+- FIX: Resource Timeline keeps group and resource expansion independent when a resource ID looks like a group path. Missing group values and explicit nulls remain distinct.
+- CHANGE: Resource Timeline uses table semantics even for nested rows. Tab to a resource or group disclosure button and press Enter or Space to expand or collapse it. The button takes its name from the resource title or group value. Interactive bookings and more-links stay in the native Tab order as rows scroll into view.
+  - **Forked themes** — In any theme that targets a span for the expander, target the button through `resourceExpanderClass` instead. Keep `resourceExpanderContent` noninteractive. A nested button or link can intercept activation. See [Upgrading a Forked Theme](https://fullcalendar.io/docs/forking-themes#upgrading-a-forked-theme).
+
 - FIX: Resource Timeline sizes each row to fit both the resource label and its bookings, even when the two panes have different bottom border widths.
 - CHANGE: Margins on Resource Timeline group lane content and on content above or below bookings now contribute to row height. If you added padding to compensate for ignored margins, remove the extra spacing.
 

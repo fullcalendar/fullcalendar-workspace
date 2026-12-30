@@ -1,5 +1,6 @@
+import { KeyboardGridContext } from '../../fullgrid/context'
 import { EventProps } from './ForegroundEvent'
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import {
   buildEventRangeTimeText,
   computeEventRangeDraggable,
@@ -51,6 +52,13 @@ export function useEventDisplay(
     props.defaultDisplayEventEnd,
   )
   const [tag, attrs, isInteractive] = getEventTagAndAttrs(eventRange, context)
+  const managed = useContext(KeyboardGridContext)
+  if (isInteractive && (managed || props.isMirror)) {
+    attrs.tabIndex = -1
+    if (!props.isMirror) {
+      attrs['data-fg-item'] = ''
+    }
+  }
 
   // a mirror's event has the dates it would be dropped at. Stable while def/instance are, even though
   // eventRange gets reconstructed a lot

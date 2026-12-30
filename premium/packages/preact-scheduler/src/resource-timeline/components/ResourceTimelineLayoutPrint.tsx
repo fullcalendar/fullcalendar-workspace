@@ -16,7 +16,8 @@ import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { DimConfig, serializeDimConfig } from '../col-positioning'
-import { buildTableGroupColCells, isResourceRow } from '../rows'
+import { buildTableGroupColCells } from '@fullcalendar/preact/fullgrid/tree'
+import { isResourceRow } from '../rows'
 import { GroupLane } from './lane/GroupLane'
 import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
@@ -81,11 +82,9 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
     options: { dayMinWidth: options.dayMinWidth },
   })
   // every row, collapsed ones too
-  const { rows, groupCols, hasNesting } = props.rowModel
-  let printRows = rows
+  const { rows: printRows, groupCols, hasNesting, totalCnt } = props.rowModel
 
-  if (printRows.length > options.printMaxRows) {
-    printRows = printRows.slice(0, options.printMaxRows)
+  if (totalCnt > options.printMaxRows) {
     warn(`Rows truncated for print. Only included the first ${options.printMaxRows} rows.`)
   }
 

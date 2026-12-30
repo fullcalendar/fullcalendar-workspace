@@ -1,3 +1,4 @@
+import { buildTableGroupColCells } from '@fullcalendar/preact/fullgrid/tree'
 import { computeRowGeometry } from '../../../../../standard/packages/preact/src/fullgrid/rows'
 import { findRowAt } from '../../../../../standard/packages/preact/src/fullgrid/findRowAt'
 import { describe, expect, it } from 'vitest'
@@ -5,7 +6,6 @@ import { parseFieldSpecs } from '@fullcalendar/preact/protected-api'
 import { buildResourceHierarchy } from '../../../preact-scheduler/src/resource/resource-hierarchy'
 import {
   buildRows,
-  buildTableGroupColCells,
   isResourceRow,
   type RowModel,
 } from '../../../preact-scheduler/src/resource-timeline/rows'
@@ -39,14 +39,14 @@ function buildModel(
 
 // a row as 'key@index', indented by depth with dots
 function summarizeRows(model: RowModel): string[] {
-  return model.rows.map((row) => '.'.repeat(row.depth) + row.key + '@' + row.index)
+  return model.rows.map((row) => '.'.repeat(row.depth) + (isResourceRow(row) ? row.entity.id : row.key) + '@' + row.index)
 }
 
 function summarizeCells(model: RowModel) {
   return model.groupCols.map((cells) => cells.map((cell) => [cell.group.value, cell.start, cell.end, cell.index, cell.rowSpan]))
 }
 
-const groupKey = (...path: [string, any][]) => JSON.stringify(path)
+const groupKey = (...path: [string, any][]) => 'g:' + JSON.stringify(path)
 
 const FOUR_ROOMS = [
   { id: 'r1', building: 'A', floor: 1 },
@@ -59,6 +59,26 @@ const A1 = groupKey(['building', 'A'], ['floor', 1])
 
 describe('ResourceTimeline rows', () => {
   describe('buildRows', () => {
+    it('separates missing, null, and a resource named after a group through reorder', () => {
+      const name = groupKey(['wing', null])
+      const inputs = [{ id: name, wing: null }, { id: 'child', parentId: name }, { id: 'missing' }]
+      for (const order of [inputs, [...inputs].reverse()]) {
+        const model = buildModel(order, [{ field: 'wing', order: 1 }], false, { ['r:' + name]: false })
+        expect(model.indexByKey.size).toBe(4)
+        expect(model.indexByKey.has(name)).toBe(true)
+        expect(model.indexByKey.has('r:child')).toBe(false)
+        expect(model.rows.filter(row => !isResourceRow(row)).every(row => row.isExpanded)).toBe(true)
+      }
+    })
+
+    it('clamps print spans and omits groups beyond the limit', () => {
+      const store = Object.fromEntries(FOUR_ROOMS.map(room => [room.id, { ...room, extendedProps: room }]))
+      const hierarchy = buildResourceHierarchy(store as any, [], BUILDING_AND_FLOOR)
+      const model = buildRows(hierarchy, 2, {}, true, true, 1)
+      expect(summarizeCells(model)).toEqual([[['A', 0, 1, 0, 3]], [[1, 0, 1, 0, 2]]])
+      expect(model.totalCnt).toBe(4)
+    })
+
     it('lists resources in order, with nothing else', () => {
       const model = buildModel([{ id: 'b' }, { id: 'a' }])
 
@@ -67,7 +87,7 @@ describe('ResourceTimeline rows', () => {
       expect(model.totalCnt).toBe(2)
       expect(model.hasNesting).toBe(false)
       expect(model.rows[0].resourceFields.id).toBe('a')
-      expect([...model.indexByKey]).toEqual([['a', 0], ['b', 1]])
+      expect([...model.indexByKey]).toEqual([['r:a', 0], ['r:b', 1]])
     })
 
     it('is empty for no resources, group columns or not', () => {
@@ -94,32 +114,32 @@ describe('ResourceTimeline rows', () => {
     })
 
     it('leaves out the rows under a collapsed row, and still counts them', () => {
-      const model = buildModel(NESTED, [], true, { a1: false })
+      const model = buildModel(NESTED, [], true, { 'r:a1': false })
 
       expect(summarizeRows(model)).toEqual(['a@0', '.a1@1', '.a2@3', 'b@4'])
       expect(model.rows[1].isExpanded).toBe(false)
       expect(model.rows[1].hasChildren).toBe(true)
       expect(model.totalCnt).toBe(5)
-      expect(model.indexByKey.get('a2')).toBe(2)
-      expect(model.indexByKey.has('a1x')).toBe(false)
+      expect(model.indexByKey.get('r:a2')).toBe(2)
+      expect(model.indexByKey.has('r:a1x')).toBe(false)
     })
 
     it('leaves out every row under a collapsed ancestor, expanded or not', () => {
-      const model = buildModel(NESTED, [], true, { a: false, a1: true })
+      const model = buildModel(NESTED, [], true, { 'r:a': false, 'r:a1': true })
 
       expect(summarizeRows(model)).toEqual(['a@0', 'b@4'])
       expect(model.hasNesting).toBe(true)
     })
 
     it('counts a collapsed last row\'s children', () => {
-      const model = buildModel([{ id: 'a' }, { id: 'b' }, { id: 'b1', parentId: 'b' }], [], true, { b: false })
+      const model = buildModel([{ id: 'a' }, { id: 'b' }, { id: 'b1', parentId: 'b' }], [], true, { 'r:b': false })
 
       expect(summarizeRows(model)).toEqual(['a@0', 'b@1'])
       expect(model.totalCnt).toBe(3)
     })
 
     it('keeps collapsed rows for print, without expanding them', () => {
-      const model = buildModel(NESTED, [], true, { a: false }, /* keepCollapsed = */ true)
+      const model = buildModel(NESTED, [], true, { 'r:a': false }, /* keepCollapsed = */ true)
 
       expect(summarizeRows(model)).toEqual(['a@0', '.a1@1', '..a1x@2', '.a2@3', 'b@4'])
       expect(model.rows[0].isExpanded).toBe(false)
@@ -131,8 +151,8 @@ describe('ResourceTimeline rows', () => {
         [],
       )
 
-      expect(buildRows(hierarchy, 0, {}, false).rows.map((row) => row.key)).toEqual(['a'])
-      expect(buildRows(hierarchy, 0, { a: true }, false).rows.map((row) => row.key)).toEqual(['a', 'a1'])
+      expect(buildRows(hierarchy, 0, {}, false).rows.map((row) => row.key)).toEqual(['r:a'])
+      expect(buildRows(hierarchy, 0, { 'r:a': true }, false).rows.map((row) => row.key)).toEqual(['r:a', 'r:a1'])
     })
 
     it('gives a row group a header row, with its resources under it', () => {
@@ -176,7 +196,7 @@ describe('ResourceTimeline rows', () => {
 
       expect(model.indexByKey.get(A)).toBe(0)
       expect(model.indexByKey.get(groupKey(['building', 'A'], ['floor', 2]))).toBe(2)
-      expect(model.indexByKey.get('r4')).toBe(3)
+      expect(model.indexByKey.get('r:r4')).toBe(3)
     })
 
     it('counts collapsed rows in a group cell\'s row span, not in its span of shown rows', () => {
@@ -185,7 +205,7 @@ describe('ResourceTimeline rows', () => {
         { id: 'p1', parentId: 'p' },
         { id: 'p1x', parentId: 'p1' },
         { id: 'q', building: 'B' },
-      ], [{ field: 'building' }], true, { p: false })
+      ], [{ field: 'building' }], true, { 'r:p': false })
 
       expect(summarizeRows(model)).toEqual(['p@0', 'q@3'])
       expect(summarizeCells(model)).toEqual([[['A', 0, 1, 0, 3], ['B', 1, 2, 3, 1]]])
@@ -204,7 +224,7 @@ describe('ResourceTimeline rows', () => {
       minTotal?: number,
       top = 0,
     ) {
-      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key] ?? 20, minTotal, top, isResourceRow, 1)
+      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key.replace(/^r:/, '')] ?? 20, minTotal, top, isResourceRow, 1)
 
       return { heights, tops, total }
     }
@@ -238,7 +258,7 @@ describe('ResourceTimeline rows', () => {
     it('takes a missing height as zero, a group cell\'s too', () => {
       const model = buildModel([{ id: 'a', g: 1 }, { id: 'b', g: 1 }, { id: 'c', g: 2 }, { id: 'd', g: 2 }], [{ field: 'g' }])
       const ownHeights: { [key: string]: any } = { a: 20, b: 0, c: NaN, d: undefined }
-      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key], undefined, -20, isResourceRow, 1)
+      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key.replace(/^r:/, '')], undefined, -20, isResourceRow, 1)
 
       expect({ heights, tops, total }).toEqual({ heights: [20, 0, 0, 0], tops: [-20, 1, 2, 3], total: 23 })
       expect([0, 1, 2, 3].map((y) => findRowAt(heights, tops, y))).toEqual([1, 2, 3, -1])
@@ -392,7 +412,7 @@ describe('ResourceTimeline rows', () => {
       const ownHeights: { [key: string]: number } = { [A]: 106 }
 
       for (const top of [0, -7]) {
-        const [sharedHeights, sharedTops] = computeRowGeometry(model, (key) => ownHeights[key] ?? 18, 125, top, isResourceRow, 1)
+        const [sharedHeights, sharedTops] = computeRowGeometry(model, (key) => ownHeights[key.replace(/^r:/, '')] ?? 18, 125, top, isResourceRow, 1)
 
         // building A's last row ends at 106.00000000000001
         expect(sharedTops[2] + sharedHeights[2] - top).toBeGreaterThan(106)

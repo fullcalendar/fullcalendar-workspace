@@ -364,7 +364,7 @@ describe('resource timeline resource area', () => {
 
   /*
   Without roving tabindex, a flat resource timeline is a table (a grid makes JAWS switch to forms
-  mode when focus lands on an event). With nesting, it stays a treegrid to convey the hierarchy.
+  mode when focus lands on an event). Disclosure buttons convey expansion in read mode.
   */
   describe('table roles', () => {
     const options: CalendarOptions = {
@@ -403,14 +403,14 @@ describe('resource timeline resource area', () => {
           { id: 'b', title: 'Room B', occupancy: 60, building: 'West' },
         ],
       }, 'a1'],
-    ])('renders a treegrid with gridcells when resources are %s', async (_desc, moreOptions, resourceId) => {
+    ])('keeps table semantics when resources are %s', async (_desc, moreOptions, resourceId) => {
       const calendar = initCalendar({ ...options, ...moreOptions })
       await waitForSettle()
 
-      expect(calendar.el.querySelector('[role=treegrid]')).not.toBeNull()
-      expect(calendar.el.querySelector('[role=table], [role=cell]')).toBeNull()
-      expect(getResourceLane(calendar.el, resourceId).getAttribute('role')).toBe('gridcell')
-      expect(getResourceCells(calendar.el, resourceId).map((el) => el.getAttribute('role'))).toEqual(['rowheader', 'gridcell'])
+      expect(calendar.el.querySelector('[role=table]')).not.toBeNull()
+      expect(calendar.el.querySelector('[role=treegrid], [role=gridcell], [role=row][aria-expanded]')).toBeNull()
+      expect(getResourceLane(calendar.el, resourceId).getAttribute('role')).toBe('cell')
+      expect(getResourceCells(calendar.el, resourceId).map((el) => el.getAttribute('role'))).toEqual(['rowheader', 'cell'])
     })
   })
 

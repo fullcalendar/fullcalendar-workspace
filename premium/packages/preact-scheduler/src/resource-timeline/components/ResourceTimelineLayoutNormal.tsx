@@ -1,4 +1,4 @@
-import { computeRowGeometry, useComputedLanes, findRowAt, type RowAnchor, type GridVirtualizers, ScrollerSyncer, computeShift, type ItemPosition, Virtualizer, syncVirtualizerList, useWindowScrollTracking } from '@fullcalendar/preact/fullgrid/two-axis'
+import { GridFocusContext, KeyboardGridContext, useGridKeyboard, computeRowGeometry, useComputedLanes, findRowAt, type RowAnchor, type GridVirtualizers, ScrollerSyncer, computeShift, type ItemPosition, Virtualizer, syncVirtualizerList, useWindowScrollTracking } from '@fullcalendar/preact/fullgrid/two-axis'
 import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   useAfterSize,
@@ -53,7 +53,7 @@ import {
   type ResourceTimelineSyncers,
   useResourceTimelineScroll,
 } from './useResourceTimelineScroll'
-import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
+import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs } from './aria'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
 import { computePaneFill } from '../pane-fill'
 
@@ -351,6 +351,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   /* table hierarchy */
 
   const { rows, groupCols, totalCnt, hasNesting } = rowModel
+  const managed = Boolean(options._gridKeyboard)
+  const keyboard = useGridKeyboard(managed)
 
   const superHeaderRowSpan = superHeaderRendering ? 1 : 0
   const totalHeaderRowSpan = superHeaderRowSpan + 1
@@ -523,10 +525,12 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
     options.nowIndicator &&
     isNowInTimelineRange(props.nowDate, props.tDateProfile)
 
-  return (
+  const grid = (
     <ViewContainer
+      elRef={keyboard.root}
       attrs={{
-        role: getAriaTableRole(hasNesting),
+        ...keyboard.attrs,
+        role: managed ? (hasNesting ? 'treegrid' : 'grid') : 'table',
         'aria-rowcount': totalHeaderRowSpan + totalCnt,
         'aria-colcount': colSpecs.length + 1,
         'aria-label': props.labelStr,
@@ -548,7 +552,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         bodyRows={ariaBodyRows}
         resourceColCnt={colSpecs.length}
         superHeaderRowSpan={superHeaderRowSpan}
-        hasNesting={hasNesting}
+        hasNesting={managed && hasNesting}
       />
       <ResizableTwoCol
         initialStartWidthConfig={props.initialSpreadsheetWidthConfig}
@@ -677,7 +681,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
             >
               <BodySection
                 cellIdPrefix={cellIdPrefix}
-                inTreeGrid={hasNesting}
+                hasNesting={hasNesting}
+                inTreeGrid={managed}
                 groupRowPositions={groupRowPositions}
                 resourceRowPositions={resourceRowPositions}
                 groupColPositions={groupColPositions}
@@ -974,7 +979,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                       >
                         <GroupLane
                           cellIdPrefix={cellIdPrefix}
-                          inTreeGrid={hasNesting}
+                          inTreeGrid={managed}
                           cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
                           cellColIndex={colSpecs.length}
                           group={group}
@@ -994,10 +999,10 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                       <ResourceLane
                         borderRef={laneBorders.createRef(rowPosition.key)}
                         computed={lanes.render(rowPosition.item)}
-                        key={resource.id /* TODO: use rowPosition.key? */}
+                        key={rowPosition.key}
                         role="presentation"
                         cellIdPrefix={cellIdPrefix}
-                        inTreeGrid={hasNesting}
+                        inTreeGrid={managed}
                         cellRowIndex={1 + totalHeaderRowSpan + rowPosition.item.index}
                         cellColIndex={colSpecs.length}
                         className={classNames.fillX}
@@ -1055,6 +1060,14 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         }
       />
     </ViewContainer>
+  )
+
+  return (
+    <KeyboardGridContext.Provider value={managed}>
+      <GridFocusContext.Provider value={joinClassNames(options.gridFocusClass)}>
+        {grid}
+      </GridFocusContext.Provider>
+    </KeyboardGridContext.Provider>
   )
 })
 

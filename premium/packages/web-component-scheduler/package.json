@@ -28,6 +28,7 @@
       "fullcalendar": "@fullcalendar/web-component",
       "fullcalendar/public-api": "@fullcalendar/web-component",
       "fullcalendar/fullgrid/two-axis": "@fullcalendar/web-component/fullgrid/two-axis",
+      "fullcalendar/fullgrid/tree": "@fullcalendar/web-component/fullgrid/tree",
       "fullcalendar/protected-api": "@fullcalendar/web-component/protected-api",
       "fullcalendar/protected-styles": "@fullcalendar/web-component/protected-styles",
       "fullcalendar/interaction": "@fullcalendar/web-component/interaction",
@@ -45,6 +46,7 @@
       "externalGlobals": {
         "@fullcalendar/web-component": "FullCalendar",
         "@fullcalendar/web-component/fullgrid/two-axis": "FullCalendar.FullGrid",
+        "@fullcalendar/web-component/fullgrid/tree": "FullCalendar.FullGridTree",
         "@fullcalendar/web-component/protected-api": "FullCalendar.ProtectedApi",
         "@fullcalendar/web-component/protected-styles": "FullCalendar.ProtectedStyles",
         "@fullcalendar/web-component/interaction": "FullCalendar.Interaction",

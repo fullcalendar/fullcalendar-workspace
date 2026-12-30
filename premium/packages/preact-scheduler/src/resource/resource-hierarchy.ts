@@ -13,7 +13,7 @@ export interface Group { // TODO: move somewhere more general?
   value: any
 }
 
-type GroupIdPath = [field: string | undefined, value: any][]
+type GroupIdPath = [field: string | undefined, value?: any][]
 
 // Hierarchy
 // -------------------------------------------------------------------------------------------------
@@ -120,7 +120,7 @@ function ensureGroupNode(
       let group = node.entity
       let cmp = flexibleCompare(groupValue, group.value) * groupSpec.order
 
-      if (cmp === 0) {
+      if (cmp === 0 && groupValue === group.value) {
         groupNode = node
         break
       } else if (cmp < 0) {
@@ -193,8 +193,12 @@ function flattenResourceHierarchy(
 // Utils
 // -------------------------------------------------------------------------------------------------
 
+export function resourceKey(id: string): string {
+  return 'r:' + id
+}
+
 export function createEntityId(entity: Resource | Group): string {
-  return isEntityGroup(entity) ? createGroupId(entity) : entity.id
+  return isEntityGroup(entity) ? createGroupId(entity) : resourceKey(entity.id)
 }
 
 export function createGroupId(group: Group): string {
@@ -214,9 +218,9 @@ function buildGroupIdPath(
   field: string | undefined,
   value: any,
 ): GroupIdPath {
-  return parentPath.concat([[field, value]])
+  return parentPath.concat([value === undefined ? [field] : [field, value]])
 }
 
 function buildGroupId(path: GroupIdPath): string {
-  return JSON.stringify(path)
+  return 'g:' + JSON.stringify(path)
 }

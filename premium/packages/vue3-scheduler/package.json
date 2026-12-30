@@ -30,6 +30,7 @@
       "fullcalendar": "@fullcalendar/vue3",
       "fullcalendar/public-api": "@fullcalendar/vue3",
       "fullcalendar/fullgrid/two-axis": "@fullcalendar/vue3/fullgrid/two-axis",
+      "fullcalendar/fullgrid/tree": "@fullcalendar/vue3/fullgrid/tree",
       "fullcalendar/protected-api": "@fullcalendar/vue3/protected-api",
       "fullcalendar/protected-styles": "@fullcalendar/vue3/protected-styles",
       "fullcalendar/interaction": "@fullcalendar/vue3/interaction",

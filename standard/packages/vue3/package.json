@@ -93,6 +93,9 @@
       "./fullgrid/two-axis": {
         "format": "module"
       },
+      "./fullgrid/tree": {
+        "format": "module"
+      },
       "./daygrid": {
         "format": "module"
       },

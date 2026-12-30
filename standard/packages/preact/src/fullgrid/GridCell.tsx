@@ -1,4 +1,5 @@
-import { createElement, useRef, type ReactNode, type Ref } from 'react'
+import { KeyboardGridContext, GridFocusContext } from './context'
+import { createElement, useContext, useRef, type ReactNode, type Ref } from 'react'
 import { type PartHooks, usePartEl } from '../render-hook/useRenderHookEl'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useReportedSize } from '../layout/useReportedSize'
@@ -26,6 +27,8 @@ interface GridCellProps<Name extends string, Info> {
 // batch, so no offscreen copy runs content or lifecycle hooks. A merged
 // column can draw its separator on the enclosing row instead of the cell.
 export function GridCell<Name extends string, Info>(props: GridCellProps<Name, Info>) {
+  const managed = useContext(KeyboardGridContext)
+  const focusClass = useContext(GridFocusContext)
   const outer = useRef<HTMLElement>(null)
   const natural = useRef<number>(undefined)
   const part = usePartEl(props.hooks, props.part, props.info, outer)
@@ -59,8 +62,9 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
 
   return createElement(props.tag || 'div', {
     ...props.attrs,
+    ...(managed && props.attrs['data-fg-cell'] != null && { tabIndex: -1 }),
     ref: part.ref,
-    className: joinClassNames(part.className, classes.noMargin, classes.noPadding, props.className),
+    className: joinClassNames(part.className, !props.tag && classes.gridFocus, focusClass, classes.noMargin, classes.noPadding, props.className),
   }, props.innerClass ? (
     <div ref={props.heightRef ? inner : undefined} className={props.innerClass} style={props.innerStyle}>
       {props.children}

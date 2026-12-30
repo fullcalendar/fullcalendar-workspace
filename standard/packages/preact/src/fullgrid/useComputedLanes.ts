@@ -53,6 +53,8 @@ export function createLaneSamples(invalidate: () => void) {
   return {
     items: new RefMap<string, number>(invalidate),
     controls: new RefMap<string, number>(invalidate),
-    extras: new RefMap<string, number>(invalidate),
+    // Top and bottom exist for the lane's entire lifetime. Keep their
+    // samples when Activity temporarily detaches the measurement refs.
+    extras: new RefMap<string, number>(invalidate, true),
   }
 }

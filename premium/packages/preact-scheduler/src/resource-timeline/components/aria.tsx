@@ -1,5 +1,5 @@
-import { type ItemPosition } from '@fullcalendar/preact/fullgrid/two-axis'
 import { isEntityGroup } from '../../resource/resource-hierarchy'
+import { type ItemPosition } from '@fullcalendar/preact/fullgrid/two-axis'
 import { type GroupCell, type Row } from '../rows'
 
 export interface AriaBodyRow {
@@ -27,14 +27,6 @@ export interface AriaCellInput {
   inTreeGrid?: boolean
 }
 
-// Without nesting, a table: there's no roving tabindex, and a grid makes JAWS switch to forms mode
-// (arrow keys passed to the page, which ignores them) when focus lands on an event.
-// With nesting, still a treegrid, the only role that conveys the hierarchy (aria-level/aria-expanded),
-// until roving tabindex is implemented
-export function getAriaTableRole(hasNesting: boolean): 'table' | 'treegrid' {
-  return hasNesting ? 'treegrid' : 'table'
-}
-
 export function getAriaCellRole(props: AriaCellInput): 'cell' | 'gridcell' {
   return props.inTreeGrid ? 'gridcell' : 'cell'
 }
@@ -44,11 +36,13 @@ export function getAriaCellRole(props: AriaCellInput): 'cell' | 'gridcell' {
 export function buildAriaCellAttrs(props: AriaCellInput): {
   id: string | undefined
   'aria-colindex': number | undefined
+  'data-fg-cell'?: number
 } {
   return {
     id: (props.cellIdPrefix && props.cellRowIndex != null && props.cellColIndex != null)
       ? buildAriaCellId(props.cellIdPrefix, props.cellRowIndex, props.cellColIndex)
       : undefined,
+    'data-fg-cell': props.inTreeGrid ? props.cellRowIndex : undefined,
     'aria-colindex': props.cellColIndex != null ? 1 + props.cellColIndex : undefined,
   }
 }
@@ -101,7 +95,7 @@ export function AriaProxyRows(props: AriaProxyRowsProps) {
             role='row'
             aria-rowindex={rowIndex}
             aria-level={hasNesting ? 1 + row.depth : undefined}
-            aria-expanded={isEntityGroup(row.entity) || row.hasChildren
+            aria-expanded={hasNesting && row.hasChildren
               ? row.isExpanded
               : undefined}
             aria-owns={Array.from(ariaRow.colIndices)

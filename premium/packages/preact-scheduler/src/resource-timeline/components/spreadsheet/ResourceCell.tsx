@@ -1,10 +1,10 @@
+import { resourceKey } from '../../../resource/resource-hierarchy'
 import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   CustomContent,
   generateClassName,
   getRevision,
-  useStableCallback,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
@@ -46,16 +46,6 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     index: colSpec.index,
     view: context.viewApi,
   }), [props.resource, props.fieldValue, colSpec.field, colSpec.index, context])
-
-  let onExpanderClick = useStableCallback(() => {
-    if (props.hasChildren) {
-      context.dispatch({
-        type: 'SET_RESOURCE_ENTITY_EXPANDED',
-        id: props.resource.id,
-        isExpanded: !props.isExpanded,
-      })
-    }
-  })
 
   return (
     <GridCell<'cell', ResourceCellInfo>
@@ -100,7 +90,8 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
           {props.hasChildren && (
             <ResourceExpander
               isExpanded={props.isExpanded}
-              onExpanderClick={onExpanderClick}
+              entityKey={forPrint ? undefined : resourceKey(props.resource.id)}
+              label={props.resource.title || props.resource.id}
             />
           )}
         </ResourceIndent>

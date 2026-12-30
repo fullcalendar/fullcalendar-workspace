@@ -1,4 +1,5 @@
 import { type GridGeometry, type GridVirtualizers, type RowAnchor, type WindowScrollTracker, useGridScroll } from '@fullcalendar/preact/fullgrid/two-axis'
+import { resourceKey } from '../../resource/resource-hierarchy'
 import { Duration } from '@fullcalendar/preact/public-api'
 import {
   getIsHeightAuto,
@@ -67,9 +68,10 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
   })
 
   useIsomorphicLayoutEffect(() => {
-    emitter.on('_resourceScrollRequest', scroll.scrollToRow)
+    const scrollToResource = (id: string) => scroll.scrollToRow(resourceKey(id))
+    emitter.on('_resourceScrollRequest', scrollToResource)
     return () => {
-      emitter.off('_resourceScrollRequest', scroll.scrollToRow)
+      emitter.off('_resourceScrollRequest', scrollToResource)
     }
   }, [emitter, scroll])
 
