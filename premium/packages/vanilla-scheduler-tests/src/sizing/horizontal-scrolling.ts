@@ -130,7 +130,7 @@ describe.each(['ltr', 'rtl'] as const)('adding panes while horizontally scrolled
     }
   })
 
-  it.each(['dayGridMonth', 'timelineWeek'])('aligns a sticky rail added to %s', async (initialView) => {
+  it.each(['dayGridMonth', 'timeGridWeek', 'timelineWeek'])('aligns a sticky rail added to %s', async (initialView) => {
     const calendar = initCalendar({
       initialView, direction, dayMinWidth: 300, slotMinWidth: 150, height: 500, footerScrollbarSticky: true,
     })

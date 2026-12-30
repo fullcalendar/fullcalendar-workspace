@@ -67,6 +67,9 @@ describe('resource timeline lane measurements', () => {
         calendar.setOption('resourceLaneTopClass', '')
         await waitForSettle()
         expect(first.getBoundingClientRect().height).toBe(30 + label)
+        style.textContent += '.label-edge { border-bottom-width: 6px !important }'
+        await waitForSettle()
+        expect(first.getBoundingClientRect().height).toBe(36)
       } finally {
         style.remove()
       }

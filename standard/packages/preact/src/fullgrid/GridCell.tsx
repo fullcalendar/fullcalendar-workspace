@@ -26,18 +26,60 @@ interface GridCellProps<Name extends string, Info> {
   children?: ReactNode
 }
 
-// Measure the private, natural-size box. Read the actual edge in the same
-// batch, so no offscreen copy runs content or lifecycle hooks. A merged
-// column can draw its separator on the enclosing row instead of the cell.
 export function GridCell<Name extends string, Info>(props: GridCellProps<Name, Info>) {
   const managed = useContext(KeyboardGridContext)
   const focusClass = useContext(GridFocusContext)
   const isDiv = !props.tag || props.tag === 'div'
-  const natural = useRef<number>(undefined)
   const part = usePartEl(props.hooks, props.part, props.info, props.elRef)
+  const attrs = {
+    ...props.attrs,
+    ...(managed && props.attrs['data-fg-cell'] != null && { tabIndex: -1 }),
+    ref: part.ref,
+    style: props.style ?? props.attrs.style,
+    className: joinClassNames(part.className, isDiv && (focusClass || classes.gridFocus),
+      classes.noMargin, classes.noPadding, props.className, props.attrs.className as string),
+  }
+
+  function render(inner?: Ref<HTMLDivElement>) {
+    return createElement(props.tag || 'div', attrs, props.innerClass ? (
+      <div ref={inner} className={props.innerClass} style={props.innerStyle}>
+        {props.children}
+      </div>
+    ) : props.children)
+  }
+
+  if (isDiv && (props.heightRef || props.borderRef)) {
+    return (
+      <MeasuredCell
+        outer={part.elRef}
+        className={attrs.className}
+        rowBorder={props.rowBorder}
+        heightRef={props.heightRef}
+        borderRef={props.borderRef}
+        render={render}
+      />
+    )
+  }
+  return render()
+}
+
+interface MeasuredCellProps {
+  outer: { current: HTMLElement | null }
+  className: string
+  rowBorder?: string
+  heightRef?: Ref<number>
+  borderRef?: Ref<number>
+  render: (inner?: Ref<HTMLDivElement>) => ReactNode
+}
+
+// Measure the private, natural-size box. Read the actual edge in the same
+// batch, so no offscreen copy runs content or lifecycle hooks. A merged
+// column can draw its separator on the enclosing row instead of the cell.
+function MeasuredCell(props: MeasuredCellProps) {
+  const natural = useRef<number>(undefined)
   const report = useAfterSize(() => {
-    const el = part.elRef.current
-    if (el && isDiv && (props.heightRef || props.borderRef)) {
+    const el = props.outer.current
+    if (el) {
       const border = parseFloat(getComputedStyle(props.rowBorder != null ? el.parentElement : el).borderBottomWidth)
       setRef(props.borderRef, border)
       if (natural.current != null) {
@@ -53,34 +95,21 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
     },
   })
   useIsomorphicLayoutEffect(() => {
-    if (isDiv && (props.heightRef || props.borderRef)) {
-      report()
-    }
-  }, [props.tag, props.heightRef, props.borderRef, part.className, props.className, props.rowBorder, report])
+    report()
+  }, [props.heightRef, props.borderRef, props.className, props.rowBorder, report])
 
-  // Fixed-height lanes can lose content space to a late stylesheet
+  // Fixed-height cells can lose content space to a late stylesheet
   // without changing their border box or re-rendering the calendar.
   useIsomorphicLayoutEffect(() => {
-    if (isDiv && props.borderRef && part.elRef.current) {
-      return watchSize(part.elRef.current, report, false, true, true)
+    if (props.outer.current) {
+      return watchSize(props.outer.current, report, false, true, true)
     }
-  }, [isDiv, props.borderRef, part.elRef, report])
+  }, [props.outer, report])
 
   useIsomorphicLayoutEffect(() => () => {
     setRef(props.heightRef, null)
     setRef(props.borderRef, null)
   }, [props.heightRef, props.borderRef])
 
-  return createElement(props.tag || 'div', {
-    ...props.attrs,
-    ...(managed && props.attrs['data-fg-cell'] != null && { tabIndex: -1 }),
-    ref: part.ref,
-    style: props.style ?? props.attrs.style,
-    className: joinClassNames(part.className, isDiv && (focusClass || classes.gridFocus),
-      classes.noMargin, classes.noPadding, props.className, props.attrs.className as string),
-  }, props.innerClass ? (
-    <div ref={props.heightRef ? inner : undefined} className={props.innerClass} style={props.innerStyle}>
-      {props.children}
-    </div>
-  ) : props.children)
+  return props.render(props.heightRef ? inner : undefined)
 }

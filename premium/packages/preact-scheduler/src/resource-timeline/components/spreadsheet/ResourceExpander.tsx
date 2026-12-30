@@ -14,6 +14,9 @@ export interface ResourceExpanderProps {
   className?: string
 }
 
+// A stock button reset also applies to this noninteractive copy, while
+// Tailwind Preflight only sets appearance on real buttons.
+const INERT_STYLE = { appearance: 'none' } as const
 const CONTENT_STYLE = { display: 'contents' }
 const CONTENT_ATTRS = { 'aria-hidden': true }
 
@@ -61,6 +64,7 @@ export const ResourceExpander = memo(function ResourceExpander(props: ResourceEx
       <span
         aria-hidden
         ref={handleProbe}
+        style={INERT_STYLE}
         className={className}
       >
         {icon}

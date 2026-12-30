@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
+import { describe, expect, it, vi } from 'vitest'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { areScrollbarsHidden } from '@fullcalendar-tests/standard/src/lib/env'
 import { getVerticalScroller } from '@fullcalendar-tests/standard/src/lib/models/slots'
@@ -13,7 +14,9 @@ compensates so header cells stay aligned with the body's columns. Runs with scro
 */
 describe('header alignment with a vertical scrollbar', () => {
   it.each(['ltr', 'rtl'] as const)('aligns resource timeline\'s slot headers with its slots in %s', async (direction) => {
+    const dateClick = vi.fn()
     const calendar = initCalendar({
+      dateClick,
       initialView: 'resourceTimelineDay',
       initialDate: '2023-01-03',
       direction,
@@ -46,5 +49,10 @@ describe('header alignment with a vertical scrollbar', () => {
     }
     const lastHeaderEdges = getTimeAxisEdges(headerEls.at(-1)!, rtl)
     expect(Math.abs(lastHeaderEdges.end - laneEdges.at(-1)!.end), 'last end').toBeLessThanOrEqual(1)
+    await pointer.click(timeline.pointForSlot(slotLaneEls.length - 1, 'r0'))
+    await waitForSettle()
+    expect(dateClick).toHaveBeenCalledOnce()
+    expect(dateClick.mock.calls[0][0].resource.id).toBe('r0')
+    expect(dateClick.mock.calls[0][0].date.toISOString()).toBe('2023-01-03T23:30:00.000Z')
   })
 })
