@@ -14,13 +14,15 @@ try {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setContent('<!doctype html><style>body { margin: 0; font: 14px Arial }</style><div id="calendar"></div>')
-    for (const file of ['skeleton.css', 'themes/classic/palette.css', 'themes/classic/theme.css']) {
+    const theme = view === 'timeGridWeek' ? 'breezy' : 'classic'
+    const palette = theme === 'breezy' ? 'palettes/indigo.css' : 'palette.css'
+    for (const file of ['skeleton.css', `themes/${theme}/${palette}`, `themes/${theme}/theme.css`]) {
       await page.addStyleTag({ path: resolve('standard/packages/vanilla/dist', file) })
     }
     for (const file of ['standard/packages/vanilla', 'premium/packages/vanilla-scheduler']) {
       await page.addScriptTag({ path: resolve(file, 'dist/all/global.js') })
     }
-    await page.addScriptTag({ path: resolve('standard/packages/vanilla/dist/themes/classic/global.js') })
+    await page.addScriptTag({ path: resolve('standard/packages/vanilla/dist/themes', theme, 'global.js') })
     await page.evaluate(async initialView => {
       const timeline = initialView === 'resourceTimelineDay'
       const stack = initialView === 'timeGridWeek'

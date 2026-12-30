@@ -111,7 +111,9 @@ describe('the app\'s options, Vue', () => {
       'vue3-app-content-option',
       (root) => {
         expect(root.querySelectorAll('.app-event-content').length).toBeGreaterThan(0)
-        expect(root.querySelectorAll('button svg').length).toBe(4) // the theme's icons stay
+        // The two resource group disclosures are also native buttons.
+        expect(queryParts(root, 'button').filter(button => button.querySelector('svg'))).toHaveLength(4)
+        expect(queryParts(root, 'resourceExpander').filter(el => el.matches('button') && el.querySelector('svg'))).toHaveLength(2)
       },
     )
   })
