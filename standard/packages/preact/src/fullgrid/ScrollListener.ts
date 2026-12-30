@@ -1,3 +1,4 @@
+import { pendingDragScroll } from '../util/drag-scroll'
 import { Emitter } from '../util/Emitter'
 import { createDelayedRunner } from '../util/DelayedRunner'
 import { config } from '../plugins/global-config'
@@ -93,7 +94,7 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
   function handleScroll() {
     isScrollRecent = true
 
-    if (isMouseDown) {
+    if (pendingDragScroll.delete(el) || isMouseDown) {
       isMouse = true
     }
     if (isTouchDown) {

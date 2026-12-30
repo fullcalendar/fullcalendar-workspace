@@ -1,5 +1,7 @@
 /* eslint max-classes-per-file: "off" */
 
+import { pendingDragScroll } from '../util/drag-scroll'
+
 /*
 An object for getting/setting scroll-related information for an element.
 Internally, this is done very differently for window versus DOM element,
@@ -65,11 +67,19 @@ export class ElementScrollController extends ScrollController {
   }
 
   setScrollTop(top: number) {
+    const before = this.el.scrollTop
     this.el.scrollTop = top
+    if (this.el.scrollTop !== before) {
+      pendingDragScroll.add(this.el)
+    }
   }
 
   setScrollLeft(left: number) {
+    const before = this.el.scrollLeft
     this.el.scrollLeft = left
+    if (this.el.scrollLeft !== before) {
+      pendingDragScroll.add(this.el)
+    }
   }
 
   getScrollWidth() {

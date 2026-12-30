@@ -13,7 +13,7 @@ import classNames from '../styles.module.css'
 export interface ScrollerProps {
   vertical?: boolean // true always implies 'auto' (won't show scrollbars if no overflow)
   horizontal?: boolean // (same)
-  passive?: boolean // a mirror or scrollbar rail, excluded from drag autoscroll
+  passive?: boolean // a mirror or scrollbar rail, excluded from sequential keyboard focus
   hideScrollbars?: boolean // default: false
   children?: ReactNode
 
@@ -80,7 +80,7 @@ export const Scroller: ComponentType<ScrollerProps & { ref?: Ref<ScrollerHandle>
           classNames.noPadding,
           classNames.rel, // for children fillTop/fillStart
           props.hideScrollbars && classNames.noScrollbars,
-          !props.passive && (props.horizontal || props.vertical) && classNames.internalScroller,
+          (props.horizontal || props.vertical) && classNames.internalScroller,
         )}
         style={{
           ...props.style,

@@ -4,7 +4,7 @@ import { ScrollController } from './scroll-controller'
 /*
 Is a cache for a given element's scroll information (all the info that ScrollController stores)
 in addition the "client rectangle" of the element.. the area within the scrollbars.
-Ignores when the container is scrolled by someone else (for auto-scrolling during a drag).
+Keep fractional offsets while dragging within one container. Refresh on a change of target.
 */
 export abstract class ScrollGeomCache extends ScrollController {
   clientRect: Rect
@@ -20,8 +20,7 @@ export abstract class ScrollGeomCache extends ScrollController {
   constructor(scrollController: ScrollController) {
     super()
     this.scrollController = scrollController
-    this.scrollTop = scrollController.getScrollTop()
-    this.scrollLeft = scrollController.getScrollLeft()
+    this.refreshPosition()
     this.scrollWidth = scrollController.getScrollWidth()
     this.scrollHeight = scrollController.getScrollHeight()
     this.clientWidth = scrollController.getClientWidth()
@@ -30,6 +29,11 @@ export abstract class ScrollGeomCache extends ScrollController {
   }
 
   abstract computeClientRect(): Rect
+
+  refreshPosition() {
+    this.scrollTop = this.scrollController.getScrollTop()
+    this.scrollLeft = this.scrollController.getScrollLeft()
+  }
 
   getScrollTop() {
     return this.scrollTop

@@ -6,7 +6,7 @@ import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { TimelineModel } from '../lib/models/timeline'
 import { getHorizontalScroller, getTimeScroller } from '../lib/models/timeline-layout'
 
-it('ignores the passive header during a drag, then scrolls both panes from the body', async () => {
+it('autoscrolls both panes when dragging over the header and then the body', async () => {
   const calendar = initCalendar({
     initialView: 'resourceTimelineDay',
     initialDate: '2027-03-30',
@@ -24,14 +24,18 @@ it('ignores the passive header during a drag, then scrolls both panes from the b
   const top = header.getBoundingClientRect().top
   await pointer.press(point, async () => {
     await pointer.move({ x, y: top + 5 })
-    for (let frame = 0; frame < 12; frame += 1) {
-      await new Promise(requestAnimationFrame)
-    }
-    expect(header.scrollLeft).toBe(0)
-    expect(body.scrollLeft).toBe(0)
+    await expect.poll(() => Math.min(header.scrollLeft, body.scrollLeft)).toBeGreaterThan(40)
+    const positions: number[] = []
+    body.addEventListener('scroll', () => positions.push(body.scrollLeft))
+    const fromHeader = Math.max(header.scrollLeft, body.scrollLeft)
     await pointer.move({ x: x + 5, y: point.y })
-    await expect.poll(() => body.scrollLeft).toBeGreaterThan(40)
-    expect(header.scrollLeft).toBeGreaterThan(0)
+    await expect.poll(() => Math.min(header.scrollLeft, body.scrollLeft)).toBeGreaterThan(fromHeader + 40)
+    const fromBody = Math.max(header.scrollLeft, body.scrollLeft)
+    await pointer.move({ x, y: top + 5 })
+    await expect.poll(() => Math.min(header.scrollLeft, body.scrollLeft)).toBeGreaterThan(fromBody + 40)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
   })
   await waitForSettle()
+  expect(header.scrollLeft).toBe(body.scrollLeft)
+  expect(header.tabIndex).toBe(-1)
 })

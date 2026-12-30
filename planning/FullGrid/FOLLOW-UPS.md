@@ -10,8 +10,8 @@ The launch design is settled. These are remaining activities and deliberate defe
 
 See the [printing notes](./PRINT.md), [unreleased changelog](../../standard/CHANGELOG.md), [measurements](./integrated-sizes.json) and [verification log](./DECISION-LOG.md).
 
-- [ ] **P3 · Revisit printed Timeline rules shortly before launch.** The implementation omits the rules. Decide whether to accept that tradeoff for release. Restoration would need a theme-compatible solution that survives page breaks. Keep background events and business hours either way.
-- [x] **P3 and P5 · Record the two visual differences** in the appropriate changelogs and print documentation. Suggested copy follows. Use the first item if the omission ships.
+- [x] **P3 · Omit vertical slot rules in printed Resource Timeline.** Keep background events and business hours in that view.
+- [x] **P3 and P5 · Record the two visual differences** in the appropriate changelogs and print documentation.
   - Printed Resource Timeline views no longer show vertical lines between time slots below the header. These lines still appear on screen.
   - Printed TimeGrid and Resource TimeGrid views in grid mode retain hour marks on the time axis. Horizontal hour lines no longer extend across the days. Screen views are unchanged.
 - [x] **P2 and P5 · Explain pagination.** Group labels may appear only on the first page of a group. Document that Firefox defaults to stacked TimeGrid events. Forcing `eventPrintLayout: 'grid'` can hide bookings that begin on later pages. Advise developers choosing that override to verify a one-page layout with their intended print settings. There is no page-count detection or automatic retry.

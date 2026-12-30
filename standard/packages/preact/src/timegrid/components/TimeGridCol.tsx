@@ -146,7 +146,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
     >
       {/* Stacked bookings have no time scale for positioned fills. */}
       {!isStack && renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
-      {!isStack && renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
+      {renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
       {!isStack && renderFillSegs(props, context, props.dateSelectionSegs, 'highlight')}
       <div
         // events and more-links are list items

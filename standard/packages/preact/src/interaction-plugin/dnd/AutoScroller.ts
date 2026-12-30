@@ -36,6 +36,7 @@ export function createAutoScroller(): AutoScroller {
   let pointerScreenY: number | null = null
   let isAnimating = false
   let scrollCaches: ScrollGeomCache[] | null = null
+  let activeCache: ScrollGeomCache | null = null
   let msSinceRequest: number
 
   // protect against the initial pointerdown being too close to an edge and starting the scroll
@@ -93,6 +94,7 @@ export function createAutoScroller(): AutoScroller {
     stop() {
       if (autoScroller.isEnabled) {
         isAnimating = false // will stop animation
+        activeCache = null
         scrollCaches = null
       }
     },
@@ -113,6 +115,7 @@ export function createAutoScroller(): AutoScroller {
         pointerScreenY! + window.scrollY,
       )
 
+      activeCache = edge?.scrollCache ?? null
       if (edge) {
         let now = getTime()
         handleSide(edge, (now - msSinceRequest) / 1000)
@@ -161,6 +164,10 @@ export function createAutoScroller(): AutoScroller {
 
       // completely within the rect?
       if (leftDist >= 0 && rightDist >= 0 && topDist >= 0 && bottomDist >= 0) {
+        // Another scroll container may have moved this one since the drag started.
+        if (scrollCache !== activeCache) {
+          scrollCache.refreshPosition()
+        }
         if (
           topDist <= EDGE_THRESHOLD && everMovedUp && scrollCache.canScrollUp() &&
           (!bestSide || bestSide.distance > topDist)

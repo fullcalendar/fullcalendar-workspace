@@ -111,4 +111,10 @@ The full theme check found a Vue integration assertion that counted six button i
 - The transition sample retained settled placement and hook counts, with zero drift on return. Limiting and unlimiting each took eight placement calculations, down from nine. Scrolling away took one extra layout in this sample.
 - `node planning/FullGrid/check-size.mjs` passed in this checkout. DayGrid measured 75,570 gzip bytes (+492), TimeGrid 83,793 (+1,046) and skeleton CSS 9,445 bytes (+216) or 2,571 gzipped (+104). The five-byte gzip differences from the [clean export](./integrated-sizes.json) fall within the 32-byte control tolerance.
 
-The remaining release work is the [manual checklist](./FOLLOW-UPS.md#verification-that-needs-a-person) and P3 product review. On-page Firefox and WebKit coverage does not establish actual dialog pagination. The real screen-reader and physical input checks remain open.
+The remaining release work is the [manual checklist](./FOLLOW-UPS.md#verification-that-needs-a-person). On-page Firefox and WebKit coverage does not establish actual dialog pagination. The real screen-reader and physical input checks remain open.
+
+### Product follow-up · printing and drag autoscroll
+
+- Confirmed P3 and P5. Omit printed slot lines as planned. In 7.2, TimeGrid rendered background events even in stacks. The first implementation omitted only the timed fills in stacks to avoid spill. With Adaptive, both TimeGrid variants now omit all background events from both sections in both print layouts. Business hours are separate. Keep their shading except in the timed section of a stack. Resource Timeline keeps both kinds of fill.
+- Restore drag autoscroll on scrollable headers, axes and rails. Keep the keyboard exclusion. A real drag from the header to the body and back left the panes 3 pixels apart in Preact and 13 in React when only the scroller class was restored. Refresh cached offsets when changing targets and recognize drag writes as user scrolling even when the pointer went down in a different element.
+- Both runtimes passed 53 standard and 19 Scheduler checks each. The four Chromium PDF checks passed, including page-two positioning and one-page stacked output. The local size check measured DayGrid +499 and TimeGrid +1,060 gzip bytes over the upstream control.

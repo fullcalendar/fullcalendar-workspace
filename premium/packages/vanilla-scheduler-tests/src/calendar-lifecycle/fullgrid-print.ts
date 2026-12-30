@@ -13,14 +13,21 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
       resources: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
       dayMinWidth: resource ? 650 : undefined,
       slotDuration: '01:00', slotMinHeight: 62, businessHours: true, timedText: 'Timed test label',
-      events: [{ id: 'late', title: 'Late', resourceId: 'b', start: '2025-01-01T21:00', end: '2025-01-01T22:00' }],
+      events: [
+        { id: 'late', title: 'Late', resourceId: 'b', start: '2025-01-01T21:00', end: '2025-01-01T22:00' },
+        { resourceId: 'a', start: '2025-01-01', display: 'background' },
+        { resourceId: 'b', start: '2025-01-01T13:00', end: '2025-01-01T14:00', display: 'background' },
+      ],
     })
     await waitForSettle()
+    const backgroundCount = queryParts(calendar.el, 'backgroundEvent').length
+    expect(backgroundCount).toBeGreaterThanOrEqual(2)
     const event = () => getEventEls(calendar.el, 'late')[0]
     const slotHeight = queryParts(calendar.el, 'slotLane')[0].getBoundingClientRect().height
     event().focus({ preventScroll: true })
     expect(document.activeElement).toBe(event())
     calendar.trigger('_beforeprint')
+    expect(queryParts(calendar.el, 'backgroundEvent')).toHaveLength(0)
     const lanes = queryParts(calendar.el, 'dayLane')
     expect(lanes).toHaveLength(resource ? 2 : 7)
     expect(new Set(lanes.map(lane => lane.closest('td'))).size).toBe(lanes.length)
@@ -30,6 +37,7 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
     const rect = event().getBoundingClientRect()
     expect(rect.height).toBeGreaterThan(0)
     if (eventPrintLayout === 'grid') {
+      expect(queryParts(lanes[0].closest('tr')!, 'nonBusinessHours').length).toBeGreaterThan(0)
       expect(labels).toHaveLength(24)
       expect(labels[0].getBoundingClientRect().height).toBeCloseTo(slotHeight, 0)
       expect(Math.abs(rect.top - labels[21].getBoundingClientRect().top)).toBeLessThan(3)
@@ -50,6 +58,7 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
     calendar.trigger('_afterprint')
     await waitForSettle()
     expect(document.activeElement).toBe(event())
+    expect(queryParts(calendar.el, 'backgroundEvent')).toHaveLength(backgroundCount)
   })
 })
 

@@ -163,7 +163,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
 
     // all-day content
     fgEventSegs: props.fgEventSegs,
-    bgEventSegs: props.bgEventSegs,
+    bgEventSegs: props.forPrint ? [] : props.bgEventSegs,
     businessHourSegs: props.businessHourSegs,
     dateSelectionSegs,
     eventDrag,
@@ -172,7 +172,7 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
 
     // timed content
     fgEventSegsByCol: props.fgEventSegsByCol,
-    bgEventSegsByCol: props.bgEventSegsByCol,
+    bgEventSegsByCol: props.forPrint ? buildEmptySegCols(props.bgEventSegsByCol) : props.bgEventSegsByCol,
     businessHourSegsByCol: props.businessHourSegsByCol,
     nowIndicatorSegsByCol: props.nowIndicatorSegsByCol,
     dateSelectionSegsByCol,

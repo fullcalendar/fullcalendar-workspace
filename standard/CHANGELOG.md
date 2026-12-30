@@ -66,7 +66,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 - FIX: With Adaptive, a fixed calendar height no longer cuts off long printed tables. Returning from print restores horizontal scrolling in TimeGrid and returns focus to the previously focused booking when available.
 - CHANGE: Printed Resource Timeline views keep the slot headers, bookings, business hours and background events. Vertical lines between time slots now appear only on screen. A group can span pages with its label on the first page. A room taller than one page can break between rows of bookings.
-- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. Stacked print layouts omit timed background events and business-hour shading to keep them from spilling below the bookings. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
+- CHANGE: With Adaptive, TimeGrid and Resource TimeGrid now omit all-day and timed background events from both the all-day row and the time slots when printing. This applies to both `eventPrintLayout: 'grid'` and `'stack'`. Screen rendering is unchanged.
+- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. Stacked layouts omit business-hour shading in the timed section because there is no vertical time scale. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
 
 ### Editing events
 
@@ -78,8 +79,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Dragging, Selecting and Clicking
 
-- CHANGE: Dragging near the edge of a synchronized header, a TimeGrid axis or a separate scrollbar no longer starts auto-scrolling. Move over the scrollable body to scroll during a drag.
-
+- FIX: When a drag moves between a scrollable header and the calendar body, auto-scrolling now continues from the current position and keeps the panes aligned.
 - FIX: Changing options during a drag could make a drop in the same calendar fire `eventLeave` and `eventReceive`
 - FIX: Drags are checked against each assigned room even before its resource loads. The `eventAllow` callback then receives no `resource`. A moving group no longer blocks itself when an event is unassigned or reassigned during the drag
 - CHANGE: Unassigned bookings and selections check all rooms for overlap. A room can now reject an unassigned event dropped over its booking. Overlap callbacks may see additional events
