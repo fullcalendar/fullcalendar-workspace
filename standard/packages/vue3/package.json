@@ -90,6 +90,9 @@
       "./interaction": {
         "format": "module"
       },
+      "./fullgrid/two-axis": {
+        "format": "module"
+      },
       "./daygrid": {
         "format": "module"
       },

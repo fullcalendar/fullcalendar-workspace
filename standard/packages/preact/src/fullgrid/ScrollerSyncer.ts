@@ -21,7 +21,15 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
   handleChildren(scrollers: Scroller[]): void {
     scrollers = scrollers.filter(Boolean)
     if (!isArraysEqual(this.scrollers, scrollers)) {
+      const master = this.masterScroller
+      if (master && !scrollers.includes(master)) {
+        // Finish while the old position is still readable by listeners.
+        master.endScroll()
+      }
       this.destroy()
+      if (master && scrollers.includes(master)) {
+        this.masterScroller = master
+      }
 
       for (const scroller of scrollers) {
         this.destroyFuncs.push(this.bindScroller(scroller))

@@ -16,3 +16,7 @@ Use package builds and the locked esbuild version for the control and all subseq
 ### Opus review of step 1
 
 Opus independently reproduced the hook counts and seven original PNGs. Two clean paths gave DayGrid 75,078 and 75,073, TimeGrid 82,747 and 82,742. The original local 74,982 and 82,610 were lower than path hashing alone explains. Adopt the first clean export of 88d016595 as the control, preserve raw sizes, reject watch builds and avoid exact equality on gzip. The step 2 day-view deltas are consequently −249 and −246. The reference is +27,656 and +26,888 and exceeds both gates. Expanded the Timeline controls to include visible events, independent tiers and the indicator. Retained the default license notice. The bottom-left strip is unsuitable for visual assertions.
+
+### Opus review of step 2
+
+The wrapper risk was real. Vue and Web Component Scheduler needed explicit two-axis remaps, and Web Component lacked the protected module exports its Scheduler already referenced. Built both wrappers and verified that their Scheduler output imports the host entry and contains no new ResizeObserver. Pane changes now preserve a scrolling master or finish its scroll on removal. Both unit cases pass. The graph check inspects hashed chunks and rejected a deliberate syncer import. Bounded grids retain their vertical scrollbar. Drag autoscroll now skips header mirrors, the TimeGrid axis and footer rails. The timed and all-day bodies remain eligible.

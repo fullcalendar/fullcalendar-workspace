@@ -2,6 +2,7 @@
 // from: Preact's core and hooks, and the few React-style helpers FullCalendar's components use
 import * as Preact from './preact'
 import * as PreactJSXRuntime from 'preact/jsx-runtime'
+import * as FullGrid from 'fullcalendar/fullgrid/two-axis'
 import * as ProtectedApi from 'fullcalendar/protected-api'
 import * as ProtectedStyles from 'fullcalendar/protected-styles'
 import * as Interaction from 'fullcalendar/interaction'
@@ -22,6 +23,7 @@ export {
   Preact,
   PreactJSXRuntime,
   FullCalendarElement,
+  FullGrid,
   ProtectedApi,
   ProtectedStyles,
   Interaction,

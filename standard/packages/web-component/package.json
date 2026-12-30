@@ -83,6 +83,15 @@
       "./interaction": {
         "format": "module"
       },
+      "./fullgrid/two-axis": {
+        "format": "module"
+      },
+      "./protected-api": {
+        "format": "module"
+      },
+      "./protected-styles": {
+        "format": "module"
+      },
       "./daygrid": {
         "format": "module"
       },

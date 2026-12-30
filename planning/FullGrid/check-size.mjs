@@ -34,7 +34,11 @@ for (const [key, contents] of Object.entries(entries)) {
   if (key === 'vertical') {
     const modules = Object.keys(result.metafile.inputs)
     console.log(modules.join('\n'))
-    if (modules.some(path => /fullgrid\/(two-axis|tree|print|keyboard)\.js/.test(path))) {
+    // Rollup can move optional implementations to hashed shared chunks.
+    if (modules.some(path => path.endsWith('.js') && (
+      /fullgrid\/(two-axis|tree|print|keyboard)\.js$/.test(path) ||
+      /class (ScrollerSyncer|Virtualizer)\b|function (useGridScroll|Grid|PrintGrid|useGridKeyboard)\b/.test(readFileSync(path, 'utf8'))
+    ))) {
       throw new Error('Unexpected optional dependency in VerticalGrid')
     }
   }

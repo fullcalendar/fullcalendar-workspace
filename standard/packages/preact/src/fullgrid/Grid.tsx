@@ -16,6 +16,7 @@ export interface GridProps extends VerticalGridProps {
 
 // Two-axis sections share one horizontal position, including the optional sticky rail.
 export function Grid({ canvasWidth, stickyFooter, horizontalRef, ...sections }: GridProps) {
+  const showRail = stickyFooter && !sections.bounded
   const header = useRef<Scroller>(null)
   const [body, setBody] = useForwardedElRef(sections.bodyRef)
   const footer = useRef<Scroller>(null)
@@ -34,8 +35,8 @@ export function Grid({ canvasWidth, stickyFooter, horizontalRef, ...sections }: 
 
   return (
     <>
-      <VerticalGrid {...sections} horizontal headerRef={header} bodyRef={setBody} hideScrollbars={stickyFooter} />
-      {stickyFooter && <FooterScrollbar isSticky canvasWidth={canvasWidth} scrollerRef={footer} />}
+      <VerticalGrid {...sections} horizontal headerRef={header} bodyRef={setBody} hideScrollbars={showRail} />
+      {showRail && <FooterScrollbar isSticky canvasWidth={canvasWidth} scrollerRef={footer} />}
     </>
   )
 }
