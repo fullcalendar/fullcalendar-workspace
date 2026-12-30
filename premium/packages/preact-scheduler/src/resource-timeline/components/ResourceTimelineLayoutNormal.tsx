@@ -1,6 +1,6 @@
 import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  afterSize,
+  useAfterSize,
   EventStore,
   getIsHeightAuto,
   getFooterScrollbarSticky,
@@ -30,8 +30,7 @@ import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
 import { TimelineHeaderCellData, TimelineSlot, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
-import { TimelineNowIndicatorArrow } from '../../timeline/components/TimelineNowIndicatorArrow'
-import { TimelineNowIndicatorLine } from '../../timeline/components/TimelineNowIndicatorLine'
+import { TimelineNowIndicator } from '../../timeline/components/TimelineNowIndicator'
 import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { computeTimelineHitData } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
@@ -50,7 +49,7 @@ import { ResourceLane } from './lane/ResourceLane'
 import { ResizableTwoCol } from './ResizableTwoCol'
 import { BodySection } from './spreadsheet/BodySection'
 import { HeaderCells } from './spreadsheet/HeaderCells'
-import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
+import { HeaderCell } from './spreadsheet/HeaderCell'
 import { computeShift, type ItemPosition, Virtualizer } from '../virtual/virtualizer'
 import { syncVirtualizerList } from '../virtual/virtualizer-lists'
 import { useWindowScrollTracking } from './useWindowScrollTracking'
@@ -244,110 +243,61 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // sizing
   const propsRef = useLatest(props)
-  const [handlers] = useState(() => {
-    let slotInnerWidth: number | undefined
-
-    const handlers = {
-      handleSpreadsheetClientWidth(spreadsheetClientWidth: number) {
-        if (isActiveRef.current) {
-          setRef(propsRef.current.spreadsheetClientWidthRef, spreadsheetClientWidth)
-        }
-      },
-      handleSpreadsheetBottomScrollbarWidth(spreadsheetBottomScrollbarWidth: number) {
-        setSpreadsheetBottomScrollbarWidth(spreadsheetBottomScrollbarWidth)
-      },
-      handleTimeTotalWidth(timeTotalWidth: number) {
-        if (isActiveRef.current) {
-          setTimeTotalWidth(timeTotalWidth)
-        }
-      },
-      handleTimeClientWidth(timeClientWidth: number) {
-        if (isActiveRef.current) {
-          setRef(propsRef.current.timeClientWidthRef, timeClientWidth)
-          setTimeClientWidth(timeClientWidth)
-
-          virtualizers.slot.handleViewportSize(timeClientWidth)
-          for (const timeHeaderVirtualizer of virtualizers.timeHeaders) {
-            timeHeaderVirtualizer.handleViewportSize(timeClientWidth)
-            // TODO: what about difference in scrollbar width?
-          }
-        }
-      },
-      handleTimeClientHeight(timeClientHeight: number) {
-        if (isActiveRef.current) {
-          setTimeClientHeight(timeClientHeight)
-
-          if (!getIsHeightAuto(contextRef.current.options)) {
-            setVirtualizerViewportSize(timeClientHeight)
-          }
-        }
-      },
-      handleTimeBottomScrollbarWidth(timeBottomScrollbarWidth: number) {
-        if (isActiveRef.current) {
-          setTimeBottomScrollbarWidth(timeBottomScrollbarWidth)
-        }
-      },
-      handleSlotInnerWidths() {
-        if (isActiveRef.current) {
-          const props = propsRef.current
-          const headerSlotInnerWidth = headerRowInnerWidthMap.current.get(props.tDateProfile.cellRows.length - 1)
-
-          if (headerSlotInnerWidth != null && headerSlotInnerWidth !== slotInnerWidth) {
-            slotInnerWidth = headerSlotInnerWidth
-            setRef(props.slotInnerWidthRef, headerSlotInnerWidth)
-          }
-        }
-      },
-      clearSlotInnerWidth() {
-        slotInnerWidth = undefined
-      },
-    }
-    const headerRowInnerWidthMap = new RefMap<number, number>(() => { // just for timeline-header
-      afterSize(handlers.handleSlotInnerWidths)
-    })
-    return { ...handlers, headerRowInnerWidthMap }
-  })
-  const { headerRowInnerWidthMap } = handlers
-
-  // the header rows' and the rows' heights
-  const [heightRefMaps] = useState(() => {
-    // re-renders only when the header's height changes. a header row reporting its height again (after
-    // an <Activity> hide and show, which reports null first) re-adds it with the same height
-    const handleHeaderHeights = () => {
+  const [handlers] = useState(() => ({
+    handleSpreadsheetClientWidth(spreadsheetClientWidth: number) {
       if (isActiveRef.current) {
-        const { superHeaderRendering, tDateProfile } = propsRef.current
-        const headerHeight = computeResourceTimelineHeaderHeight(
-          heightRefMaps.dataGridHeaderRowInnerHeightMap.current,
-          heightRefMaps.timelineHeaderRowInnerHeightMap.current,
-          Boolean(superHeaderRendering),
-          tDateProfile.cellRows.length,
-        )
+        setRef(propsRef.current.spreadsheetClientWidthRef, spreadsheetClientWidth)
+      }
+    },
+    handleTimeTotalWidth(timeTotalWidth: number) {
+      if (isActiveRef.current) {
+        setTimeTotalWidth(timeTotalWidth)
+      }
+    },
+    handleTimeClientWidth(timeClientWidth: number) {
+      if (isActiveRef.current) {
+        setRef(propsRef.current.timeClientWidthRef, timeClientWidth)
+        setTimeClientWidth(timeClientWidth)
 
-        if (headerHeight !== geometryRef.current.headerHeight) {
-          rerender()
+        virtualizers.slot.handleViewportSize(timeClientWidth)
+        for (const timeHeaderVirtualizer of virtualizers.timeHeaders) {
+          timeHeaderVirtualizer.handleViewportSize(timeClientWidth)
+          // TODO: what about difference in scrollbar width?
         }
       }
-    }
-    const handleHeaderRowHeightChange = () => {
+    },
+    handleTimeClientHeight(timeClientHeight: number) {
       if (isActiveRef.current) {
-        afterSize(handleHeaderHeights)
-      }
-    }
-    const heightRefMaps = {
-      timelineHeaderRowInnerHeightMap: new RefMap<number, number>(handleHeaderRowHeightChange),
-      dataGridHeaderRowInnerHeightMap: new RefMap<boolean, number>(handleHeaderRowHeightChange),
-    }
-    return heightRefMaps
-  })
-  const {
-    timelineHeaderRowInnerHeightMap,
-    dataGridHeaderRowInnerHeightMap,
-  } = heightRefMaps
-  const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll // row heights
+        setTimeClientHeight(timeClientHeight)
 
-  useIsomorphicLayoutEffect(() => () => {
-    handlers.clearSlotInnerWidth()
-  }, [])
+        if (!getIsHeightAuto(contextRef.current.options)) {
+          setVirtualizerViewportSize(timeClientHeight)
+        }
+      }
+    },
+    handleTimeBottomScrollbarWidth(timeBottomScrollbarWidth: number) {
+      if (isActiveRef.current) {
+        setTimeBottomScrollbarWidth(timeBottomScrollbarWidth)
+      }
+    },
+  }))
+
+  // Re-render only when the combined header height changes. A shown Activity can re-report
+  // all its heights even when the header is the same size.
+  const scheduleHeaderHeights = useAfterSize(() => {
+    const headerHeight = computeResourceTimelineHeaderHeight(
+      dataGridHeaderRowInnerHeightMap.current,
+      timelineHeaderRowInnerHeightMap.current,
+      Boolean(props.superHeaderRendering),
+      props.tDateProfile.cellRows.length,
+    )
+    if (headerHeight !== geometryRef.current.headerHeight) {
+      rerender()
+    }
+  })
+  const [timelineHeaderRowInnerHeightMap] = useState(() => new RefMap<number, number>(scheduleHeaderHeights))
+  const [dataGridHeaderRowInnerHeightMap] = useState(() => new RefMap<boolean, number>(scheduleHeaderHeights))
+  const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll
 
   // hits
   useHitTarget(bodyElRef, {
@@ -388,7 +338,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   })
 
   let { dateProfile, rowModel } = props
-  let { options, viewSpec } = context
+  let { options } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
 
   /* date */
@@ -571,7 +521,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   return (
     <ViewContainer
-      viewSpec={viewSpec}
       attrs={{
         role: getAriaTableRole(hasNesting),
         'aria-rowcount': totalHeaderRowSpan + totalCnt,
@@ -646,7 +595,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                       classNames.borderlessTop,
                     )}
                   >
-                    <SuperHeaderCell
+                    <HeaderCell
                       cellIdPrefix={cellIdPrefix}
                       cellRowIndex={1}
                       cellColIndex={0}
@@ -759,7 +708,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
               isSticky={footerScrollbarSticky}
               canvasWidth={spreadsheetCanvasWidth}
               scrollerRef={spreadsheetFooterScrollerRef}
-              scrollbarWidthRef={handlers.handleSpreadsheetBottomScrollbarWidth}
+              scrollbarWidthRef={setSpreadsheetBottomScrollbarWidth}
             />
           </>
         }
@@ -853,8 +802,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         rowLevel={rowLevel}
                         cells={cells}
                         slotWidth={slotWidth}
-                        innerWidthRef={headerRowInnerWidthMap.createRef(rowIndex)}
-                        innerHeighRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
+                        innerWidthRef={rowLevel === 0 ? props.slotInnerWidthRef : undefined}
+                        innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
                         insetInlineStart={shift && shift[0]}
                         width={shift ? (shift[1] - shift[0]) : undefined}
                         cellStartIndex={shift && shift[2]}
@@ -864,7 +813,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                   })}
                   {enableNowIndicator && (
                     // TODO: make this positioned WITHIN padding
-                    <TimelineNowIndicatorArrow
+                    <TimelineNowIndicator
+                      header
                       tDateProfile={tDateProfile}
                       nowMs={props.nowMs}
                       slotWidth={slotWidth}
@@ -986,7 +936,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                     clipEnd={slotDateShift?.[1]}
                   />
                   {enableNowIndicator && (
-                    <TimelineNowIndicatorLine
+                    <TimelineNowIndicator
                       tDateProfile={tDateProfile}
                       nowMs={props.nowMs}
                       slotWidth={slotWidth}

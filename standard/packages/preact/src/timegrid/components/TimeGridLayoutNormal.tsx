@@ -26,7 +26,7 @@ import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridAxisEmpty } from "./TimeGridAxisEmpty"
 import { TimeGridCols } from "./TimeGridCols"
-import { TimeGridNowIndicatorArrow } from "./TimeGridNowIndicatorArrow"
+import { TimeGridNowIndicator } from "./TimeGridNowIndicator"
 import { TimeGridSlatHeader } from "./TimeGridSlatHeader"
 import { TimeGridSlatLane } from "./TimeGridSlatLane"
 import { TimeGridWeekNumber } from "./TimeGridWeekNumber"
@@ -80,14 +80,7 @@ The TimeGrid layout without dayMinWidth: one vertical scroller, with the axis in
 */
 export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: TimeGridLayoutNormalProps) {
   const options = useViewOptions()
-  const {
-    axisWidth,
-    slatInnerHeight,
-    allDayLabelInnerWidthRef,
-    headerLabelInnerWidthRefMap,
-    slatLabelInnerWidthRefMap,
-    slatLabelInnerHeightRefMap,
-  } = useTimeGridAxis()
+  const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis()
   const [totalWidth, setTotalWidth] = useState<number | undefined>(undefined)
   const [clientWidth, setClientWidth] = useMeasuredState()
   const [clientHeight, setClientHeight] = useMeasuredState()
@@ -196,7 +189,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 {(options.weekNumbers && rowConfig.isDateRow) ? (
                   <TimeGridWeekNumber
                     dateProfile={props.dateProfile}
-                    innerWidthRef={headerLabelInnerWidthRefMap.createRef(tierNum)}
+                    innerWidthRef={labelWidths.createRef(tierNum)}
                     width={axisWidth}
                     isLiquid={false}
                     isNarrow={cellIsNarrow}
@@ -269,7 +262,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
             >
               <TimeGridAllDayHeader
                 width={axisWidth}
-                innerWidthRef={allDayLabelInnerWidthRef}
+                innerWidthRef={labelWidths.createRef('allDay')}
                 isNarrow={cellIsNarrow}
               />
               <div
@@ -420,8 +413,8 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                         <TimeGridSlatHeader
                           {...slatMeta /* FYI doesn't need isoTimeStr */}
                           key={slatMeta.key}
-                          innerWidthRef={slatLabelInnerWidthRefMap.createRef(slatMeta.key)}
-                          innerHeightRef={slatLabelInnerHeightRefMap.createRef(slatMeta.key)}
+                          innerWidthRef={labelWidths.createRef(slatMeta.key)}
+                          innerHeightRef={slatHeights.createRef(slatMeta.key)}
                           borderTop={Boolean(slatI)}
                           isNarrow={cellIsNarrow}
                           height={slatLiquidHeight ? undefined : slatHeight}
@@ -458,7 +451,8 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                 )}
 
                 {nowIndicatorDayDate != null && (
-                  <TimeGridNowIndicatorArrow
+                  <TimeGridNowIndicator
+                    header
                     nowDate={nowDate}
                     dayDate={nowIndicatorDayDate}
                     axis={props.axis}

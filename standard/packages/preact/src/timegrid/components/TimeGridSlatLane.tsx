@@ -3,7 +3,7 @@ import { SlotLaneInfo } from '../info-types'
 import { joinClassNames } from '../../util/html'
 import { getDateMeta } from '../../date-profile/date-meta'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import classNames from '../../styles.module.css'
 import { TimeSlatMeta } from '../time-slat-meta'
 
@@ -24,12 +24,7 @@ export const TimeGridSlatLane = memo(function TimeGridSlatLane(props: TimeGridSl
     isMinor: !props.isLabeled,
     view: context.viewApi,
   }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.slotLaneClass,
-    didMount: options.slotLaneDidMount,
-    willUnmount: options.slotLaneWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'slotLane', renderProps)
 
   return (
     <div

@@ -1,10 +1,11 @@
+import { renderFieldValue } from './ResourceCell'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, memoWithEquality, useRenderHookEl, useReportedSize, useStableCallback,
+  CustomContent, generateClassName, memoWithEquality, usePartEl, useReportedSize, useStableCallback,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, type Ref, createElement } from 'react'
+import { type Ref, createElement } from 'react'
 import { Group, createGroupId, isGroupsEqual } from '../../../resource/resource-hierarchy'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
@@ -42,12 +43,7 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
     view: context.viewApi,
   }
   let spec = props.group.spec as GroupSpec // type HACK
-  let renderHookEl = useRenderHookEl({
-    classGenerator: spec.labelClass,
-    didMount: spec.labelDidMount,
-    willUnmount: spec.labelWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(spec, 'label', renderProps)
   let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
   let onExpanderClick = useStableCallback(() => {
     context.dispatch({
@@ -113,7 +109,7 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
         renderProps={renderProps}
         generatorName="resourceGroupHeaderContent"
         generator={spec.labelContent}
-        fallback={renderCellInner}
+        fallback={renderFieldValue}
       />
     </div>,
   )
@@ -122,7 +118,3 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
   // old props, which a later context-driven render would use
   group: (group0: Group, group1: Group) => isGroupsEqual(group0, group1) && group0.spec === group1.spec,
 })
-
-function renderCellInner(renderProps: ResourceGroupHeaderInfo): ReactNode {
-  return renderProps.fieldValue || <>&nbsp;</>
-}

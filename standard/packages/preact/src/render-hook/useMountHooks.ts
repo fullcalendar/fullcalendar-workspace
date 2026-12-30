@@ -1,7 +1,6 @@
 import { type RefObject, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { DidMountHandler, WillUnmountHandler } from './render-hook-types'
-import { useLatest } from '../hooks/useLatest'
 
 /*
 Calls a render hook's *DidMount/*WillUnmount for an element. Runs in a layout effect, after the
@@ -17,25 +16,27 @@ export function useMountHooks<RenderProps>(
   willUnmount: WillUnmountHandler<RenderProps> | undefined,
   renderProps: RenderProps,
 ): void {
-  const latestRef = useLatest({ didMount, willUnmount, renderProps })
-  // kept, because React might have detached the ref by cleanup time
-  const committedElRef = useRef<HTMLElement | null>(null)
+  // Keep the element with the props of the same commit. React may detach it before cleanup.
+  const latest = useRef<{
+    el: HTMLElement | null
+    didMount?: DidMountHandler<RenderProps>
+    willUnmount?: WillUnmountHandler<RenderProps>
+    renderProps: RenderProps
+  }>(null)
 
   useIsomorphicLayoutEffect(() => {
-    committedElRef.current = elRef.current
+    latest.current = { el: elRef.current, didMount, willUnmount, renderProps }
   })
 
   useIsomorphicLayoutEffect(() => {
-    const el = elRef.current
-
+    const { el, didMount, renderProps } = latest.current
     if (el) {
-      const { didMount, renderProps } = latestRef.current
       didMount?.({ ...renderProps, el })
     }
 
     return () => {
-      const { willUnmount, renderProps } = latestRef.current
-      willUnmount?.({ ...renderProps, el: committedElRef.current })
+      const { el, willUnmount, renderProps } = latest.current
+      willUnmount?.({ ...renderProps, el })
     }
   }, [])
 }

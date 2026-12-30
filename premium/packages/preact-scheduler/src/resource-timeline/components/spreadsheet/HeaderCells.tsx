@@ -1,5 +1,5 @@
-import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, setRef, useLatest, useViewContext, useAfterSize, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
-import { memo, useRef, useState, type Ref } from 'react'
+import { computeElIsRtl, ElementDragging, type PointerDragEvent, RefMap, useLatest, useViewContext, useMaxSize } from '@fullcalendar/preact/protected-api'
+import { memo, useState, type Ref } from 'react'
 import type { ProcessedColSpec } from '../../col-options'
 import { HeaderCell } from './HeaderCell'
 
@@ -22,23 +22,9 @@ export interface HeaderCellsProps {
 export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
   const { pluginHooks } = useViewContext()
   const propsRef = useLatest(props)
+  const innerHeightRefMap = useMaxSize<number>(props.innerHeightRef)
 
-  // reports the tallest cell's inner height
-  const reportedInnerHeightRef = useRef<number | undefined>(undefined)
-  const scheduleInnerHeights = useAfterSize(() => {
-    let max = 0
-
-    for (const innerHeight of refMaps.innerHeightRefMap.current.values()) {
-      max = Math.max(max, innerHeight)
-    }
-
-    if (reportedInnerHeightRef.current !== max) {
-      reportedInnerHeightRef.current = max
-      setRef(props.innerHeightRef, max)
-    }
-  })
-
-  const [refMaps] = useState(() => {
+  const [resizerElRefMap] = useState(() => {
     const colDraggings: { [index: string]: ElementDragging } = {}
 
     // dragging a column's resizer resizes the column
@@ -75,7 +61,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
       return null
     }
 
-    const resizerElRefMap = new RefMap<number, HTMLDivElement>((resizerEl, index) => {
+    return new RefMap<number, HTMLDivElement>((resizerEl, index) => {
       if (!resizerEl) {
         const dragging = colDraggings[index]
 
@@ -91,17 +77,7 @@ export const HeaderCells = memo(function HeaderCells(props: HeaderCellsProps) {
         }
       }
     })
-    return {
-      resizerElRefMap,
-      innerHeightRefMap: new RefMap<number, number>(scheduleInnerHeights),
-    }
   })
-  const { resizerElRefMap, innerHeightRefMap } = refMaps
-
-  useIsomorphicLayoutEffect(() => () => {
-    reportedInnerHeightRef.current = undefined
-    setRef(propsRef.current.innerHeightRef, null)
-  }, [])
 
   const { colSpecs } = props
   const colWidths = props.colWidths || []

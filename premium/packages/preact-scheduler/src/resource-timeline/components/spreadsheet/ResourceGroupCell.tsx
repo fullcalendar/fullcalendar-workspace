@@ -1,9 +1,10 @@
+import { renderFieldValue } from './ResourceCell'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, createElement, memo, type Ref } from 'react'
+import { createElement, memo, type Ref } from 'react'
 import type { ProcessedColSpec } from '../../col-options'
 import { ResourceCellInfo } from '../../info-types'
 import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
@@ -30,12 +31,7 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
     index: colSpec.index,
     view: context.viewApi,
   }
-  const renderHookEl = useRenderHookEl({
-    classGenerator: colSpec.cellClass,
-    didMount: colSpec.cellDidMount,
-    willUnmount: colSpec.cellWillUnmount,
-    renderProps,
-  })
+  const renderHookEl = usePartEl(colSpec, 'cell', renderProps)
   const innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
   return createElement(
@@ -79,12 +75,8 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
         renderProps={renderProps}
         generatorName="resourceCellContent"
         generator={colSpec.cellContent}
-        fallback={renderGroupInner}
+        fallback={renderFieldValue}
       />
     </div>,
   )
 })
-
-function renderGroupInner(renderProps: ResourceCellInfo): ReactNode {
-  return renderProps.fieldValue || <>&nbsp;</>
-}

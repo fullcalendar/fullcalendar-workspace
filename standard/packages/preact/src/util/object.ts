@@ -60,20 +60,6 @@ export function arrayToHash(a): { [key: string]: true } {
   return hash
 }
 
-export function buildHashFromArray<Item, ItemRes>(
-  a: Item[],
-  func: (item: Item, index: number) => [ string, ItemRes ],
-) {
-  let hash: { [key: string]: ItemRes } = {}
-
-  for (let i = 0; i < a.length; i += 1) {
-    let tuple = func(a[i], i)
-    hash[tuple[0]] = tuple[1]
-  }
-
-  return hash
-}
-
 // Equality
 // -------------------------------------------------------------------------------------------------
 
@@ -236,110 +222,9 @@ export function isPropsEqualWithMap(
   equalityFuncMap: {
     [key: string | symbol]: (val0: any, val1: any) => boolean
   },
-  // debugMessage?: string
 ) {
-  return isPropsEqualWithFunc(
-    props0,
-    props1,
-    (val0, val1, key) => {
-      const equalityFunc = equalityFuncMap[key]
-      const isEqual = equalityFunc
-        ? equalityFunc(val0, val1)
-        : val0 === val1
-
-      // if (debugMessage && !isEqual) {
-      //   console.log(
-      //     debugMessage, key, 'NOT EQUAL', 'rerunning...',
-      //     equalityFunc
-      //       ? equalityFunc(val0, val1)
-      //       : val0 === val1
-      //   )
-      // }
-
-      return isEqual
-    },
-  )
-}
-
-/*
-Returns array of keys
-*/
-export function getUnequalProps(props0, props1) {
-  let keys: string[] = []
-
-  for (let key in props0) {
-    if (hasOwnProperty.call(props0, key)) {
-      if (!(key in props1)) {
-        keys.push(key)
-      }
-    }
-  }
-
-  for (let key in props1) {
-    if (hasOwnProperty.call(props1, key)) {
-      if (props0[key] !== props1[key]) {
-        keys.push(key)
-      }
-    }
-  }
-
-  return keys
-}
-
-// Merge
-// -------------------------------------------------------------------------------------------------
-
-export function mergeMaybePropsDepth1(props0: any, props1: any) {
-  if (!props0 || !props1) {
-    return props1 || props0
-  }
-  return mergePropsWithFunc(props0, props1, mergePropsShallow)
-}
-
-export function mergePropsWithFunc(
-  props0: any,
-  props1: any,
-  mergeValues: ((val0: any, val1: any) => any),
-) {
-  const dest: any = {}
-
-  for (let key in props0) {
-    if (hasOwnProperty.call(props0, key)) {
-      if (!(key in props1)) {
-        dest[key] = props0[key]
-      }
-    }
-  }
-
-  for (let key in props1) {
-    if (hasOwnProperty.call(props1, key)) {
-      if (!(key in props0)) {
-        dest[key] = props1[key]
-      } else {
-        dest[key] = mergeValues(props0[key], props1[key])
-      }
-    }
-  }
-
-  return dest
-}
-
-// Could return something falsy
-export function mergeMaybePropsShallow(props0: any, props1: any) {
-  if (
-    typeof props0 === 'object' && props0 && // non-null object
-    typeof props1 === 'object' && props1
-  ) {
-    return mergePropsShallow(props0, props1)
-  }
-
-  if (props1 === undefined) {
-    return props0
-  }
-
-  return props1
-}
-
-export function mergePropsShallow(props0: any, props1: any) {
-  return Object.assign({}, props0, props1)
+  return isPropsEqualWithFunc(props0, props1, (val0, val1, key) => {
+    const equals = equalityFuncMap[key]
+    return equals ? equals(val0, val1) : val0 === val1
+  })
 }

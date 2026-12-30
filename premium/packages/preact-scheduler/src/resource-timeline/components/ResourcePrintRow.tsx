@@ -88,7 +88,6 @@ export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePr
             key={colIndex}
             colSpec={colSpec}
             resource={resource}
-            field={colSpec.field || 'title'}
             fieldValue={fieldValue}
             indent={props.indent}
             hasChildren={row.hasChildren}

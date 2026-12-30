@@ -1,10 +1,9 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   CustomContent,
-  ViewContext,
   generateClassName,
   getRevision,
-  useRenderHookEl,
+  usePartEl,
   useReportedSize,
   useStableCallback,
   useViewContext,
@@ -22,7 +21,6 @@ import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria
 export interface ResourceCellProps extends AriaCellInput {
   colSpec: ProcessedColSpec
   resource: Resource
-  field: string
   fieldValue: any
   indent: number
   hasChildren: boolean
@@ -41,19 +39,14 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
   let context = useViewContext()
   let { colSpec, forPrint } = props
 
-  let renderProps = useMemo(() => refineRenderProps({
-    resource: props.resource,
-    field: props.field,
+  const renderProps = useMemo<ResourceCellInfo>(() => ({
+    resource: getResourceApi(context, props.resource),
+    field: colSpec.field || 'title',
     fieldValue: props.fieldValue,
     index: colSpec.index,
-    context,
-  }), [props.resource, props.field, props.fieldValue, colSpec.index, context])
-  let renderHookEl = useRenderHookEl({
-    classGenerator: colSpec.cellClass,
-    didMount: colSpec.cellDidMount,
-    willUnmount: colSpec.cellWillUnmount,
-    renderProps,
-  })
+    view: context.viewApi,
+  }), [props.resource, props.fieldValue, colSpec.field, colSpec.index, context])
+  let renderHookEl = usePartEl(colSpec, 'cell', renderProps)
   let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
   let onExpanderClick = useStableCallback(() => {
@@ -124,32 +117,12 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
         revision={getRevision(renderProps)}
         generatorName="resourceCellContent"
         generator={colSpec.cellContent}
-        fallback={renderResourceInner}
+        fallback={renderFieldValue}
       />
     </div>,
   )
 })
 
-function renderResourceInner(renderProps: ResourceCellInfo): ReactNode {
-  return renderProps.fieldValue || <>&nbsp;</>
-}
-
-// Render Props
-
-interface RenderPropsInput {
-  resource: Resource
-  field: string
-  fieldValue: any
-  index: number
-  context: ViewContext
-}
-
-function refineRenderProps(input: RenderPropsInput): ResourceCellInfo {
-  return {
-    resource: getResourceApi(input.context, input.resource),
-    field: input.field,
-    fieldValue: input.fieldValue,
-    index: input.index,
-    view: input.context.viewApi,
-  }
+export function renderFieldValue({ fieldValue }: { fieldValue: any }): ReactNode {
+  return fieldValue || <>&nbsp;</>
 }

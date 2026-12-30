@@ -5,10 +5,10 @@ import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { SlotHeaderInfo } from '../info-types'
 import { joinClassNames } from '../../util/html'
 import { CustomContent } from '../../render-hook/CustomContent'
-import { generateClassName } from '../../render-hook/render-hook-types'
+import { generateClassName, renderText } from '../../render-hook/render-hook-types'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { createFormatter } from '../../datelib/formatting'
 import { getDateMeta } from '../../date-profile/date-meta'
@@ -105,12 +105,7 @@ interface TimeGridSlatHeaderLabelProps {
 function TimeGridSlatHeaderLabel(props: TimeGridSlatHeaderLabelProps) {
   let options = useViewOptions()
   let { renderProps } = props
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.slotHeaderClass,
-    didMount: options.slotHeaderDidMount,
-    willUnmount: options.slotHeaderWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'slotHeader', renderProps)
   // TODO: only attach this if refs props present
   let innerElRef = useReportedSize({
     watchWidth: true,
@@ -142,7 +137,7 @@ function TimeGridSlatHeaderLabel(props: TimeGridSlatHeaderLabelProps) {
           renderProps={renderProps}
           generatorName="slotHeaderContent"
           generator={options.slotHeaderContent}
-          fallback={renderInnerContent}
+          fallback={renderText}
         />
       </div>
     </div>
@@ -180,8 +175,4 @@ function createRenderProps(
     isFirst,
     view: context.viewApi,
   }
-}
-
-function renderInnerContent(props) { // TODO: add types
-  return props.text
 }

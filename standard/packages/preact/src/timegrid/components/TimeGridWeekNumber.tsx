@@ -2,7 +2,7 @@ import { WeekNumberHeaderInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { renderText, generateClassName } from '../../render-hook/render-hook-types'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -57,12 +57,7 @@ export const TimeGridWeekNumber = memo(function TimeGridWeekNumber(props: TimeGr
     hasNavLink,
     options: { dayMinWidth: options.dayMinWidth },
   }
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.weekNumberHeaderClass,
-    didMount: options.weekNumberHeaderDidMount,
-    willUnmount: options.weekNumberHeaderWillUnmount,
-    renderProps: weekNumberRenderProps,
-  })
+  const renderHookEl = usePartEl(options, 'weekNumberHeader', weekNumberRenderProps)
   // TODO: only attach this if refs props present
   const innerElRef = useReportedSize({
     watchWidth: true,

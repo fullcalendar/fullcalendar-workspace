@@ -7,8 +7,9 @@ import {
   findWeekdayText,
   CustomContent,
   generateClassName,
+  renderText,
   useLatest,
-  useRenderHookEl,
+  usePartEl,
   useReportedSize,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
@@ -87,12 +88,7 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
     }
   }
 
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.slotHeaderClass,
-    didMount: options.slotHeaderDidMount,
-    willUnmount: options.slotHeaderWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'slotHeader', renderProps)
 
   // a centered sticky label is offset by half its width
   let isCenteredSticky = Boolean(isSticky) && align === 'center'
@@ -172,7 +168,7 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
           renderProps={renderProps}
           generatorName="slotHeaderContent"
           generator={options.slotHeaderContent}
-          fallback={renderInnerContent}
+          fallback={renderText}
         />
       </div>
     </div>
@@ -180,10 +176,3 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
 })
 
 const NO_ATTRS = {}
-
-// Utils
-// -------------------------------------------------------------------------------------------------
-
-function renderInnerContent(renderProps: SlotHeaderInfo) {
-  return renderProps.text
-}

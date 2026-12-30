@@ -29,7 +29,7 @@ import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridCols } from "./TimeGridCols"
-import { TimeGridNowIndicatorArrow } from "./TimeGridNowIndicatorArrow"
+import { TimeGridNowIndicator } from "./TimeGridNowIndicator"
 import { TimeGridSlatHeader } from "./TimeGridSlatHeader"
 import { TimeGridSlatLane } from "./TimeGridSlatLane"
 import { computeSlatHeight, computeNowIndicatorDayDate } from './time-geometry'
@@ -88,14 +88,7 @@ scrollers kept in sync, and the axis scrolls vertically with the body
 */
 export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props: TimeGridLayoutPannableProps) {
   const options = useViewOptions()
-  const {
-    axisWidth,
-    slatInnerHeight,
-    allDayLabelInnerWidthRef,
-    headerLabelInnerWidthRefMap,
-    slatLabelInnerWidthRefMap,
-    slatLabelInnerHeightRefMap,
-  } = useTimeGridAxis()
+  const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis()
   const [totalWidth, setTotalWidth] = useMeasuredState()
   const [bodyHeight, setBodyHeight] = useMeasuredState()
   const [clientWidth, setClientWidth] = useMeasuredState()
@@ -240,7 +233,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   {(options.weekNumbers && rowConfig.isDateRow) ? (
                     <TimeGridWeekNumber
                       dateProfile={props.dateProfile}
-                      innerWidthRef={headerLabelInnerWidthRefMap.createRef(tierNum)}
+                      innerWidthRef={labelWidths.createRef(tierNum)}
                       innerHeightRef={headerLabelInnerHeightRefMap.createRef(tierNum)}
                       width={undefined}
                       isLiquid={true}
@@ -339,7 +332,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
               -----------------------------------------------------------------------------------*/}
               <TimeGridAllDayHeader
                 width={axisWidth}
-                innerWidthRef={allDayLabelInnerWidthRef}
+                innerWidthRef={labelWidths.createRef('allDay')}
                 isNarrow={cellIsNarrow}
               />
               <div
@@ -433,7 +426,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   className={joinClassNames(
                     classNames.flexCol,
                     classNames.grow,
-                    classNames.rel, // for absPrint and TimeGridNowIndicatorArrow
+                    classNames.rel, // for absPrint and TimeGridNowIndicator
                   )}
                   style={{
                     height: forcedBodyHeight,
@@ -452,8 +445,8 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                       <TimeGridSlatHeader
                         {...slatMeta /* FYI doesn't need isoTimeStr */}
                         key={slatMeta.key}
-                        innerWidthRef={slatLabelInnerWidthRefMap.createRef(slatMeta.key)}
-                        innerHeightRef={slatLabelInnerHeightRefMap.createRef(slatMeta.key)}
+                        innerWidthRef={labelWidths.createRef(slatMeta.key)}
+                        innerHeightRef={slatHeights.createRef(slatMeta.key)}
                         borderTop={Boolean(slatI)}
                         isNarrow={cellIsNarrow}
                         height={slatLiquidHeight ? undefined : slatHeight}
@@ -462,7 +455,8 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                     ))}
                   </div>
                   {nowIndicatorDayDate != null && (
-                    <TimeGridNowIndicatorArrow
+                    <TimeGridNowIndicator
+                      header
                       nowDate={nowDate}
                       dayDate={nowIndicatorDayDate}
                       axis={props.axis}

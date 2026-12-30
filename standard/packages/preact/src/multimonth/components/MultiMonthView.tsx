@@ -115,7 +115,6 @@ function MultiMonthViewBody(props: ViewProps) {
 
   return (
     <ViewContainer
-      viewSpec={context.viewSpec}
       className={joinClassNames(
         // HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
         // https://stackoverflow.com/a/60256345

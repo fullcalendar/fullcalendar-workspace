@@ -92,7 +92,6 @@ export const ResourceSubrow = memoWithEquality(function ResourceSubrow(props: Re
             cellColIndex={props.cellIdPrefix ? i : undefined}
             colSpec={colSpec}
             resource={resource}
-            field={colSpec.field || 'title'}
             fieldValue={fieldValue}
             indent={props.indent}
             hasChildren={props.hasChildren}

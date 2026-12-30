@@ -22,7 +22,7 @@ export interface TimelineHeaderRowProps {
   width?: number
 
   // ref
-  innerHeighRef?: Ref<number>
+  innerHeightRef?: Ref<number>
   innerWidthRef?: Ref<number>
 
   // dimensions
@@ -36,6 +36,11 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
   const [innerHeight, setInnerHeight] = useState<number | null | undefined>(undefined)
   const propsRef = useLatest(props)
 
+  const { cellStartIndex = 0, cellCount } = props
+  const cells = cellStartIndex || cellCount !== undefined
+    ? props.cells.slice(cellStartIndex, cellCount == null ? undefined : cellStartIndex + cellCount)
+    : props.cells
+
   const scheduleInnerWidths = useAfterSize(() => {
     const innerWidthMap = innerWidthRefMap.current
     let max: number | null = null
@@ -48,7 +53,6 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
       }
     }
 
-    // TODO: ensure not equal?
     setRef(props.innerWidthRef, max)
   })
 
@@ -60,7 +64,7 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
     }
 
     // TODO: ensure not equal?
-    setRef(props.innerHeighRef, max)
+    setRef(props.innerHeightRef, max)
     setInnerHeight(max)
   })
 
@@ -73,17 +77,19 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
   const [innerWidthRefMap] = useState(() => new RefMap<string, number>(scheduleInnerWidths, /* ignoreDeletes = */ true))
   const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
 
+  // On returning to a measured range, unchanged widths won't trigger the map's callback.
+  // If any mounted label is new, let ResizeObserver report first. A partial set of widths
+  // could shrink the canvas and clamp the scroll position.
+  useIsomorphicLayoutEffect(() => {
+    if (props.innerWidthRef && cells.every((cell) => innerWidthRefMap.current.has(cell.key))) {
+      scheduleInnerWidths()
+    }
+  }, [props.innerWidthRef, props.cells, scheduleInnerWidths])
+
   useIsomorphicLayoutEffect(() => () => {
     setRef(propsRef.current.innerWidthRef, null)
-    setRef(propsRef.current.innerHeighRef, null)
+    setRef(propsRef.current.innerHeightRef, null)
   }, [])
-
-  let { cells, cellStartIndex, cellCount } = props
-
-  cellStartIndex = cellStartIndex || 0
-  if (cellStartIndex || cellCount !== undefined) {
-    cells = cells.slice(cellStartIndex, cellStartIndex + cellCount)
-  }
 
   return (
     <div
@@ -124,7 +130,7 @@ export const TimelineHeaderRow = memo(function TimelineHeaderRow(props: Timeline
             isFirst={cellStartIndex + cellI === 0}
 
             // refs
-            innerWidthRef={innerWidthRefMap.createRef(key)}
+            innerWidthRef={props.innerWidthRef && innerWidthRefMap.createRef(key)}
             innerHeightRef={innerHeightRefMap.createRef(key)}
 
             // dimensions

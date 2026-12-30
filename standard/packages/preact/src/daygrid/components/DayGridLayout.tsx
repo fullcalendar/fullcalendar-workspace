@@ -59,7 +59,6 @@ export const DayGridLayout = memo(function DayGridLayout(props: DayGridLayoutPro
 
   return (
     <ViewContainer
-      viewSpec={context.viewSpec}
       attrs={{
         role: 'table',
         'aria-rowcount': props.headerTiers.length + props.cellRows.length,

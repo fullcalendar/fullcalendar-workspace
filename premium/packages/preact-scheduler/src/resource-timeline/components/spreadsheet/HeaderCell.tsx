@@ -1,107 +1,119 @@
 import { createElement, memo, type Ref } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import type { ProcessedColSpec } from '../../col-options'
+import type { ColHeaderRenderHooks, ProcessedColSpec } from '../../col-options'
 import { ResourceColumnHeaderInfo } from '../../info-types'
 import { ResourceIndent } from './ResourceIndent'
 import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
 
-export interface HeaderCellProps extends AriaCellInput {
-  colSpec: ProcessedColSpec
-  resizer: boolean
+interface HeaderCellProps extends AriaCellInput {
   indent?: boolean
-  borderStart: boolean
-
-  // refs
-  resizerElRef?: Ref<HTMLDivElement>
-  innerHeightRef?: Ref<number>
-
-  // size
-  width: number | undefined
   indentWidth: number | undefined
+  innerHeightRef?: Ref<number>
   forPrint?: boolean
 }
 
-export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
-  let context = useViewContext()
-  let { colSpec, forPrint } = props
-  let renderProps: ResourceColumnHeaderInfo = {
-    level: 0,
-    field: colSpec.field || 'title', // as for the column's cells
-    index: colSpec.index,
-    view: context.viewApi,
-  }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: colSpec.headerClass,
-    didMount: colSpec.headerDidMount,
-    willUnmount: colSpec.headerWillUnmount,
-    renderProps,
-  })
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
+interface ColumnHeaderProps extends HeaderCellProps {
+  colSpec: ProcessedColSpec
+  width: number | undefined
+  borderStart: boolean
+  resizer: boolean
+  resizerElRef?: Ref<HTMLDivElement>
+}
 
-  // need empty inner div for abs positioning for resizer
-  return createElement(
-    forPrint ? 'th' : 'div',
-    {
-      ...buildAriaCellAttrs(props),
-      role: 'columnheader',
-      ref: renderHookEl.ref,
+interface SpanningHeaderProps extends HeaderCellProps {
+  renderHooks: ColHeaderRenderHooks
+  colSpan: number
+}
+
+export const HeaderCell = memo(function HeaderCell(props: ColumnHeaderProps | SpanningHeaderProps) {
+  const { viewApi, options } = useViewContext()
+  const { forPrint } = props
+  const spanning = 'colSpan' in props
+  const hooks = spanning ? props.renderHooks : props.colSpec
+  const renderProps: ResourceColumnHeaderInfo = spanning
+    ? { level: 1, view: viewApi }
+    : { level: 0, field: props.colSpec.field || 'title', index: props.colSpec.index, view: viewApi }
+  const { ref, className } = usePartEl(hooks, 'header', renderProps)
+  const innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
+  const tag = forPrint ? 'th' : 'div'
+  const attrs = { ...buildAriaCellAttrs(props), role: 'columnheader', ref }
+  const label = (
+    <div
+      ref={innerElRef}
+      className={joinClassNames(
+        classNames.noShrink,
+        classNames.whiteSpaceNoWrap,
+        classNames.flexRow,
+      )}
+    >
+      {props.indent && (
+        <ResourceIndent
+          level={1}
+          indentWidth={props.indentWidth}
+        />
+      )}
+      <CustomContent
+        tag="div"
+        className={generateClassName(hooks.headerInnerClass, renderProps)}
+        renderProps={renderProps}
+        generatorName="resourceColumnHeaderContent"
+        generator={hooks.headerContent}
+        fallback={hooks.headerDefault}
+      />
+    </div>
+  )
+
+  if (spanning) {
+    return createElement(tag, {
+      ...attrs,
+      'aria-colspan': props.colSpan,
+      colSpan: forPrint ? props.colSpan : undefined,
       className: joinClassNames(
-        renderHookEl.className,
-        forPrint && context.options.resourceHeaderRowClass,
+        className,
+        forPrint && options.resourceHeaderRowClass,
+        !forPrint && classNames.liquid,
+        classNames.noMargin,
+        classNames.noPadding,
+        !forPrint && classNames.flexCol,
+        classNames.alignStart,
+        classNames.borderlessX,
+        classNames.borderlessTop,
+        !forPrint && classNames.borderlessBottom,
+        !forPrint && classNames.crop,
+      ),
+    }, label)
+  }
+
+  // Crop only the label so the resizer can extend past the column edge.
+  return createElement(
+    tag,
+    {
+      ...attrs,
+      className: joinClassNames(
+        className,
+        forPrint && options.resourceHeaderRowClass,
         classNames.noMargin,
         classNames.noPadding,
         !forPrint && classNames.flexCol,
         classNames.borderlessY,
         classNames.borderlessEnd,
         !props.borderStart && classNames.borderlessStart,
-        classNames.rel, // for resizer abs positioning
-        // cannot crop because resizer is allowed to bleed out
+        classNames.rel,
       ),
-      style: forPrint ? undefined : {
-        minWidth: 0,
-        width: props.width,
-      },
+      style: forPrint ? undefined : { minWidth: 0, width: props.width },
     },
-    <div
-      className={joinClassNames(
-        classNames.crop, // must crop instead of outer
-        classNames.flexCol,
-        classNames.alignStart,
-      )}
-    >
-      <div
-        ref={innerElRef}
-        className={joinClassNames(
-          classNames.noShrink,
-          classNames.whiteSpaceNoWrap,
-          classNames.flexRow,
-        )}
-      >
-        {props.indent && (
-          <ResourceIndent
-            level={1}
-            indentWidth={props.indentWidth}
-          />
-        )}
-        <CustomContent
-          tag="div"
-          className={generateClassName(colSpec.headerInnerClass, renderProps)}
-          renderProps={renderProps}
-          generatorName="resourceColumnHeaderContent"
-          generator={colSpec.headerContent}
-          fallback={colSpec.headerDefault}
-        />
-      </div>
+    <div className={joinClassNames(classNames.crop, classNames.flexCol, classNames.alignStart)}>
+      {label}
     </div>,
     props.resizer && !forPrint && (
       <div
         ref={props.resizerElRef}
         className={joinClassNames(
-          generateClassName(colSpec.headerResizerClass, renderProps),
+          generateClassName(hooks.headerResizerClass, renderProps),
           classNames.z1,
           classNames.cursorColResizer,
         )}

@@ -4,7 +4,7 @@ import { joinClassNames } from '../../util/html'
 import { addDays, startOfDay } from '../../datelib/marker'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { createViewComponent } from '../../views/view-config'
 import { useHitTarget } from '../../interactions/useHitTarget'
 import { useNow } from '../../now/useNow'
@@ -13,7 +13,7 @@ import type { DateRange } from '../../datelib/date-range'
 import type { DateProfile } from '../../date-profile/DateProfileGenerator'
 import type { EventRangeProps } from '../../event-segs/event-ranges'
 import { formatDayString } from '../../datelib/formatting-utils'
-import { generateClassName } from '../../render-hook/render-hook-types'
+import { generateClassName, renderText } from '../../render-hook/render-hook-types'
 import { getIsHeightAuto } from '../../scrollgrid/layout-options'
 import { intersectRanges } from '../../datelib/date-range'
 import { Scroller } from '../../scrollgrid/Scroller'
@@ -21,7 +21,7 @@ import { sliceEventStore } from '../../event-segs/event-ranges'
 import { ViewContainer } from '../../views/ViewContainer'
 import type { ViewProps } from '../../views/view-props'
 import classNames from '../../styles.module.css'
-import { useMemo, useRef, type ReactNode, type ReactElement } from 'react'
+import { useMemo, useRef, type ReactElement } from 'react'
 import { ListDay, ListSeg } from './ListDay'
 
 export interface NoEventsInfo {
@@ -62,7 +62,6 @@ function ListViewBody(props: ViewProps) {
 
   return (
     <ViewContainer
-      viewSpec={context.viewSpec}
       className={joinClassNames(props.className, classNames.flexCol)}
       elRef={rootElRef}
     >
@@ -186,12 +185,7 @@ function ListNoEvents() {
     text: options.noEventsText,
     view: viewApi,
   }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.noEventsClass,
-    didMount: options.noEventsDidMount,
-    willUnmount: options.noEventsWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'noEvents', renderProps)
 
   return (
     <div
@@ -205,14 +199,10 @@ function ListNoEvents() {
         renderProps={renderProps}
         generatorName="noEventsContent"
         generator={options.noEventsContent}
-        fallback={renderNoEventsInner}
+        fallback={renderText}
       />
     </div>
   )
-}
-
-function renderNoEventsInner(renderProps: NoEventsInfo): ReactNode {
-  return renderProps.text
 }
 
 function computeDateVars(dateProfile: DateProfile) {

@@ -16,7 +16,7 @@ import { useViewContext } from '../context/useViewContext'
 import { useRenderHookEl } from '../render-hook/useRenderHookEl'
 import { useStableCallback } from '../hooks/useStableCallback'
 import { useForwardedElRef } from '../hooks/useForwardedElRef'
-import { generateClassName } from '../render-hook/render-hook-types'
+import { generateClassName, renderText } from '../render-hook/render-hook-types'
 import { ElAttrsProps } from '../render-hook/el-props'
 import { createAriaClickAttrs } from '../util/dom-event'
 import { EventRangeProps, getEventRangeMoments } from '../event-segs/event-ranges'
@@ -126,7 +126,7 @@ export const MoreLinkTrigger = memo(function MoreLinkTrigger(props: MoreLinkTrig
         revision={getRevision(renderProps)}
         generatorName="moreLinkContent"
         generator={options.moreLinkContent}
-        fallback={renderMoreLinkText}
+        fallback={renderText}
       />
     </div>
   )
@@ -235,10 +235,6 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
     </>
   )
 })
-
-function renderMoreLinkText(props: MoreLinkInfo) {
-  return props.text
-}
 
 function buildMoreLinkRenderProps(
   num: number,

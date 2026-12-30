@@ -21,7 +21,7 @@ import { GroupLane } from './lane/GroupLane'
 import { ResourcePrintRow } from './ResourcePrintRow'
 import { ResourceGroupHeaderCell } from './spreadsheet/ResourceGroupHeaderCell'
 import { HeaderCells } from './spreadsheet/HeaderCells'
-import { SuperHeaderCell } from './spreadsheet/SuperHeaderCell'
+import { HeaderCell } from './spreadsheet/HeaderCell'
 import { computeResourceTimelineHeaderHeight } from '../header-height'
 
 export interface ResourceTimelineLayoutPrintProps extends ResourceTimelineLayoutProps {
@@ -55,7 +55,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
   })
 
   let { dateProfile } = props
-  let { options, viewSpec } = context
+  let { options } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
 
   const { tDateProfile, todayRange, nowDate } = props
@@ -134,7 +134,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
               rowLevel={rowLevel}
               cells={cells}
               slotWidth={slotWidth}
-              innerHeighRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
+              innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
             />
           )
         })}
@@ -161,7 +161,6 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
 
   return (
     <ViewContainer
-      viewSpec={viewSpec}
       className={joinClassNames(
         props.className,
         classNames.rel,
@@ -244,7 +243,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
           {superHeaderRendering ? (
             <>
               <tr>
-                <SuperHeaderCell
+                <HeaderCell
                   renderHooks={superHeaderRendering}
                   indent={hasNesting && !groupColCnt /* group-cols are leftmost, making expander alignment irrelevant */}
                   colSpan={colSpecs.length}

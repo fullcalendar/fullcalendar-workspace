@@ -1,6 +1,5 @@
 import { ClassNameInput, ContentGenerator, refineClassName } from '../render-hook/render-hook-types'
 import { joinClassNames } from '../util/html'
-import { getUnequalProps, mergeMaybePropsDepth1, mergePropsWithFunc } from '../util/object'
 import { CalendarOptions, ViewOptions } from './options'
 
 type FuncishClassNameInput = ((info: any) => ClassNameInput) | ClassNameInput
@@ -8,19 +7,6 @@ type FuncishClassNameInput = ((info: any) => ClassNameInput) | ClassNameInput
 const classNamesRe = /(^c|C)lass(Name)?$/
 const contentRe = /Content$/
 const lifecycleRe = /(DidMount|WillUnmount)$/
-const handlerRe = /^on[A-Z]/
-
-const customMergeFuncs = {
-  buttons: mergeMaybeButtonInputs,
-}
-
-/*
-Between the user's own layers (the initial options, a view type's and its super type's), a
-button's options merge one property at a time
-*/
-const userLayerMergeFuncs = {
-  buttons: mergeMaybePropsDepth1,
-}
 
 /*
 A button's options combine like the calendar's top-level ones: classes join, lifecycle callbacks both
@@ -35,13 +21,27 @@ const BUTTON_MERGE_FUNCS = {
   willUnmount: mergeLifecycleCallbacks,
 }
 
-// the `buttons` option: per button, per option
-export function mergeMaybeButtonInputs(buttons0: any, buttons1: any): any {
+// Retain the ordering of the later layer for buttons it replaces.
+function mergeButtons(buttons0, buttons1, mergeButton = replaceButton) {
   if (!buttons0 || !buttons1) {
     return buttons1 || buttons0
   }
 
-  return mergePropsWithFunc(buttons0, buttons1, mergeButtonInput)
+  const buttons = {}
+  for (const name of Object.keys(buttons0)) {
+    if (!(name in buttons1)) {
+      buttons[name] = buttons0[name]
+    }
+  }
+  for (const name of Object.keys(buttons1)) {
+    buttons[name] = name in buttons0 ? mergeButton(buttons0[name], buttons1[name]) : buttons1[name]
+  }
+  return buttons
+}
+
+// Between the user's own layers, each button property simply replaces the previous value.
+function replaceButton(button0, button1) {
+  return { ...button0, ...button1 }
 }
 
 function mergeButtonInput(button0: any, button1: any): any {
@@ -88,17 +88,12 @@ export function mergeViewOptionsMap(
   return merged
 }
 
-/*
-Merges an array of RAW options objects into a single object.
-The second argument allows for an array of property names who's object values will be merged together.
-*/
 export function mergeCalendarOptions(...optionSets: CalendarOptions[]): any {
-  return mergeOptionSets(optionSets, customMergeFuncs)
+  return mergeOptionSets(optionSets, mergeButtonInput)
 }
 
-// the user's own option layers (see userLayerMergeFuncs)
 export function mergeUserOptions(...optionSets: CalendarOptions[]): any {
-  return mergeOptionSets(optionSets, userLayerMergeFuncs)
+  return mergeOptionSets(optionSets, replaceButton)
 }
 
 /*
@@ -109,28 +104,30 @@ export function replaceOptions(options: CalendarOptions, laterOptions: CalendarO
   let res = { ...options, ...laterOptions }
 
   if (options.buttons && laterOptions.buttons) {
-    res.buttons = mergeMaybePropsDepth1(options.buttons, laterOptions.buttons)
+    res.buttons = mergeButtons(options.buttons, laterOptions.buttons)
   }
 
   return res
 }
 
-function mergeOptionSets(optionSets: CalendarOptions[], customFuncs: { [name: string]: (...args: any[]) => any }): any {
-  let dest = {}
+function mergeOptionSets(optionSets: CalendarOptions[], mergeButton: typeof mergeButtonInput): any {
+  const dest: CalendarOptions = {}
 
   for (const options of optionSets) {
     for (let name in options) {
-      if (name in dest) {
-        const mergeFunc = customFuncs[name] || (
-          classNamesRe.test(name) ? joinFuncishClassNames :
-            contentRe.test(name) ? mergeContentInjectors :
-              lifecycleRe.test(name) ? mergeLifecycleCallbacks : undefined
-        )
-        dest[name] = mergeFunc
-          ? mergeFunc(dest[name], options[name], name)
-          : options[name] // last wins
+      const value = options[name]
+      if (!(name in dest)) {
+        dest[name] = value
+      } else if (name === 'buttons') {
+        dest.buttons = mergeButtons(dest.buttons, value, mergeButton)
+      } else if (classNamesRe.test(name)) {
+        dest[name] = joinFuncishClassNames(dest[name], value, name)
+      } else if (contentRe.test(name)) {
+        dest[name] = mergeContentInjectors(dest[name], value)
+      } else if (lifecycleRe.test(name)) {
+        dest[name] = mergeLifecycleCallbacks(dest[name], value)
       } else {
-        dest[name] = options[name] // last wins
+        dest[name] = value
       }
     }
   }
@@ -206,16 +203,4 @@ export function mergeLifecycleCallbacks(
     }
   }
   return fn0 || fn1
-}
-
-export function isNonHandlerPropsEqual(obj0, obj1) {
-  const keys = getUnequalProps(obj0, obj1)
-
-  for (let key of keys) {
-    if (!handlerRe.test(key)) {
-      return false
-    }
-  }
-
-  return true
 }

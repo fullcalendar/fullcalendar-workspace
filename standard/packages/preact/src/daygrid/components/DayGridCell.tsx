@@ -1,10 +1,8 @@
-import { ViewApi } from '../../api/ViewApi'
 import { DayCellInfo } from '../../day-table/info-types'
 import { joinClassNames } from '../../util/html'
 import { PlainMs } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { DateEnv } from '../../datelib/env'
-import { DateFormatter } from '../../datelib/formatting-interface'
 import { formatDayString, joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
@@ -20,7 +18,7 @@ import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 import classNames from '../../styles.module.css'
@@ -119,27 +117,30 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   const { viewApi } = context
   const { monthStartFormat, dayCellFormat } = options
   const businessHours = Boolean(options.businessHours)
-  const renderProps = useMemo(
-    () => refineRenderProps({
-      date: props.date,
+  const renderProps = useMemo<DayCellInfo>(() => {
+    const textParts = props.showDayNumber
+      ? dateEnv.formatToParts(props.date, isMonthStart ? monthStartFormat : dayCellFormat)
+      : []
+
+    return {
+      ...dateMeta,
+      ...props.renderProps,
+      text: joinDateTimeFormatParts(textParts),
+      textParts,
       isMajor: props.isMajor,
       isNarrow: props.isNarrow,
-      dateMeta: dateMeta,
-      hasLabel: props.showDayNumber,
-      hasMonthLabel: isMonthStart,
+      inPopover: false,
       hasNavLink,
-      renderProps: props.renderProps,
-      viewApi,
-      dateEnv,
-      monthStartFormat,
-      dayCellFormat,
-      businessHours,
-    }),
-    [
-      props.date, props.isMajor, props.isNarrow, dateMeta, props.showDayNumber, isMonthStart,
-      hasNavLink, props.renderProps, viewApi, dateEnv, monthStartFormat, dayCellFormat, businessHours,
-    ],
-  )
+      get weekdayText() { return findWeekdayText(textParts) },
+      get dayNumberText() { return findDayNumberText(textParts) },
+      get monthText() { return findMonthText(textParts) },
+      options: { businessHours },
+      view: viewApi,
+    }
+  }, [
+    props.date, props.isMajor, props.isNarrow, dateMeta, props.showDayNumber, isMonthStart,
+    hasNavLink, props.renderProps, viewApi, dateEnv, monthStartFormat, dayCellFormat, businessHours,
+  ])
 
   if (dateMeta.isDisabled) {
     return (
@@ -363,13 +364,7 @@ interface DayGridCellElProps {
 // the cell's element, with its dayCell* render hooks. only for enabled days
 function DayGridCellEl({ tag, elRef, className, attrs, style, renderProps, children }: DayGridCellElProps) {
   const options = useViewOptions()
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.dayCellClass,
-    didMount: options.dayCellDidMount,
-    willUnmount: options.dayCellWillUnmount,
-    renderProps,
-    elRef,
-  })
+  const renderHookEl = usePartEl(options, 'dayCell', renderProps, elRef)
 
   return createElement(
     tag,
@@ -401,47 +396,4 @@ function getDayGridCellDateMeta(
 
 function renderTopInner(props: DayCellInfo): ReactNode {
   return props.text || <>&nbsp;</> // TODO: DRY?
-}
-
-interface DayCellRenderPropsInput {
-  date: PlainMs // generic
-  isMajor: boolean
-  isNarrow: boolean
-  dateMeta: DateMeta
-  dateEnv: DateEnv
-  viewApi: ViewApi
-  dayCellFormat: DateFormatter
-  monthStartFormat: DateFormatter
-  hasLabel: boolean
-  hasMonthLabel: boolean
-  hasNavLink: boolean
-  businessHours: boolean
-  renderProps?: Dictionary // so can include a resource
-}
-
-function refineRenderProps(raw: DayCellRenderPropsInput): DayCellInfo {
-  let { date, dateEnv, hasLabel, hasMonthLabel, hasNavLink, businessHours } = raw
-  let textParts = []
-  let text = ''
-
-  if (hasLabel) {
-    textParts = dateEnv.formatToParts(date, hasMonthLabel ? raw.monthStartFormat : raw.dayCellFormat)
-    text = joinDateTimeFormatParts(textParts)
-  }
-
-  return {
-    ...raw.dateMeta,
-    ...raw.renderProps,
-    text,
-    textParts,
-    isMajor: raw.isMajor,
-    isNarrow: raw.isNarrow,
-    inPopover: false,
-    hasNavLink,
-    get weekdayText() { return findWeekdayText(textParts) },
-    get dayNumberText() { return findDayNumberText(textParts) },
-    get monthText() { return findMonthText(textParts) },
-    options: { businessHours },
-    view: raw.viewApi,
-  }
 }

@@ -27,7 +27,7 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
       setHeaderHeight(height)
     },
   })
-  const { options, viewSpec } = context
+  const { options } = context
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const { tDateProfile, nowDate, todayRange, slicedProps } = props
   const { cellRows } = tDateProfile
@@ -45,7 +45,6 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
 
   return (
     <ViewContainer
-      viewSpec={viewSpec}
       className={joinClassNames(
         props.className,
         classNames.rel,

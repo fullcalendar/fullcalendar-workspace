@@ -4,13 +4,10 @@ import { type ComponentType, type FunctionComponent, Component, useMemo } from '
 import { ViewOptions } from '../options/options'
 import { CustomContent } from '../render-hook/CustomContent'
 import { useViewContext } from '../context/useViewContext'
-import { useRenderHookEl } from '../render-hook/useRenderHookEl'
+import { useViewDisplayInfo, useViewEl } from './ViewContainer'
 import { Duration } from '../datelib/duration'
 import { memoWithEquality } from '../util/vdom'
-import { computeViewBorderless } from './view-borderless'
-import { ContentGenerator, generateClassName } from '../render-hook/render-hook-types'
-import { getIsHeightAuto } from '../scrollgrid/layout-options'
-import { joinClassNames } from '../public-api'
+import { ContentGenerator } from '../render-hook/render-hook-types'
 
 /*
 A view-config represents information for either:
@@ -44,10 +41,6 @@ export function createViewComponent<Props extends ViewProps>(body: FunctionCompo
   return component as ComponentType<Props>
 }
 
-function isViewComponent(component: any): boolean {
-  return viewComponents.has(component)
-}
-
 export function parseViewConfigs(inputs: ViewConfigInputHash): ViewConfigHash {
   return mapHash(inputs, parseViewConfig)
 }
@@ -62,7 +55,7 @@ function parseViewConfig(input: ViewConfigInput): ViewConfig {
 
   if (rawOptions.content) {
     component = createViewHookComponent(rawOptions.content)
-  } else if (component && !isViewComponent(component)) {
+  } else if (component && !viewComponents.has(component)) {
     // WHY?: people were using `component` property for `content`
     // TODO: converge on one setting name
     component = createViewHookComponent(component as any)
@@ -75,15 +68,11 @@ function parseViewConfig(input: ViewConfigInput): ViewConfig {
   }
 }
 
-/*
-TODO: converge with ViewContainer
-*/
 function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentInfo>) {
   return function ViewHookComponent(viewProps: ViewProps) {
     const context = useViewContext()
-    const { options, viewSpec, dateEnv } = context
-    const { headerToolbar, footerToolbar, slotMinTime, slotMaxTime } = options
-    const toolbarOptions = useMemo(() => ({ headerToolbar, footerToolbar }), [headerToolbar, footerToolbar])
+    const { options, dateEnv } = context
+    const { slotMinTime, slotMaxTime } = options
     const contentDateProfile = useMemo(
       () => buildViewContentDateProfile(viewProps.dateProfile, slotMinTime, slotMaxTime),
       [viewProps.dateProfile, slotMinTime, slotMaxTime],
@@ -98,31 +87,15 @@ function createViewHookComponent(contentGenerator: ContentGenerator<ViewContentI
       dateProfile: contentDateProfile,
       dateSelection: contentDateSelection,
       nextDayThreshold: options.nextDayThreshold as Duration,
-      // ViewDisplayInfo...
-      ...computeViewBorderless(options),
-      options: toolbarOptions,
-      isHeightAuto: getIsHeightAuto(options),
-      view: context.viewApi,
+      ...useViewDisplayInfo(context),
     }
-    const renderHookEl = useRenderHookEl({
-      classGenerator: undefined,
-      didMount: options.didMount || options.viewDidMount, // TODO: should call both
-      willUnmount: options.willUnmount || options.viewWillUnmount, // TODO: should call both
-      renderProps,
-    })
+    const { className, ref } = useViewEl(context, renderProps)
 
     return (
       <CustomContent
         tag="div"
-        className={joinClassNames(
-          generateClassName(options.viewClass, renderProps),
-          // WORKAROUND for way calendar's className would get merged into view's className
-          generateClassName(viewSpec.optionDefaults.class, renderProps),
-          generateClassName(viewSpec.optionDefaults.className, renderProps),
-          generateClassName(viewSpec.optionOverrides.class, renderProps),
-          generateClassName(viewSpec.optionOverrides.className, renderProps),
-        )}
-        elRef={renderHookEl.ref}
+        className={className}
+        elRef={ref}
         renderProps={renderProps}
         generatorName={undefined}
         generator={contentGenerator}

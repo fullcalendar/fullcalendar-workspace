@@ -47,6 +47,40 @@ describe('virtualized slot labels', () => {
     expect(headerDates).not.toContain('2026-10-05T12:00:00')
   })
 
+  it('sizes slots from the bottom header when a tier is added and removed', async () => {
+    const hour = { hour: 'numeric' } as const
+    const calendar = initCalendar({
+      ...options,
+      scrollTime: '00:00',
+      resources: [],
+      slotDuration: '01:00',
+      slotHeaderFormat: [hour],
+      slotHeaderContent: ({ level }) => ({
+        html: `<div style="width:${level ? 300 : 80}px"></div>`,
+      }),
+    })
+    await waitForSettle()
+    const slotWidth = () => getSlotLanes(calendar.el)[0].getBoundingClientRect().width
+    const initialWidth = slotWidth()
+    expect(initialWidth).toBeGreaterThanOrEqual(80)
+
+    calendar.setOption('slotHeaderFormat', [{ weekday: 'long' }, hour])
+    await waitForSettle()
+    expect(slotWidth()).toBe(initialWidth)
+
+    calendar.setOption('slotHeaderContent', ({ level }) => ({
+      html: `<div style="width:${level ? 300 : 140}px"></div>`,
+    }))
+    await waitForSettle()
+    expect(slotWidth()).toBeGreaterThan(initialWidth)
+    expect(slotWidth()).toBeLessThan(300)
+
+    const widerWidth = slotWidth()
+    calendar.setOption('slotHeaderFormat', [hour])
+    await waitForSettle()
+    expect(slotWidth()).toBe(widerWidth)
+  })
+
   // labels of prior date ranges are remembered too (the header row is reused), but don't count
   it('forgets the label widths of prior date ranges', async () => {
     const calendar = initCalendar({
@@ -63,7 +97,46 @@ describe('virtualized slot labels', () => {
 
     calendar.next()
     await waitForSettle()
-    expect(getSlotWidth()).toBeLessThan(wideSlotWidth)
+    const narrowSlotWidth = getSlotWidth()
+    expect(narrowSlotWidth).toBeLessThan(wideSlotWidth)
+
+    calendar.prev()
+    await waitForSettle()
+    expect(getSlotWidth()).toBe(wideSlotWidth)
+
+    calendar.next()
+    await waitForSettle()
+    expect(getSlotWidth()).toBe(narrowSlotWidth)
+  })
+
+  it('keeps the scroll position when the next range shares only the narrower labels', async () => {
+    const calendar = initCalendar({
+      ...options,
+      initialView: 'resourceTimeline',
+      timeZone: 'UTC',
+      duration: { days: 2 },
+      dateIncrement: { days: 1 },
+      scrollTime: '00:00',
+      scrollTimeReset: false,
+      slotDuration: '01:00',
+      slotHeaderInterval: '01:00',
+      resources: [],
+      slotHeaderContent: ({ date }) => ({
+        html: `<div style="width:${date.getUTCDate() === 6 ? LABEL_WIDTH : 80}px"></div>`,
+      }),
+    })
+    await waitForSettle()
+    expect(calendar.view.currentEnd.toISOString().slice(0, 10)).toBe('2026-10-07')
+    const scroller = getTimeScroller(calendar.el)
+    scroller.scrollLeft = scroller.scrollWidth
+    await waitForSettle()
+    const end = scroller.scrollLeft
+    expect(end).toBeGreaterThan(0)
+
+    calendar.next()
+    await waitForSettle()
+    expect(calendar.view.currentStart.toISOString().slice(0, 10)).toBe('2026-10-06')
+    expect(scroller.scrollLeft).toBe(end)
   })
 })
 

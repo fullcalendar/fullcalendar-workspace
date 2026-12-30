@@ -2,7 +2,7 @@ import { SlotLaneInfo, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   PlainMs,
   isInt,
-  useRenderHookEl,
+  usePartEl,
   useViewContext,
   ZonedMs,
 } from '@fullcalendar/preact/protected-api'
@@ -43,12 +43,7 @@ export const TimelineSlatCell = memo(function TimelineSlatCell(props: TimelineSl
     isMinor,
     view: context.viewApi,
   }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.slotLaneClass,
-    didMount: options.slotLaneDidMount,
-    willUnmount: options.slotLaneWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'slotLane', renderProps)
 
   return (
     <div

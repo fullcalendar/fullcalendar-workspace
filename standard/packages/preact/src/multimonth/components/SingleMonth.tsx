@@ -11,7 +11,7 @@ import { ViewProps } from '../../views/view-props'
 import classNames from '../../styles.module.css'
 import { memo, useMemo, useState } from 'react'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import { buildDateRowConfig } from '../../day-table/header-tier'
@@ -84,12 +84,7 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
     isLast: props.isLast,
     multiMonthColumns: props.colCount || 0,
   }), [props.isFirst, props.isLast, props.colCount])
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.singleMonthClass,
-    didMount: options.singleMonthDidMount,
-    willUnmount: options.singleMonthWillUnmount,
-    renderProps,
-  })
+  const renderHookEl = usePartEl(options, 'singleMonth', renderProps)
 
   // measurements
   const [gridWidth, setGridWidth] = useMeasuredState()

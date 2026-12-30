@@ -4,7 +4,7 @@ import { joinClassNames } from '../../util/html'
 import { BgEvent, renderFill } from '../../events/components/BgEvent'
 import { buildEventRangeKey, EventRangeProps, sortEventSegs } from '../../event-segs/event-ranges'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { memo, useMemo, type ReactNode } from 'react'
@@ -32,7 +32,7 @@ import {
 import { ESTIMATED_SLAT_HEIGHT } from '../slat-estimate'
 import { TimeGridEvent } from './TimeGridEvent'
 import { TimeGridMoreLink } from './TimeGridMoreLink'
-import { TimeGridNowIndicatorLine } from './TimeGridNowIndicatorLine'
+import { TimeGridNowIndicator } from './TimeGridNowIndicator'
 
 export interface TimeGridColProps {
   dateProfile: DateProfile
@@ -426,7 +426,7 @@ function renderNowIndicator(props: TimeGridColProps, isStack: boolean) {
   }
 
   return props.nowIndicatorSegs.map((seg, i) => (
-    <TimeGridNowIndicatorLine
+    <TimeGridNowIndicator
       key={i}
       nowDate={seg.startDate}
       dayDate={props.date}
@@ -476,12 +476,7 @@ interface TimeGridColLaneProps {
 // the day lane's element, with its dayLane* render hooks. only for enabled days
 function TimeGridColLane({ attrs, className, style, renderProps, children }: TimeGridColLaneProps) {
   const options = useViewOptions()
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.dayLaneClass,
-    didMount: options.dayLaneDidMount,
-    willUnmount: options.dayLaneWillUnmount,
-    renderProps,
-  })
+  const renderHookEl = usePartEl(options, 'dayLane', renderProps)
 
   return (
     <div

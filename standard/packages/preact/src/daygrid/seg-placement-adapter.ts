@@ -8,7 +8,6 @@ import {
   getSliceKey,
   sortByEventOrder,
 } from '../seg-placement/kernel'
-import { flatMapArray } from '../util/array'
 import {
   type DayRowEventRange,
   type DayRowEventRangePart,
@@ -250,12 +249,8 @@ export function buildDayGridPopoverSegs(
   hiddenSegs: DayRowEventRangePart[]
 } {
   return {
-    segs: flatMapArray(eventOrderedSegs, (source) =>
-      cutSegToColumn(source, column) ?? [],
-    ),
-    hiddenSegs: flatMapArray(hiddenSlices, (slice) =>
-      cutSegToColumn(slice.sourceSeg, column, slice) ?? [],
-    ),
+    segs: eventOrderedSegs.map((source) => cutSegToColumn(source, column)).filter(Boolean),
+    hiddenSegs: hiddenSlices.map((slice) => cutSegToColumn(slice.sourceSeg, column, slice)).filter(Boolean),
   }
 }
 
@@ -273,7 +268,9 @@ function cutSegToColumn(
   if (
     intersectionSpan.start >= column + 1 ||
     column >= intersectionSpan.end
-  ) return null
+  ) {
+    return null
+  }
 
   const { key, orderIndex, ...seg } = source
   return {

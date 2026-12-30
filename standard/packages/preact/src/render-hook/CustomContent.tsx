@@ -5,12 +5,10 @@ import {
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { ContentGenerator } from './render-hook-types'
 import { CustomRenderingContext, type CustomRenderingOptions } from '../context/granular-contexts'
-import { useLatest } from '../hooks/useLatest'
 import { useForwardedElRef } from '../hooks/useForwardedElRef'
 import { guid } from '../util/misc'
 import { isArraysEqual } from '../util/array'
 import { isPropsEqualShallow, isPropsEqualWithMap } from '../util/object'
-import { isNonHandlerPropsEqual } from '../options/merge'
 import { ElAttrs } from './el-props'
 import { RenderId } from './RenderId'
 import { joinClassNames } from '../util/html'
@@ -40,11 +38,8 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
 
   // the ref callback must be stable, or React would detach and re-attach it on every commit
   const [elRef, handleEl] = useForwardedElRef(props.elRef)
-  const committedElRef = useRef<HTMLElement | null>(null) // as of the last commit, for cleanup
-  const idRef = useRef<string>(null)
-  idRef.current ??= guid()
   const currentDomNodesRef = useRef<Node[]>([])
-  const isCustomRenderingRef = useRef(false) // whether the UI-framework renders this element's content
+  const connector = useRef<{ id: string, active: boolean, cleanup?: () => void }>(null)
 
   const { generator, fallback, renderProps } = props
   const attrs: ElAttrs = { ...props.attrs, ref: handleEl }
@@ -62,7 +57,7 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
 
   if (hasCustomRenderingHandler(props.generatorName, options)) {
     // A UI-framework slot/template for this part wins over the option, which isn't called.
-    // Leave the element empty: triggerCustomRendering hands the slot to the framework.
+    // Leave the element empty. The layout effect hands it to the framework.
     // NOTE: checked by the top-level name, so it also beats per-item content merged into
     // `generator` (see mergeContentInjectors)
   } else if (generator != null) {
@@ -97,9 +92,6 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
     innerContent = fallback(renderProps)
   }
 
-  // for the unmount cleanup, which must use the latest committed values, not the first render's
-  const latestRef = useLatest({ options, generatorMeta, renderProps, generatorName: props.generatorName })
-
   // after every commit of this component
   useIsomorphicLayoutEffect(() => {
     const currentDomNodes = currentDomNodesRef.current
@@ -114,19 +106,27 @@ function CustomContentImpl<RenderProps>(props: CustomContentProps<RenderProps>) 
       currentDomNodesRef.current = queuedDomNodes
     }
 
-    committedElRef.current = elRef.current
-    triggerCustomRendering(
-      options, idRef.current, true, elRef.current, generatorMeta, renderProps, props.generatorName,
-      isCustomRenderingRef,
-    )
+    // Only a connector needs an id. Keep it across updates, slot removal and remounts.
+    const { handleCustomRendering, customRenderingMetaMap } = options
+    if (handleCustomRendering) {
+      const meta = generatorMeta ?? customRenderingMetaMap?.[props.generatorName]
+      if (meta || connector.current?.active) {
+        const state = connector.current ??= { id: guid(), active: false }
+        const containerEl = elRef.current
+        const notify = (isActive: boolean) => {
+          handleCustomRendering({ id: state.id, isActive, containerEl, generatorMeta: meta, renderProps })
+          state.active = isActive
+        }
+        notify(Boolean(meta))
+        state.cleanup = meta ? () => notify(false) : undefined
+      }
+    } else if (connector.current) {
+      connector.current.cleanup = undefined
+    }
   })
 
   useIsomorphicLayoutEffect(() => () => {
-    const latest = latestRef.current
-    triggerCustomRendering(
-      latest.options, idRef.current, false, committedElRef.current,
-      latest.generatorMeta, latest.renderProps, latest.generatorName, isCustomRenderingRef,
-    )
+    connector.current?.cleanup?.()
   }, [])
 
   return createElement(props.tag as any, attrs, innerContent)
@@ -148,35 +148,19 @@ export function hasCustomRenderingHandler(
   )
 }
 
-function triggerCustomRendering<RenderProps>(
-  options: CustomRenderingOptions,
-  id: string,
-  isActive: boolean,
-  containerEl: HTMLElement,
-  meta: any,
-  renderProps: RenderProps,
-  generatorName: string | undefined,
-  isCustomRenderingRef: { current: boolean },
-) {
-  const { handleCustomRendering, customRenderingMetaMap } = options
-
-  if (handleCustomRendering) {
-    const generatorMeta = meta ?? customRenderingMetaMap?.[generatorName]
-    const isCustomRendering = Boolean(isActive && generatorMeta)
-
-    // also when the UI-framework rendered here before, so it removes its content: on unmount, or
-    // when core renders instead, such as when the slot was removed
-    if (isCustomRendering || isCustomRenderingRef.current) {
-      handleCustomRendering({
-        id,
-        isActive: isCustomRendering,
-        containerEl,
-        generatorMeta,
-        renderProps,
-      })
-      isCustomRenderingRef.current = isCustomRendering
+// Handler closures may be new on every render without changing the content.
+function isNonHandlerPropsEqual(prev: ElAttrs, next: ElAttrs) {
+  for (const key of Object.keys(prev)) {
+    if (!(key in next) && !/^on[A-Z]/.test(key)) {
+      return false
     }
   }
+  for (const key of Object.keys(next)) {
+    if (prev[key] !== next[key] && !/^on[A-Z]/.test(key)) {
+      return false
+    }
+  }
+  return true
 }
 
 const CUSTOM_CONTENT_PROP_EQUALITY = {

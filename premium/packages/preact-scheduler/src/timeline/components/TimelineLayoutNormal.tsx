@@ -7,7 +7,6 @@ import {
   getIsHeightAuto,
   getTableHeaderSticky,
   Hit,
-  RefMap,
   Ruler,
   Scroller,
   ScrollerInterface,
@@ -16,20 +15,18 @@ import {
   useHitTarget,
   useMeasuredState,
   useViewContext,
-  useAfterSize,
   useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineLayoutProps } from './timeline-layout-props'
-import { memo, useRef, useState, type Ref } from 'react'
+import { memo, useRef, type Ref } from 'react'
 import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { isNowInTimelineRange } from '../timeline-date-profile'
 import { computeTimelineHitData } from '../timeline-positioning'
 import { TimelineBg } from './TimelineBg'
 import { TimelineFg } from './TimelineFg'
 import { TimelineHeaderRow } from './TimelineHeaderRow'
-import { TimelineNowIndicatorArrow } from './TimelineNowIndicatorArrow'
-import { TimelineNowIndicatorLine } from './TimelineNowIndicatorLine'
+import { TimelineNowIndicator } from './TimelineNowIndicator'
 import { TimelineSlats } from './TimelineSlats'
 import { getTimelineSlotEl } from './timeline-slot-el'
 
@@ -50,16 +47,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const bodyScrollerRef = useRef<Scroller | null>(null)
   const footerScrollerRef = useRef<Scroller | null>(null)
   const bodyElRef = useRef<HTMLDivElement | null>(null)
-
-  // the innermost header row's slot label width
-  const scheduleSlotInnerWidth = useAfterSize(() => {
-    const headerSlotInnerWidth = headerRowInnerWidthMap.current.get(props.tDateProfile.cellRows.length - 1)
-
-    if (headerSlotInnerWidth != null) {
-      setRef(props.slotInnerWidthRef, headerSlotInnerWidth)
-    }
-  })
-  const [headerRowInnerWidthMap] = useState(() => new RefMap<number, number>(scheduleSlotInnerWidth))
 
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const { tDateProfile, nowDate, todayRange, slicedProps, slotWidth, canvasWidth } = props
@@ -143,7 +130,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
 
   return (
     <ViewContainer
-      viewSpec={context.viewSpec}
       className={joinClassNames(
         classNames.flexCol,
         props.className,
@@ -197,12 +183,13 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
                   rowLevel={rowLevel}
                   cells={cells}
                   slotWidth={slotWidth}
-                  innerWidthRef={headerRowInnerWidthMap.createRef(rowIndex)}
+                  innerWidthRef={rowLevel === 0 ? props.slotInnerWidthRef : undefined}
                 />
               )
             })}
             {enableNowIndicator && (
-              <TimelineNowIndicatorArrow
+              <TimelineNowIndicator
+                header
                 tDateProfile={tDateProfile}
                 nowMs={props.nowMs}
                 slotWidth={slotWidth}
@@ -284,7 +271,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           />
           <div className={joinClassNames(options.timelineBottomClass)} />
           {enableNowIndicator && (
-            <TimelineNowIndicatorLine
+            <TimelineNowIndicator
               tDateProfile={tDateProfile}
               nowMs={props.nowMs}
               slotWidth={slotWidth}

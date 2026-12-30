@@ -1,6 +1,6 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { createElement, memo, type Ref } from 'react'
@@ -33,12 +33,7 @@ export const GroupLane = memo(function GroupLane(props: GroupLaneProps) {
     fieldValue: group.value,
     view: context.viewApi,
   }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: groupSpec.laneClass,
-    didMount: groupSpec.laneDidMount,
-    willUnmount: groupSpec.laneWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(groupSpec, 'lane', renderProps)
   let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
   return createElement(

@@ -214,7 +214,6 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
         !props.forPrint && classNames.flexCol,
         classNames.isolate, // for inner z-index of layout. somehow move to layouts?
       )}
-      viewSpec={context.viewSpec}
     >
       {dayMinWidth ? (
         <TimeGridLayoutPannable

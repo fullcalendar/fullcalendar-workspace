@@ -17,7 +17,7 @@ import { joinClassNames } from '../../util/html'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { renderText } from '../../render-hook/render-hook-types'
 import { DayGridEvent } from './DayGridEvent'
 import { ViewContext } from '../../context/ViewContext'
@@ -712,12 +712,7 @@ function getHighlightSegs(props: DayGridRowProps): (SlicedCoordRange & EventRang
 // the inline week number, with its inlineWeekNumber* render hooks
 function InlineWeekNumber(props: { attrs: Record<string, any>, renderProps: InlineWeekNumberInfo }) {
   const options = useViewOptions()
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.inlineWeekNumberClass,
-    didMount: options.inlineWeekNumberDidMount,
-    willUnmount: options.inlineWeekNumberWillUnmount,
-    renderProps: props.renderProps,
-  })
+  const renderHookEl = usePartEl(options, 'inlineWeekNumber', props.renderProps)
 
   return (
     <CustomContent<InlineWeekNumberInfo>

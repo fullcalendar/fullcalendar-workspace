@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, getRevision, usePartEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -126,12 +126,7 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
     handleTopEl,
     handleBottomEl,
   )
-  const renderHookEl = useRenderHookEl({
-    classGenerator: options.resourceLaneClass,
-    didMount: options.resourceLaneDidMount,
-    willUnmount: options.resourceLaneWillUnmount,
-    renderProps: lane.renderProps,
-  })
+  const renderHookEl = usePartEl(options, 'resourceLane', lane.renderProps)
 
   return (
     <div

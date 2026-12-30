@@ -45,6 +45,41 @@ See [placement](event-placement-plan.md#implementation-results),
 [time axes](time-axis-plan.md#implementation-results) and
 [event editing](event-editing-plan.md#implementation-results) for the individual results.
 
+## Simplification after the phase reviews
+
+Compared with `cdf6661a3`, this pass removed 780 net production lines across the two
+Preact source trees and the vanilla builds. The figures below use the same Terser and
+gzip settings as the phase measurements for each `dist/all/global.js`.
+
+| Minified and gzipped JS | After phases | After cleanup | Saved |
+| --- | ---: | ---: | ---: |
+| Standard | 97,077 B | 95,944 B | 1,133 B |
+| Scheduler extension | 37,475 B | 37,116 B | 359 B |
+| Combined | 134,552 B | 133,060 B | 1,492 B |
+
+- Twenty sites now use `usePartEl` to select a part's class and lifecycle hooks.
+  Built-in and custom views share their display info and element hooks. The now
+  indicators share the rendering code while each axis still computes its position.
+- `useMaxSize` combines child measurements for TimeGrid labels and the day and
+  resource headers. The resource spreadsheet shares one header component across
+  single columns and spanning headers.
+- Only the bottom Timeline header supplies the slot width. Revisiting a measured
+  range now reuses the maximum for that range even if no individual width changed.
+  New labels get measured before an incomplete set of widths can shrink the canvas.
+- Button merging and connector cleanup now live with their callers. The official
+  Preact compatibility layer stays. The vanilla script-tag build omits `jsxAttr`,
+  `jsxEscape` and `jsxTemplate` from the internal `FullCalendar.PreactJSXRuntime`
+  object. Scheduler uses `Fragment`, `jsx` and `jsxs`. There are no changes to
+  calendar options or public methods.
+
+Targeted checks passed on Preact (1,128 passed, 20 skipped) and React (1,148
+passed), plus 28 React hook, lifecycle and server-rendering tests. The Timeline
+tests cover changing header tiers, navigating back to a measured range and
+scrolling to the end across overlapping ranges. Compared with `phase-complete`,
+the `size-cleanup` snapshots matched all 187 DOM fixtures and all 43 render-hook
+count scenarios on each renderer. The harness suppressed ResizeObserver loop
+errors in the same 24 fixtures as before.
+
 ## Scope
 
 A second pass over the standard and premium code found twelve subsystems worth rearchitecting, and

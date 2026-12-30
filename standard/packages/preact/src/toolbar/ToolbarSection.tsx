@@ -3,7 +3,7 @@ import { ToolbarWidget, ButtonInfo, ButtonGroupInfo } from './toolbar-types'
 import { joinClassNames } from '../util/html'
 import { generateClassName } from '../render-hook/render-hook-types'
 import { useViewOptions } from '../context/useGranularContexts'
-import { useRenderHookEl } from '../render-hook/useRenderHookEl'
+import { usePartEl } from '../render-hook/useRenderHookEl'
 import { ViewOptionsRefined } from '../options/options'
 import { ButtonIcon } from './ButtonIcon'
 import { ToolbarElement } from './ToolbarElement'
@@ -187,12 +187,7 @@ interface ToolbarButtonProps {
 }
 
 function ToolbarButton({ widget, renderProps, attrs, className, children }: ToolbarButtonProps) {
-  let renderHookEl = useRenderHookEl({
-    classGenerator: widget.buttonClass,
-    didMount: widget.buttonDidMount,
-    willUnmount: widget.buttonWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(widget, 'button', renderProps)
 
   return (
     <button

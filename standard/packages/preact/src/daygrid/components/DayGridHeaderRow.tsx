@@ -1,11 +1,7 @@
-import { useAfterSize } from '../../layout/useAfterSize'
-import { setRef } from '../../util/vdom'
+import { useMaxSize } from '../../layout/useMaxSize'
 import { joinClassNames } from '../../util/html'
-import { RefMap } from '../../util/RefMap'
-import { createElement, memo, useRef, useState, type Ref } from 'react'
-import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
+import { createElement, memo, type Ref } from 'react'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { useLatest } from '../../hooks/useLatest'
 import { RowConfig } from '../../day-table/header-tier'
 import { DayGridHeaderCell } from './DayGridHeaderCell'
 import classNames from '../../styles.module.css'
@@ -31,28 +27,7 @@ function DayGridHeaderRowImpl<
 >(props: DayGridHeaderRowProps<BaseRenderProps, RenderProps>) {
   const { tableMode } = props
   const options = useViewOptions()
-
-  // reports the tallest cell's inner height to props.innerHeightRef
-  const reportedHeightRef = useRef<number | undefined>(undefined)
-  const innerHeightRefRef = useLatest(props.innerHeightRef)
-  const scheduleInnerHeights = useAfterSize(() => {
-    let max = 0
-
-    for (const innerHeight of innerHeightRefMap.current.values()) {
-      max = Math.max(max, innerHeight)
-    }
-
-    if (reportedHeightRef.current !== max) {
-      reportedHeightRef.current = max
-      setRef(props.innerHeightRef, max)
-    }
-  })
-  const [innerHeightRefMap] = useState(() => new RefMap<string, number>(scheduleInnerHeights))
-
-  useIsomorphicLayoutEffect(() => () => {
-    reportedHeightRef.current = undefined
-    setRef(innerHeightRefRef.current, null)
-  }, [])
+  const innerHeightRefMap = useMaxSize<string>(props.innerHeightRef)
 
   return createElement(
     tableMode ? 'tr' : 'div',

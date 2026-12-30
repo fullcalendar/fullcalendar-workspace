@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useViewContext } from '../../context/useViewContext'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { usePartEl } from '../../render-hook/useRenderHookEl'
 import { joinClassNames } from '../../util/html'
 import type { DateFormatter } from '../../datelib/formatting-interface'
 import type { PlainMs } from '../../datelib/marker'
@@ -35,12 +35,7 @@ export const ListDayHeader = memo(function ListDayHeader(props: ListDayHeaderPro
     ...dateMeta,
     view: viewApi,
   }
-  let renderHookEl = useRenderHookEl({
-    classGenerator: options.listDayHeaderClass,
-    didMount: options.listDayHeaderDidMount,
-    willUnmount: options.listDayHeaderWillUnmount,
-    renderProps,
-  })
+  let renderHookEl = usePartEl(options, 'listDayHeader', renderProps)
 
   return (
     <div

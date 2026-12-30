@@ -8,7 +8,7 @@ import { type ReactNode, memo, useMemo, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { createPortal } from 'react-dom'
 import { getDateMeta } from '../date-profile/date-meta'
-import { generateClassName } from '../render-hook/render-hook-types'
+import { generateClassName, renderText } from '../render-hook/render-hook-types'
 import { CustomContent } from '../render-hook/CustomContent'
 import { useViewContext } from '../context/useViewContext'
 import { useRenderHookEl } from '../render-hook/useRenderHookEl'
@@ -351,9 +351,4 @@ function updatePopoverPosition(popoverEl: HTMLElement, alignEl: HTMLElement, ali
 
     applyStyle(popoverEl, { top, left })
   }
-}
-
-// TODO: DRY
-function renderText(renderProps: DayHeaderInfo): ReactNode {
-  return renderProps.text
 }
