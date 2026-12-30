@@ -4,12 +4,19 @@ import { getEventEls } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 
 describe('timeline print', () => {
-  it.each(['timelineDay', 'resourceTimelineDay'])('uses the new scrollTime when navigating during print in %s', async (initialView) => {
+  it.each([
+    ['timelineDay', true],
+    ['timelineDay', false],
+    ['resourceTimelineDay', true],
+    ['resourceTimelineDay', false],
+  ])('navigates during print in %s with scrollTimeReset=%s', async (initialView, scrollTimeReset) => {
+    const slotMinWidth = 100
     const calendar = initCalendar({
       initialView,
       initialDate: '2024-01-03',
       slotDuration: '01:00',
-      slotMinWidth: 100,
+      slotMinWidth,
+      scrollTimeReset,
       scrollTime: '02:00',
       resources: [{ id: 'a', title: 'A' }],
       events: [
@@ -30,7 +37,9 @@ describe('timeline print', () => {
       })
       await waitForSettle()
 
-      expect(Math.abs(eventLeft() - firstLeft)).toBeLessThan(2)
+      // Without a reset the clip stays at 02:00 and the event moves four hours right.
+      const expectedShift = scrollTimeReset ? 0 : 4 * slotMinWidth
+      expect(Math.abs(eventLeft() - firstLeft - expectedShift)).toBeLessThan(2)
     } finally {
       calendar.trigger('_afterprint')
     }

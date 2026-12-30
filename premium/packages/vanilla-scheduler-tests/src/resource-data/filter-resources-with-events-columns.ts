@@ -43,6 +43,25 @@ describe('filterResourcesWithEvents per date', () => {
   ]
   const resourceA = [{ id: 'a', title: 'Resource A' }]
 
+  it.each(['resourceTimeGridDay', 'resourceDayGridDay'])('updates filtered columns after navigation in %s', async (initialView) => {
+    const calendar = initCalendar({
+      ...options,
+      initialView,
+      resources: resourcesAB,
+      events: [
+        { start: DAY_1 + 'T09:00:00', resourceId: 'a' },
+        { start: DAY_2 + 'T09:00:00', resourceId: 'b' },
+      ],
+    })
+    const columns = new ResourceColumnsModel(calendar.el)
+    await waitForSettle()
+    expect(columns.getResourceHeaderTitles()).toEqual(['Resource A'])
+
+    calendar.next()
+    await waitForSettle()
+    expect(columns.getResourceHeaderTitles()).toEqual(['Resource B'])
+  })
+
   function getTimeGridEventCount(calendar: Calendar): number {
     return new TimeGridModel(calendar.el).getEventEls().length
   }

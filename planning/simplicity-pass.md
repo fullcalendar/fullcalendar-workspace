@@ -31,6 +31,13 @@ hook fit the proposed signature. The exclusions recorded below stayed out of sco
 The FullGrid size checks passed. Neither DayGrid nor TimeGrid alone pulled in the syncer or
 virtualizer in either runtime.
 
+The final Opus 5.6 review found no production regressions. Follow-up tests cover filtered
+resource columns after navigation in both day-table views and Timeline print navigation
+with scroll resets disabled. The collapsed-range test now compares against the local
+formatter without weekday justification. All 66 formatter unit tests passed, as did 57
+browser tests on each runtime. Both test packages passed TypeScript checks. Remeasuring
+after these test changes reproduced the pass 4 sizes.
+
 To reproduce the combined entries, add `standard.join('+'), scheduler.join('+'),` to
 `combinations` in a temporary copy of [measure.mjs](FullGrid/measure.mjs). Run
 `node /path/to/copy.mjs /tmp/simplicity-sizes . --sizes-only` from the built workspace root.

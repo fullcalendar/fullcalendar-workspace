@@ -596,11 +596,12 @@ describe('NativeDateFormatter', () => {
     })
 
     it('preserves Intl order and source for a range collapsed to three parts', () => {
-      const fmt = new NativeDateFormatterNew({
-        weekday: 'long', day: 'numeric', omitCommas: true, weekdayJustify: 'start',
-      })
+      const options = { weekday: 'long', day: 'numeric', omitCommas: true } as const
+      const baseline = new NativeDateFormatterNew(options).formatRangeToParts(date, date, ctx)
+      const fmt = new NativeDateFormatterNew({ ...options, weekdayJustify: 'start' })
       const parts = fmt.formatRangeToParts(date, date, ctx)
-      expect(parts.map((part) => part.type)).toEqual(['day', 'literal', 'weekday'])
+      expect(parts).toHaveLength(3)
+      expect(parts).toEqual(baseline)
       expect(parts.every((part) => part.source === 'shared')).toBe(true)
     })
 
