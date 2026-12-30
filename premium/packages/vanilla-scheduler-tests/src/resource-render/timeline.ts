@@ -13,7 +13,7 @@ import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/mode
 import { getRectCenter, pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import {
-  getResourceAreaRows, getResourceCells, getResourceColumnHeaders, getResourceLane, getResourceLanes, getText,
+  getAriaCell, getResourceAreaRows, getResourceCells, getResourceColumnHeaders, getResourceLane, getResourceLanes, getText,
 } from '../lib/models/timeline-layout'
 
 /*
@@ -37,7 +37,7 @@ function getWidths(els: HTMLElement[]): number[] {
 describe('resource timeline resource area', () => {
   describe('width', () => {
     function getResourceAreaWidth(root: HTMLElement): number {
-      return queryParts(root, 'tableHeader')[0].getBoundingClientRect().width // the resource area's header
+      return queryPart(root, 'resourceHeaderRow')!.getBoundingClientRect().width
     }
 
     it('can be changed with resourceColumnsWidth after init', async () => {
@@ -376,7 +376,7 @@ describe('resource timeline resource area', () => {
       ],
     }
 
-    it('renders a table with cells when resources are flat', async () => {
+    it('renders a grid with gridcells when resources are flat', async () => {
       const calendar = initCalendar({
         ...options,
         resources: [
@@ -386,10 +386,10 @@ describe('resource timeline resource area', () => {
       })
       await waitForSettle()
 
-      expect(calendar.el.querySelector('[role=table]')).not.toBeNull()
-      expect(calendar.el.querySelector('[role=grid], [role=treegrid], [role=gridcell]')).toBeNull()
-      expect(getResourceLane(calendar.el, 'a').getAttribute('role')).toBe('cell')
-      expect(getResourceCells(calendar.el, 'a').map((el) => el.getAttribute('role'))).toEqual(['rowheader', 'cell'])
+      expect(calendar.el.querySelector('[role=grid]')).not.toBeNull()
+      expect(calendar.el.querySelector('[role=table], [role=treegrid], [role=cell]')).toBeNull()
+      expect(getAriaCell(getResourceLane(calendar.el, 'a')).getAttribute('role')).toBe('gridcell')
+      expect(getResourceCells(calendar.el, 'a').map((el) => getAriaCell(el).getAttribute('role'))).toEqual(['rowheader', 'gridcell'])
     })
 
     it.each([
@@ -409,8 +409,8 @@ describe('resource timeline resource area', () => {
 
       expect(calendar.el.querySelector('[role=treegrid]')).not.toBeNull()
       expect(calendar.el.querySelector('[role=table], [role=cell]')).toBeNull()
-      expect(getResourceLane(calendar.el, resourceId).getAttribute('role')).toBe('gridcell')
-      expect(getResourceCells(calendar.el, resourceId).map((el) => el.getAttribute('role'))).toEqual(['rowheader', 'gridcell'])
+      expect(getAriaCell(getResourceLane(calendar.el, resourceId)).getAttribute('role')).toBe('gridcell')
+      expect(getResourceCells(calendar.el, resourceId).map((el) => getAriaCell(el).getAttribute('role'))).toEqual(['rowheader', 'gridcell'])
     })
   })
 

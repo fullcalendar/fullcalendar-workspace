@@ -41,6 +41,17 @@ describe('dateClick in dayGrid', () => {
     expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-07')
   })
 
+  it('reports the clicked day in a scaled calendar', async () => {
+    const dateClick = vi.fn()
+    const calendar = initCalendar({ ...options, dateClick })
+    calendar.el.style.transform = 'scale(.8)'
+    await waitForSettle()
+
+    await new DayGridModel(calendar.el).clickDate('2014-05-30')
+
+    expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-30')
+  })
+
   it('fires when the click is on a background event', async () => {
     const dateClick = vi.fn()
     const calendar = initCalendar({

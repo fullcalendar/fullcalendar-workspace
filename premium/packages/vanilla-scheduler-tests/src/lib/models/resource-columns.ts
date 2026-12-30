@@ -32,16 +32,14 @@ export class ResourceColumnsModel {
   }
 
   /*
-  The header cells of each header row that carry a date or a resource. The axis cell and
-  week-number cell are left out, and so are rows with no such cells.
+  What each header row draws in its cells that have a date or a resource. The axis cell and
+  week-number cell are left out. The element around each has the cell's role.
   */
   getHeaderCellElsByRow(): HTMLElement[][] {
-    return Array.from(this.getHeaderEl().querySelectorAll<HTMLElement>('[role=row]'))
-      .map((rowEl) => (
-        Array.from(rowEl.querySelectorAll<HTMLElement>('[role=columnheader], [role=cell]')).filter((cellEl) => (
-          cellEl.hasAttribute('data-date') || cellEl.hasAttribute('data-resource-id')
-        ))
-      ))
+    return queryParts(this.getHeaderEl(), 'dayHeaderRow')
+      .map((rowEl) => Array.from(rowEl.querySelectorAll<HTMLElement>(
+        ':is([role=columnheader], [role=cell], [role=gridcell]) > :is([data-date], [data-resource-id])',
+      )))
       .filter((cellEls) => cellEls.length)
   }
 
@@ -49,7 +47,7 @@ export class ResourceColumnsModel {
     return this.getHeaderCellElsByRow().map((cellEls) => cellEls.map((cellEl) => ({
       date: cellEl.getAttribute('data-date'),
       resourceId: cellEl.getAttribute('data-resource-id'),
-      colSpan: Number(cellEl.getAttribute('aria-colspan') || 1),
+      colSpan: Number(cellEl.parentElement!.getAttribute('aria-colspan') || 1),
     })))
   }
 

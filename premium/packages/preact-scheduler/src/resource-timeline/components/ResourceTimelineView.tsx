@@ -3,14 +3,11 @@ import {
   memoize,
   greatestDurationDenominator,
   isArraysEqual,
-  ScrollerInterface,
-  useInitialScroll,
   useLatest,
   useMeasuredState,
   useNow,
   useReportedSize,
   useViewContext,
-  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { useMemo, useRef, useState } from 'react'
@@ -19,20 +16,23 @@ import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
 import { ResourceViewProps } from '../../resource/view-props'
 import { buildTimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { clampScrollX, computeSlotMinWidth, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../../timeline/timeline-positioning'
+import { computeSlotMinWidth, computeSlotWidth } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
+import { useTimelineScroll } from '../../timeline/useTimelineScroll'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '../col-positioning'
-import { EntityScroll, ResourceTimelineLayoutNormal } from './ResourceTimelineLayoutNormal'
-import { ResourceTimelineLayoutPrint } from './ResourceTimelineLayoutPrint'
-import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
+import { ResourceTimelineLayout } from './ResourceTimelineLayout'
 import { parseDimOption, processColOptions } from '../col-options'
-import { buildRows } from '../rows'
-import type { CssDimValue, Duration } from '@fullcalendar/preact/public-api'
+import type { CssDimValue } from '@fullcalendar/preact/public-api'
 import { ResourceExpander } from './spreadsheet/ResourceExpander'
 
 const MIN_RESOURCE_AREA_WIDTH = 30 // definitely bigger than scrollbars
 export const DEFAULT_RESOURCE_COLUMNS_WIDTH = '30%'
+
+interface ColWidthOverrides {
+  colsKey: string
+  configs: SiblingDimConfig[]
+}
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const ResourceTimelineView = createViewComponent(ResourceTimelineViewBody)
@@ -43,14 +43,12 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
   const { options } = context
   const { zone } = context.dateEnv
 
-  const [colWidthOverrides, setColWidthOverrides] = useState<SiblingDimConfig[] | undefined>(undefined)
+  const [colWidthOverrides, setColWidthOverrides] = useState<ColWidthOverrides | undefined>(undefined)
   const [spreadsheetClientWidth, handleSpreadsheetClientWidth] = useMeasuredState() // pixel-width of scroll inner area
   const [timeClientWidth, handleTimeClientWidth] = useMeasuredState()
   const [slotInnerWidth, handleSlotInnerWidth] = useMeasuredState()
   const [expanderWidth, setExpanderWidth] = useState<number | undefined>(undefined)
 
-  // kept here because print replaces the layout
-  const entityScrollRef = useRef<EntityScroll>({}) // updated in place by the layout
   const spreadsheetResizedWidthConfigRef = useRef<DimConfig | null>(null)
 
   /* date */
@@ -86,7 +84,17 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   /* spreadsheet col widths */
 
-  const spreadsheetColWidthConfigs = colWidthOverrides || initialColWidthConfigs
+  // dragged widths are only for the columns they were dragged among. a column without a field is told by
+  // its text and width. not by its functions, which can be new ones on every render
+  const colsKey = useMemo(
+    () => JSON.stringify(colSpecs.map(({ field, headerContent, width }, i) => [
+      field, i < groupColCnt, typeof headerContent === 'string' ? headerContent : undefined, width,
+    ])),
+    [colSpecs, groupColCnt],
+  )
+  const spreadsheetColWidthConfigs = colWidthOverrides?.colsKey === colsKey
+    ? colWidthOverrides.configs
+    : initialColWidthConfigs
   const [spreadsheetColWidths] = spreadsheetClientWidth != null
     ? pixelizeDimConfigs(spreadsheetColWidthConfigs, spreadsheetClientWidth)
     : [undefined]
@@ -107,21 +115,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     () => buildResourceHierarchy(resourceStore, orderSpecs, groupSpecs),
     [resourceStore, orderSpecs, groupSpecs],
   )
-  // print shows every row, collapsed ones too
-  const rowModel = useMemo(
-    () => buildRows(
-      resourceHierarchy,
-      groupColCnt,
-      props.resourceEntityExpansions,
-      options.resourcesInitiallyExpanded,
-      props.forPrint,
-    ),
-    [resourceHierarchy, groupColCnt, props.resourceEntityExpansions, options.resourcesInitiallyExpanded, props.forPrint],
-  )
-
   /* table positions */
 
-  const [timeCanvasWidth, slotWidth, slotLiquid] = useMemo(
+  const [, slotWidth, slotLiquid] = useMemo(
     () => computeSlotWidth(
       tDateProfile.slotCnt,
       tDateProfile.slotsPerLabel,
@@ -134,46 +130,13 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   /* time scroll */
 
-  // kept here because print replaces the layout. the layout records scrolls into it
-  const timeScrollerRef = useRef<ScrollerInterface | null>(null)
-  // with the estimated slot width until measured, as the layout's slot virtualizer. When the canvas fits
-  // without scrolling, scrollTo() is a no-op, so an uncapped target would make the virtualizer skip the
-  // leading slots (#8093)
-  const maxHScroll = timeClientWidth != null
-    ? Math.max(0, tDateProfile.slotCnt * (slotWidth ?? ESTIMATED_SLOT_WIDTH) - timeClientWidth)
-    : undefined
-  const timeScroll = useInitialScroll<Duration>({
-    scrollerRef: timeScrollerRef,
-    isEnabled: !props.forPrint,
-    createInitial: () => options.scrollTime,
-    resetKey: dateProfile,
-    isResetOnChange: options.scrollTimeReset,
-    project: (time) => ({
-      x: timeToScrollX(time, context.dateEnv, dateProfile, tDateProfile, slotWidth ?? ESTIMATED_SLOT_WIDTH),
-    }),
-    clamp: (coords) => ({ x: clampScrollX(coords.x, maxHScroll) }),
-    isUserScroll: (isDevice) => isDevice,
-    readPosition: (scroller) => ({ x: scroller.x }),
+  const timeScroll = useTimelineScroll({
+    dateProfile,
+    tDateProfile,
+    slotWidth: slotWidth ?? ESTIMATED_SLOT_WIDTH, // as the layout's slots
+    clientWidth: timeClientWidth,
+    forPrint: props.forPrint,
   })
-
-  // the grid hands out its scroller once it's measured, after this component's commit
-  const [handleTimeScroller] = useState(() => (scroller: ScrollerInterface | null) => {
-    timeScrollerRef.current = scroller
-    timeScroll.handleScroller()
-  })
-
-  useIsomorphicLayoutEffect(() => {
-    timeScroll.handleGeometry()
-  }, [dateProfile, slotWidth, timeCanvasWidth, maxHScroll])
-
-  const { emitter } = context
-  useIsomorphicLayoutEffect(() => {
-    emitter.on('_timeScrollRequest', timeScroll.scrollToLogical)
-
-    return () => {
-      emitter.off('_timeScrollRequest', timeScroll.scrollToLogical)
-    }
-  }, [emitter])
 
   /* event display */
 
@@ -201,11 +164,11 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
 
   /* handlers */
 
-  const latestRef = useLatest({ spreadsheetColWidthConfigs, spreadsheetColWidths, spreadsheetClientWidth })
+  const latestRef = useLatest({ colsKey, spreadsheetColWidthConfigs, spreadsheetColWidths, spreadsheetClientWidth })
   const [handlers] = useState(() => ({
     handleColResize(colIndex: number, newWidth: number) {
-      const { spreadsheetColWidthConfigs, spreadsheetColWidths, spreadsheetClientWidth } = latestRef.current
-      const newOverrides = resizeSiblingDimConfig(
+      const { colsKey, spreadsheetColWidthConfigs, spreadsheetColWidths, spreadsheetClientWidth } = latestRef.current
+      const configs = resizeSiblingDimConfig(
         spreadsheetColWidthConfigs,
         spreadsheetColWidths,
         spreadsheetClientWidth,
@@ -213,7 +176,9 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
         newWidth,
       )
 
-      setColWidthOverrides((prev) => (prev && isArraysEqual(prev, newOverrides)) ? prev : newOverrides)
+      setColWidthOverrides((prev) => (
+        prev?.colsKey === colsKey && isArraysEqual(prev.configs, configs) ? prev : { colsKey, configs }
+      ))
     },
   }))
   const handleExpanderEl = useReportedSize({
@@ -223,77 +188,55 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     },
   })
 
-  const baseProps: ResourceTimelineLayoutProps = {
-    className: props.className,
-    labelId: props.labelId,
-    labelStr: props.labelStr,
-    tDateProfile,
-    dateProfile,
-    rowModel,
-    nowDate,
-    nowMs,
-    todayRange,
-    colSpecs,
-    groupColCnt,
-    superHeaderRendering,
-    splitProps,
-    bgSlicedProps,
-    slotWidth,
-    timeCanvasWidth,
-    spreadsheetColWidths,
-    hasResourceBusinessHours,
-    indentWidth: expanderWidth,
-  }
-
-  // where the screen was scrolled to. a reset this render causes isn't applied until its effects
-  function computePrintTimeScrollX(): number {
-    const target = (options.scrollTimeReset && timeScroll.isResetPending(dateProfile))
-      ? { logical: options.scrollTime }
-      : timeScroll.getTarget()
-
-    return computeTimelineScrollX(
-      target,
-      context.dateEnv,
-      dateProfile,
-      tDateProfile,
-      slotWidth ?? ESTIMATED_SLOT_WIDTH,
-      maxHScroll,
-    ) ?? 0
-  }
-
   return (
     <>
-      {props.forPrint ? (
-        <ResourceTimelineLayoutPrint
-          {...baseProps}
-          spreadsheetWidthConfig={spreadsheetWidthConfig}
-          timeScrollX={computePrintTimeScrollX()}
-        />
-      ) : (
-        <ResourceTimelineLayoutNormal
-          maxHScroll={maxHScroll}
-          {...baseProps}
-          fallbackBusinessHours={fallbackBusinessHours}
-          slotLiquid={slotLiquid}
-          timeClientWidthRef={handleTimeClientWidth}
-          slotInnerWidthRef={handleSlotInnerWidth}
-          initialSpreadsheetWidthConfig={spreadsheetWidthConfig}
-          slotMinWidth={computeSlotMinWidth(tDateProfile.slotsPerLabel, options.slotMinWidth, slotInnerWidth)}
-          spreadsheetColWidthConfigs={spreadsheetColWidthConfigs}
-          timeScroll={timeScroll}
-          timeScrollerRef={handleTimeScroller}
-          entityScrollRef={entityScrollRef}
+      <ResourceTimelineLayout
+        className={props.className}
+        labelId={props.labelId}
+        labelStr={props.labelStr}
+        forPrint={props.forPrint}
 
-          // refs
-          spreadsheetResizedWidthConfigRef={spreadsheetResizedWidthConfigRef}
-          spreadsheetClientWidthRef={handleSpreadsheetClientWidth} // for pixel value
+        tDateProfile={tDateProfile}
+        dateProfile={dateProfile}
+        nowDate={nowDate}
+        nowMs={nowMs}
+        todayRange={todayRange}
 
-          // handlers
-          onColResize={handlers.handleColResize}
-        />
-      )}
+        // resources
+        resourceHierarchy={resourceHierarchy}
+        resourceEntityExpansions={props.resourceEntityExpansions}
+        colSpecs={colSpecs}
+        groupColCnt={groupColCnt}
+        superHeaderRendering={superHeaderRendering}
+
+        // events
+        splitProps={splitProps}
+        bgSlicedProps={bgSlicedProps}
+        fallbackBusinessHours={fallbackBusinessHours}
+
+        // resource area
+        spreadsheetWidthConfig={spreadsheetWidthConfig}
+        spreadsheetResizedWidthConfigRef={spreadsheetResizedWidthConfigRef}
+        spreadsheetColWidthConfigs={spreadsheetColWidthConfigs}
+        spreadsheetColWidths={spreadsheetColWidths}
+        indentWidth={expanderWidth}
+        onColResize={handlers.handleColResize}
+
+        // time area
+        slotWidth={slotWidth}
+        slotMinWidth={computeSlotMinWidth(tDateProfile.slotsPerLabel, options.slotMinWidth, slotInnerWidth)}
+        slotLiquid={slotLiquid}
+        printScrollX={props.forPrint ? timeScroll.getPrintX() : 0}
+
+        // measurements and scroll
+        spreadsheetClientWidthRef={handleSpreadsheetClientWidth} // for pixel value
+        timeClientWidthRef={handleTimeClientWidth}
+        slotInnerWidthRef={handleSlotInnerWidth}
+        onGrid={timeScroll.handleGrid}
+        onRange={timeScroll.handleRange}
+      />
       <ResourceExpander // for probing size
-        isExpanded
+        expanded
         elRef={handleExpanderEl}
         className={classNames.offscreen}
       />

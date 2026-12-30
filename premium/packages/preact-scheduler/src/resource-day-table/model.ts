@@ -178,7 +178,6 @@ function buildResourceCellRows(
           isMajor: col.isMajor,
           isDisabled,
           isInert: true,
-          attrs: { 'aria-disabled': true },
         }
       }
 
@@ -198,6 +197,7 @@ function buildResourceCellRows(
 function buildResourceCellFields(resource: Resource, date: PlainMs, context: CalendarContext) {
   return {
     key: resource.id + ':' + markerKey(date),
+    label: resource.title,
     renderProps: { resource: getResourceApi(context, resource) },
     attrs: { 'data-resource-id': resource.id },
     className: '',

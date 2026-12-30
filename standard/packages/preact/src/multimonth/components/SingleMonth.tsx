@@ -5,7 +5,6 @@ import { DateFormatter } from '../../datelib/formatting-interface'
 import { DayRange } from '../../datelib/date-range'
 import { joinDateTimeFormatParts } from '../../datelib/formatting-utils'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { RefMap } from '../../util/RefMap'
 import { Ruler } from '../../scrollgrid/Ruler'
 import { ViewProps } from '../../views/view-props'
 import classNames from '../../styles.module.css'
@@ -107,10 +106,10 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
       setTableHeaderHeight(height)
     },
   })
-  const [rowHeightRefMap] = useState(() => new RefMap<string, number>())
 
   const isTitleAndHeaderSticky = !forPrint && props.colCount === 1
   const isAspectRatio = !forPrint || props.hasLateralSiblings
+  const isGrid = forPrint && !props.hasLateralSiblings
 
   const { cellIsNarrow, cellIsMicro } = computeDayGridColumns(
     dayTableModel.cellRows[0].length,
@@ -164,8 +163,8 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
       style={{ width: props.width }}
     >
       <div
-        role='table'
-        aria-labelledby={titleId}
+        role={isGrid ? undefined : 'table'} // a grid is one itself
+        aria-labelledby={isGrid ? undefined : titleId}
         data-date={props.isoDateStr}
         ref={renderHookEl.ref}
         className={joinClassNames(
@@ -202,9 +201,12 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
             {joinDateTimeFormatParts(dateEnv.formatToParts(monthStartDate, props.titleFormat))}
           </div>
         </div>
-        {(forPrint && !props.hasLateralSiblings) ? (
+        {isGrid ? (
           <div className={generateClassName(options.tableClass, tableDisplayInfo)}>
             <DayGridLayoutGrid
+              labelId={titleId}
+              labelStr={undefined}
+              idSuffix={'-' + props.isoDateStr}
               dateProfile={props.dateProfile}
               todayRange={props.todayRange}
               cellRows={dayTableModel.cellRows}
@@ -256,11 +258,8 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
             >
               <DayGridHeaderRow
                 {...rowConfig}
-                role='row'
-                borderBottom={false}
                 cellIsNarrow={cellIsNarrow}
                 cellIsMicro={cellIsMicro}
-                rowLevel={0}
               />
               <div
                 className={generateClassName(options.dayHeaderDividerClass, {
@@ -306,7 +305,6 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
                 visibleWidth={gridWidth}
                 cellIsNarrow={cellIsNarrow}
                 cellIsMicro={cellIsMicro}
-                rowHeightRefMap={rowHeightRefMap}
               />
             </div>
           </div>

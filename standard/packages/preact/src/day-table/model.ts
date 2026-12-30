@@ -26,6 +26,7 @@ export interface DayCol {
   attrs?: Dictionary
   className?: string
   dateSpanProps?: Dictionary
+  label?: string
 }
 
 export interface DayColSlotRange {

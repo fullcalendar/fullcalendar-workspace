@@ -1,10 +1,8 @@
-import { afterSize } from '../../layout/resize-observer'
 import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { RefMap } from '../../util/RefMap'
-import { ScrollerInterface } from '../../scrollgrid/scroller-types'
+import { type GridScroller } from '../../scrollgrid/grid-scroller'
 import { ViewContainer } from '../../views/ViewContainer'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { joinClassNames } from '../../util/html'
@@ -16,7 +14,7 @@ import { useDayScroller } from '../../scrollgrid/useDayScroller'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import { memo, useRef, useState } from 'react'
 import { DayGridLayoutGrid } from './DayGridLayoutGrid'
-import { computeTopFromDate } from '../../day-table/grid-positions'
+import { computeRowFromDate } from '../../day-table/grid-positions'
 import { RowConfig } from '../../day-table/header-tier'
 import classNames from '../../styles.module.css'
 import { computeViewBorderless } from '../../views/view-borderless'
@@ -55,13 +53,6 @@ export const DayGridLayout = memo(function DayGridLayout(props: DayGridLayoutPro
   return (
     <ViewContainer
       viewSpec={context.viewSpec}
-      attrs={{
-        role: 'table',
-        'aria-rowcount': props.headerTiers.length + props.cellRows.length,
-        'aria-colcount': props.cellRows[0].length,
-        'aria-labelledby': props.labelId,
-        'aria-label': props.labelStr,
-      }}
       className={joinClassNames(
         props.className,
         !props.forPrint && classNames.flexCol,
@@ -88,9 +79,8 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
 
   assertDayMinWidth(options, pluginHooks)
 
-  const scrollerRef = useRef<ScrollerInterface | null>(null) // the body scroller
+  const scrollerRef = useRef<GridScroller | null>(null) // the body scroller
   const [dayScrollerRef, handleDayScroller] = useDayScroller(props.dateProfile, options.scrollTimeReset)
-  const rowHeightRefMapRef = useRef<RefMap<string, number>>(null)
   const scroll = useInitialScroll({
     scrollerRef,
     resetXScrollerRef: dayScrollerRef,
@@ -99,31 +89,22 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
     resetKey: props.dateProfile,
     isResetOnChange: options.scrollTimeReset,
     project(scrollDate) {
-      let scrollTop = computeTopFromDate(scrollDate, props.cellRows, rowHeightRefMapRef.current.current)
-
-      if (scrollTop != null) {
-        if (scrollTop) {
-          scrollTop++ // clear top border
-        }
-        return { y: scrollTop }
-      }
+      const row = computeRowFromDate(scrollDate, props.cellRows)
+      return { row: String(row), offset: row ? -1 : 0 } // clear top border
     },
     isUserScroll: (isDevice) => isDevice,
-    readPosition: (scroller) => ({ y: scroller.y }), // the days have their own scroller
+    readPosition: () => scrollerRef.current.getRow(), // the days have their own scroller
   })
   // the grid hands out its scroller once it's measured, after this component's commit
-  const [handleBodyScroller] = useState(() => (scroller: ScrollerInterface | null) => {
+  const [handleBodyScroller] = useState(() => (scroller: GridScroller | null) => {
     scrollerRef.current = scroller
     scroll.handleScroller()
   })
-  rowHeightRefMapRef.current ??= new RefMap<string, number>(() => {
-    // after the commit that uses the heights, when the scroller has its new range, but before the paint
-    afterSize(() => queueMicrotask(scroll.handleGeometry))
-  })
-  const rowHeightRefMap = rowHeightRefMapRef.current
 
   return (
     <DayGridLayoutGrid
+      labelId={props.labelId}
+      labelStr={props.labelStr}
       dateProfile={props.dateProfile}
       todayRange={props.todayRange}
       cellRows={props.cellRows}
@@ -148,8 +129,6 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
       // refs
       scrollerRef={handleBodyScroller}
       dayScrollerRef={handleDayScroller}
-      onScrollRange={scroll.handleRange}
-      rowHeightRefMap={rowHeightRefMap}
     />
   )
 }

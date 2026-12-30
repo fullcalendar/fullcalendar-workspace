@@ -11,6 +11,9 @@ export interface TimelineNowIndicatorArrowProps {
 
   // dimensions
   slotWidth: number | undefined
+
+  // virtualization (optional)
+  clipStart?: number
 }
 
 /*
@@ -18,15 +21,18 @@ TODO: DRY with other NowIndicator components
 */
 export const TimelineNowIndicatorArrow = memo(function TimelineNowIndicatorArrow(props: TimelineNowIndicatorArrowProps) {
   const dateEnv = useDateEnv()
+  const clipStart = props.clipStart ?? 0
   const nowDate = dateEnv.zone.toPlain(props.nowMs)
 
   const xStyle: { insetInlineStart?: number } =
     props.slotWidth == null
       ? {}
       : {
-        insetInlineStart: props.tDateProfile.isTimeScale
-            ? msToCoord(props.nowMs, props.tDateProfile, props.slotWidth)
-          : dateToCoord(nowDate, dateEnv, props.tDateProfile, props.slotWidth),
+          insetInlineStart: (
+            props.tDateProfile.isTimeScale
+              ? msToCoord(props.nowMs, props.tDateProfile, props.slotWidth)
+              : dateToCoord(nowDate, dateEnv, props.tDateProfile, props.slotWidth)
+          ) - clipStart,
         }
 
   return (

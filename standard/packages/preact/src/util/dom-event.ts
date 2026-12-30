@@ -99,7 +99,8 @@ export function createAriaKeyboardAttrs(handler: ((ev: UIEvent) => void)) {
   return {
     tabIndex: 0,
     onKeyDown(ev: KeyboardEvent) {
-      if (ev.key === 'Enter' || ev.key === ' ') {
+      // not for a control inside, like an <input> in an event's custom content
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === ev.currentTarget) {
         handler(ev)
         ev.preventDefault() // if space, don't scroll down page
       }

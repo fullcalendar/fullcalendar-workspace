@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createCalendarElement, initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { wheelScroll } from '@fullcalendar-tests/standard/src/lib/user-scroll'
+import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
+import { getVerticalScroller } from '@fullcalendar-tests/standard/src/lib/models/slots'
 import { getTimeScroller } from '../lib/models/timeline-layout'
 
 /*
@@ -18,6 +20,32 @@ describe('timeline scroll position across print', () => {
       initialView: 'resourceTimelineDay',
       resources: [{ id: 'a', title: 'Resource A' }],
     })
+  })
+
+  // every row is on paper, so nothing scrolls there
+  it.each([false, true])('keeps the resources in view (virtualization: %s)', async (virtualization) => {
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineDay',
+      initialDate: '2024-01-03',
+      height: 400,
+      virtualization,
+      resources: Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, title: `Resource ${i}` })),
+    })
+    await waitForSettle()
+    await wheelScroll(getVerticalScroller(queryPart(calendar.el, 'resourceLane')!), 700)
+    const getLaneTop = () => {
+      const el = queryParts(calendar.el, 'resourceLane').find((el) => el.getAttribute('data-resource-id') === 'r26')!
+      return el.getBoundingClientRect().top - calendar.el.getBoundingClientRect().top
+    }
+    const top = getLaneTop()
+    expect(top).toBeGreaterThan(0)
+    expect(top).toBeLessThan(400)
+
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+    expect(Math.abs(getLaneTop() - top)).toBeLessThan(1)
   })
 
   async function testScrollAcrossPrint(calendarOptions: object) {

@@ -1,7 +1,8 @@
 /* eslint-disable */
 // Generated from FullGrid by vendor-react.mjs. Edit it there.
 import { distribute, isFit, type Axis } from './core'
-import { Registry, type Channel, type Section } from './browser'
+import { Registry, type Channel, type Section, type Source } from './browser'
+import { Keeper, type Align } from './keeper'
 import { flushSizes } from '../layout/resize-observer'
 import { Meter, cellGroup } from './measure'
 import {
@@ -15,6 +16,7 @@ import {
   type ColumnSpec,
   type Geometry,
   type PaneSpec,
+  type Track,
 } from './model'
 
 export interface Place {
@@ -25,13 +27,37 @@ export interface Place {
 export interface GridHandle {
   root: HTMLElement
   position: (place: Place) => number
-  // A pane moves to `x` and a section to `y`, both from the logical start.
-  scrollTo: (to: Place & { x?: number; y?: number }) => void
+  // A pane moves to `x` and a section to `y`, both from the logical start. Or name
+  // a column or row, and it stays there while sizes settle, until something else
+  // moves. False if there is no such place.
+  scrollTo: (to: Place & Target) => boolean
+  // The row at a distance from the top of a section's first row, such as under a pointer.
+  rowAt: (place: Place, y: number) => { row: string; index: number } | undefined
+  // The elements that scroll now, for code that has to scroll them near an edge.
+  scrollports: () => HTMLElement[]
+  // The row at the top of a section, to go back to with `scrollTo`.
+  firstRow: (place: Place) => { row: string; offset: number } | undefined
+  // Where the rows of a section or the columns of a pane are now, such as for a
+  // pointer's distance to the start of a canvas.
+  axis: (place: Place) => Axis | undefined
   onScroll: (listener: (event: ScrollEvent) => void) => () => void
+  // Once, after someone scrolled or a call moved it, but not for the grid's own changes.
+  onScrollEnd: (listener: (event: ScrollEvent) => void) => () => void
+}
+export interface Target {
+  x?: number
+  y?: number
+  row?: string | number
+  column?: string
+  align?: Align
+  // How far a row or column that goes to the start stays from it.
+  offset?: number
 }
 export interface ScrollEvent extends Place {
   position: number
-  // The grid moved because its content or viewport changed size. Nobody scrolled.
+  // Native movement doesn't have to be a person's. The browser also follows the
+  // focus. With `layout`, content or viewport changed size and nobody scrolled.
+  source: Source
   resized: boolean
 }
 
@@ -57,8 +83,12 @@ export class Controller {
   private widths = new Map<string, Axis>()
   private ruler?: HTMLElement
   private gauge?: HTMLElement
+  private waiting?: () => void
+  // Where the rows were before they went on paper. Those are other elements.
+  private left = new Map<string, { row: string; offset: number }>()
   private bars?: { gutter: number; horizontal: number }
-  private listeners = new Set<(event: ScrollEvent) => void>()
+  private listeners = { move: new Set<(event: ScrollEvent) => void>(), rest: new Set<(event: ScrollEvent) => void>() }
+  private columns = new Map<Channel, { keeper: Keeper; track: Track<any>; keys: { list: string[]; byKey: Map<string, number> } }>()
   constructor(
     private publish: (geometry: Geometry, paper: boolean) => void,
     redraw: () => void,
@@ -77,31 +107,114 @@ export class Controller {
       section === undefined
         ? this.channels[this.panes.findIndex((p) => p.id === pane)]
         : this.registry.ordered.find((s) => s.id === section)?.channel
+    const sectionOf = (id: string | undefined) => this.registry.ordered.find((s) => s.id === id)
+    const subscribe = (kind: 'move' | 'rest') => (listener: (event: ScrollEvent) => void) => {
+      this.listeners[kind].add(listener)
+      return () => void this.listeners[kind].delete(listener)
+    }
     return {
       root,
       position: (place) => find(place)?.position ?? 0,
-      scrollTo: ({ pane, section, x, y }) => {
-        if (x !== undefined) find({ pane })?.move(x)
-        if (y !== undefined) find({ section: section ?? '' })?.move(y)
+      scrollTo: ({ pane, section, x, y, row, column, align = 'start', offset }) => {
+        const [across, down] = [pane === undefined ? undefined : find({ pane }), sectionOf(section)]
+        let found = (across || down) !== undefined
+        if (x !== undefined) across?.move(x)
+        if (y !== undefined) down?.channel.move(y)
+        if (column !== undefined) {
+          const { keeper, track } = (across && this.columns.get(across)) ?? {}
+          found = !!keeper?.aim(column, align, track!.width - track!.filler, offset)
+        }
+        if (row !== undefined) found = !!down?.aim(String(row), align, offset) && found
+        return found
       },
-      onScroll: (listener) => {
-        this.listeners.add(listener)
-        return () => void this.listeners.delete(listener)
+      firstRow: ({ section }) => sectionOf(section)?.first(),
+      rowAt: ({ section }, y) => sectionOf(section)?.at(y),
+      scrollports: () => [...new Set([...this.channels, ...this.registry.ordered.map((s) => s.channel)].filter((c) => c.limit > 0).flatMap((c) => c.elements))],
+      axis: ({ pane, section }) => {
+        const channel = section === undefined && find({ pane })
+        return channel ? this.columns.get(channel)?.track.x : sectionOf(section)?.axis()
       },
+      onScroll: subscribe('move'),
+      onScrollEnd: subscribe('rest'),
     }
   }
-  private emit(event: ScrollEvent) {
-    for (const listener of this.listeners) listener(event)
+  // Sections can commit after the grid, and measure once more after print. Wait
+  // until each of them knows its rows and limits.
+  whenReady(root: HTMLElement, tell: (grid: GridHandle | null) => void) {
+    let told = false
+    const wait = () => {
+      const { ordered } = this.registry
+      if (this.waiting !== wait || !this.geometry.ready || !ordered.length || !ordered.every((s) => s.placed())) return
+      this.waiting = undefined
+      told = true
+      tell(this.handle(root))
+    }
+    this.waiting = wait
+    this.arrive()
+    return () => {
+      if (this.waiting === wait) this.waiting = undefined
+      if (told) tell(null)
+    }
+  }
+  // A section placed its rows. Others can follow in the same commit.
+  arrive() {
+    if (this.waiting || this.left.size)
+      queueMicrotask(() => {
+        // Anything the consumer asks for once it's ready comes after this.
+        if (!this.paper) for (const s of this.registry.ordered) this.comeBack(s)
+        this.waiting?.()
+      })
+  }
+  private comeBack(section: Section) {
+    const { left } = this
+    const at = left.get(section.id)
+    if (!at || !section.placed()) return
+    left.delete(section.id)
+    section.aim(at.row, 'start', at.offset)
+  }
+  private listen(channel: Channel, place: Place) {
+    const tell = (kind: 'move' | 'rest') => (position: number, source: Source) => {
+      // Rows that nobody has seen yet can get a better estimate now.
+      if (kind === 'rest' && place.section !== undefined) this.meter.request()
+      for (const listener of this.listeners[kind]) listener({ ...place, position, source, resized: source === 'layout' })
+    }
+    channel.moved = tell('move')
+    channel.rested = tell('rest')
+  }
+  // The panes have new columns or room. Keep the ones someone asked for.
+  slide(tracks: readonly Omit<Track<PaneSpec<ColumnSpec<any>>>, 'range'>[]) {
+    for (const channel of this.columns.keys()) if (!tracks.some((t) => t.channel === channel)) this.columns.delete(channel)
+    for (const track of tracks) {
+      const { channel, x, width, filler, pane } = track
+      const old = this.columns.get(channel)
+      const list = pane.columns.map((c) => c.id)
+      const keys = old && old.keys.list.join('\0') === list.join('\0') ? old.keys : { list, byKey: new Map(list.map((k, i) => [k, i])) }
+      const keeper = old?.keeper ?? new Keeper(channel, true)
+      const spot = keeper.spot(x, keys, width - filler, (key) => key)
+      channel.resize(x.total + filler - width, spot.position)
+      keeper.settle(x, keys, width - filler, true, spot)
+      this.columns.set(channel, { keeper, track: track as Track<any>, keys })
+    }
   }
   configure(panes: readonly PaneSpec<ColumnSpec<any>>[], channels: Channel[], fill: boolean, sticky: boolean) {
     if (panes === this.panes && channels === this.channels && fill === this.fill && sticky === this.sticky) return
     Object.assign(this, { panes, channels, fill, sticky })
-    channels.forEach((c, i) => (c.moved = (position, resized) => this.emit({ pane: panes[i]?.id, position, resized })))
+    channels.forEach((c, i) => this.listen(c, { pane: panes[i]?.id }))
     this.meter.request()
   }
   add(section: Section) {
-    section.channel.moved = (position, resized) => this.emit({ section: section.id, position, resized })
-    return this.registry.add(section)
+    const { id } = section
+    this.listen(section.channel, { section: id })
+    const remove = this.registry.add(section)
+    return () => {
+      const at = section.channel.position > 0 && section.first()
+      if (at) {
+        this.left.set(id, at)
+        // By then it's known whether it left for paper.
+        queueMicrotask(() => this.paper || this.left.delete(id))
+      }
+      remove()
+    }
   }
   // A section reports its own changes. Results of the last solve are no news.
   check(section: Section) {
@@ -172,7 +285,7 @@ export class Controller {
     // Sections can sit inside the consumer's own wrappers.
     let last = end?.classList.contains('fg-rails') ? end.previousElementSibling : end
     while (last?.lastElementChild && !last.matches('.fg-section')) last = last.lastElementChild
-    const lastId = last?.matches('.fg-body:not(.fg-flow)') ? last.getAttribute('data-section') : undefined
+    const lastId = last?.matches('.fg-body:not(.fg-flow), .fg-body.fg-stack') ? last.getAttribute('data-section') : undefined
 
     // Arithmetic only from here.
     const axes = new Map(sections.map((s) => [s.id, s.natural()]))
@@ -193,7 +306,7 @@ export class Controller {
     for (let rail = 0, pass = 0; pass < 4; pass++) {
       if (fill) next.heights = share(sections, axes, available - rail, this.geometry.heights)
       const scrolls = (s: Section) => {
-        const natural = axes.get(s.id)!.total
+        const natural = axes.get(s.id)!.need
         return exceeds(limitOf(s.height, natural, fill, next.heights[s.id]), natural)
       }
       const before = next.bounded
@@ -231,7 +344,7 @@ export class Controller {
       for (const el of sections)
         height -=
           parseFloat((el as HTMLElement).style.height) ||
-          meter.group((el as HTMLElement).dataset.section!, 'flow').get('')?.height ||
+          (!(el as HTMLElement).style.flex && sum(Array.from(meter.group((el as HTMLElement).dataset.section!, 'flow').values(), (box) => box.height))) ||
           el.clientHeight
     }
     return height
@@ -248,7 +361,7 @@ export class Controller {
         let line = 0
         for (const s of sections) {
           for (const [key, box] of this.meter.group(s.id, cellGroup(pane.id, column.id)))
-            if (s.owns(key, column)) label = Math.max(label, box.width)
+            if (s.owns(key, column, pane.id)) label = Math.max(label, box.width)
           if (divided) line = Math.max(line, s.line(pane.id, column))
         }
         // Engines store sizes in 1/64 pixel. Never round a label's own box down.
@@ -262,7 +375,7 @@ export class Controller {
 // each time. Keep the last height unless it really changed.
 function share(sections: Section[], axes: Map<string, Axis>, available: number, last: Geometry['heights']) {
   const growing = sections.filter((s) => typeof s.height === 'object')
-  const taken = sections.filter((s) => typeof s.height !== 'object').map((s) => (s.height as number) ?? axes.get(s.id)!.total)
+  const taken = sections.filter((s) => typeof s.height !== 'object').map((s) => (s.height as number) ?? axes.get(s.id)!.need)
   const heights = distribute(
     growing.map(({ height }) => height as object),
     available - sum(taken),

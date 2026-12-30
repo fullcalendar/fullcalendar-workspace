@@ -7,6 +7,7 @@ import {
   setRef,
   SlicedEventInteraction,
   MeasuredHeightHarness,
+  type GridRowLane,
   type Slice,
   getSliceKey,
   useAfterSize,
@@ -23,7 +24,9 @@ import { TimelineLaneMoreLink } from './TimelineLaneMoreLink'
 import {
   buildTimelineSegPlacements,
   buildTimelineSegSources,
+  buildTimelineSegStops,
   type TimelineSegMoreLink,
+  type TimelineSegStop,
   type TimelineSourceSeg,
 } from '../seg-placement-adapter'
 import { resolveTimelineEventProjectionSizing } from '../slot-estimate'
@@ -52,6 +55,7 @@ export interface TimelineFgProps {
   // virtualization (optional)
   clipStart?: number
   clipEnd?: number
+  reportItems?: GridRowLane<any>['reportItems'] // for arrow keys to go to the events outside the clip
 
   // ref
   heightRef?: Ref<number>
@@ -88,6 +92,38 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
     props.slotWidth,
     options.eventMinWidth,
   )
+
+  const { reportItems } = props
+  const isVirtual = Boolean(reportItems)
+  const [heldKey, setHeldKey] = useState<string | undefined>(undefined) // the event or more-link with the focus
+
+  const stops = useMemo(
+    () => isVirtual
+      ? buildTimelineSegStops(
+        buildTimelineSegSources(
+          fgSegs,
+          projectionSizing.eventMinWidth,
+          dateEnv,
+          tDateProfile,
+          projectionSizing.slotWidth,
+        ),
+        options.eventOrderStrict,
+        options.eventMaxStack,
+      )
+      : undefined,
+    [
+      isVirtual, fgSegs, projectionSizing.eventMinWidth, dateEnv, tDateProfile, projectionSizing.slotWidth,
+      options.eventOrderStrict, options.eventMaxStack,
+    ],
+  )
+
+  useIsomorphicLayoutEffect(() => {
+    if (reportItems && stops) {
+      reportItems(stops)
+      return () => reportItems(null)
+    }
+  }, [reportItems, stops])
+
   let sourceSegs = useMemo(
     () => buildTimelineSegSources(
       fgSegs,
@@ -97,10 +133,11 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
       projectionSizing.slotWidth,
       props.clipStart,
       props.clipEnd,
+      heldKey,
     ),
     [
       fgSegs, projectionSizing.eventMinWidth, dateEnv, tDateProfile, projectionSizing.slotWidth,
-      props.clipStart, props.clipEnd,
+      props.clipStart, props.clipEnd, heldKey,
     ],
   )
   let placementResult = buildTimelineSegPlacements(
@@ -154,6 +191,12 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
       style={{
         height: placementResult.contentHeight,
       }}
+      {...(isVirtual && {
+        onFocusCapture: (ev: { target: EventTarget }) => setHeldKey(
+          (ev.target as HTMLElement).closest<HTMLElement>('[data-fg-item]')?.dataset.fgItem,
+        ),
+        onBlurCapture: () => setHeldKey(undefined),
+      })}
     >
       {renderEventSlices(
         props,
@@ -163,7 +206,7 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
         dateEnv,
       )}
       {renderMirrorSegs(props, options.eventMinWidth, dateEnv, mirrorSegs, placementResult.sliceCoords)}
-      {renderMoreLinks(props, placementResult.moreLinks, moreLinkHeightRefMap)}
+      {renderMoreLinks(props, placementResult.moreLinks, moreLinkHeightRefMap, stops)}
     </div>
   )
 })
@@ -192,7 +235,7 @@ function renderEventSlices(
         return (
           <MeasuredHeightHarness
             key={key}
-            attrs={{ role: 'listitem' }}
+            attrs={{ role: 'listitem', 'data-fg-item': props.reportItems && seg.key }}
             className={joinClassNames(
               classNames.abs,
               isSelected ? classNames.z1000 : classNames.z1,
@@ -288,13 +331,19 @@ function renderMoreLinks(
   props: TimelineFgProps,
   moreLinks: TimelineSegMoreLink[],
   moreLinkHeightRefMap: RefMap<string, number>,
+  stops: TimelineSegStop[] | undefined,
 ) {
+  // the clip can leave out some of the events behind it, which changes its key
+  const getStopKey = ({ segs }: TimelineSegMoreLink) => stops?.find(({ hiddenKeys }) => (
+    hiddenKeys?.includes(segs[0].eventRange.instance.instanceId)
+  ))?.key
+
   return (
     <>
       {moreLinks.map((moreLink) => (
         <MeasuredHeightHarness
           key={moreLink.key}
-          attrs={{ role: 'listitem' }}
+          attrs={{ role: 'listitem', 'data-fg-item': getStopKey(moreLink) }}
           className={classNames.abs}
           style={{
             top: moreLink.top,

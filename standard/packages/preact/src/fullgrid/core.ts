@@ -42,12 +42,15 @@ export function distribute(sizes: (Size | undefined)[], extent: number, fits: (n
 // Coordinates are logical pixels measured from the start of the full track.
 export class Axis {
   private edges: number[]
-  constructor(sizes: number[]) {
+  // The room it takes before it grows. Rows that the browser stretched can shrink.
+  readonly need: number
+  constructor(sizes: number[], need?: number) {
     this.edges = [0]
     for (const n of sizes) {
       if (!(n > 0 && Number.isFinite(n))) throw Error('Expected positive track sizes')
       this.edges.push(this.total + n)
     }
+    this.need = need ?? this.total
   }
   get count() {
     return this.edges.length - 1
@@ -79,7 +82,7 @@ export class Axis {
     }
   }
   same(other: Axis) {
-    return this.count === other.count && this.edges.every((n, i) => Math.abs(n - other.edges[i]) < 0.01)
+    return this.count === other.count && Math.abs(this.need - other.need) < 0.01 && this.edges.every((n, i) => Math.abs(n - other.edges[i]) < 0.01)
   }
   reveal(i: number, scroll: number, size: number) {
     return Math.min(this.edge(i), Math.max(scroll, this.edge(i + 1) - size))
@@ -93,12 +96,12 @@ export function indices(range: Range, extra = -1) {
   return list
 }
 
-export function runs<T>(rows: readonly T[], merge: (row: T) => unknown) {
+export function runs<T>(rows: readonly T[], merge: (row: T, index: number) => unknown) {
   const start: number[] = [],
     span: number[] = []
   let last: unknown
   rows.forEach((row, i) => {
-    const key = merge(row)
+    const key = merge(row, i)
     const first = i && key !== undefined && key === last ? start[i - 1] : i
     start.push(first)
     span[first] = i - first + 1

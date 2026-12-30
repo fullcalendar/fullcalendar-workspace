@@ -1,9 +1,9 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
+  computeScale,
   computeViewBorderless,
   DateProfile,
   DayRange,
-  createGridScroller,
   generateClassName,
   getFooterScrollbarSticky,
   getIsHeightAuto,
@@ -11,8 +11,6 @@ import {
   Grid,
   Hit,
   PlainMs,
-  RefMap,
-  ScrollerInterface,
   setRef,
   SlicedProps,
   ViewContainer,
@@ -20,18 +18,18 @@ import {
   useHitTarget,
   useReportedSize,
   useViewContext,
-  useAfterSize,
   type GridHandle,
-  type GridPane,
+  type GridColumnGroup,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useMemo, useRef, useState, type Ref, type ReactNode } from 'react'
+import { memo, useMemo, useRef, type Ref, type ReactNode } from 'react'
 import { isNowInTimelineRange, TimelineDateProfile } from '../timeline-date-profile'
 import { TimelineRange } from '../TimelineLaneSlicer'
+import { useTimelineHeader } from '../useTimelineHeader'
 import { computeTimelineHitData } from '../timeline-positioning'
+import { buildSlotColumns } from '../slot-columns'
 import { TimelineBg } from './TimelineBg'
 import { TimelineFg } from './TimelineFg'
-import { TimelineHeaderRow } from './TimelineHeaderRow'
 import { TimelineNowIndicatorArrow } from './TimelineNowIndicatorArrow'
 import { TimelineNowIndicatorLine } from './TimelineNowIndicatorLine'
 import { TimelinePrintFg } from './TimelinePrintFg'
@@ -54,51 +52,39 @@ export interface TimelineLayoutProps {
   slotMinWidth: number | undefined // undefined until the labels are measured
   clientWidthRef: Ref<number>
   slotInnerWidthRef: Ref<number>
-  timeScrollerRef: Ref<ScrollerInterface | null> // the time pane's, for the view's scroll
+  onGrid: (grid: GridHandle | null) => void // for the view's scroll
 }
 
 /*
-The Timeline layout, on FullGrid: one pane, with a header row and one body row.
-In print, the events are in bands that a page can break between, in front of slots that continue behind
-all pages
+The Timeline layout, on FullGrid: one pane, whose columns are the slots. The header's cells span them,
+and the body has one row, a lane for the events in front of the slots. In print, the events are in bands
+that a page can break between, in front of slots that continue behind all pages
 */
 export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayoutProps) {
   const context = useViewContext()
   const { options } = context
   const bodyElRef = useRef<HTMLDivElement | null>(null)
 
-  // the innermost header row's slot label width
-  const scheduleSlotInnerWidth = useAfterSize(() => {
-    const headerSlotInnerWidth = headerRowInnerWidthMap.current.get(props.tDateProfile.cellRows.length - 1)
-
-    if (headerSlotInnerWidth != null) {
-      setRef(props.slotInnerWidthRef, headerSlotInnerWidth)
-    }
-  })
-  const [headerRowInnerWidthMap] = useState(() => new RefMap<number, number>(scheduleSlotInnerWidth))
-
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const { tDateProfile, nowDate, todayRange, slicedProps, slotWidth, slotMinWidth, forPrint } = props
-  const { cellRows, slotCnt } = tDateProfile
   const verticalScrolling = !forPrint && !getIsHeightAuto(options)
   const tableHeaderSticky = !forPrint && getTableHeaderSticky(options)
 
   const printCanvasWidth = forPrint ? props.printCanvasWidth : undefined
 
-  // one column, because the slots draw themselves
-  const panes = useMemo((): GridPane<any>[] => [{
+  const columnGroups = useMemo((): GridColumnGroup<any>[] => [{
     id: 'time',
-    columns: [{ id: 'slots', width: printCanvasWidth ?? { min: (slotMinWidth || 0) * slotCnt, grow: 1 } }],
+    columns: buildSlotColumns(tDateProfile, slotMinWidth, printCanvasWidth),
     printStart: props.printScrollX,
-  }], [slotMinWidth, slotCnt, printCanvasWidth, props.printScrollX])
+  }], [tDateProfile, slotMinWidth, printCanvasWidth, props.printScrollX])
 
-  const [handleReady] = useState(() => {
-    const scroller = createGridScroller({ pane: 'time' })
-
-    return (grid: GridHandle | null) => {
-      scroller.attach(grid)
-      setRef(props.timeScrollerRef, grid && scroller)
-    }
+  const headerTiers = useTimelineHeader({
+    dateProfile: props.dateProfile,
+    tDateProfile,
+    nowDate,
+    nowMs: props.nowMs,
+    todayRange,
+    slotInnerWidthRef: forPrint ? undefined : props.slotInnerWidthRef,
   })
 
   // Hits
@@ -107,10 +93,11 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
   useHitTarget(bodyElRef, {
     queryHit(isRtl, positionLeft, positionTop, elWidth, elHeight): Hit | null {
       if (props.slotWidth) {
+        const scale = computeScale(bodyElRef.current, elWidth, elHeight)
         const hitData = computeTimelineHitData(
           positionLeft,
           elWidth,
-          props.slotWidth,
+          props.slotWidth * scale.x,
           isRtl,
           props.tDateProfile,
           context.dateEnv,
@@ -142,27 +129,27 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
     slotWidth != null &&
     isNowInTimelineRange(nowDate, props.dateProfile, tDateProfile)
 
-  const slots = (
-    <>
-      <TimelineSlats
-        dateProfile={props.dateProfile}
-        tDateProfile={tDateProfile}
-        nowDate={nowDate}
-        nowMs={props.nowMs}
-        todayRange={todayRange}
-        slotWidth={slotWidth}
-      />
-      <TimelineBg
-        tDateProfile={tDateProfile}
-        nowMs={props.nowMs}
-        todayRange={todayRange}
-        bgEventSegs={slicedProps.bgEventSegs}
-        businessHourSegs={slicedProps.businessHourSegs}
-        dateSelectionSegs={forPrint ? null : slicedProps.dateSelectionSegs}
-        eventResizeSegs={(!forPrint && slicedProps.eventResize) ? slicedProps.eventResize.segs : null}
-        slotWidth={slotWidth}
-      />
-    </>
+  const slats = () => (
+    <TimelineSlats
+      dateProfile={props.dateProfile}
+      tDateProfile={tDateProfile}
+      nowDate={nowDate}
+      nowMs={props.nowMs}
+      todayRange={todayRange}
+      slotWidth={slotWidth}
+    />
+  )
+  const bg = (
+    <TimelineBg
+      tDateProfile={tDateProfile}
+      nowMs={props.nowMs}
+      todayRange={todayRange}
+      bgEventSegs={slicedProps.bgEventSegs}
+      businessHourSegs={slicedProps.businessHourSegs}
+      dateSelectionSegs={forPrint ? null : slicedProps.dateSelectionSegs}
+      eventResizeSegs={(!forPrint && slicedProps.eventResize) ? slicedProps.eventResize.segs : null}
+      slotWidth={slotWidth}
+    />
   )
 
   return (
@@ -183,12 +170,12 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
       <Grid
         bare
         print={forPrint}
-        panes={panes}
+        columnGroups={columnGroups}
         direction={options.direction}
         height={verticalScrolling ? 'auto' : undefined}
         className={verticalScrolling ? classNames.liquid : ''}
         stickyScrollbar={getFooterScrollbarSticky(options)}
-        onReady={handleReady}
+        onReady={props.onGrid}
         onLayout={(layout) => {
           setRef(props.clientWidthRef, layout.panes.time.width)
         }}
@@ -223,35 +210,14 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
             }}
             views={{
               time: {
-                paneLane: () => (
-                  <div className={classNames.rel}>
-                    {cellRows.map((cells, rowIndex) => {
-                      const rowLevel = cellRows.length - rowIndex - 1
-
-                      return (
-                        <TimelineHeaderRow
-                          key={rowIndex}
-                          dateProfile={props.dateProfile}
-                          tDateProfile={tDateProfile}
-                          nowDate={nowDate}
-                          nowMs={props.nowMs}
-                          todayRange={todayRange}
-                          rowLevel={rowLevel}
-                          cells={cells}
-                          slotWidth={slotWidth}
-                          innerWidthRef={forPrint ? undefined : headerRowInnerWidthMap.createRef(rowIndex)}
-                        />
-                      )
-                    })}
-                    {enableNowIndicator && (
-                      <TimelineNowIndicatorArrow
-                        tDateProfile={tDateProfile}
-                        nowMs={props.nowMs}
-                        slotWidth={slotWidth}
-                      />
-                    )}
-                  </div>
-                ),
+                tiers: headerTiers,
+                overlay: enableNowIndicator ? () => (
+                  <TimelineNowIndicatorArrow
+                    tDateProfile={tDateProfile}
+                    nowMs={props.nowMs}
+                    slotWidth={slotWidth}
+                  />
+                ) : undefined,
               },
             }}
           />
@@ -276,10 +242,11 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
             rowKey='key'
             rowHeight={forPrint ? 'content' : 'auto'}
             height={verticalScrolling ? FILL : undefined}
+            expandRows
             views={{
               time: forPrint ? {
-                background: () => slots,
-                paneLane: () => (
+                background: () => <>{slats()}{bg}</>,
+                rowLane: () => (
                   <div>
                     <div className={joinClassNames(options.timelineTopClass)} />
                     <TimelinePrintFg
@@ -295,14 +262,22 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
                   </div>
                 ),
               } : {
-                paneLane: ({ reporter }) => (
+                canvasRef: bodyElRef,
+                background: slats,
+                overlay: enableNowIndicator ? () => (
+                  <TimelineNowIndicatorLine
+                    tDateProfile={tDateProfile}
+                    nowMs={props.nowMs}
+                    slotWidth={slotWidth}
+                  />
+                ) : undefined,
+                rowLane: ({ reportHeight }) => (
                   <div
                     // hover resizers don't reach past the time. not while it scrolls, for sticky event titles
-                    className={joinClassNames(classNames.fill, props.slotLiquid && classNames.crop)}
-                    ref={bodyElRef}
+                    className={joinClassNames(classNames.rel, props.slotLiquid && classNames.crop)}
                   >
-                    {slots}
-                    <NaturalHeight heightRef={reporter(0).reportHeight}>
+                    {bg}
+                    <NaturalHeight heightRef={reportHeight}>
                       <div className={joinClassNames(options.timelineTopClass)} />
                       <TimelineFg
                         dateProfile={props.dateProfile}
@@ -318,13 +293,6 @@ export const TimelineLayout = memo(function TimelineLayout(props: TimelineLayout
                       />
                       <div className={joinClassNames(options.timelineBottomClass)} />
                     </NaturalHeight>
-                    {enableNowIndicator && (
-                      <TimelineNowIndicatorLine
-                        tDateProfile={tDateProfile}
-                        nowMs={props.nowMs}
-                        slotWidth={slotWidth}
-                      />
-                    )}
                   </div>
                 ),
               },

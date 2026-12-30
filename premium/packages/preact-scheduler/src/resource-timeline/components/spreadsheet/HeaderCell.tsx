@@ -1,4 +1,4 @@
-import { memo, type Ref } from 'react'
+import { memo, useRef } from 'react'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   CustomContent, generateClassName, useRenderHookEl, useViewContext,
@@ -6,21 +6,21 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import type { ProcessedColSpec } from '../../col-options'
 import { ResourceColumnHeaderInfo } from '../../info-types'
+import { useResizeDragging } from '../../useResizeDragging'
 import { ResourceIndent } from './ResourceIndent'
-import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
 
-export interface HeaderCellProps extends AriaCellInput {
+export interface ColResizing {
+  getGridEl: () => HTMLElement
+  getWidth: (colIndex: number) => number
+  onResize: (colIndex: number, newWidth: number) => void
+}
+
+export interface HeaderCellProps {
   colSpec: ProcessedColSpec
-  resizer: boolean
-  indent?: boolean
-  borderStart: boolean
-
-  // refs
-  resizerElRef?: Ref<HTMLDivElement>
-
-  // size
-  width: number | string | undefined
+  colIndex: number // among the ones on screen
+  indent: boolean
   indentWidth: number | undefined
+  resizing?: ColResizing // without it, there's no resizer
 }
 
 export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
@@ -42,8 +42,6 @@ export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
   // need empty inner div for abs positioning for resizer
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role='columnheader'
       ref={renderHookEl.ref}
       className={joinClassNames(
         renderHookEl.className,
@@ -52,14 +50,11 @@ export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
         classNames.flexCol,
         classNames.borderlessY,
         classNames.borderlessEnd,
-        !props.borderStart && classNames.borderlessStart,
+        !props.colIndex && classNames.borderlessStart,
+        classNames.liquid,
         classNames.rel, // for resizer abs positioning
         // cannot crop because resizer is allowed to bleed out
       )}
-      style={{
-        minWidth: 0,
-        width: props.width,
-      }}
     >
       <div
         className={joinClassNames(
@@ -91,16 +86,39 @@ export const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
           />
         </div>
       </div>
-      {props.resizer && (
-        <div
-          ref={props.resizerElRef}
-          className={joinClassNames(
-            generateClassName(colSpec.headerResizerClass, renderProps),
-            classNames.z1,
-            classNames.cursorColResizer,
-          )}
+      {props.resizing && (
+        <ColResizer
+          className={generateClassName(colSpec.headerResizerClass, renderProps)}
+          colIndex={props.colIndex}
+          {...props.resizing}
         />
       )}
     </div>
   )
 })
+
+function ColResizer(props: ColResizing & { className: string, colIndex: number }) {
+  const elRef = useRef<HTMLDivElement | null>(null)
+  const startWidthRef = useRef(0)
+
+  useResizeDragging(elRef, {
+    getGridEl: props.getGridEl,
+    onStart() {
+      startWidthRef.current = props.getWidth(props.colIndex)
+    },
+    onMove(delta) {
+      props.onResize(props.colIndex, startWidthRef.current + delta)
+    },
+  })
+
+  return (
+    <div
+      ref={elRef}
+      className={joinClassNames(
+        props.className,
+        classNames.z1,
+        classNames.cursorColResizer,
+      )}
+    />
+  )
+}

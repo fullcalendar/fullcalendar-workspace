@@ -83,20 +83,21 @@ describe('timeline print', () => {
     try {
       await waitForSettle()
 
-      const tableEl = calendar.el.querySelector('[role="treegrid"]')!
+      const tableEl = calendar.el.querySelector('[role="table"]')! // nothing expands on paper
       const rowEls = Array.from(tableEl.querySelectorAll('[role="row"]'))
       const ownedEls = rowEls.flatMap((rowEl) => (
-        rowEl.getAttribute('aria-owns')!.split(' ').map((id) => document.getElementById(id))
+        rowEl.hasAttribute('aria-owns')
+          ? rowEl.getAttribute('aria-owns')!.split(' ').map((id) => document.getElementById(id))
+          : Array.from(rowEl.querySelectorAll('[role="rowheader"], [role="cell"]'))
       ))
       const cellEls = Array.from(tableEl.querySelectorAll(
-        '[role="columnheader"], [role="rowheader"], [role="gridcell"]',
+        '[role="columnheader"], [role="rowheader"], [role="cell"]',
       ))
 
       expect(rowEls).toHaveLength(1 + 4)
       expect(cellEls).toHaveLength(3 + 2 + 4 * 2)
       expect(new Set(ownedEls)).toEqual(new Set(cellEls))
       expect(ownedEls).toHaveLength(cellEls.length)
-      expect(getExpanded()).toBe('true')
     } finally {
       calendar.trigger('_afterprint')
     }

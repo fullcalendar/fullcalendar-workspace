@@ -3,22 +3,16 @@ import {
   CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, type Ref } from 'react'
+import { memo } from 'react'
 import { Group } from '../../../resource/resource-hierarchy'
 import { GroupSpec } from '../../col-options'
 import { ResourceGroupLaneInfo } from '../../info-types'
-import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
+import { useCellHeight } from '../../useCellHeight'
 
-export interface GroupLaneProps extends AriaCellInput {
+export interface GroupLaneProps {
   group: Group
-
-  borderBottom: boolean
-
-  // refs
-  innerHeightRef?: Ref<number>
-
-  // positioning
-  height?: number // does NOT include the border
+  isLastRow: boolean
+  reportHeight: (height: number | null) => void
 }
 
 /*
@@ -38,12 +32,10 @@ export const GroupLane = memo(function GroupLane(props: GroupLaneProps) {
     willUnmount: groupSpec.laneWillUnmount,
     renderProps,
   })
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
+  let innerElRef = useReportedSize({ watchHeight: true, heightRef: useCellHeight(props.reportHeight, props.isLastRow) })
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role={getAriaCellRole(props)}
       ref={renderHookEl.ref}
       className={joinClassNames(
         renderHookEl.className,
@@ -51,14 +43,10 @@ export const GroupLane = memo(function GroupLane(props: GroupLaneProps) {
         classNames.noMargin,
         classNames.noPadding,
         classNames.flexCol,
-        classNames.contentBox,
         classNames.borderlessX,
         classNames.borderlessTop,
-        !props.borderBottom && classNames.borderlessBottom,
+        props.isLastRow && classNames.borderlessBottom,
       )}
-      style={{
-        height: props.height,
-      }}
     >
       <CustomContent
         tag="div"

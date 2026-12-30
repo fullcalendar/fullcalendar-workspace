@@ -1,12 +1,7 @@
 import { type RefObject, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
-import { ScrollerInterface } from './scroller-types'
+import { ScrollerInterface, type ScrollCoords } from './scroller-types'
 import { useLatest } from '../hooks/useLatest'
-
-export interface ScrollCoords {
-  x?: number
-  y?: number
-}
 
 export type ScrollTarget<Logical> =
   { logical: Logical } | // e.g. a date or time. projected whenever geometry changes
@@ -210,7 +205,7 @@ export function useInitialScroll<Logical>(input: InitialScrollInput<Logical>): I
   return scroll
 }
 
-// within a pixel, as browsers round scroll positions
+// within a pixel, as browsers round scroll positions. a FullGrid gets to a row by itself, once it can
 function isPositionReached(current: ScrollCoords, target: ScrollCoords): boolean {
   return (target.x == null || Math.abs(current.x - target.x) < 1) &&
     (target.y == null || Math.abs(current.y - target.y) < 1)

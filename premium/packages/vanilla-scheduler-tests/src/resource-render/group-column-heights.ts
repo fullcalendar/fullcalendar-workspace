@@ -5,7 +5,7 @@ import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { TimelineModel } from '../lib/models/timeline'
-import { getResourceAreaRows, getResourceLane, getResourceLanes, getText, getTimeScroller } from '../lib/models/timeline-layout'
+import { getAriaCell, getResourceAreaRows, getResourceLane, getResourceLanes, getText, getTimeScroller } from '../lib/models/timeline-layout'
 
 /*
 Group columns (resourceColumns with `group: true`): a group's cell spans the rows of its resources, so
@@ -56,9 +56,11 @@ describe('resource timeline group columns', () => {
     }],
   ]
 
+  const ROOMS_PER_BUILDING = 8 // more than are rendered above the visible ones
+
   function getGroupCells(root: HTMLElement): HTMLElement[] {
     return queryParts(root, 'resourceCell')
-      .filter((el) => el.hasAttribute('aria-rowspan'))
+      .filter((el) => !el.hasAttribute('data-resource-id'))
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
   }
 
@@ -66,7 +68,7 @@ describe('resource timeline group columns', () => {
   function getGroupCellRowEls(root: HTMLElement, text?: string): HTMLElement[] {
     return getGroupCells(root)
       .filter((el) => text === undefined || getText(el) === text)
-      .map((el) => el.parentElement!)
+      .map((el) => getAriaCell(el).parentElement!)
   }
 
   function expectGroupCellsSpanTheirRows(root: HTMLElement): void {
@@ -86,19 +88,19 @@ describe('resource timeline group columns', () => {
   }
 
   // for any rows: each rendered room has its building's cell beside it, which starts at the room's row
-  // or above and ends at its bottom or below. buildings are named by number, 4 rooms each
+  // or above and ends at its bottom or below. buildings are named by number
   function expectGroupCellsBesideTheirRows(root: HTMLElement): void {
     const roomIds = getResourceAreaRows(root).map((row) => row.resourceId).filter(Boolean) as string[]
 
     expect(roomIds.length).toBeGreaterThan(0)
 
     for (const roomId of roomIds) {
-      const buildingIndex = Math.floor(Number(roomId.slice(1)) / 4)
+      const buildingIndex = Math.floor(Number(roomId.slice(1)) / ROOMS_PER_BUILDING)
       const cellEls = getGroupCells(root).filter((el) => Number(getText(el).slice(1)) === buildingIndex)
 
       expect(cellEls.length, `cells for ${roomId}`).toBe(1)
 
-      const cellRect = cellEls[0].parentElement!.getBoundingClientRect()
+      const cellRect = getAriaCell(cellEls[0]).parentElement!.getBoundingClientRect()
       const laneRect = getResourceLane(root, roomId).getBoundingClientRect()
 
       expect(cellRect.top, `top of ${roomId}'s building`).toBeLessThan(laneRect.top + 1)
@@ -198,16 +200,15 @@ describe('resource timeline group columns', () => {
     })
   })
 
-  // 15 buildings of 4 rooms, a few of them rendered
+  // 15 buildings of 8 rooms, a few of them rendered
   describe('with more rows than are rendered', () => {
-    const ROOMS_PER_BUILDING = 4
     const manyRowOptions: CalendarOptions = {
       ...options,
       height: 300,
       virtualization: true,
       resourceColumns: [{ field: 'building', group: true }, { field: 'title' }],
-      resources: Array.from({ length: 60 }, (_, i) => ({
-        id: 'r' + String(i).padStart(2, '0'),
+      resources: Array.from({ length: 120 }, (_, i) => ({
+        id: 'r' + String(i).padStart(3, '0'),
         title: 'Room ' + i,
         building: 'B' + String(Math.floor(i / ROOMS_PER_BUILDING)).padStart(2, '0'),
       })),
@@ -216,8 +217,8 @@ describe('resource timeline group columns', () => {
     // Scrolls the body to just inside the room at `index`: the rooms are alike, so by the first two.
     // Waits past the scroll-end debounce, which waitForSettle doesn't wait on
     async function scrollToRoom(root: HTMLElement, index: number): Promise<void> {
-      const rowStep = getResourceLane(root, 'r01').getBoundingClientRect().top -
-        getResourceLane(root, 'r00').getBoundingClientRect().top
+      const rowStep = getResourceLane(root, 'r001').getBoundingClientRect().top -
+        getResourceLane(root, 'r000').getBoundingClientRect().top
 
       getTimeScroller(root).scrollTop = rowStep * index + 5
       await waitForSettle()
@@ -247,19 +248,19 @@ describe('resource timeline group columns', () => {
       const calendar = initCalendar(manyRowOptions)
       await waitForSettle()
 
-      await scrollToRoom(calendar.el, 7) // the last room of the second building
+      await scrollToRoom(calendar.el, 15) // the last room of the second building
 
       const renderedIds = getResourceAreaRows(calendar.el).map((row) => row.resourceId)
-      expect(renderedIds).not.toContain('r04') // the building's first room
-      expect(renderedIds).toContain('r07')
+      expect(renderedIds).not.toContain('r008') // the building's first room
+      expect(renderedIds).toContain('r015')
 
       const cellRect = getGroupCellRowEls(calendar.el, 'B01')[0].getBoundingClientRect()
-      const lastLaneRect = getResourceLane(calendar.el, 'r07').getBoundingClientRect()
+      const lastLaneRect = getResourceLane(calendar.el, 'r015').getBoundingClientRect()
       const nextCellRect = getGroupCellRowEls(calendar.el, 'B02')[0].getBoundingClientRect()
 
       expect(cellRect.top).toBeLessThan(lastLaneRect.top - 50) // starts rooms above
       expect(Math.abs(cellRect.bottom - lastLaneRect.bottom)).toBeLessThan(1)
-      expect(Math.abs(nextCellRect.top - getResourceLane(calendar.el, 'r08').getBoundingClientRect().top)).toBeLessThan(1)
+      expect(Math.abs(nextCellRect.top - getResourceLane(calendar.el, 'r016').getBoundingClientRect().top)).toBeLessThan(1)
     })
 
     // a group cell's row is its first room's, which has an aria row though its own cells aren't rendered
@@ -267,7 +268,7 @@ describe('resource timeline group columns', () => {
       const calendar = initCalendar(manyRowOptions)
       await waitForSettle()
 
-      await scrollToRoom(calendar.el, 7) // the last room of the second building
+      await scrollToRoom(calendar.el, 15) // the last room of the second building
 
       const rowEls = Array.from(calendar.el.querySelectorAll('[role=row][aria-owns]'))
       const ownedIds = rowEls.flatMap((rowEl) => rowEl.getAttribute('aria-owns')!.split(' '))
@@ -276,19 +277,19 @@ describe('resource timeline group columns', () => {
       expect(ownedIds.filter((id) => !document.getElementById(id))).toEqual([])
 
       for (const cellEl of queryParts(calendar.el, 'resourceCell')) {
-        expect(ownedIds, getText(cellEl)).toContain(cellEl.id)
+        expect(ownedIds, getText(cellEl)).toContain(getAriaCell(cellEl).id)
       }
       const laneEls = getResourceLanes(calendar.el)
       expect(laneEls.length).toBeGreaterThan(0)
       for (const laneEl of laneEls) {
-        expect(ownedIds, `lane of ${laneEl.getAttribute('data-resource-id')}`).toContain(laneEl.id)
+        expect(ownedIds, `lane of ${laneEl.getAttribute('data-resource-id')}`).toContain(getAriaCell(laneEl).id)
       }
 
-      // building B01's cell: its row is r04's, the 5th resource, after the header row
-      const groupCellEl = getGroupCells(calendar.el).find((el) => getText(el) === 'B01')!
+      // building B01's cell: its row is r008's, the 9th resource, after the header row
+      const groupCellEl = getAriaCell(getGroupCells(calendar.el).find((el) => getText(el) === 'B01')!)
       const ownerEl = rowEls.find((rowEl) => rowEl.getAttribute('aria-owns')!.split(' ').includes(groupCellEl.id))!
 
-      expect(ownerEl.getAttribute('aria-rowindex')).toBe('6')
+      expect(ownerEl.getAttribute('aria-rowindex')).toBe('10')
       expect(ownerEl.getAttribute('aria-owns')).toBe(groupCellEl.id)
       expect(groupCellEl.getAttribute('aria-rowspan')).toBe(String(ROOMS_PER_BUILDING))
     })
@@ -304,7 +305,7 @@ describe('resource timeline group columns', () => {
         // enough tall rows to set the first estimate, then short rows, measured during the scroll.
         // a building's cell reads its name
         resourceCellContent: (info) => ({
-          html: `<div style="height:${info.resource && info.resource.id < 'r0010' ? 80 : 10}px;overflow:hidden">` +
+          html: `<div style="height:${info.resource && info.resource.id < 'r0040' ? 80 : 10}px;overflow:hidden">` +
             `${info.resource ? '' : info.fieldValue}</div>`,
         }),
       })
@@ -316,20 +317,19 @@ describe('resource timeline group columns', () => {
         return getResourceAreaRows(calendar.el)
           .filter((row) => row.resourceId)
           .map((row) => ({ id: row.resourceId, top: row.el.getBoundingClientRect().top - scrollerTop }))
-          .find((row) => row.top >= 0)!
+          .find((row) => row.top >= -1)!
       }
 
-      scrollerEl.scrollTop = 20000
-      await waitForSettle() // the rows there are measured, but the scroll hasn't ended
-      const rowDuringScroll = getFirstVisibleRow()
-      const scrollHeightDuringScroll = scrollerEl.scrollHeight
+      const rowStep = getResourceLane(calendar.el, 'r0001').getBoundingClientRect().top -
+        getResourceLane(calendar.el, 'r0000').getBoundingClientRect().top
+      const scrollHeightBefore = scrollerEl.scrollHeight
 
+      scrollerEl.scrollTop = 20000
+      await waitForSettle()
       await new Promise((resolve) => setTimeout(resolve, config.scrollEndWait))
       await waitForSettle()
-      expect(scrollerEl.scrollHeight).toBeLessThan(scrollHeightDuringScroll / 2) // the estimate came down
-      const rowAfterScroll = getFirstVisibleRow()
-      expect(rowAfterScroll.id).toBe(rowDuringScroll.id)
-      expect(Math.abs(rowAfterScroll.top - rowDuringScroll.top)).toBeLessThanOrEqual(1)
+      expect(scrollerEl.scrollHeight).toBeLessThan(scrollHeightBefore / 2) // the estimate came down
+      expect(getFirstVisibleRow().id).toBe('r0' + Math.ceil(20000 / rowStep)) // where it scrolled to
       expectGroupCellsBesideTheirRows(calendar.el)
     })
 
@@ -338,23 +338,22 @@ describe('resource timeline group columns', () => {
       const calendar = initCalendar({ ...manyRowOptions, resourceColumns: [{ field: 'title' }] })
       await waitForSettle()
 
-      const rowStep = getResourceLane(calendar.el, 'r01').getBoundingClientRect().top -
-        getResourceLane(calendar.el, 'r00').getBoundingClientRect().top
+      const rowStep = getResourceLane(calendar.el, 'r001').getBoundingClientRect().top -
+        getResourceLane(calendar.el, 'r000').getBoundingClientRect().top
 
       getTimeScroller(calendar.el).scrollTop = rowStep * 30
       await waitForSettle() // the scroll hasn't ended, so no anchor is recorded
-      expect(getResourceAreaRows(calendar.el).map((row) => row.resourceId)).not.toContain('r00')
+      expect(getResourceAreaRows(calendar.el).map((row) => row.resourceId)).not.toContain('r001') // r000 is the tab stop
 
       calendar.setOption('resourceColumns', manyRowOptions.resourceColumns)
       await waitForSettle()
 
-      expect(getResourceAreaRows(calendar.el).map((row) => row.resourceId)).not.toContain('r00')
+      expect(getResourceAreaRows(calendar.el).map((row) => row.resourceId)).not.toContain('r001')
       expectGroupCellsBesideTheirRows(calendar.el)
     })
 
-    // The scroll's anchor was the header row, by its distance from the row's bottom. As a column, the
-    // group has no row of its own, and that distance means nothing in its first room's row
-    it('scrolls to a group\'s first room when the group header scrolled to becomes a group column', async () => {
+    // The scroll's anchor was the header row. As a column, the group has no row of its own
+    it('keeps a group\'s first room in place when the group header scrolled to becomes a group column', async () => {
       const calendar = initCalendar({
         ...manyRowOptions,
         resourceGroupField: 'building',
@@ -384,15 +383,16 @@ describe('resource timeline group columns', () => {
       const headerIndex = rows.findIndex((row) => row.text === headerRow.text)
       const roomId = rows[headerIndex + 1].resourceId!
       expect(Math.abs(getTop(rows[headerIndex].el) + 5)).toBeLessThanOrEqual(1)
-      expect(getTop(getResourceLane(calendar.el, roomId))).toBeGreaterThan(80) // under its header
+      const roomTop = getTop(getResourceLane(calendar.el, roomId))
+      expect(roomTop).toBeGreaterThan(80) // under its header
 
       calendar.setOption('resourceColumns', manyRowOptions.resourceColumns)
       await waitForSettle()
       await new Promise((resolve) => setTimeout(resolve, config.scrollEndWait))
       await waitForSettle()
 
-      expect(Math.abs(getTop(getResourceLane(calendar.el, roomId)))).toBeLessThanOrEqual(2)
-      expect(Math.abs(getTop(getGroupCellRowEls(calendar.el, headerRow.text)[0]))).toBeLessThanOrEqual(2)
+      expect(Math.abs(getTop(getResourceLane(calendar.el, roomId)) - roomTop)).toBeLessThanOrEqual(1)
+      expect(Math.abs(getTop(getGroupCellRowEls(calendar.el, headerRow.text)[0]) - roomTop)).toBeLessThanOrEqual(1)
     })
   })
 

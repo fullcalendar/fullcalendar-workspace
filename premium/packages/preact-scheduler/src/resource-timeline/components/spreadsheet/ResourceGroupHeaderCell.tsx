@@ -1,33 +1,27 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, memoWithEquality, useRenderHookEl, useReportedSize, useStableCallback,
-  useViewContext,
+  CustomContent, generateClassName, memoWithEquality, useRenderHookEl, useReportedSize, useViewContext,
+  type GridTreeCell,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, type Ref } from 'react'
-import { Group, createGroupId, isGroupsEqual } from '../../../resource/resource-hierarchy'
+import { type ReactNode } from 'react'
+import { Group, isGroupsEqual } from '../../../resource/resource-hierarchy'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
 import { ResourceGroupHeaderInfo } from '../../info-types'
 import { GroupSpec } from '../../col-options'
-import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
+import { useCellHeight } from '../../useCellHeight'
 
-export interface ResourceGroupHeaderCellProps extends AriaCellInput {
+export interface ResourceGroupHeaderCellProps {
   group: Group
-  isExpanded: boolean // for expander icon (aria-expanded lives on the row)
-  colSpan: number
-  borderBottom: boolean
+  expander: GridTreeCell
+  isLastRow: boolean
   indentWidth: number | undefined
-
-  // refs
-  innerHeightRef?: Ref<number>
-
-  // position
-  height?: number // does NOT include the border
+  reportHeight: (height: number | null) => void
 }
 
 /*
-Group cell that spans horizontally, consuming multiple colspans
+The only cell of a group's own row, across the resource columns
 */
 const INNER_STYLE = { isolation: 'isolate' } as const // TODO: className
 
@@ -46,20 +40,10 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
     willUnmount: spec.labelWillUnmount,
     renderProps,
   })
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
-  let onExpanderClick = useStableCallback(() => {
-    context.dispatch({
-      type: 'SET_RESOURCE_ENTITY_EXPANDED',
-      id: createGroupId(props.group),
-      isExpanded: !props.isExpanded,
-    })
-  })
+  let innerElRef = useReportedSize({ watchHeight: true, heightRef: useCellHeight(props.reportHeight, props.isLastRow) })
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role='rowheader'
-      aria-colspan={props.colSpan}
       ref={renderHookEl.ref}
       className={joinClassNames(
         renderHookEl.className,
@@ -69,14 +53,10 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
         classNames.flexCol,
         classNames.alignStart, // h-align
         classNames.crop,
-        classNames.contentBox,
         classNames.borderlessX,
         classNames.borderlessTop,
-        !props.borderBottom && classNames.borderlessBottom,
+        props.isLastRow && classNames.borderlessBottom,
       )}
-      style={{
-        height: props.height,
-      }}
     >
       <div
         ref={innerElRef}
@@ -92,10 +72,7 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
           indentWidth={props.indentWidth}
           className={classNames.z2}
         >
-          <ResourceExpander
-            isExpanded={props.isExpanded}
-            onExpanderClick={onExpanderClick}
-          />
+          <ResourceExpander {...props.expander} />
         </ResourceIndent>
         <CustomContent
           tag="div"

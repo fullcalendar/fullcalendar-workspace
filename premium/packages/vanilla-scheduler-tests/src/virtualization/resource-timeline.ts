@@ -19,11 +19,11 @@ const options: CalendarOptions = {
 
 describe('virtualized slot labels', () => {
   const LABEL_WIDTH = 34
-  const WIDEST_LABEL_WIDTH = 44 // of the 12pm label
+  const WIDEST_LABEL_WIDTH = 44 // of the 5pm label
 
   /*
-  Slots are as wide as the widest rendered label. At the slot width of the narrower labels, the 12pm
-  label is rendered at the edge of the viewport. At the slot width it causes, it's too far out to be
+  Slots are as wide as the widest rendered label. At the slot width of the narrower labels, the 5pm
+  label is at the edge of what's rendered. At the slot width it causes, it's too far out to be
   rendered. Fixed widths keep this independent of fonts.
   */
   it.each(['ltr', 'rtl'] as const)('settles when the widest label only fits at narrower slots, in %s', async (direction) => {
@@ -36,7 +36,7 @@ describe('virtualized slot labels', () => {
       resourceColumnsWidth: 200,
       resources: [],
       slotHeaderContent: (arg) => ({
-        html: `<div style="width:${arg.text === '12pm' ? WIDEST_LABEL_WIDTH : LABEL_WIDTH}px"></div>`,
+        html: `<div style="width:${arg.text === '5pm' ? WIDEST_LABEL_WIDTH : LABEL_WIDTH}px"></div>`,
       }),
     }, el)
     await waitForSettle() // a render loop would never settle, failing the test with a timeout
@@ -44,7 +44,7 @@ describe('virtualized slot labels', () => {
     // the scenario still holds: the widest label is virtualized away at the slot width it causes
     const headerDates = getSlotHeaderDates(calendar.el)
     expect(headerDates).toContain('2026-10-05T00:00:00')
-    expect(headerDates).not.toContain('2026-10-05T12:00:00')
+    expect(headerDates).not.toContain('2026-10-05T17:00:00')
   })
 
   // labels of prior date ranges are remembered too (the header row is reused), but don't count
@@ -195,7 +195,7 @@ describe('virtualized fast scrolling', () => {
     const calendar = initManyRowCalendar({
       // enough tall rows to set the first estimate, then short rows, measured during the scroll
       resourceCellContent: (arg) => ({
-        html: `<div style="height:${arg.resource.id < 'r0010' ? 80 : 10}px"></div>`,
+        html: `<div style="height:${arg.resource.id < 'r0040' ? 80 : 10}px"></div>`,
       }),
     })
     await waitForSettle()
@@ -205,19 +205,17 @@ describe('virtualized fast scrolling', () => {
       const scrollerTop = scrollerEl.getBoundingClientRect().top
       return getResourceAreaRows(calendar.el)
         .map((row) => ({ id: row.resourceId, top: row.el.getBoundingClientRect().top - scrollerTop }))
-        .find((row) => row.top >= 0)!
+        .find((row) => row.top >= -1)!
     }
 
-    scrollerEl.scrollTop = 20000
-    await waitForSettle() // the rows there are measured, but the scroll hasn't ended
-    const rowDuringScroll = getFirstVisibleRow()
-    const scrollHeightDuringScroll = scrollerEl.scrollHeight
+    const [firstRow, secondRow] = getResourceAreaRows(calendar.el)
+    const rowStep = secondRow.el.getBoundingClientRect().top - firstRow.el.getBoundingClientRect().top
+    const scrollHeightBefore = scrollerEl.scrollHeight
 
+    scrollerEl.scrollTop = 20000
     await waitForScrollEnd()
-    expect(scrollerEl.scrollHeight).toBeLessThan(scrollHeightDuringScroll / 2) // the estimate came down
-    const rowAfterScroll = getFirstVisibleRow()
-    expect(rowAfterScroll.id).toBe(rowDuringScroll.id)
-    expect(Math.abs(rowAfterScroll.top - rowDuringScroll.top)).toBeLessThanOrEqual(1)
+    expect(scrollerEl.scrollHeight).toBeLessThan(scrollHeightBefore / 2) // the estimate came down
+    expect(getFirstVisibleRow().id).toBe('r0' + Math.ceil(20000 / rowStep)) // where it scrolled to
   })
 
   // the window scrolls instead, and keeping the visible row in place works only for the calendar's scroller

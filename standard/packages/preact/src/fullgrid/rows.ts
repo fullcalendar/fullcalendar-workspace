@@ -2,13 +2,24 @@
 // Generated from FullGrid by vendor-react.mjs. Edit it there.
 import { Axis, isFit, type runs } from './core'
 import { cellGroup, laneGroup, ruleGroup, sideGroup, type Meter } from './measure'
-import { edge, partition, type ColumnSpec, type PaneSpec, type RowBorderSide } from './model'
+import { edge, partition, type ColumnSpec, type Layout, type PaneSpec, type RowBorderSide } from './model'
 
-// Uniform rows are all as tall as the tallest one needs. With `content` the
-// browser sizes the section's only row, and the grid reads the result.
-export type RowHeight<R> = number | 'auto' | 'uniform' | 'content' | ((row: R, index: number) => number)
+// Uniform rows are all as tall as the tallest one needs. With `content`, or at
+// least `min` pixels, the browser sizes the rows and the grid reads the result. That
+// goes for a single row, or for the cells of a grid with a single pane.
+export type RowHeight<R> = number | 'auto' | 'uniform' | 'content' | { min: number } | ((row: R, index: number) => number)
+// A minimum can depend on the width of the grid.
+export type RowSize<R> = RowHeight<R> | { min: number | ((layout: Layout) => number) }
+export const sized = <R>(height: RowSize<R>, layout: Layout | undefined): RowHeight<R> =>
+  typeof height !== 'object' ? height : typeof height.min === 'number' ? (height as { min: number }) : { min: layout ? height.min(layout) : 0 }
+export const isFlow = (height: RowHeight<any>): height is 'content' | { min: number } =>
+  height === 'content' || typeof height === 'object'
+// Rows in normal flow, one below the other. A section with lanes or several panes
+// has everything in the space of its only row, as do columns with merged cells.
+export const isStack = ({ rowHeight, panes, kind, paper }: Pick<RowInput<any, any>, 'rowHeight' | 'panes' | 'kind' | 'paper'>, head: boolean) =>
+  isFlow(rowHeight) && !paper && !head && panes.length === 1 && kind(panes[0].id) === 'cells' && !panes[0].columns.some((c) => c.mergeBy)
 export type Spans<C> = Map<C, ReturnType<typeof runs>>
-export type LaneKind = 'cells' | 'row' | 'column' | 'pane'
+export type LaneKind = 'cells' | 'row' | 'column' | 'pane' | 'tiers'
 export interface RowInput<R, C extends ColumnSpec<R>> {
   id: string
   rows: readonly R[]
@@ -23,17 +34,25 @@ export interface RowInput<R, C extends ColumnSpec<R>> {
   bare?: boolean
   // Any number of rows can be as tall as their content there.
   paper?: boolean
+  // The browser stacks the rows. See isStack.
+  stack?: boolean
+  // Whether rows without a measurement can take the height of the ones measured last.
+  // That moves everything below them, so not while someone scrolls.
+  learns?: () => boolean
 }
 
 // Complete outer height per row. Each pane adds its own surviving border to
 // its own tallest content before panes compete, so a thick line in one pane
 // never pads a tall label in another.
-export function naturalRows<R, C extends ColumnSpec<R>>(input: RowInput<R, C>, meter: Meter) {
-  const { id, rows, keys, panes, spans, rowHeight, estimate, side } = input
+export function naturalRows<R, C extends ColumnSpec<R>>(input: RowInput<R, C>, meter: Meter, guess?: Guess) {
+  const { id, rows, keys, panes, spans, rowHeight, side } = input
+  let { estimate } = input
   const count = rows.length
-  if (rowHeight === 'content') {
-    if (count > 1 && !input.paper) throw Error('Only a single row can take the height of its content')
-    return rows.map(() => meter.group(id, 'flow').get('')?.height || estimate)
+  if (isFlow(rowHeight)) {
+    if (count > 1 && !input.paper && !input.stack) throw Error('Only a single row, or unmerged cells in a single pane, can take the height of their content')
+    const boxes = meter.group(id, 'flow')
+    const least = rowHeight === 'content' ? estimate : rowHeight.min || estimate
+    return rows.map((_, i) => boxes.get(input.stack ? keys.list[i] : '')?.height || least)
   }
   if (!isAuto(rowHeight))
     return rows.map((row, i) => (typeof rowHeight === 'function' ? rowHeight(row, i) : (rowHeight as number)))
@@ -70,6 +89,7 @@ export function naturalRows<R, C extends ColumnSpec<R>>(input: RowInput<R, C>, m
         }
     }
   }
+  if (guess && rowHeight === 'auto') estimate = guess.read(keys, heights, input) ?? estimate
   const sizes = heights.map((n) => n || estimate)
   // Settle inner groups first, so an outer label only adds what is still missing.
   for (const { start, span, height } of merged.sort((a, b) => a.span - b.span)) {
@@ -83,9 +103,36 @@ export function naturalRows<R, C extends ColumnSpec<R>>(input: RowInput<R, C>, m
   const tallest = sizes.reduce((max, n, i) => (known && !heights[i] ? max : Math.max(max, n)), 0)
   return sizes.map(() => tallest)
 }
+// Most rows look like the ones near them. With their height the scrollbar
+// hardly changes while more rows come into view.
+class Guess {
+  private recent: string[] = []
+  private measured = new Set<string>()
+  private value?: number
+  private last?: number
+  // A better estimate is waiting for the scrolling to end.
+  get owed() {
+    return this.value !== this.last
+  }
+  read({ list, byKey }: RowInput<any, any>['keys'], heights: number[], { learns }: Pick<RowInput<any, any>, 'learns'>) {
+    const old = this.measured
+    this.measured = new Set()
+    heights.forEach((height, i) => {
+      if (!height) return
+      this.measured.add(list[i])
+      if (!old.has(list[i])) this.recent.push(list[i])
+    })
+    this.recent = this.recent.filter((key) => this.measured.has(key)).slice(-30)
+    const sorted = this.recent.map((key) => heights[byKey.get(key)!]).sort((a, b) => a - b)
+    this.last = sorted.length ? sorted[sorted.length >> 1] : this.value
+    if (learns?.()) this.value = this.last
+    return this.value
+  }
+}
 // Uniform rows have no size at all until their content has one.
-export const isKnown = <R, C extends ColumnSpec<R>>({ id, rows, panes, rowHeight }: RowInput<R, C>, meter: Meter) =>
-  rowHeight !== 'uniform' ||
+export const isKnown = <R, C extends ColumnSpec<R>>({ id, rows, panes, rowHeight, stack }: RowInput<R, C>, meter: Meter) =>
+  (stack && meter.group(id, 'flow').size > 0) ||
+  (!stack && rowHeight !== 'uniform') ||
   !rows.length ||
   panes.some((pane) =>
     [laneGroup(pane.id), ...pane.columns.map((c) => cellGroup(pane.id, c.id))].some((group) =>
@@ -97,22 +144,24 @@ export const isAuto = (height: RowHeight<any>) => height === 'auto' || height ==
 // Keep the previous axis when no edge moved. Its identity decides whether a
 // section has to render again.
 export function rowSolver<R, C extends ColumnSpec<R>>(meter: Meter) {
-  let last: { input: RowInput<R, C>; revision: number; sizes: number[]; axis: Axis } | undefined
+  let last: { input: RowInput<R, C>; revision: number; axis: Axis } | undefined
+  const guess = new Guess()
   return (input: RowInput<R, C>) => {
     const revision = meter.revision(input.id)
     if (
       last &&
       last.revision === revision &&
+      !(guess.owed && input.learns?.()) &&
       (Object.keys(input) as (keyof RowInput<R, C>)[]).every((k) => k === 'kind' || last!.input[k] === input[k]) &&
       input.panes.every((p) => input.kind(p.id) === last!.input.kind(p.id))
     )
       return last.axis
-    const sizes = naturalRows(input, meter)
-    const axis =
-      last && last.sizes.length === sizes.length && sizes.every((n, i) => Math.abs(n - last!.sizes[i]) < 0.01)
-        ? last.axis
-        : new Axis(sizes)
-    last = { input, revision, sizes, axis }
+    const sizes = naturalRows(input, meter, guess)
+    // Rows fill the viewport, so their height alone can't tell whether they fit in it.
+    const past = input.stack ? meter.group(input.id, 'past').get('')?.height : undefined
+    const next = new Axis(sizes, past !== undefined && past < 0.5 ? 1 : undefined)
+    const axis = last?.axis.same(next) ? last.axis : next
+    last = { input, revision, axis }
     return axis
   }
 }
@@ -135,13 +184,6 @@ export function rowExpander<R>() {
   }
 }
 
-// Hold the row at the top of the viewport while the heights above it settle.
-export function anchor(old: Axis, next: Axis, position: number) {
-  if (old === next || position <= 0 || old.count !== next.count || position >= old.total) return position
-  const i = old.index(position)
-  return next.edge(i) + Math.min(position - old.edge(i), next.edge(i + 1) - next.edge(i))
-}
-
 // Empty copies of border owners. Each picks a track whose line survives, from
 // the real data, so a class callback sees an ordinary record.
 export type Probe<C> = {
@@ -154,7 +196,7 @@ export type Probe<C> = {
 export function borderProbes<R, C extends ColumnSpec<R>>(
   input: RowInput<R, C>,
   pane: PaneSpec<C>,
-  classOf: (column: C) => string,
+  classOf: (column: C, pane: string) => string,
 ): Probe<C>[] {
   const { rows, spans, side } = input
   const kind = input.kind(pane.id)
@@ -174,7 +216,7 @@ export function borderProbes<R, C extends ColumnSpec<R>>(
       across(ruleGroup(pane.id, list.key), index, run?.span[index] ?? 1, { kind: 'subrow', merged: list.merged })
     }
   if (kind === 'cells' && rows.length && pane.columns.length > 1) {
-    const classes = new Set(pane.columns.filter((c) => isFit(c.width)).map(classOf))
+    const classes = new Set(pane.columns.filter((c) => isFit(c.width)).map((c) => classOf(c, pane.id)))
     for (const className of classes)
       probes.push({
         group: sideGroup(pane.id, className),

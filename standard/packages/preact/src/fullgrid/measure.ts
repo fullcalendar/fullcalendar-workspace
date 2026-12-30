@@ -30,7 +30,7 @@ export class Meter {
   private stale = new Set<string>()
   private observer?: ResizeObserver
   private pending = false
-  private ratio = 1
+  private ratio = { x: 1, y: 1 }
   private queued = false
   private resting = false
   constructor(private tick: () => void) {}
@@ -66,11 +66,19 @@ export class Meter {
   }
   // Content that watches its own size reports each dimension when it changes and
   // clears it when it leaves. Until then the value stays true.
-  reportSize(scope: string, group: string, item: string, axis: 'width' | 'height', size: number | null | undefined) {
+  reportSize(scope: string, group: string, item: string, axis: 'width' | 'height', size: number | null | undefined, away = false) {
     const items = this.items(scope, group)
     const old = items.get(item)
+    // It only scrolled away. Its last size is the best guess for its row.
+    if (size == null && away) {
+      if (old) old.live = false
+      return
+    }
     const next = { width: old?.width ?? 0, height: old?.height ?? 0, live: true, [axis]: size ?? 0 }
-    if ((old?.[axis] ?? 0) === next[axis]) return
+    if ((old?.[axis] ?? 0) === next[axis]) {
+      if (old) old.live = true
+      return
+    }
     if (next.width || next.height) items.set(item, next)
     else items.delete(item)
     this.touch(scope)
@@ -122,15 +130,19 @@ export class Meter {
     const changed = this.stale
     this.stale = new Set()
     if (!root || !this.dirty.size) return changed
-    const outer = root.getBoundingClientRect().width
+    const { width: outer, height: tall } = root.getBoundingClientRect()
     // A hidden grid has no usable sizes. Keep the last ones until it returns.
     if (!outer) return changed
     // Undo an ancestor's transform. Rounding alone is less than a pixel.
-    const ratio = (this.ratio = Math.abs(outer - root.offsetWidth) < 1 ? 1 : outer / root.offsetWidth)
+    const own = root.offsetWidth || outer // a test environment can lack it
+    const x = Math.abs(outer - own) < 1 ? 1 : outer / own
+    // The width is more exact, so it counts for both unless they really differ.
+    const high = root.offsetHeight
+    const ratio = (this.ratio = { x, y: !high || Math.abs(tall - high * x) < 1 ? x : tall / high })
     for (const el of this.dirty) {
       const target = this.targets.get(el)!
       const rect = el.getBoundingClientRect()
-      const box = { width: rect.width / ratio, height: rect.height / ratio }
+      const box = { width: rect.width / ratio.x, height: rect.height / ratio.y }
       const old = target.box
       if (old && same(target, box, 0.01)) continue
       target.box = box
@@ -152,11 +164,11 @@ export class Meter {
     if (this.dirty.size) this.request()
   }
   height(el: Element) {
-    return el.getBoundingClientRect().height / this.ratio
+    return el.getBoundingClientRect().height / this.ratio.y
   }
   // How far an element is below the top of the grid.
   top(el: Element) {
-    return (el.getBoundingClientRect().top - this.root!.getBoundingClientRect().top) / this.ratio
+    return (el.getBoundingClientRect().top - this.root!.getBoundingClientRect().top) / this.ratio.y
   }
   group(scope: string, group: string): ReadonlyMap<string, Box> {
     return this.scopes.get(scope)?.groups.get(group) ?? empty
@@ -219,22 +231,30 @@ function same(target: { axis: Target['axis']; box?: Box }, box: Box, tolerance: 
     (target.axis === 'x' || Math.abs(old.height - box.height) < tolerance)
   )
 }
-// One stable pair of callbacks per cell, so passing them never redraws content.
-export function reporters(meter: Meter, scope: () => string) {
-  const made = new Map<string, Map<string, Reporter>>()
+// Something to stop at inside a lane, which can be somewhere that isn't drawn. The
+// distances are from the start of the pane's first column.
+export interface LaneItem {
+  key: string
+  from: number
+  to: number
+}
+type LaneReporter = Reporter & { reportItems: (items: readonly LaneItem[] | null) => void; items?: readonly LaneItem[] }
+// One stable set of callbacks per cell, so passing them never redraws content.
+export function reporters(meter: Meter, scope: () => string, away: (item: string) => boolean) {
+  const made = new Map<string, Map<string, LaneReporter>>()
   return {
     get(group: string, item: string) {
       let row = made.get(item)
       if (!row) made.set(item, (row = new Map()))
       let reporter = row.get(group)
-      if (!reporter)
-        row.set(
-          group,
-          (reporter = {
-            reportWidth: (n) => meter.reportSize(scope(), group, item, 'width', n),
-            reportHeight: (n) => meter.reportSize(scope(), group, item, 'height', n),
-          }),
-        )
+      if (!reporter) {
+        const next: LaneReporter = {
+          reportWidth: (n) => meter.reportSize(scope(), group, item, 'width', n, away(item)),
+          reportHeight: (n) => meter.reportSize(scope(), group, item, 'height', n, away(item)),
+          reportItems: (items) => void (next.items = items ?? undefined),
+        }
+        row.set(group, (reporter = next))
+      }
       return reporter
     },
     retain(has: (item: string) => boolean) {

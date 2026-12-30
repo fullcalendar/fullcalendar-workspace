@@ -52,6 +52,19 @@ describe('dateClick in timeGrid', () => {
     expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-28T09:00:00Z')
   })
 
+  it('reports the time and the day under the pointer in a scaled calendar', async () => {
+    const dateClick = vi.fn()
+    const calendar = initCalendar({ ...options, dateClick })
+    calendar.el.style.transform = 'scale(.8)'
+    await waitForSettle()
+
+    const timeGrid = new TimeGridModel(calendar.el)
+    await timeGrid.clickDateTime('2014-05-30T10:00')
+    await timeGrid.allDay.clickDate('2014-05-30')
+
+    expect(dateClick.mock.calls.map(([info]) => info.dateStr)).toEqual(['2014-05-30T10:00:00Z', '2014-05-30'])
+  })
+
   // https://github.com/fullcalendar/fullcalendar/issues/6405 is about a selection dragged away and back.
   // A wobble across a slot edge, too short to start one, is still a click
   it('reports a click after a wobble too short to start a selection', async () => {
@@ -110,5 +123,45 @@ describe('dateClick in timeGrid', () => {
     expect(select).not.toHaveBeenCalled()
     expect(dateClick).toHaveBeenCalledOnce()
     expect(dateClick.mock.calls[0][0].dateStr).toBe('2014-05-28T09:00:00Z')
+  })
+
+  // the body's scrollbar takes space beside the all-day row's days
+  it.each(['ltr', 'rtl'] as const)('reports the day at both edges of every all-day cell in %s', async (direction) => {
+    const dateClick = vi.fn()
+    const calendar = initCalendar({ ...options, direction, dateClick })
+    await waitForSettle()
+
+    const { allDay } = new TimeGridModel(calendar.el)
+    for (const date of ['2014-05-25', '2014-05-28', '2014-05-31']) {
+      const { left, right, top, height } = allDay.getDayCell(date).getBoundingClientRect()
+      for (const x of [left + 3, right - 3]) {
+        dateClick.mockClear()
+        await pointer.click({ x, y: top + height / 2 })
+        await waitForSettle()
+        expect(dateClick.mock.calls.map(([info]) => info.dateStr)).toEqual([date])
+      }
+    }
+  })
+
+  it('reports nothing in the space below the last slot', async () => {
+    const dateClick = vi.fn()
+    const calendar = initCalendar({
+      ...options,
+      slotMinTime: '09:00',
+      slotMaxTime: '11:00',
+      expandRows: false,
+      dateClick,
+    })
+    await waitForSettle()
+
+    const timeGrid = new TimeGridModel(calendar.el)
+    const { x, y } = timeGrid.pointForDateTimeEnd('2014-05-28T11:00')
+    await pointer.click({ x, y: y + 10 })
+    await waitForSettle()
+    expect(dateClick).not.toHaveBeenCalled()
+
+    await pointer.click({ x, y: y - 3 })
+    await waitForSettle()
+    expect(dateClick.mock.calls.map(([info]) => info.dateStr)).toEqual(['2014-05-28T10:30:00Z'])
   })
 })

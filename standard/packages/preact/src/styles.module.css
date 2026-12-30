@@ -415,3 +415,5 @@ Hidden also means not focusable, clickable, or read by screen readers */
 .internalView {}
 
 .internalScroller {}
+
+.internalPaneResizer {}

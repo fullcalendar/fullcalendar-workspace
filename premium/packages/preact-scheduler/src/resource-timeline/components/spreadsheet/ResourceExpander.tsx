@@ -1,12 +1,10 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, hasCustomRenderingHandler, useViewOptions } from '@fullcalendar/preact/protected-api'
+import { CustomContent, type GridTreeCell, generateClassName, hasCustomRenderingHandler, useViewOptions } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, type Ref } from 'react'
 import { ResourceExpanderInfo } from '../../info-types'
 
-export interface ResourceExpanderProps {
-  isExpanded: boolean
-  onExpanderClick?: any // TODO type
+export interface ResourceExpanderProps extends Pick<GridTreeCell, 'expanded' | 'expanderProps'> {
   elRef?: Ref<HTMLElement>
   className?: string
 }
@@ -22,12 +20,13 @@ export const ResourceExpander = memo(function ResourceExpander(props: ResourceEx
     hasCustomRenderingHandler('resourceExpanderContent', options) // a UI-framework slot/template
 
   const renderProps: ResourceExpanderInfo = {
-    isExpanded: props.isExpanded,
+    isExpanded: props.expanded,
   }
 
   return (
     <span
-      aria-hidden // TODO: better a11y when doing roving tabindex
+      aria-hidden // its cell has the state, and expands with the Enter key
+      data-fg-expander=''
       className={joinClassNames(
         generateClassName(classNameGenerator, renderProps),
         classNames.flexRow,
@@ -36,7 +35,7 @@ export const ResourceExpander = memo(function ResourceExpander(props: ResourceEx
         classNames.noMargin,
         props.className,
       )}
-      onClick={props.onExpanderClick}
+      onClick={props.expanderProps?.onClick as (() => void) | undefined}
       ref={props.elRef}
     >
       {hasContent && (

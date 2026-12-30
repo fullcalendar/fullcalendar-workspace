@@ -99,7 +99,7 @@ export function expectHeaderRowsAlign(columns: ResourceColumnsModel): void {
     let colI = 0
 
     for (const cellEl of cellEls) {
-      const colSpan = Number(cellEl.getAttribute('aria-colspan') || 1)
+      const colSpan = Number(cellEl.parentElement!.getAttribute('aria-colspan') || 1)
       const coveredWidth = colEls.slice(colI, colI + colSpan).reduce(
         (total, colEl) => total + colEl.getBoundingClientRect().width,
         0,

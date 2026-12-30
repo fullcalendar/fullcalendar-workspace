@@ -44,7 +44,7 @@ afterEach(() => {
 
 // one calendar mounted (not two, as a Strict Mode replay could leave): one cell for the date
 function getDayCellCnt(): number {
-  return container.querySelectorAll('[role=cell][data-date="2024-01-10"]').length
+  return container.querySelectorAll('[role=cell] [data-date="2024-01-10"]').length
 }
 
 function getEventTitles(): string[] {
@@ -177,7 +177,8 @@ it('#7070: an event fetch that settles after unmount updates nothing', async () 
 })
 
 it('renders on the server, and hydrates', () => {
-  let el = <FullCalendar {...OPTIONS} events={[{ title: 'server', start: '2024-01-10' }]} />
+  // The `id` that FullCalendar asks for in React 17, which has no useId. The grid's cells have ids.
+  let el = <FullCalendar id="calendar" {...OPTIONS} events={[{ title: 'server', start: '2024-01-10' }]} />
   let html = renderToString(el)
   errorSpy.mockClear() // jsdom has a `window`, so React <= 18 warns about layout effects. see ssr.tsx
 
@@ -188,7 +189,7 @@ it('renders on the server, and hydrates', () => {
 
   expect(getEventTitles()).toEqual(['server'])
 
-  harness.render(<FullCalendar {...OPTIONS} events={[{ title: 'hydrated', start: '2024-01-11' }]} />)
+  harness.render(<FullCalendar id="calendar" {...OPTIONS} events={[{ title: 'hydrated', start: '2024-01-11' }]} />)
   expect(getEventTitles()).toEqual(['hydrated'])
   harness.unmount()
 })

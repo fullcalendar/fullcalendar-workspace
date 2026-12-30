@@ -7,13 +7,11 @@ import { memo } from 'react'
 import { ResourceColumnHeaderInfo } from '../../info-types'
 import { ColHeaderRenderHooks } from '../../col-options'
 import { ResourceIndent } from './ResourceIndent'
-import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
 
-export interface SuperHeaderCellProps extends AriaCellInput {
+export interface SuperHeaderCellProps {
   renderHooks: ColHeaderRenderHooks
-  indent?: boolean
+  indent: boolean
   indentWidth: number | undefined
-  colSpan: number
 }
 
 /*
@@ -32,9 +30,6 @@ export const SuperHeaderCell = memo(function SuperHeaderCell(props: SuperHeaderC
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role='columnheader'
-      aria-colspan={props.colSpan}
       ref={renderHookEl.ref}
       className={joinClassNames(
         renderHookEl.className,
@@ -45,7 +40,6 @@ export const SuperHeaderCell = memo(function SuperHeaderCell(props: SuperHeaderC
         classNames.alignStart,
         classNames.borderlessX,
         classNames.borderlessY,
-        classNames.crop,
       )}
     >
       <div
@@ -53,6 +47,7 @@ export const SuperHeaderCell = memo(function SuperHeaderCell(props: SuperHeaderC
           classNames.noShrink,
           classNames.whiteSpaceNoWrap,
           classNames.flexRow,
+          classNames.stickyS, // it labels every column, so it doesn't scroll with them
         )}
       >
         {props.indent && (

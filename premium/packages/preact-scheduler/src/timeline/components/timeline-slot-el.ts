@@ -1,7 +1,10 @@
 import classNames from '@fullcalendar/preact/protected-styles'
 
-export function getTimelineSlotEl(parentEl: HTMLElement, index: number): HTMLElement {
+/*
+Of the slots drawn in an element, which might only start at a later one
+*/
+export function getTimelineSlotEl(parentEl: HTMLElement, index: number, startIndex = 0): HTMLElement {
   return parentEl.querySelectorAll(
     `.${classNames.internalTimelineSlot}`,
-  )[index] as HTMLElement
+  )[index - startIndex] as HTMLElement
 }

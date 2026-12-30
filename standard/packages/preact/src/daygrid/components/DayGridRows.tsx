@@ -2,10 +2,7 @@ import { memo, useMemo, useRef, useState } from 'react'
 import { joinClassNames } from '../../util/html'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { useViewOptions } from '../../context/useGranularContexts'
-import { useLatest } from '../../hooks/useLatest'
 import { useHitTarget } from '../../interactions/useHitTarget'
-import { useReportedSize } from '../../layout/useReportedSize'
-import { addDays } from '../../datelib/marker'
 import { DayRange } from '../../datelib/date-range'
 import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { Hit } from '../../interactions/hit'
@@ -16,9 +13,10 @@ import { EventRangeProps } from '../../event-segs/event-ranges'
 import { ViewOptionsRefined } from '../../options/options'
 import { splitSegsByRow, splitInteractionByRow } from '../day-row-range'
 import { DayGridRow } from './DayGridRow'
+import { buildDayHit } from '../../day-table/useDayHits'
 import { computeColFromPosition, computeRowFromPosition, getCellEl, getRowEl } from '../../day-table/grid-positions'
 import classNames from '../../styles.module.css'
-import { MoreLinkTrigger } from '../../more-link/MoreLinkContainer'
+import { MoreLinkProbe } from './MoreLinkProbe'
 import { resolveDayGridPlacementMode } from '../seg-placement-adapter'
 
 // what a grid of days shows, in all of its rows
@@ -43,15 +41,14 @@ export interface DayGridRowsProps extends DayGridContentProps {
   eventSelection: string
 
   // dimensions
-  colWidth?: number // enforced only by fixed/pannable layouts
   visibleWidth?: number // for row min-height
   cellIsNarrow: boolean
   cellIsMicro: boolean
-
-  // refs
-  rowHeightRefMap?: RefMap<string, number>
 }
 
+/*
+Rows of days outside of a FullGrid. For MultiMonth's months on screen
+*/
 export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   let options = useViewOptions()
   let { cellRows } = props
@@ -59,11 +56,7 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
   let [moreLinkHeight, setMoreLinkHeight] = useState<number | undefined>(undefined)
   let rootElRef = useRef<HTMLDivElement | null>(null)
 
-  // HACKy way of syncing RefMap results with prop
-  let latestRowHeightRefMapRef = useLatest(props.rowHeightRefMap)
-  let [rowHeightRefMap] = useState(() => new RefMap<string, number>((height, key) => {
-    latestRowHeightRefMapRef.current?.handleValue(height, key)
-  }))
+  let [rowHeightRefMap] = useState(() => new RefMap<string, number>())
 
   // Will cause rows to not be reused across months
   let firstCellKey = cellRows[0]?.[0]?.key || ''
@@ -84,12 +77,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
     props.dayMaxEvents,
     props.dayMaxEventRows,
   ) === 'auto'
-  const moreLinkElRef = useReportedSize({
-    watchHeight: true,
-    onSize(_width, height) {
-      setMoreLinkHeight(height)
-    },
-  })
 
   useHitTarget(rootElRef, {
     queryHit(isRtl, positionLeft, positionTop, elWidth): Hit | null {
@@ -97,7 +84,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
       const { col, left, right } = computeColFromPosition(
         positionLeft,
         elWidth,
-        props.colWidth,
         colCount,
         isRtl,
       )
@@ -112,28 +98,12 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
         return null
       }
 
-      const cellStartDate = cell.date
-      const cellEndDate = addDays(cellStartDate, 1)
-
-      return {
-        dateProfile: props.dateProfile,
-        dateSpan: {
-          kind: 'plain',
-          range: {
-            start: cellStartDate,
-            end: cellEndDate,
-          },
-          allDay: true,
-          ...cell.dateSpanProps,
-        },
-        getDayEl: () => getCellEl(getRowEl(rootElRef.current, row), col),
-        rect: {
-          left,
-          right,
-          top,
-          bottom,
-        },
-      }
+      return buildDayHit(
+        props.dateProfile,
+        cell,
+        { left, right, top, bottom },
+        () => getCellEl(getRowEl(rootElRef.current, row), col),
+      )
     },
   })
 
@@ -147,7 +117,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
         {cellRows.map((cells, row) => (
           <DayGridRow
             key={firstCellKey + ':' + cells[0].key}
-            role="row"
             dateProfile={props.dateProfile}
             todayRange={props.todayRange}
             cells={cells}
@@ -168,7 +137,6 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
             dayMaxEventRows={props.dayMaxEventRows}
 
             // dimensions
-            colWidth={props.colWidth}
             basis={rowBasis}
             moreLinkHeight={moreLinkHeight}
 
@@ -177,25 +145,12 @@ export const DayGridRows = memo(function DayGridRows(props: DayGridRowsProps) {
           />
         ))}
       </div>
-      {/* Intrinsic width: row more-link height must not depend on text wrapping. */}
       {needsMoreLinkProbe && (
-        <MoreLinkTrigger
-          num={1}
-          display='row'
-          isNarrow={props.cellIsNarrow}
-          isMicro={props.cellIsMicro}
-          elRef={moreLinkElRef}
-          className={classNames.offscreen}
-          attrs={PROBE_ATTRS}
-        />
+        <MoreLinkProbe isNarrow={props.cellIsNarrow} isMicro={props.cellIsMicro} onHeight={setMoreLinkHeight} />
       )}
     </>
   )
 })
-
-const PROBE_ATTRS = {
-  'aria-hidden': true, // redundant with .offscreen's visibility, but marks it as a probe
-}
 
 // Utils
 // -------------------------------------------------------------------------------------------------

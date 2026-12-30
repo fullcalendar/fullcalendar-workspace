@@ -412,7 +412,7 @@ function useFakeClock(date: Date): void {
 
 function getTodayCellDates(calendar: Calendar): string[] {
   return queryParts(calendar.el, 'dayCell')
-    .filter((el) => el.getAttribute('aria-current') === 'date')
+    .filter((el) => el.closest('[aria-current="date"]'))
     .map((el) => el.getAttribute('data-date')!)
 }
 

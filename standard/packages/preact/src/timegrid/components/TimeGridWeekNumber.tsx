@@ -17,13 +17,10 @@ export interface TimeGridWeekNumberProps {
   dateProfile: DateProfile
 
   // dimensions
-  width: number | undefined
-  isLiquid: boolean
   isNarrow: boolean
 
   // ref
   innerWidthRef?: Ref<number>
-  innerHeightRef?: Ref<number>
 }
 
 const DEFAULT_WEEK_NUM_FORMAT = createFormatter({ week: 'short' })
@@ -66,25 +63,19 @@ export const TimeGridWeekNumber = memo(function TimeGridWeekNumber(props: TimeGr
   // TODO: only attach this if refs props present
   const innerElRef = useReportedSize({
     watchWidth: true,
-    watchHeight: true,
     widthRef: props.innerWidthRef,
-    heightRef: props.innerHeightRef,
   })
 
   return (
     <div
       ref={renderHookEl.ref}
-      role="columnheader"
       className={joinClassNames(
         renderHookEl.className,
         classNames.flexRow,
         classNames.noMargin,
         classNames.noPadding,
-        props.isLiquid ? classNames.liquid : classNames.contentBox,
+        classNames.liquid,
       )}
-      style={{
-        width: props.width,
-      }}
     >
       {!hasNavLink && ( // navlink is already labeled
         <div className={classNames.srOnly}>{fullDateStr}</div>

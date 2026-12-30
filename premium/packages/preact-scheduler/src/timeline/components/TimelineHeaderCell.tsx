@@ -23,9 +23,6 @@ export interface TimelineHeaderCellProps extends SlotMetaProps {
   cell: TimelineHeaderCellData
   isFirst: boolean
 
-  // dimensions
-  slotWidth: number | undefined // always provided. if pending, use `undefined`
-
   // refs
   innerHeightRef?: Ref<number>
   innerWidthRef?: Ref<number>
@@ -135,11 +132,6 @@ export const TimelineHeaderCell = memo(function TimelineHeaderCell(props: Timeli
         omitTimeZoneOffset: true,
       })}
       aria-current={dateMeta.isToday ? 'date' : undefined}
-      style={{
-        width: props.slotWidth != null
-          ? props.slotWidth * cell.colspan
-          : undefined,
-      }}
     >
       <div
         ref={innerWrapperElRef}

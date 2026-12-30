@@ -16,6 +16,76 @@ import { getParts } from '@fullcalendar-tests/standard/src/lib/parts'
 
 describe('timeline time slots', () => {
   describe('slot headers', () => {
+    // 5 days in slots of 2 days are 2.5 slots
+    it.each([
+      ['timeline', 'ltr', undefined],
+      ['timeline', 'rtl', undefined],
+      ['timeline', 'ltr', 400], // scrolls
+      ['resourceTimeline', 'ltr', undefined],
+      ['resourceTimeline', 'ltr', 400],
+    ] as const)('lines up with a last slot that is cut short (%s, %s, slotMinWidth: %s)', async (type, direction, slotMinWidth) => {
+      const dateClick = vi.fn()
+      const calendar = initCalendar({
+        initialView: 'custom',
+        initialDate: '2024-01-01',
+        views: { custom: { type, duration: { days: 5 } } },
+        direction,
+        slotMinWidth,
+        slotDuration: { days: 2 },
+        snapDuration: { days: 1 },
+        resources: [{ id: 'a', title: 'a' }],
+        dateClick,
+      })
+      await waitForSettle()
+
+      const scrollerEl = getTimeScroller(calendar.el)
+      scrollerEl.scrollLeft = 9999 * (direction === 'rtl' ? -1 : 1)
+      await waitForSettle()
+
+      const rtl = direction === 'rtl'
+      const headers = getSlotHeaderRows(calendar.el).at(-1)!.map((el) => getTimeAxisEdges(el, rtl))
+      const lanes = getSlotLanes(calendar.el).map((el) => getTimeAxisEdges(el, rtl))
+      expect(headers).toHaveLength(3)
+      headers.forEach(({ start }, i) => expectCloseTo(start, lanes[i].start, 1.5))
+
+      const { left, right, top } = scrollerEl.getBoundingClientRect()
+      const slotWidth = Math.abs(headers[1].start - headers[0].start)
+      expectCloseTo(Math.abs(headers[2].end - headers[2].start), slotWidth / 2, 1.5)
+      expectCloseTo(headers[2].end, rtl ? left : right, 1.5) // nothing is after it
+
+      await pointer.click({ x: headers[2].end + (rtl ? 1 : -1) * slotWidth / 4, y: top + 10 })
+      expect(dateClick.mock.calls.map(([info]) => info.dateStr)).toEqual(['2024-01-05'])
+    })
+
+    // the labels of a range that was in view before might not change size when it's back
+    it.each(['timelineDay', 'resourceTimelineDay'])('fits the labels of a range that is back in view (%s)', async (initialView) => {
+      const el = createCalendarElement()
+      el.style.width = '600px'
+      const calendar = initCalendar({
+        initialView,
+        initialDate: '2024-01-01',
+        slotDuration: '01:00',
+        slotHeaderContent: ({ date }) => (date.getUTCDate() === 1 ? 'x'.repeat(10) : 'x'.repeat(30)),
+        resources: [{ id: 'a', title: 'a' }],
+      }, el)
+      await waitForSettle()
+      const getSlotWidth = () => getSlotLanes(calendar.el)[1].getBoundingClientRect().width
+      const width = getSlotWidth()
+
+      calendar.next()
+      await waitForSettle()
+      const wideWidth = getSlotWidth()
+      expect(wideWidth).toBeGreaterThan(width * 2)
+
+      calendar.prev()
+      await waitForSettle()
+      expect(getSlotWidth()).toBe(width)
+
+      calendar.next()
+      await waitForSettle()
+      expect(getSlotWidth()).toBe(wideWidth)
+    })
+
     it('renders a header row per slotHeaderFormat entry', async () => {
       const calendar = initCalendar({
         initialView: 'timelineWeek',

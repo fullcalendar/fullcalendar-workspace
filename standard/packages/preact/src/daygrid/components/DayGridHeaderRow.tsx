@@ -8,14 +8,11 @@ import classNames from '../../styles.module.css'
 export interface DayGridHeaderRowProps<BaseRenderProps, RenderProps> extends RowConfig<BaseRenderProps, RenderProps> {
   cellIsNarrow: boolean
   cellIsMicro: boolean
-  className?: string
-  colWidth?: number
-  viewportWidth?: number
-  role?: string
-  rowLevel: number // 0 is closest to body, higher-up is ++
-  borderBottom?: boolean
 }
 
+/*
+The header of a MultiMonth month, which isn't a FullGrid on screen. A cell for each day of the week
+*/
 function DayGridHeaderRowImpl<
   BaseRenderProps extends { isDisabled: boolean },
   RenderProps extends { text: string, isDisabled: boolean },
@@ -24,28 +21,25 @@ function DayGridHeaderRowImpl<
 
   return (
     <div
-      role={props.role as any /* !!! */}
+      role='row'
       className={joinClassNames(
         options.dayHeaderRowClass,
-        props.className,
         classNames.flexRow,
         classNames.contentBox,
         classNames.borderlessX,
-        classNames.borderlessTop,
-        !props.borderBottom && classNames.borderlessBottom,
+        classNames.borderlessY,
       )}
     >
       {props.dataConfigs.map((dataConfig, cellI) => (
         <DayGridHeaderCell
           key={dataConfig.key}
+          role='columnheader'
           renderConfig={props.renderConfig}
           dataConfig={dataConfig}
           borderStart={Boolean(cellI)}
-          colWidth={props.colWidth}
-          viewportWidth={props.viewportWidth}
           cellIsNarrow={props.cellIsNarrow}
           cellIsMicro={props.cellIsMicro}
-          rowLevel={props.rowLevel}
+          rowLevel={0}
         />
       ))}
     </div>

@@ -32,7 +32,7 @@ validRange), which still get a column. Not for month views, whose headers are da
 */
 export function getDayHeaderDates(root: ParentNode): string[] {
   // a disabled day's header gets no dayHeaderClass, so no part. it's still a dated cell of the header row
-  const selector = `${partSelector('dayHeader')}, ${partSelector('dayHeaderRow')} > [data-date]`
+  const selector = `${partSelector('dayHeader')}, ${partSelector('dayHeaderRow')} [data-date]`
   return Array.from(root.querySelectorAll(selector)).map((el) => el.getAttribute('data-date')!)
 }
 
@@ -49,6 +49,12 @@ export function getDayCellDates(root: ParentNode): string[] {
 The date of each rendered cell marked as today (aria-current="date").
 */
 export function getTodayDates(root: ParentNode): string[] {
-  return Array.from(root.querySelectorAll('[aria-current="date"]'))
-    .map((el) => el.getAttribute('data-date')!)
+  return Array.from(root.querySelectorAll('[aria-current="date"]')).map((el) => getDateEl(el).getAttribute('data-date')!)
+}
+
+/*
+The element with the date, in an element with a cell's role. Most grids have one inside the other
+*/
+export function getDateEl(cellEl: Element): Element {
+  return (cellEl.matches('[data-date]') ? cellEl : cellEl.querySelector(':scope > [data-date]'))!
 }

@@ -18,6 +18,7 @@ import { getDateMeta, DateMeta } from '../../date-profile/date-meta'
 import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
 import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
+import { buildDayCellText, useInKeyboardGrid } from '../../context/keyboard-grid'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
@@ -49,6 +50,7 @@ export interface DayGridCellProps {
   isNarrow: boolean
   isMicro: boolean
   borderStart: boolean
+  inGrid?: boolean // inside a FullGrid cell, which has the size, the role and the state for screen readers
   isPrintWeek?: boolean // has a min-height, and plain blocks, which grow when a page breaks between events
 
   // content
@@ -62,6 +64,8 @@ export interface DayGridCellProps {
   eventResize: SlicedEventInteraction<SlicedCoordRange> | null
   eventSelection: string
 
+  label?: string // besides the date, for screen readers
+
   // render hooks
   renderProps?: Dictionary
   dateSpanProps?: Dictionary
@@ -70,7 +74,6 @@ export interface DayGridCellProps {
 
   // dimensions
   fgHeight: number | undefined
-  width?: number | string
 
   // refs
   headerHeightRef?: Ref<number>
@@ -80,6 +83,7 @@ export interface DayGridCellProps {
 export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   const context = useViewContext()
   const { options, dateEnv } = context
+  const inKeyboardGrid = useInKeyboardGrid()
   const rootElRef = useRef<HTMLElement | null>(null)
   const handleBodyEl = useBodyHeights(rootElRef, props.headerHeightRef, props.mainHeightRef)
 
@@ -103,13 +107,12 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
     classNames.borderlessEnd,
     !props.borderStart && classNames.borderlessStart,
     classNames.borderlessBottom,
-    props.width == null && classNames.liquid,
+    !props.inGrid && classNames.liquid,
     !props.isPrintWeek && classNames.flexCol,
     classNames.rel,
     classNames.noMargin,
     classNames.noPadding,
   )
-  const cellStyle = { width: props.width }
 
   const hasNavLink = options.navLinks
   const { viewApi } = context
@@ -140,14 +143,13 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   if (dateMeta.isDisabled) {
     return (
       <div
-        role='cell'
-        aria-disabled
+        role={props.inGrid ? undefined : 'cell'}
+        aria-disabled={props.inGrid ? undefined : true}
         className={joinClassNames(
           generateClassName(options.dayCellClass, renderProps),
           props.className,
           baseClassName,
         )}
-        style={cellStyle}
       >
         {props.fills}
       </div>
@@ -155,8 +157,9 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   }
 
   const fullDateStr = buildDateStr(context, props.date)
-  // only when the day number is shown: otherwise, the column header already reads the full date
-  const hasA11yDateText = props.showDayNumber && !hasNavLink
+  // only when the day number is shown or the cell can have the focus: otherwise, the column header already
+  // reads the full date
+  const hasA11yDateText = props.showDayNumber ? !hasNavLink : inKeyboardGrid
 
   return (
     <DayGridCellEl
@@ -164,11 +167,9 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
       className={joinClassNames(props.className, baseClassName)}
       attrs={{
         ...props.attrs,
-        role: 'cell',
-        ...(renderProps.isToday ? { 'aria-current': 'date' } : {}),
+        ...(!props.inGrid && { role: 'cell', ...(renderProps.isToday && { 'aria-current': 'date' }) }),
         'data-date': formatDayString(props.date),
       }}
-      style={cellStyle}
       renderProps={renderProps}
     >
       {props.fills}
@@ -184,7 +185,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
         // TODO: prevent margins/padding!?
       >
         {hasA11yDateText && ( // a nav link is already labeled
-          <div className={classNames.srOnly}>{fullDateStr}</div>
+          <div className={classNames.srOnly}>{inKeyboardGrid ? buildDayCellText(context, props.date, props.label) : fullDateStr}</div>
         )}
         {props.showDayNumber && (
           <CustomContent
@@ -347,13 +348,12 @@ interface DayGridCellElProps {
   elRef: Ref<HTMLElement>
   className: string
   attrs: Record<string, any>
-  style: { width?: number | string } | undefined
   renderProps: DayCellInfo
   children: ReactNode
 }
 
 // the cell's element, with its dayCell* render hooks. only for enabled days
-function DayGridCellEl({ elRef, className, attrs, style, renderProps, children }: DayGridCellElProps) {
+function DayGridCellEl({ elRef, className, attrs, renderProps, children }: DayGridCellElProps) {
   const options = useViewOptions()
   const renderHookEl = useRenderHookEl({
     classGenerator: options.dayCellClass,
@@ -368,7 +368,6 @@ function DayGridCellEl({ elRef, className, attrs, style, renderProps, children }
       {...attrs}
       ref={renderHookEl.ref}
       className={joinClassNames(renderHookEl.className, className, attrs.className)}
-      style={style}
     >
       {children}
     </div>

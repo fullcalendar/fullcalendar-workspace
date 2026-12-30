@@ -1,10 +1,19 @@
+import classNames from '../styles.module.css'
 import { type GridHandle, type Place } from '../fullgrid'
 import { Emitter } from '../util/Emitter'
 import { createScrollListener, type ScrollListener } from './ScrollListener'
-import { ScrollerInterface } from './scroller-types'
+import { ScrollerInterface, type ScrollCoords } from './scroller-types'
+
+const attachedGrids = new Set<GridHandle>()
+
+// the elements that scroll within grids on the page, wherever they are
+export function getGridScrollports(): HTMLElement[] {
+  return Array.from(attachedGrids).flatMap((grid) => grid.scrollports())
+}
 
 export interface GridScroller extends ScrollerInterface {
   attach(grid: GridHandle | null): void // null when the grid goes away
+  getRow(): ScrollCoords // the one at the top
   addScrollStartListener(handler: (isDevice: boolean) => void): void
   removeScrollStartListener(handler: (isDevice: boolean) => void): void
   // isResize: the grid moved because of a new size, like a browser clamps a scroll position
@@ -41,10 +50,15 @@ export function createGridScroller(place: { pane?: string, section?: string }): 
       listener?.emitter.off('scrollEnd') // its timers can outlive it
       listener?.destroy()
       lastPosition = getPosition()
+      attachedGrids.delete(grid)
       grid = newGrid
+
+      if (grid) {
+        attachedGrids.add(grid)
+      }
       listener = newGrid && createScrollListener(newGrid.root, {
-        // dragging a divider changes sizes
-        isScrollTarget: (el) => !el.closest('.fg-pane-divider'),
+        // resizing a pane isn't scrolling
+        isScrollTarget: (el) => !el.closest(`.${classNames.internalPaneResizer}`),
         watch(handler) {
           let isQueued = false
 
@@ -91,8 +105,11 @@ export function createGridScroller(place: { pane?: string, section?: string }): 
     get y() {
       return place.section === undefined ? 0 : getPosition()
     },
-    scrollTo({ x, y }) {
-      grid?.scrollTo({ ...place, x, y })
+    getRow() {
+      return grid?.firstRow(place) || {}
+    },
+    scrollTo(coords) {
+      grid?.scrollTo({ ...place, ...coords })
     },
     addScrollStartListener(handler) {
       emitter.on('scrollStart', handler)

@@ -158,7 +158,7 @@ describe('filterResourcesWithEvents placeholder columns', () => {
         const calendar = initCalendar({ ...options, events: A_AROUND_DAY_2 })
         const blankEl = new ResourceColumnsModel(calendar.el).getBlankHeaderCellEl(DAY_2)
 
-        expect(blankEl.getAttribute('role')).toBe('cell')
+        expect(blankEl.parentElement!.getAttribute('role')).toBe('gridcell')
         expect(blankEl.textContent).toBe('')
       })
 
@@ -547,7 +547,7 @@ describe('filterResourcesWithEvents placeholder columns', () => {
 
       it('restores the full grid, with nothing inert, when filtering is turned off', async () => {
         const calendar = initCalendar({ ...options, events: A_AROUND_DAY_2 })
-        expect(calendar.el.querySelectorAll('[role=cell][aria-disabled]').length).toBeGreaterThan(0)
+        expect(calendar.el.querySelectorAll(':is([role=cell], [role=gridcell])[aria-disabled]').length).toBeGreaterThan(0)
 
         calendar.setOption('filterResourcesWithEvents', false)
         await waitForSettle()
@@ -560,7 +560,7 @@ describe('filterResourcesWithEvents placeholder columns', () => {
           { date: DAY_3, resourceId: 'a' },
           { date: DAY_3, resourceId: 'b' },
         ])
-        expect(calendar.el.querySelectorAll('[role=cell][aria-disabled]')).toHaveLength(0)
+        expect(calendar.el.querySelectorAll(':is([role=cell], [role=gridcell])[aria-disabled]')).toHaveLength(0)
       })
     })
   })

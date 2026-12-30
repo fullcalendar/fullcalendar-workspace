@@ -5,6 +5,7 @@ import { queryPart, queryParts } from '../lib/models/events'
 import { ToolbarModel } from '../lib/models/toolbar'
 import { waitForSettle } from '../lib/settle'
 import { getScreenReaderEls } from '../lib/text'
+import { getDateEl, getTodayDates } from '../lib/view-dates'
 
 /*
 ARIA roles and labels of the views and the toolbar.
@@ -39,7 +40,7 @@ describe('view semantics', () => {
 
   it.each([
     ['dayGridMonth', 'table'],
-    ['timeGridWeek', 'table'],
+    ['timeGridWeek', 'grid'],
     ['listWeek', 'list'],
     ['multiMonthYear', 'list'],
   ])('labels the %s %s with the title, from the toolbar or else directly', async (initialView, role) => {
@@ -66,7 +67,7 @@ describe('view semantics', () => {
     it('is a table of week rows with a column header per weekday', async () => {
       const calendar = initCalendar({ initialView: 'dayGridMonth', initialDate, now: initialDate })
       await waitForSettle()
-      const tableEl = queryPart(calendar.el, 'view')!
+      const tableEl = queryRole(calendar.el, 'table')[0]
 
       expect(tableEl.getAttribute('role')).toBe('table')
       expect(tableEl.getAttribute('aria-rowcount')).toBe('7') // the header row and 6 weeks
@@ -82,7 +83,7 @@ describe('view semantics', () => {
         expect(queryRole(rowEl, 'cell')).toHaveLength(7)
       }
 
-      expect(getTodayEls(tableEl).map((el) => el.getAttribute('data-date'))).toEqual(['2023-04-12'])
+      expect(getTodayDates(tableEl)).toEqual(['2023-04-12'])
       expect(getTodayEls(tableEl)[0].getAttribute('role')).toBe('cell')
     })
 
@@ -99,10 +100,10 @@ describe('view semantics', () => {
       expect(cellEls).toHaveLength(42)
       expect(disabledEls).toHaveLength(15) // March 26 to April 9
       for (const el of disabledEls) {
-        expect(el.hasAttribute('data-date')).toBe(false)
+        expect(el.querySelector('[data-date]')).toBeNull()
         expect(el.textContent).toBe('')
       }
-      expect(cellEls[15].getAttribute('data-date')).toBe('2023-04-10')
+      expect(getDateEl(cellEls[15]).getAttribute('data-date')).toBe('2023-04-10')
       expect(cellEls[15].hasAttribute('aria-disabled')).toBe(false)
     })
   })
@@ -114,35 +115,35 @@ describe('view semantics', () => {
       now: initialDate,
     }
 
-    it('is a table with an all-day row and a timed row, each with a row header', async () => {
+    it('is a grid with an all-day row and a timed row, each with a row header', async () => {
       const calendar = initCalendar(options)
       await waitForSettle()
-      const tableEl = queryPart(calendar.el, 'view')!
+      const tableEl = queryRole(calendar.el, 'grid')[0]
 
-      expect(tableEl.getAttribute('role')).toBe('table')
+      expect(tableEl.getAttribute('role')).toBe('grid')
 
       const [headerRowEl, allDayRowEl, timedRowEl, ...otherRowEls] = queryRole(tableEl, 'row')
       expect(otherRowEls).toEqual([])
 
       // an empty cell above the row headers, then the days
-      expect(queryRole(headerRowEl, 'cell')).toHaveLength(1)
-      expect(queryRole(headerRowEl, 'columnheader').map((el) => el.getAttribute('data-date'))).toEqual([
+      expect(queryRole(headerRowEl, 'gridcell')).toHaveLength(1)
+      expect(queryRole(headerRowEl, 'columnheader').map((el) => getDateEl(el).getAttribute('data-date'))).toEqual([
         '2023-04-09', '2023-04-10', '2023-04-11', '2023-04-12', '2023-04-13', '2023-04-14', '2023-04-15',
       ])
 
       const allDayHeaderEl = queryRole(allDayRowEl, 'rowheader')
       expect(allDayHeaderEl).toHaveLength(1)
       expect(allDayHeaderEl[0].textContent).toBe('All-day')
-      expect(queryRole(allDayRowEl, 'cell')).toHaveLength(7)
+      expect(queryRole(allDayRowEl, 'gridcell')).toHaveLength(7)
 
       const timedHeaderEls = queryRole(timedRowEl, 'rowheader')
       expect(timedHeaderEls).toHaveLength(1)
       expect(getScreenReaderEls(timedHeaderEls[0]).map((el) => el.textContent)).toEqual(['Timed'])
-      const laneEls = queryRole(timedRowEl, 'cell')
-      expect(laneEls).toEqual(queryParts(calendar.el, 'dayLane'))
+      const laneEls = queryRole(timedRowEl, 'gridcell')
+      expect(laneEls.map((el) => el.firstElementChild)).toEqual(queryParts(calendar.el, 'dayLane'))
       expect(laneEls).toHaveLength(7)
 
-      expect(getTodayEls(tableEl).map((el) => el.getAttribute('role'))).toEqual(['columnheader', 'cell', 'cell'])
+      expect(getTodayEls(tableEl).map((el) => el.getAttribute('role'))).toEqual(['columnheader', 'gridcell', 'gridcell'])
     })
 
     // the slot labels and lines are visual. the timed row header reads "Timed" instead
@@ -172,13 +173,13 @@ describe('view semantics', () => {
     ])('counts the row header column in aria-colcount%s', async (_desc, moreOptions, colCount) => {
       const calendar = initCalendar({ ...options, ...moreOptions })
       await waitForSettle()
-      const tableEl = queryPart(calendar.el, 'view')!
+      const tableEl = queryRole(calendar.el, 'grid')[0]
 
       expect(tableEl.getAttribute('aria-colcount')).toBe(String(colCount))
       const rowEls = queryRole(tableEl, 'row')
       expect(rowEls.length).toBeGreaterThan(0)
       for (const rowEl of rowEls) {
-        const cellEls = [...queryRole(rowEl, 'rowheader'), ...queryRole(rowEl, 'columnheader'), ...queryRole(rowEl, 'cell')]
+        const cellEls = [...queryRole(rowEl, 'rowheader'), ...queryRole(rowEl, 'columnheader'), ...queryRole(rowEl, 'gridcell')]
         expect(cellEls.reduce((total, el) => total + Number(el.getAttribute('aria-colspan') || 1), 0)).toBe(colCount)
       }
     })
@@ -187,9 +188,9 @@ describe('view semantics', () => {
       const calendar = initCalendar({ ...options, validRange: { start: '2023-04-12' } })
       await waitForSettle()
 
-      const laneEls = queryParts(calendar.el, 'dayLane')
+      const laneEls = queryParts(calendar.el, 'dayLane').map((el) => el.parentElement!)
       expect(laneEls).toHaveLength(7)
-      expect(laneEls.map((el) => el.getAttribute('role'))).toEqual(Array(7).fill('cell'))
+      expect(laneEls.map((el) => el.getAttribute('role'))).toEqual(Array(7).fill('gridcell'))
       expect(laneEls.map((el) => el.getAttribute('aria-disabled'))).toEqual([
         'true', 'true', 'true', null, null, null, null,
       ])

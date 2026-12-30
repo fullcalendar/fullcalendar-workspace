@@ -1,7 +1,8 @@
 /* eslint-disable */
 // Generated from FullGrid by vendor-react.mjs. Edit it there.
 import { Axis, Slice, basis, distribute, isFit, runs, type Range, type Size } from './core'
-import { Channel, Registry, scrollIntoView, type Height } from './browser'
+import { Channel, Registry, type Height, type LaneItems } from './browser'
+import type { LaneItem } from './measure'
 import type { List } from './project'
 
 export interface ColumnSpec<R> {
@@ -10,14 +11,76 @@ export interface ColumnSpec<R> {
   // Labels keep their explicit lines. A narrower column clips them.
   whiteSpace?: 'nowrap' | 'pre'
   mergeBy?: (row: R) => string | number | undefined
+  // With false the arrow keys pass over the column, such as labels of an axis that
+  // every row already reads out.
+  focusable?: boolean
 }
 export type ColumnBorderSide = 'start' | 'end'
 export type RowBorderSide = 'top' | 'bottom'
 export type SectionKind = 'head' | 'body' | 'foot'
 export interface DividerSpec {
-  // A pane's divider passes every section. A function can tell them apart.
-  className?: string | ((section: { id: string; kind: SectionKind }) => string)
+  // A pane's divider passes every section, and a split one every pane. A function
+  // can tell them apart.
+  className?: string | ((place: { id: string; kind: SectionKind; pane?: string }) => string)
   size?: number | 'fit'
+}
+// One of several rows that a pane stacks in a header by itself, such as the months
+// over the days of a time axis. They share the height of the header.
+export interface TierSpec<C = any> {
+  id: string
+  mergeBy?: HeadMerge<C>
+  plain?: (place: HeadPlace<C>) => boolean
+  className?: string
+  minHeight?: number
+}
+// A header cell. The index is the column's.
+export interface HeadPlace<C = any> {
+  row: any
+  column: C
+  index: number
+}
+// Neighboring columns with the same key share one header cell.
+export type HeadMerge<C = any> = (place: HeadPlace<C>) => string | number | undefined
+type HeadRuns = ReturnType<typeof runs> & { keys: string[] }
+const headRuns = new WeakMap<HeadMerge, Map<any, { columns: readonly any[]; made: HeadRuns }>>()
+export function headSpans<C>(columns: readonly C[], mergeBy: HeadMerge<C> | undefined, row: any) {
+  if (!mergeBy) return
+  let rows = headRuns.get(mergeBy)
+  if (!rows) headRuns.set(mergeBy, (rows = new Map()))
+  const old = rows.get(row)
+  if (old?.columns === columns) return old.made
+  const names = columns.map((column, index) => mergeBy({ row, column, index }))
+  const { start, span } = runs(names, (name) => name)
+  // A shared cell stays the same one while the columns under it change. The same
+  // name can come back further on.
+  const seen = new Map<unknown, number>()
+  const keys = names.map((name, i) => {
+    if (start[i] !== i || name === undefined) return ''
+    const n = seen.get(name) ?? 0
+    seen.set(name, n + 1)
+    return JSON.stringify([name, n])
+  })
+  const made = { start, span, keys }
+  rows.set(row, { columns, made })
+  return made
+}
+// Names of tiers can't match a row, but their labels are measured like one.
+export const tierIds = (views: Record<string, { tiers?: readonly TierSpec[] }> | undefined) =>
+  new Set(Object.values(views ?? {}).flatMap((view) => view.tiers?.map((t) => t.id) ?? []))
+// Where each header cell starts, and how many columns it covers.
+export function headCells<C>(columns: readonly C[], mergeBy: HeadMerge<C> | undefined, row: any) {
+  const made = headSpans(columns, mergeBy, row)
+  return columns.flatMap((_, j) => (!made ? { j, span: 1 } : made.start[j] === j ? { j, span: made.span[j] } : []))
+}
+// The rows that a header announces when its panes stack their own. A pane with a
+// single name doesn't have any.
+export function announcedTiers(panes: readonly PaneSpec<any>[], views: Record<string, { tiers?: readonly TierSpec[] }> | undefined) {
+  let most: readonly TierSpec[] | undefined
+  for (const { id, laneHeader } of panes) {
+    const tiers = laneHeader ? undefined : views?.[id]?.tiers
+    if (tiers && tiers.length > (most?.length ?? 0)) most = tiers
+  }
+  return most
 }
 export interface PaneSpec<C extends ColumnSpec<any>> {
   id: string
@@ -249,8 +312,8 @@ export function buildLayout<P extends PaneSpec<ColumnSpec<any>>>(
   return { tracks, cols: offset, width: outer }
 }
 
-export function laneKind(view?: { rowLane?: unknown; columnLane?: unknown; paneLane?: unknown }) {
-  return view?.rowLane ? 'row' : view?.columnLane ? 'column' : view?.paneLane ? 'pane' : 'cells'
+export function laneKind(view?: { rowLane?: unknown; columnLane?: unknown; paneLane?: unknown; tiers?: unknown }) {
+  return view?.tiers ? 'tiers' : view?.rowLane ? 'row' : view?.columnLane ? 'column' : view?.paneLane ? 'pane' : 'cells'
 }
 export interface Layout {
   // The whole grid, and the visible width of each pane without a scrollbar.
@@ -275,9 +338,9 @@ export function layoutCache() {
   }
 }
 
-export function dividerClass(divider: DividerSpec | undefined, id: string, kind: SectionKind) {
+export function dividerClass(divider: DividerSpec | undefined, id: string, kind: SectionKind, pane?: string) {
   const value = divider?.className
-  return (typeof value === 'function' ? value({ id, kind }) : value) ?? ''
+  return (typeof value === 'function' ? value({ id, kind, pane }) : value) ?? ''
 }
 
 // The visible height of a section, or undefined when it follows its content.
@@ -287,6 +350,9 @@ export function limitOf(height: Height | undefined, natural: number, fill: boole
   const { min = 0, max = Infinity } = height
   return Math.max(min, Math.min(max, natural, fill ? provisional.height : Infinity))
 }
+// How a row in normal flow fills what is left of the viewport. The minimum is also
+// its track's: in Safari a track only fills a height that the browser didn't pick.
+export const stretch = (min: number, grows: boolean) => ({ flex: `${+grows} 0 ${min}px`, gridTemplateRows: `minmax(${min}px, auto)` })
 export function exceeds(limit: number | undefined, natural: number) {
   return limit !== undefined && natural > limit + 0.5
 }
@@ -307,37 +373,146 @@ export function scrollControls(
 export function rangeOf(t: Omit<Track<PaneSpec<ColumnSpec<any>>>, 'range'>, print: boolean) {
   return t.channel.buffer.read(t.x, t.channel.position, t.width, !!t.pane.virtualX && !print)
 }
-export function focusModel(registry: Registry, cursor: Cursor | undefined, cols: number) {
-  const bodies = registry.ordered.filter((s) => !s.header && s.count)
+// The cell around an element. Its id spells out where it is.
+export function ownerOf(uid: string, root: Element, from: Element | null): Cursor | undefined {
+  for (let el = from; el && el !== root; el = el.parentElement)
+    if (el.id.startsWith(uid + '-'))
+      try {
+        const [section, key, col] = JSON.parse(decodeURIComponent(el.id.slice(uid.length + 1)))
+        return { section, key, col }
+      } catch {}
+}
+// What a section says about one of a group's columns, or about all of them. The
+// column's own default is for the caller.
+type Look = 'cell' | 'className' | 'attrs'
+export const lookOf = (view: any, column: string, name: Look) => view?.columns?.[column]?.[name] ?? view?.[name]
+// The same for a header cell. One that several columns share isn't about any of them,
+// and a tier's class is for its row.
+export function headLook(from: any, column: string, span: number, name: Look) {
+  if (span > 1 || !from || 'id' in from) return name === 'className' && from && 'id' in from ? undefined : from?.[name]
+  return lookOf(from, column, name)
+}
+export const classNameOf = <A>(className: string | ((arg: A) => string | undefined) | undefined, arg: A) =>
+  (typeof className === 'function' ? className(arg) : className) ?? ''
+// A section without roles has no cells to focus.
+const reachable = (registry: Registry) => registry.ordered.filter((s) => !s.header && s.semantic && s.count)
+// The columns that arrow keys stop at. A pane with a single name is one of them.
+export const stopsOf = (panes: readonly PaneSpec<ColumnSpec<any>>[]) =>
+  panes.flatMap(({ laneHeader, columns }) => {
+    const stops = columns.map((c) => c.focusable !== false)
+    return laneHeader ? [stops.some(Boolean)] : stops
+  })
+// With arrow keys some cell is always in the tab order. Without them the grid
+// only holds on to the cell with the focus.
+export function focusModel(registry: Registry, cursor: Cursor | undefined, stops: boolean[], cells = true) {
+  const bodies = reachable(registry)
   const valid = cursor && bodies.find((s) => s.id === cursor.section && s.find(cursor.key) >= 0)
+  const first = stops.indexOf(true)
   const active =
-    valid && cursor && cursor.col < cols
+    valid && cursor && (cells ? stops[cursor.col] : cursor.col < stops.length)
       ? cursor
-      : bodies.length
-        ? { section: bodies[0].id, key: bodies[0].key(0), col: 0 }
+      : cells && bodies.length && first >= 0
+        ? { section: bodies[0].id, key: bodies[0].key(0), col: first }
         : undefined
 
   return { bodies, active }
 }
+const ACTIONS = 'button,a[href],input,select,textarea,[tabindex]'
+function actionsIn(cell: Element) {
+  return Array.from(cell.querySelectorAll<HTMLElement>(ACTIONS)).filter((el) => !el.closest('[aria-hidden=true]'))
+}
+// Something can be there without taking the focus, such as an event being dragged.
+function tryFocus(el: HTMLElement | null | undefined, options?: FocusOptions) {
+  el?.focus(options)
+  return !!el && (el.getRootNode() as Document).activeElement === el
+}
+const itemOf = (el: Element) => el.closest<HTMLElement>('[data-fg-item]')?.dataset.fgItem
+const editable = (el: HTMLElement) => el.isContentEditable || el.matches('input,select,textarea')
+// Walk through what is in a cell, as a list. Its order is the document's, or the
+// one a lane reported because it doesn't draw everything.
+function walk(cell: HTMLElement, from: HTMLElement | undefined, step: 1 | -1, far: boolean, items: LaneItems | undefined) {
+  const all = actionsIn(cell)
+  const ticket = claim(cell)
+  // Everything that isn't in the lane's list comes after it.
+  const listed = items?.list ?? []
+  const rest = items ? all.filter((el) => itemOf(el) === undefined) : all
+  const count = listed.length + rest.length
+  const key = from && itemOf(from)
+  const at = !from ? -1 : key !== undefined && items ? listed.findIndex((item) => item.key === key) : listed.length + rest.indexOf(from)
+  const go = (n: number): void => {
+    if (n < 0 || n >= count) return
+    const item = listed[n]
+    if (!item) return void (tryFocus(rest[n - listed.length]) || go(n + step))
+    const find = () => actionsIn(cell).find((el) => itemOf(el) === item.key)
+    if (items!.show(item)) return void (tryFocus(find()) || go(n + step))
+    // It gets there with the next window.
+    const page = cell.getRootNode() as Document
+    const start = page.activeElement
+    const wait = (frames: number) => {
+      const { activeElement } = page
+      if (moves.get(rootOf(cell)) !== ticket || (activeElement && ![start, cell, page.body].includes(activeElement))) return
+      if (tryFocus(find())) return
+      if (frames) requestAnimationFrame(() => wait(frames - 1))
+      else go(n + step)
+    }
+    wait(10)
+  }
+  go(far ? (step > 0 ? count - 1 : 0) : at + step)
+}
+const rootOf = (el: Element) => el.closest<HTMLElement>('.fg')!
+// Only the last move gets the focus.
+function claim(el: Element) {
+  const root = rootOf(el)
+  const ticket = (moves.get(root) ?? 0) + 1
+  moves.set(root, ticket)
+  return ticket
+}
+// An item can go away with the focus, for example when it is deleted. The cell it
+// was in takes over.
+export function itemKeeper() {
+  let stop: (() => void) | undefined
+  return (root: HTMLElement, target: HTMLElement) => {
+    stop?.()
+    const cell = target.closest<HTMLElement>('[data-fg-col]')
+    if (!cell || cell === target || !root.contains(cell)) return
+    const { id } = cell
+    const page = root.getRootNode() as Document
+    const check = () => {
+      const { activeElement } = page
+      if (stop !== end || (target.isConnected && activeElement === target)) return
+      end()
+      if (!target.isConnected && (!activeElement || activeElement === page.body)) page.getElementById(id)?.focus({ preventScroll: true })
+    }
+    const observer = new MutationObserver(check)
+    // Not every browser has this event for a removed element.
+    const left = () => queueMicrotask(check)
+    observer.observe(root, { childList: true, subtree: true })
+    target.addEventListener('focusout', left)
+    const end = (stop = () => {
+      stop = undefined
+      observer.disconnect()
+      target.removeEventListener('focusout', left)
+    })
+  }
+}
 export function keyboard(
   uid: string,
   registry: Registry,
-  cols: number,
+  stops: boolean[],
   direction: string,
   cells: boolean,
   root: HTMLElement,
   e: KeyboardEvent,
 ) {
-  const bodies = registry.ordered.filter((s) => !s.header && s.count)
+  const bodies = reachable(registry)
   // A section can commit after the parent when its window changes. Only hand
   // focus across if the user is still on the cell that initiated the move.
   function transfer(source: HTMLElement, to: Cursor) {
-    const ticket = (moves.get(root) ?? 0) + 1
-    moves.set(root, ticket)
+    const ticket = claim(source)
     const ident = cellId(uid, to.section, to.key, to.col)
     function commit(remaining: number) {
-      if (moves.get(root) !== ticket || document.activeElement !== source) return
-      const target = document.getElementById(ident)
+      if (moves.get(root) !== ticket || (root.getRootNode() as Document).activeElement !== source) return
+      const target = (root.getRootNode() as Document).getElementById(ident)
       if (target && root.contains(target)) target.focus({ preventScroll: true })
       else if (remaining) requestAnimationFrame(() => commit(remaining - 1))
     }
@@ -347,40 +522,49 @@ export function keyboard(
   const target = e.target as HTMLElement
   const element = target.closest<HTMLElement>('[data-fg-col]')
   if (!element || !cells || e.altKey || e.metaKey) return
+  const ahead = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+  const enter = (from: HTMLElement | undefined, step: 1 | -1, far = false) =>
+    walk(element, from, step, far, registry.ordered.find((s) => s.id === element.dataset.fgSection)?.items(Number(element.dataset.fgRow), Number(element.dataset.fgCol)))
   if (target !== element) {
     if (e.key === 'Escape') {
       e.preventDefault()
-      element.focus()
+      claim(element) // an item that isn't there yet doesn't get it anymore
+      element.focus({ preventScroll: true })
+    } else if (!e.defaultPrevented && !e.ctrlKey && !e.shiftKey && !editable(target)) {
+      const end = e.key === 'End'
+      const next = end || e.key === 'ArrowDown' || e.key === ahead
+      if (!next && !/^(Home|ArrowUp|ArrowLeft|ArrowRight)$/.test(e.key)) return
+      e.preventDefault()
+      enter(target, next ? 1 : -1, end || e.key === 'Home')
     }
     return
   }
+  const cols = stops.length
   let row = Number(element.dataset.fgRow)
   let col = Number(element.dataset.fgCol)
   let pos = bodies.findIndex((s) => s.id === element.dataset.fgSection)
   if (pos < 0) return
-  const delta = direction === 'rtl' ? -1 : 1
   switch (e.key) {
     case 'ArrowLeft':
-      col -= delta
-      break
     case 'ArrowRight':
-      col += delta
+      col += e.key === ahead ? Number(element.getAttribute('aria-colspan') || 1) : -1
+      while (stops[col] === false) col += e.key === ahead ? 1 : -1
       break
     case 'ArrowDown':
-      row += Number(element.getAttribute('aria-rowspan') || 1)
+      row += Number(element.dataset.fgSpan || element.getAttribute('aria-rowspan') || 1)
       break
     case 'ArrowUp':
       row--
       break
     case 'Home':
-      col = 0
+      col = Math.max(0, stops.indexOf(true))
       if (e.ctrlKey) {
         pos = 0
         row = 0
       }
       break
     case 'End':
-      col = cols - 1
+      col = Math.max(0, stops.lastIndexOf(true))
       if (e.ctrlKey) {
         pos = bodies.length - 1
         row = bodies[pos].count - 1
@@ -388,11 +572,15 @@ export function keyboard(
       break
     case 'Enter':
     case 'F2': {
-      const action = element.querySelector<HTMLElement>('button,a[href],input,select,textarea,[tabindex]')
-      if (action) {
+      // Its own button knows what to do.
+      const expander = e.key === 'Enter' && element.querySelector<HTMLElement>('[data-fg-expander]')
+      if (expander) {
         e.preventDefault()
-        action.focus()
+        if (!e.repeat) expander.click()
+        return
       }
+      e.preventDefault()
+      enter(undefined, 1)
       return
     }
     default:
@@ -407,7 +595,7 @@ export function keyboard(
   const section = bodies[pos]
   if (col < 0 || col >= cols || row < 0 || row >= section.count) return
   const dest = section.reveal(row, col)
-  transfer(element, { section: section.id, key: section.key(dest), col })
+  transfer(element, { section: section.id, key: section.key(dest.row), col: dest.col })
 }
 const moves = new WeakMap<HTMLElement, number>()
 
@@ -428,36 +616,94 @@ export function merges<R, C extends ColumnSpec<R>>(
     for (const pane of panes) for (const c of pane.columns) if (c.mergeBy) all.set(c, runs(rows, c.mergeBy))
   return all
 }
-export function revealCell<C extends ColumnSpec<any>>(
+// The cell that draws a place, which can start in an earlier row or column.
+type Wide = (pane: string) => { when: (row: any, index: number) => boolean } | undefined
+export function cellAt<C extends ColumnSpec<any>>(
   tracks: Track<PaneSpec<C>>[],
-  y: Axis,
-  channel: Channel,
-  height: number | undefined,
-  rowLabel: string | undefined,
   spans: Map<C, ReturnType<typeof runs>>,
+  wide: Wide,
+  rows: readonly any[],
   row: number,
   col: number,
 ) {
   const t = tracks.filter((t) => t.offset <= col).pop()!
-  const j = col - t.offset
-  if (!rowLabel && height) scrollIntoView(y, row, channel, height)
-  if (!t.pane.laneHeader) scrollIntoView(t.x, j, t.channel, t.width - t.filler)
-  return spans.get(t.pane.columns[j])?.start[row] ?? row
+  const { columns } = t.pane
+  let j = col - t.offset
+  if (!spans.has(columns[j]) && wide(t.pane.id)?.when(rows[row], row)) j = columns.findIndex((c) => !spans.has(c))
+  return { t, j, row: spans.get(columns[j])?.start[row] ?? row, col: t.offset + j }
+}
+export function revealCell(
+  { t, j, row, col }: ReturnType<typeof cellAt>,
+  // A merged cell keeps showing the row the move went to.
+  reveal: () => void,
+) {
+  reveal()
+  if (!t.pane.laneHeader) t.channel.move(t.x.reveal(j, t.channel.position, t.width - t.filler))
+  return { row, col }
+}
+// The items a lane reported, and the way to the ones outside the window.
+export function laneItems({ x, range, channel, width, filler }: Track<PaneSpec<ColumnSpec<any>>>, list: readonly LaneItem[] | undefined): LaneItems | undefined {
+  return (
+    list && {
+      list,
+      show({ from, to }) {
+        if (from < x.edge(range.end) && to > x.edge(range.start)) return true
+        channel.move(Math.min(from, Math.max(channel.position, to - width + filler)))
+        return false
+      },
+    }
+  )
+}
+// Content that moves instead of its scroll position. See Channel.
+export function drawOffset(section: HTMLElement | null | undefined, shift: number) {
+  if (shift) section?.style.setProperty('--fg-shift', -shift + 'px')
+  else section?.style.removeProperty('--fg-shift')
+}
+// The column that names the rows, where a tree has its buttons.
+export function treeColumn(tracks: Track<PaneSpec<ColumnSpec<any> & { rowHeader?: boolean }>>[]) {
+  for (const { pane, offset } of tracks) {
+    // A merged header names several rows. None of them is its own to open.
+    const j = pane.columns.findIndex((c) => c.rowHeader && !c.mergeBy)
+    if (j >= 0) return offset + (pane.laneHeader ? 0 : j)
+  }
+  return 0
+}
+
+// A row can disappear into a collapsed branch along with the focus. Find out
+// before the change, and give the focus to the row that contains the branch.
+export function hiddenFocus(uid: string, root: HTMLElement, id: string, resolve: (key: string) => string | undefined) {
+  const { activeElement } = root.getRootNode() as Document
+  if (!activeElement || !root.contains(activeElement)) return
+  const at = ownerOf(uid, root, activeElement)
+  const key = at?.section === id ? resolve(at.key) : undefined
+  return at && key !== undefined && key !== at.key ? { ...at, key } : undefined
+}
+export function moveFocus(uid: string, root: HTMLElement, to: Cursor, cells: boolean) {
+  const page = root.getRootNode() as Document
+  // Something else took it, or the element is still there.
+  if (page.activeElement && page.activeElement !== page.body) return
+  const target = cells
+    ? page.getElementById(cellId(uid, to.section, to.key, to.col))
+    : Array.from(root.querySelectorAll<HTMLElement>('[data-fg-expander]')).find((el) => {
+        const at = ownerOf(uid, root, el)
+        return at?.section === to.section && at.key === to.key
+      })
+  target?.focus({ preventScroll: true })
 }
 
 // Keep cell arguments identical until something in them changes, so a layout
 // commit doesn't replay unchanged content.
-type Item<R, C> = { row: R; index: number; column: C; isNarrow: boolean } & Partial<Reporter>
+type Item<R, C> = { row: R; index: number; column: C; isNarrow: boolean; tree?: any } & Partial<Reporter>
 export function itemCache<R, C extends { id: string }>(isNarrow: boolean) {
   const items = new Map<string, Item<R, C>>()
   let limit = 1000
   // Panes can share their column objects, but every cell reports for itself.
   const keyOf = (pane: string, column: C, rowKey: string) => pane + '\0' + column.id + '\0' + rowKey
-  function read(column: C, pane: string, rowKey: string, row: R, index: number, reporter?: Reporter) {
+  function read(column: C, pane: string, rowKey: string, row: R, index: number, reporter?: Reporter, tree?: unknown) {
     const key = keyOf(pane, column, rowKey)
     let item = items.get(key)
-    if (!item || item.column !== column || item.row !== row || item.index !== index)
-      items.set(key, (item = { row, index, column, isNarrow, ...reporter }))
+    if (!item || item.column !== column || item.row !== row || item.index !== index || item.tree !== tree)
+      items.set(key, (item = { row, index, column, isNarrow, ...(tree ? { tree } : undefined), ...reporter }))
     return item
   }
   // Scrolling visits any number of cells. Now and then, forget the ones that

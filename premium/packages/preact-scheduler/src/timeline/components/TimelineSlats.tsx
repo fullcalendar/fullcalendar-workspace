@@ -10,21 +10,15 @@ export interface TimelineSlatsProps extends SlotMetaProps {
 
   // virtualization (optional)
   slatStartIndex?: number
-  slatCount?: number
+  slatEndIndex?: number
 
   // dimensions
-  height?: number
   slotWidth: number | undefined
 }
 
 export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsProps) {
-  let { tDateProfile, slotWidth, slatStartIndex, slatCount } = props
-  let { slots } = tDateProfile
-
-  slatStartIndex = props.slatStartIndex || 0
-  if (slatStartIndex || slatCount !== undefined) {
-    slots = slots.slice(slatStartIndex, slatStartIndex + slatCount)
-  }
+  const { tDateProfile, slotWidth, slatStartIndex = 0 } = props
+  const slots = tDateProfile.slots.slice(slatStartIndex, props.slatEndIndex)
 
   return (
     <div
@@ -34,8 +28,7 @@ export const TimelineSlats = memo(function TimelineSlats(props: TimelineSlatsPro
         classNames.fillY,
       )}
       style={{
-        height: props.height,
-        width: (props.slotWidth ?? 0) * slots.length,
+        width: (slotWidth ?? 0) * slots.length,
         insetInlineStart: 0,
       }}
     >

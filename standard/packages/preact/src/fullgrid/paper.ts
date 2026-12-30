@@ -59,6 +59,18 @@ export type PaperCell<C, P extends AnyPane> = {
   // A cell of this column, or else a lane or everything a pane crops.
   column?: C
   j: number
+  // This cell can cover several columns.
+  wide?: boolean
+}
+// Neighbors from the same pane, so a row can wrap them.
+export function paneRuns<C extends ColumnSpec<any>, P extends AnyPane>(cells: PaperRow<C, P>['cells']) {
+  const out: PaperRow<C, P>['cells'][] = []
+  for (const cell of cells) {
+    const last = out[out.length - 1]?.[0]
+    if (last && 't' in cell && 't' in last && cell.t === last.t && !cell.column?.mergeBy && !last.column?.mergeBy) out[out.length - 1].push(cell)
+    else out.push([cell])
+  }
+  return out
 }
 export type PaperRow<C, P extends AnyPane> = {
   i: number
@@ -75,6 +87,8 @@ export function paperRows<C extends ColumnSpec<any>, P extends PaneSpec<C>>(
   count: number,
   cells: (pane: string) => boolean,
   spans: Map<C, ReturnType<typeof runs>>,
+  // For each column, the one whose cell covers it.
+  covers: (pane: string, row: number) => readonly number[] | undefined = () => undefined,
 ): PaperRow<C, P>[] {
   const dims = paneDims(tracks)
   const slots = tracks.flatMap((t, n) => {
@@ -87,6 +101,17 @@ export function paperRows<C extends ColumnSpec<any>, P extends PaneSpec<C>>(
       : [{ key: id, t, column: undefined, j: 0, dim: dims[n] }]
     return t.divider > 0 ? [...own, { key: 'after-' + id, divider: t.pane, dim: { px: t.divider, share: 0 } }] : own
   })
+  type Slot = (typeof slots)[number] & { wide?: boolean }
+  function widen(list: Slot[], i: number) {
+    const out: Slot[] = []
+    for (const slot of list) {
+      const last = out[out.length - 1]
+      const start = 'column' in slot && slot.column && covers(slot.t.pane.id, i)
+      if (start && start[slot.j] !== slot.j) last.dim = add(last.dim, slot.dim)
+      else out.push(start ? { ...slot, wide: true } : slot)
+    }
+    return out
+  }
   function build(from: number, to: number, lead: number, taken: Dim): PaperRow<C, P>[] {
     const place = ({ dim, ...slot }: (typeof slots)[number]) => ({ ...slot, width: css(beside(dim, taken)) })
     const first = slots[lead]
@@ -98,7 +123,7 @@ export function paperRows<C extends ColumnSpec<any>, P extends PaneSpec<C>>(
         const next = add(taken, first.dim)
         const width = css(beside(add(full, next, -1), taken))
         rows.push({ i, span, cells: [place(first)], rows: slots[lead + 1] && build(i, i + span, lead + 1, next), width })
-      } else rows.push({ i, span, cells: slots.slice(lead).map(place) })
+      } else rows.push({ i, span, cells: widen(slots.slice(lead), i).map(place) })
       i += span
     }
     return rows

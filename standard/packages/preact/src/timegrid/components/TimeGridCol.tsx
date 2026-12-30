@@ -4,6 +4,7 @@ import { BgEvent, renderFill } from '../../events/components/BgEvent'
 import { buildEventRangeKey, EventRangeProps, sortEventSegs } from '../../event-segs/event-ranges'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { buildDayCellText } from '../../context/keyboard-grid'
 import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { memo, useMemo, type ReactNode } from 'react'
@@ -41,6 +42,7 @@ export interface TimeGridColProps {
   isMajor: boolean
   slatCnt: number
   attrs?: any
+  label?: string // besides the date, for screen readers
   renderProps?: any
   dateSpanProps?: Dictionary
   isStack: boolean
@@ -59,7 +61,7 @@ export interface TimeGridColProps {
   eventSelection: string
 
   // dimensions
-  width: number | undefined
+  height: number | undefined // only on paper. on screen it fills the lane
   slatHeight: number | undefined
 }
 
@@ -87,13 +89,12 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
     classNames.borderlessY,
     classNames.borderlessEnd,
     !props.borderStart && classNames.borderlessStart,
-    props.width == null && classNames.liquid,
     classNames.rel, // origin for abs-positioned children within
     classNames.z1, // get above slots
   )
 
   const baseStyle = {
-    width: props.width,
+    height: props.height,
   }
 
   const { isStack } = props
@@ -109,8 +110,6 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
   if (dateMeta.isDisabled) {
     return (
       <div
-        role='cell'
-        aria-disabled
         className={joinClassNames(
           generateClassName(options.dayLaneClass, renderProps),
           baseClassName,
@@ -130,14 +129,13 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
     <TimeGridColLane
       attrs={{
         ...props.attrs,
-        role: 'cell',
-        ...(dateMeta.isToday ? { 'aria-current': 'date' } : {}),
         'data-date': formatDayString(props.date),
       }}
       className={baseClassName}
       style={baseStyle}
       renderProps={renderProps}
     >
+      <div className={classNames.srOnly}>{buildDayCellText(context, props.date, props.label)}</div>
       {renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
       {renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
       {renderFillSegs(props, context, props.dateSelectionSegs, 'highlight')}
@@ -266,6 +264,7 @@ function renderPositionedSeg(
   return (
     <div
       role={isMirror ? undefined : 'listitem'}
+      aria-hidden={isMirror || undefined}
       // we would have used classNames.fill, but multi-page spanning breaks in Firefox
       // we would have used height:100%, but multi-page spanning breaks in Safari
       className={joinClassNames(classNames.abs, classNames.flexCol)}
@@ -454,7 +453,7 @@ function computeSegHStyle(options: ViewOptionsRefined, segRect: TimeGridSegPlace
 interface TimeGridColLaneProps {
   attrs: Record<string, any>
   className: string
-  style: { width: number | undefined }
+  style: { height: number | undefined }
   renderProps: DayLaneInfo
   children: ReactNode
 }
@@ -505,6 +504,7 @@ export function renderPlainFgSegs(
           <div
             key={instanceId}
             role={isMirror ? undefined : 'listitem'}
+            aria-hidden={isMirror || undefined}
             className={classNames.breakInsideAvoid}
             style={{ visibility: isInvisible ? 'hidden' : undefined }}
           >

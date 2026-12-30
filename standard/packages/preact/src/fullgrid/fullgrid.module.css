@@ -10,6 +10,7 @@
 }
 :global(.fg-screen) {
   --fg-tail: 0px;
+  --fg-shift: 0px;
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -115,6 +116,10 @@
   overflow: hidden scroll;
   overflow-anchor: none;
 }
+/* Ends the momentum of a touch. */
+:global(.fg) [data-fg-halt] {
+  overflow: hidden !important;
+}
 /* It scrolls in neither direction. Clipping keeps sticky content attached to
    the scroller around it. */
 :global(.fg-port)[data-still] {
@@ -126,6 +131,11 @@
 }
 :global(.fg-sheet) {
   min-height: 100%;
+}
+/* While someone scrolls, corrections move the content instead of the offset. */
+:global(.fg-sheet),
+:global(.fg-y) > div {
+  margin-block-start: var(--fg-shift, 0px);
 }
 :global(.fg-bottom-filler) {
   position: absolute;
@@ -197,8 +207,45 @@
 :global(.fg-flow) :global(.fg-subrow) > :global(.fg-cell) {
   inset-block: auto;
 }
-:global(.fg-flow) :is(:global(.fg-back), :global(.fg-axis)) {
+:global(.fg-flow) :is(:global(.fg-back), :global(.fg-over), :global(.fg-axis)) {
   height: 100%;
+}
+/* Rows in normal flow. They share whatever is left of the viewport. */
+:global(.fg-stack) > :global(.fg-port) > :global(.fg-sheet) > :global(.fg-list) {
+  display: flex;
+  flex-direction: column;
+}
+:global(.fg-stack) > :global(.fg-port) > :global(.fg-sheet) > :global(.fg-list) > :global(.fg-subrow) {
+  align-content: stretch;
+}
+:global(.fg-stack) > :global(.fg-port) > :global(.fg-sheet) {
+  display: block;
+  padding-block-end: var(--fg-tail, 0px);
+}
+/* As tall as the part of them that doesn't fit. */
+:global(.fg-past) {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  visibility: hidden;
+}
+/* Rows that a pane stacks in a header by itself. They share its height. */
+:global(.fg-tiers) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+:global(.fg-flow) :global(.fg-tiers) {
+  grid-area: 1 / 1;
+}
+:global(.fg) :global(.fg-tier) {
+  display: flex;
+  flex: 1 0 auto;
+  box-sizing: content-box;
+}
+:global(.fg-tier) > :global(.fg-cell) {
+  position: relative;
+  flex: none;
 }
 /* A theme can style all four sides. Clear every side the logical row and
    column don't own, including the outermost ones. */
@@ -273,7 +320,7 @@
   position: sticky;
   top: 0;
 }
-:global(.fg-back) {
+:is(:global(.fg-back), :global(.fg-over)) {
   overflow: clip;
   position: absolute;
   inset-block: 0;
@@ -287,6 +334,22 @@
   flex: none;
   overflow: clip;
 }
+:global(.fg-split) {
+  display: flex;
+  flex: none;
+}
+/* The strip stays decorative. Its handle is beside it, and can reach over the
+   panes on both sides. */
+:global(.fg-held) {
+  display: grid;
+  flex: none;
+  position: relative;
+  z-index: 1;
+}
+:global(.fg-handle) {
+  position: absolute;
+  inset: 0;
+}
 :global(.fg-hidden) {
   position: absolute;
   width: 1px;
@@ -294,8 +357,10 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* Inside, because the neighbors and the pane's edge would cover it. */
 :global(.fg) :is(:global(.fg-cell), :global(.fg-lane), :global(.fg-axis)):focus-visible {
   z-index: 1;
+  outline-offset: -2px;
 }
 /* A printed bare grid. Its table only stacks rows and repeats the head. Inside a
    row everything is a flex line, which every engine breaks across pages. */
@@ -325,7 +390,7 @@
   position: relative;
   z-index: 1;
 }
-:global(.fg-paper) :is(:global(.fg-row) > *, :global(.fg-sheet), :global(.fg-lane), :global(.fg-cell)) {
+:global(.fg-paper) :is(:global(.fg-port), :global(.fg-pane-divider), :global(.fg-rows), :global(.fg-sheet), :global(.fg-lane), :global(.fg-cell)) {
   position: relative;
   flex: none;
   min-width: 0;

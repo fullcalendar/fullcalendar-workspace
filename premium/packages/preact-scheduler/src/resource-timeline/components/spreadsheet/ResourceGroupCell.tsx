@@ -3,18 +3,17 @@ import {
   CustomContent, generateClassName, useRenderHookEl, useReportedSize, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, memo, type Ref } from 'react'
+import { type ReactNode, memo } from 'react'
 import type { ProcessedColSpec } from '../../col-options'
 import { ResourceCellInfo } from '../../info-types'
-import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
+import { useCellHeight } from '../../useCellHeight'
 
-export interface ResourceGroupCellProps extends AriaCellInput {
+export interface ResourceGroupCellProps {
   colSpec: ProcessedColSpec
   fieldValue: any
-  rowSpan?: number
-  borderStart: boolean
-  borderBottom?: boolean
-  innerHeightRef?: Ref<number>
+  isFirstCol: boolean
+  isLastRow: boolean
+  reportHeight: (height: number | null) => void
 }
 
 /*
@@ -35,13 +34,10 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
     willUnmount: colSpec.cellWillUnmount,
     renderProps,
   })
-  const innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
+  const innerElRef = useReportedSize({ watchHeight: true, heightRef: useCellHeight(props.reportHeight, props.isLastRow) })
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role='rowheader'
-      aria-rowspan={props.rowSpan}
       ref={renderHookEl.ref}
       className={joinClassNames(
         renderHookEl.className,
@@ -50,10 +46,9 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
         classNames.flexCol,
         classNames.alignStart,
         classNames.liquid,
-        classNames.borderlessTop,
+        classNames.borderlessY, // the rows have it
         classNames.borderlessEnd,
-        !props.borderStart && classNames.borderlessStart,
-        !props.borderBottom && classNames.borderlessBottom,
+        props.isFirstCol && classNames.borderlessStart,
       )}
     >
       <div

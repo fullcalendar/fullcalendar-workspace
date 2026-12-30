@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { type GridRowLane, CustomContent, generateClassName, getRevision, useRenderHookEl, useReportedSize, useViewContext, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
@@ -8,17 +8,16 @@ import { TimelineFg } from '../../../timeline/components/TimelineFg'
 import { TimelineBg } from '../../../timeline/components/TimelineBg'
 import { TimelineLaneSlicer } from '../../../timeline/TimelineLaneSlicer'
 import { ResourceLaneContentArgInput, ResourceLaneInfo } from '../../info-types'
+import { useCellHeight } from '../../useCellHeight'
 import { ResourceApi, getResourceApi } from '../../../resource/api/ResourceApi'
-import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
 
-export interface ResourceLaneProps extends AriaCellInput {
+export interface ResourceLaneProps {
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowMs: ZonedMs
   todayRange: DayRange
-  borderBottom: boolean
-  role?: string // aria
-  className?: string
+  isLastRow: boolean
+  isCropped: boolean // hover resizers don't reach past the time. not while it scrolls, for sticky event titles
 
   // content
   eventStore: EventStore | null
@@ -31,20 +30,13 @@ export interface ResourceLaneProps extends AriaCellInput {
   resource: Resource
 
   // dimensions
-  width?: number
   slotWidth: number | undefined
-
-  // position
-  top?: number
-  height?: number
-  insetInlineStart?: number
+  reportHeight: (height: number | null) => void
 
   // virtualization (optional)
   clipStart?: number
   clipEnd?: number
-
-  // refs
-  heightRef?: Ref<number>
+  reportItems?: GridRowLane<any>['reportItems']
 }
 
 export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps) {
@@ -54,9 +46,10 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
 
   /* height: the top and bottom content's, plus the events' */
 
+  const handleHeight = useCellHeight(props.reportHeight, props.isLastRow)
   const scheduleHeight = useAfterSize(() => {
     if (heights.top != null && heights.bottom != null && heights.events != null) {
-      setRef(props.heightRef, heights.top + heights.bottom + heights.events)
+      handleHeight(heights.top + heights.bottom + heights.events)
     }
   })
   const [heights] = useState(() => {
@@ -89,7 +82,11 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
   // each mount: when shown again in <Activity>, the kept heights are reported again
   useIsomorphicLayoutEffect(() => {
     scheduleHeight()
-  }, [])
+
+    return () => {
+      handleHeight(null)
+    }
+  }, [handleHeight])
 
   // before the cell's render hooks, so the top and bottom classes are generated first, as when the
   // cell was a child component
@@ -118,6 +115,7 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
       // virtualization
       clipStart={props.clipStart}
       clipEnd={props.clipEnd}
+      reportItems={props.reportItems}
 
       // ref
       heightRef={heights.handleEventsHeight}
@@ -134,40 +132,23 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
 
   return (
     <div
-      role={props.role as any} // !!!
+      data-resource-id={resource.id}
+      ref={renderHookEl.ref}
       className={joinClassNames(
-        props.className, // probably contains fillX
-        classNames.flexRow,
+        renderHookEl.className,
+        classNames.liquid,
+        classNames.noMargin,
+        classNames.noPadding,
+        classNames.flexCol,
+        classNames.borderlessX,
+        classNames.borderlessTop,
+        props.isLastRow && classNames.borderlessBottom,
+        classNames.rel, // for fillTop
+        props.isCropped && classNames.crop,
       )}
-      style={{
-        top: props.top,
-        width: props.width,
-        insetInlineStart: props.insetInlineStart ?? props.clipStart,
-      }}
     >
-      <div
-        {...buildAriaCellAttrs(props)}
-        role={getAriaCellRole(props)}
-        data-resource-id={resource.id}
-        ref={renderHookEl.ref}
-        className={joinClassNames(
-          renderHookEl.className,
-          classNames.liquid,
-          classNames.noMargin,
-          classNames.noPadding,
-          classNames.flexCol,
-          classNames.contentBox,
-          classNames.borderlessX,
-          classNames.borderlessTop,
-          !props.borderBottom && classNames.borderlessBottom,
-          classNames.rel, // for fillTop
-        )}
-        style={{
-          height: props.height,
-        }}
-      >
-        {inner}
-      </div>
+      <div className={classNames.srOnly}>{resource.title}</div>
+      {inner}
     </div>
   )
 })

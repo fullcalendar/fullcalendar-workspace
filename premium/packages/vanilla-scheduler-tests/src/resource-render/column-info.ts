@@ -3,7 +3,7 @@ import { CalendarOptions } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
-import { getResourceCells, getResourceColumnHeaders, getText } from '../lib/models/timeline-layout'
+import { getAriaCell, getResourceCells, getResourceColumnHeaders, getText } from '../lib/models/timeline-layout'
 
 /*
 What the resource area's header and cell hooks are told about their column: level, field and index.
@@ -23,8 +23,8 @@ describe('resource area column info', () => {
   function getHeaderTexts(root: HTMLElement): { superHeader: string[], columns: string[] } {
     const headerEls = getResourceColumnHeaders(root)
     return {
-      superHeader: headerEls.filter((el) => el.hasAttribute('aria-colspan')).map(getText),
-      columns: headerEls.filter((el) => !el.hasAttribute('aria-colspan')).map(getText),
+      superHeader: headerEls.filter((el) => getAriaCell(el).hasAttribute('aria-colspan')).map(getText),
+      columns: headerEls.filter((el) => !getAriaCell(el).hasAttribute('aria-colspan')).map(getText),
     }
   }
 

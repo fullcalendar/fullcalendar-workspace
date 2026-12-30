@@ -34,6 +34,7 @@ export interface CellDataConfig<RenderProps> {
   dateMarker: PlainMs
   renderProps: RenderProps
   attrs?: any // TODO
+  isCurrent?: boolean // for screen readers
   innerAttrs?: any // TODO
   a11yText?: string // visually hidden text for screen readers. the visible content is then aria-hidden
   colSpan?: number // TODO: make required? easier for internal users
@@ -200,10 +201,10 @@ export function buildDateDataConfigs(
           dateMarker,
           renderProps,
           attrs: {
-            ...(dateMeta.isToday ? { 'aria-current': 'date' } : {}), // TODO: assign undefined for nonexistent
             'data-date': formatDayString(dateMarker),
             ...extraAttrs,
           },
+          isCurrent: dateMeta.isToday,
           // navlink is already labeled. otherwise, a11yText read instead
           innerAttrs: hasNavLink
             ? buildNavLinkAttrs(

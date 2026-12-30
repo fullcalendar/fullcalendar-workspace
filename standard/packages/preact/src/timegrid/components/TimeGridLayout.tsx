@@ -150,6 +150,8 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
   const eventResizeByCol = props.forPrint ? buildEmptyInteractionCols(props.eventResizeByCol) : props.eventResizeByCol
 
   const commonLayoutProps = {
+    labelId: props.labelId,
+    labelStr: props.labelStr,
     dateProfile: dateProfile,
     nowDate: props.nowDate,
     nowMs: props.nowMs,
@@ -188,12 +190,6 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
 
   return (
     <ViewContainer
-      attrs={{
-        role: 'table',
-        'aria-colcount': props.cells.length + 1,
-        'aria-labelledby': props.labelId,
-        'aria-label': props.labelStr,
-      }}
       className={joinClassNames(
         props.className,
         generateClassName(options.tableClass, {

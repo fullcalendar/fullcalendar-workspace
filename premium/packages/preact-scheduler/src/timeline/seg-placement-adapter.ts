@@ -71,12 +71,14 @@ export function buildTimelineSegSources(
   slotWidth: number,
   clipStart = 0,
   clipEnd = Infinity,
+  heldKey?: string, // included outside the clip too, because it has the focus
 ): TimelineSourceSeg[] {
   const sourceSegs: TimelineSourceSeg[] = []
 
   for (let orderIndex = 0; orderIndex < segs.length; orderIndex += 1) {
     const seg = segs[orderIndex]
-    const horizontal = computeSegHorizontals(
+    const key = seg.eventRange.instance.instanceId
+    let horizontal = computeSegHorizontals(
       seg,
       segMinWidth,
       dateEnv,
@@ -86,10 +88,19 @@ export function buildTimelineSegSources(
       clipEnd,
     )
 
+    if (!horizontal && key === heldKey) {
+      horizontal = computeSegHorizontals(seg, segMinWidth, dateEnv, tDateProfile, slotWidth)
+
+      if (horizontal) {
+        horizontal.start -= clipStart
+        horizontal.end -= clipStart
+      }
+    }
+
     if (horizontal) {
       sourceSegs.push({
         ...seg,
-        key: seg.eventRange.instance.instanceId,
+        key,
         start: horizontal.start,
         end: horizontal.end,
         orderIndex,
@@ -99,6 +110,48 @@ export function buildTimelineSegSources(
 
   return sourceSegs
 }
+
+/** Something the arrow keys stop at within a lane: an event or a more-link. */
+export interface TimelineSegStop {
+  key: string
+  from: number
+  to: number
+  hiddenKeys?: string[] // of the events behind a more-link
+}
+
+/**
+ * All of a lane's stops, whether virtualization renders them or not. Which events eventMaxStack
+ * admits doesn't depend on their heights.
+ */
+export function buildTimelineSegStops(
+  sourceSegs: readonly TimelineSourceSeg[],
+  eventOrderStrict: boolean,
+  eventMaxStack: number,
+): TimelineSegStop[] {
+  const { renderSlices, moreLinks } = buildTimelineSegPlacements(
+    sourceSegs,
+    eventOrderStrict,
+    eventMaxStack,
+    NO_HEIGHTS,
+    NO_HEIGHTS,
+  )
+
+  return [
+    ...renderSlices.map((slice): TimelineSegStop => ({
+      key: slice.sourceSeg.key,
+      from: slice.start,
+      to: slice.end,
+    })),
+    ...moreLinks.map((moreLink): TimelineSegStop => ({
+      key: 'more:' + moreLink.key,
+      from: moreLink.start,
+      to: moreLink.end,
+      hiddenKeys: moreLink.segs.map((seg) => seg.eventRange.instance.instanceId),
+    })),
+  ].sort((a, b) => a.from - b.from) // stable, so a more-link comes after the events it starts with
+}
+
+const NO_HEIGHTS: ReadonlyMap<string, number> = new Map()
 
 /**
  * Mounts every admitted event for measurement, but positions only events whose

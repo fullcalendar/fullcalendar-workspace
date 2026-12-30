@@ -9,8 +9,6 @@ import { useReportedSize } from '../../layout/useReportedSize'
 import classNames from '../../styles.module.css'
 
 export interface TimeGridAllDayHeaderProps {
-  // dimension
-  width: number | undefined
   isNarrow: boolean
 
   // refs
@@ -36,7 +34,6 @@ export const TimeGridAllDayHeader = memo(function TimeGridAllDayHeader(props: Ti
   return (
     <div
       ref={renderHookEl.ref}
-      role='rowheader'
       className={joinClassNames(
         renderHookEl.className,
         classNames.flexRow,
@@ -44,9 +41,6 @@ export const TimeGridAllDayHeader = memo(function TimeGridAllDayHeader(props: Ti
         classNames.noPadding,
         classNames.contentBox,
       )}
-      style={{
-        width: props.width,
-      }}
     >
       <div
         className={joinClassNames(

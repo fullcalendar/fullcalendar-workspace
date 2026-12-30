@@ -17,6 +17,7 @@ export interface DayTableCell {
   isMajor: boolean
   isDisabled: boolean
   isInert?: boolean // structural cells that cannot be interaction targets
+  label?: string // besides the date, for screen readers. ex: a resource
   renderProps?: Dictionary
   attrs?: Dictionary
   className?: string

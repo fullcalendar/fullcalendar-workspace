@@ -36,7 +36,9 @@ describe('day headers', () => {
     const calendar = initCalendar({ initialView: 'timeGridWeek', now: '2018-05-28' }) // a Monday
     await waitForSettle()
 
-    const currentEls = queryParts(calendar.el, 'dayHeader').filter((el) => el.getAttribute('aria-current') === 'date')
+    const currentEls = queryParts(calendar.el, 'dayHeader').filter((el) => (
+      el.closest('[role=columnheader]')!.getAttribute('aria-current') === 'date'
+    ))
     expect(currentEls.map((el) => el.getAttribute('data-date'))).toEqual(['2018-05-28'])
   })
 })

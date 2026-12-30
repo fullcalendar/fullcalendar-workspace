@@ -279,13 +279,13 @@ describe.each([
 
     try {
       const { rerender, container, unmount } = render(<App isShown />)
-      expect(container.querySelector('[aria-current="date"]')?.getAttribute('data-date')).toBe('2024-01-15')
+      expect(container.querySelector('[aria-current="date"] [data-date]')?.getAttribute('data-date')).toBe('2024-01-15')
 
       rerender(<App isShown={false} />)
       vi.setSystemTime(new Date('2024-01-16T12:00:00'))
       rerender(<App isShown />)
 
-      expect(container.querySelector('[aria-current="date"]')?.getAttribute('data-date')).toBe('2024-01-16')
+      expect(container.querySelector('[aria-current="date"] [data-date]')?.getAttribute('data-date')).toBe('2024-01-16')
       unmount()
     } finally {
       vi.useRealTimers()

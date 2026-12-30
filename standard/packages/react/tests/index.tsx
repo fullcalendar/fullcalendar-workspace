@@ -150,6 +150,9 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
   let unmount: (() => void) | undefined
   // jsdom has no layout, so every element would count as not rendered, and its size be ignored
   const getClientRects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as any)
+  // the grid reads its boxes itself, once the observer or a new element makes it
+  const getBoundingClientRect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ left: 0, top: 0, width: 700, height: 100 } as any)
 
   vi.resetModules()
   vi.stubGlobal('ResizeObserver', class {
@@ -194,13 +197,14 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
       </React.StrictMode>,
     ).unmount
 
-    act(() => {
+    await act(async () => {
       for (const { elements, deliver } of observers) {
         deliver(Array.from(elements, (target) => ({
           target,
           borderBoxSize: [{ inlineSize: 700, blockSize: 100 }],
         })))
       }
+      await new Promise(requestAnimationFrame)
     })
 
     const firstHit = dayGrid.queryHit(false, 50, 50, 700, 600)!
@@ -214,6 +218,7 @@ it('preserves day-grid hit detection when Strict Mode replays mount lifecycles',
   } finally {
     unmount?.()
     getClientRects.mockRestore()
+    getBoundingClientRect.mockRestore()
     vi.unstubAllGlobals()
   }
 })

@@ -207,6 +207,13 @@ export function getResourceLane(root: HTMLElement, resourceId: string): HTMLElem
   return laneEl
 }
 
+/*
+The element with the role, position and span of what's drawn in a cell, lane or header.
+*/
+export function getAriaCell(el: HTMLElement): HTMLElement {
+  return el.closest<HTMLElement>('[role=cell], [role=gridcell], [role=rowheader], [role=columnheader]')!
+}
+
 export interface ResourceAreaRow {
   type: 'resource' | 'group'
   resourceId?: string
@@ -220,7 +227,7 @@ Only rendered rows are included (virtualization can omit some).
 */
 export function getResourceAreaRows(root: HTMLElement): ResourceAreaRow[] {
   const resourceRows: ResourceAreaRow[] = queryParts(root, 'resourceCell')
-    .filter((el) => el.getAttribute('role') === 'rowheader')
+    .filter((el) => el.hasAttribute('data-resource-id') && getAriaCell(el).getAttribute('role') === 'rowheader')
     .map((el) => ({
       type: 'resource',
       resourceId: el.getAttribute('data-resource-id')!,

@@ -202,11 +202,14 @@ export {
 export { Scroller } from './scrollgrid/Scroller'
 export { ScrollerInterface } from './scrollgrid/scroller-types'
 export { useInitialScroll } from './scrollgrid/useInitialScroll'
-export type { ScrollTarget, ScrollCoords, InitialScroll } from './scrollgrid/useInitialScroll'
+export type { ScrollTarget, InitialScroll } from './scrollgrid/useInitialScroll'
+export type { ScrollCoords } from './scrollgrid/scroller-types'
 export { createGridScroller, type GridScroller } from './scrollgrid/grid-scroller'
-export { Grid, type GridHandle, type Layout as GridLayout, type Pane as GridPane, type Surface as GridSurface } from './fullgrid'
+export { KeyboardGridContext } from './context/keyboard-grid'
+export { Grid, type GridHandle, type Layout as GridLayout, type ColumnGroup as GridColumnGroup, type RowLane as GridRowLane, type Surface as GridSurface, type Tier as GridTier, type TreeCell as GridTreeCell } from './fullgrid'
 
 export { RefMap } from './util/RefMap'
+export { computeScale } from './day-table/grid-positions'
 
 export type {
   ContentGenerator, DidMountHandler, WillUnmountHandler, MountInfo,

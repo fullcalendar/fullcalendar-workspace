@@ -1,37 +1,35 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   CustomContent,
+  type GridTreeCell,
   ViewContext,
   generateClassName,
   getRevision,
   useRenderHookEl,
   useReportedSize,
-  useStableCallback,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, memo, useMemo, type Ref } from 'react'
+import { type ReactNode, memo, useMemo } from 'react'
 import { getResourceApi } from '../../../resource/api/ResourceApi'
 import { Resource } from '../../../resource/resource'
 import { ResourceIndent } from './ResourceIndent'
 import { ResourceExpander } from './ResourceExpander'
 import { ResourceCellInfo } from '../../info-types'
 import type { ProcessedColSpec } from '../../col-options'
-import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
+import { useCellHeight } from '../../useCellHeight'
 
-export interface ResourceCellProps extends AriaCellInput {
+export interface ResourceCellProps {
   colSpec: ProcessedColSpec
   resource: Resource
   field: string
   fieldValue: any
   indent: number
-  hasChildren: boolean
-  isExpanded: boolean
-  innerHeightRef?: Ref<number>
-  width: number | string | undefined
+  expander?: GridTreeCell // when it has rows under it
   indentWidth: number | undefined
-  borderStart: boolean
-  borderBottom?: boolean
+  isFirstCol: boolean
+  isLastRow: boolean
+  reportHeight: (height: number | null) => void
 }
 
 const INNER_STYLE = { isolation: 'isolate' } as const // TODO: className
@@ -53,22 +51,10 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     willUnmount: colSpec.cellWillUnmount,
     renderProps,
   })
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
-
-  let onExpanderClick = useStableCallback(() => {
-    if (props.hasChildren) {
-      context.dispatch({
-        type: 'SET_RESOURCE_ENTITY_EXPANDED',
-        id: props.resource.id,
-        isExpanded: !props.isExpanded,
-      })
-    }
-  })
+  let innerElRef = useReportedSize({ watchHeight: true, heightRef: useCellHeight(props.reportHeight, props.isLastRow) })
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role={colSpec.isMain ? 'rowheader' : getAriaCellRole(props)}
       data-resource-id={props.resource.id}
       ref={renderHookEl.ref}
       className={joinClassNames(
@@ -77,16 +63,12 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
         classNames.noPadding,
         classNames.flexCol,
         classNames.alignStart,
-        classNames.borderlessTop,
+        classNames.liquid,
+        classNames.borderlessY, // the row has it
         classNames.borderlessEnd,
-        !props.borderStart && classNames.borderlessStart,
-        !props.borderBottom && classNames.borderlessBottom,
+        props.isFirstCol && classNames.borderlessStart,
         classNames.crop,
       )}
-      style={{
-        minWidth: 0,
-        width: props.width,
-      }}
     >
       <div
         ref={innerElRef}
@@ -103,12 +85,7 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
             indentWidth={props.indentWidth}
             className={classNames.z2}
           >
-            {props.hasChildren && (
-              <ResourceExpander
-                isExpanded={props.isExpanded}
-                onExpanderClick={onExpanderClick}
-              />
-            )}
+            {props.expander && <ResourceExpander {...props.expander} />}
           </ResourceIndent>
         )}
         <CustomContent

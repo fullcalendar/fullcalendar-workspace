@@ -19,7 +19,7 @@ describe('timeGrid sizing with horizontal scrolling', () => {
 
     for (const rowEl of rowEls) {
       (heightsByRowIndex[rowEl.getAttribute('aria-rowindex')!] ||= []).push(
-        ...Array.from(rowEl.querySelectorAll('[role=cell], [role=columnheader]')).map((el) => el.getBoundingClientRect().height),
+        ...Array.from(rowEl.querySelectorAll('[role=cell], [role=gridcell], [role=columnheader]')).map((el) => el.getBoundingClientRect().height),
       )
     }
     return heightsByRowIndex

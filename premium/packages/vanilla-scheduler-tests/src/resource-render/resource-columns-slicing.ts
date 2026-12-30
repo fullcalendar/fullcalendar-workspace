@@ -76,7 +76,7 @@ describe('resource column slicing', () => {
         expect(getHeaderResourceIds(calendar)).toEqual([])
         expect(getEventEls(calendar.el)).toHaveLength(0)
         expect(getBgEventEls(calendar.el)).toHaveLength(isTimeGrid ? 2 : 1) // all-day cell and lane
-        expect(calendar.el.querySelectorAll('[role=cell][aria-disabled]').length).toBeGreaterThan(0)
+        expect(calendar.el.querySelectorAll(':is([role=cell], [role=gridcell])[aria-disabled]').length).toBeGreaterThan(0)
       })
 
       // 3. business hours
@@ -242,7 +242,7 @@ describe('resource column slicing', () => {
           expect(countHighlightsInColumn(calendar, family, 'a', DAY_3)).toBe(1)
           expect(countHighlightsInColumn(calendar, family, 'b', DAY_2)).toBe(0)
           for (const highlightEl of highlightEls) {
-            expectElWithinEl(highlightEl, highlightEl.closest('[role=cell]') as HTMLElement)
+            expectElWithinEl(highlightEl, highlightEl.closest('[role=cell], [role=gridcell]') as HTMLElement)
           }
         })
 
@@ -338,7 +338,7 @@ describe('resource column slicing', () => {
           expect(getHeaderResourceIds(calendar)).toEqual([])
           expect(new ResourceColumnsModel(calendar.el).getHeaderCellInfoByRow()).toHaveLength(1) // the plain date row
           expect(calendar.el.querySelectorAll('[data-resource-id]')).toHaveLength(0)
-          expect(calendar.el.querySelectorAll('[role=cell][aria-disabled]').length).toBeGreaterThan(0)
+          expect(calendar.el.querySelectorAll(':is([role=cell], [role=gridcell])[aria-disabled]').length).toBeGreaterThan(0)
           expect(getNonBusinessEls(calendar.el)).toHaveLength(0) // no resource business hours
 
           calendar.select({ ...buildSelection(isTimeGrid, DAY_1, DAY_2), resourceId: 'b' } as any)

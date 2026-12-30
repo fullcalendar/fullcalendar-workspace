@@ -1,4 +1,5 @@
 import classNames from '../../styles.module.css'
+import { getGridScrollports } from '../../scrollgrid/grid-scroller'
 import { ScrollGeomCache } from '../ScrollGeomCache'
 import { ElementScrollGeomCache } from '../ElementScrollGeomCache'
 import { WindowScrollGeomCache } from '../WindowScrollGeomCache'
@@ -214,12 +215,13 @@ TODO: in the future, always have auto-scroll happen on element where current Hit
 Ticket: https://github.com/fullcalendar/fullcalendar/issues/4593
 */
 function queryScrollEls(scrollStartEl: HTMLElement): (Window | HTMLElement)[] {
+  const rootNode = scrollStartEl.getRootNode()
+
   return [
     window,
     ...Array.prototype.slice.call(
-      (scrollStartEl.getRootNode() as ParentNode).querySelectorAll(
-        `.${classNames.internalScroller}, .fg-port, .fg-section[data-joined]`,
-      ),
+      (rootNode as ParentNode).querySelectorAll(`.${classNames.internalScroller}`),
     ),
+    ...getGridScrollports().filter((el) => el.getRootNode() === rootNode),
   ]
 }

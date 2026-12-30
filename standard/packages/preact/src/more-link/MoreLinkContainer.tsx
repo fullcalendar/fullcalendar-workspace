@@ -12,6 +12,7 @@ import { ViewApi } from '../api/ViewApi'
 import { ViewContext } from '../context/ViewContext'
 import { MorePopover } from './MorePopover'
 import { CustomContent } from '../render-hook/CustomContent'
+import { KeyboardGridContext, useInKeyboardGrid } from '../context/keyboard-grid'
 import { useViewContext } from '../context/useViewContext'
 import { useRenderHookEl } from '../render-hook/useRenderHookEl'
 import { useStableCallback } from '../hooks/useStableCallback'
@@ -136,6 +137,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
   const context = useViewContext()
   const { options, baseId, dateEnv } = context
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  const isGridItem = useInKeyboardGrid()
   const [linkElRef, handleLinkEl] = useForwardedElRef(props.elRef)
   const moreCnt = props.hiddenSegs.length
   const dates = computeDates(props)
@@ -206,6 +208,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
           attrs={{
             ...props.attrs,
             ...createAriaClickAttrs(handleClick),
+            ...(isGridItem && { tabIndex: -1 }),
             title: hint,
             'role': 'button',
             'aria-haspopup': 'dialog',
@@ -229,7 +232,7 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
           alignParentTop={props.alignParentTop}
           forceTimed={props.forceTimed}
           onClose={handlePopoverClose}
-          children={props.popoverContent()}
+          children={<KeyboardGridContext.Provider value={false}>{props.popoverContent()}</KeyboardGridContext.Provider>}
         />
       )}
     </>

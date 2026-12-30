@@ -90,7 +90,7 @@ describe('headerToolbar rendering', () => {
     await waitForSettle()
 
     const toolbar = ToolbarModel.header(calendar.el)
-    const viewEl = queryPart(calendar.el, 'view')!
+    const viewEl = queryPart(calendar.el, 'view')!.querySelector('[role=table]')!
     expect(Boolean(toolbar)).toBe(hasToolbar)
 
     if (hasToolbar) {

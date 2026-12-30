@@ -11,17 +11,16 @@ import classNames from '@fullcalendar/preact/protected-styles'
 import { Resource } from '../../../resource/resource'
 import { TimelinePrintFg } from '../../../timeline/components/TimelinePrintFg'
 import { TimelineDateProfile } from '../../../timeline/timeline-date-profile'
-import { type AriaCellInput, buildAriaCellAttrs, getAriaCellRole } from '../aria'
 import { renderResourceLaneInner, useResourceLane } from './ResourceLane'
 
-export interface ResourcePrintLaneProps extends SplittableProps, AriaCellInput {
+export interface ResourcePrintLaneProps extends SplittableProps {
   resource: Resource
   dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowMs: ZonedMs
   todayRange: DayRange
   slotWidth: number | undefined
-  borderBottom: boolean
+  isLastRow: boolean
 }
 
 /*
@@ -59,8 +58,6 @@ export const ResourcePrintLane = memo(function ResourcePrintLane(props: Resource
 
   return (
     <div
-      {...buildAriaCellAttrs(props)}
-      role={getAriaCellRole(props)}
       data-resource-id={resource.id}
       ref={renderHookEl.ref}
       className={joinClassNames(
@@ -70,7 +67,7 @@ export const ResourcePrintLane = memo(function ResourcePrintLane(props: Resource
         classNames.contentBox,
         classNames.borderlessX,
         classNames.borderlessTop,
-        !props.borderBottom && classNames.borderlessBottom,
+        props.isLastRow && classNames.borderlessBottom,
         classNames.rel, // for the background
       )}
     >

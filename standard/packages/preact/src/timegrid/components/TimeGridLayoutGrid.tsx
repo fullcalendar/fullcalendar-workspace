@@ -13,21 +13,23 @@ import { ScrollerInterface } from '../../scrollgrid/scroller-types'
 import { createGridScroller } from '../../scrollgrid/grid-scroller'
 import { getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { memo, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useCallback, useMemo, useRef, useState, type Ref } from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useLatest } from '../../hooks/useLatest'
+import { KeyboardGridContext } from '../../context/keyboard-grid'
+import { useViewContext } from '../../context/useViewContext'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { setRef } from '../../util/vdom'
 import classNames from '../../styles.module.css'
-import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { computeCellDensity } from '../../day-table/column-sizing'
+import { buildDayAttrs, useDayColumns } from '../../day-table/day-columns'
+import { buildDayHeaderRowClass, buildDayHeaderView } from '../../day-table/day-header-view'
 import { computeViewBorderless } from '../../views/view-borderless'
-import { Grid, type GridHandle, type Layout, type PaneLane, type Pane } from '../../fullgrid'
+import { Grid, type GridHandle, type Layout, type PaneLane, type ColumnGroup } from '../../fullgrid'
 import { TimeSlatMeta } from '../time-slat-meta'
-import { TimeGridAllDayHeader } from './TimeGridAllDayHeader'
-import { TimeGridAllDayLane } from './TimeGridAllDayLane'
-import { TimeGridAxisEmpty } from './TimeGridAxisEmpty'
-import { TimeGridCols } from './TimeGridCols'
+import { useTimeHits } from '../useTimeHits'
+import { TimeGridAllDay } from './TimeGridAllDay'
+import { TimeGridCol } from './TimeGridCol'
 import { TimeGridNowIndicatorArrow } from './TimeGridNowIndicatorArrow'
 import { TimeGridSlatHeader } from './TimeGridSlatHeader'
 import { TimeGridSlatLane } from './TimeGridSlatLane'
@@ -36,6 +38,9 @@ import { computeNowIndicatorDayDate } from './time-geometry'
 import { computeTimeGridPrintMode } from '../print-mode'
 
 export interface TimeGridLayoutGridProps {
+  labelId: string | undefined
+  labelStr: string | undefined
+
   dateProfile: DateProfile
   nowDate: PlainMs
   nowMs: ZonedMs
@@ -82,14 +87,15 @@ export interface TimeGridLayoutGridProps {
 }
 
 /*
-The TimeGrid layout. FullGrid owns the panes, sizes and scrolling: the axis is a fitted pane, the days
-are the other one, and the slots are equal rows of a body. The cells are the calendar's own.
+The TimeGrid layout. FullGrid owns the panes, sizes and scrolling, and tells screen readers about rows
+and cells: the axis is a fitted pane, and the days are the columns of the other one. The all-day row has
+a cell for each. The slots are equal rows of a body, where every day is a lane across all of them.
 In print, either everything keeps its position (a page can break anywhere), or the events are stacked,
 without the slots
 */
 export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGridLayoutGridProps) {
-  const options = useViewOptions()
-  const { cells, slatMetas, headerTiers, dayMinWidth, nowDate, forPrint } = props
+  const { options, baseId } = useViewContext()
+  const { cells, slatMetas, headerTiers, dayMinWidth, nowDate, todayRange, forPrint } = props
   const isStack = computeTimeGridPrintMode(forPrint, options.eventPrintLayout) === 'stack'
 
   // what the cells need to know about the columns. undefined sizes until they're measured
@@ -109,19 +115,25 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
     }
   }
 
+  const hasWeekNumber = (rowConfig: RowConfig<any>) => options.weekNumbers && rowConfig.isDateRow
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const verticalScrolling = !forPrint && !getIsHeightAuto(options)
   const tableHeaderSticky = !forPrint && getTableHeaderSticky(options)
   const nowIndicatorDayDate = (!forPrint && options.nowIndicator)
     ? computeNowIndicatorDayDate(nowDate, props.nowIndicatorSegsByCol, cells)
     : undefined
-  const firstBodyRowIndex = options.dayHeaders ? headerTiers.length + 1 : 1
 
-  const panes = useMemo((): Pane<any>[] => [
+  const dayColumns = useDayColumns(
+    cells.map((cell) => cell.key),
+    dayMinWidth,
+    useCallback((col) => buildDayAttrs(cells[col], todayRange), [cells, todayRange]),
+  )
+  const columnGroups = useMemo((): ColumnGroup<any>[] => [
     {
       id: 'axis',
       width: 'fit',
-      columns: [{ id: 'axis', width: 'fit' }],
+      // describes the days' cells, and has nothing to act on
+      columns: [{ id: 'axis', width: 'fit', rowHeader: true, focusable: false }],
       dividerAfter: {
         className: ({ kind }) => generateClassName(options.slotHeaderDividerClass, {
           inTableHeader: kind === 'head',
@@ -131,15 +143,20 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
     },
     {
       id: 'days',
-      columns: cells.map((cell) => ({ id: cell.key, width: { min: dayMinWidth || 0, grow: 1 } })),
+      columns: dayColumns,
     },
-  ], [cells, dayMinWidth, options.slotHeaderDividerClass])
+  ], [dayColumns, dayMinWidth, options.slotHeaderDividerClass])
+
+  const gridRef = useRef<GridHandle | null>(null)
+  const timeCanvasRef = useRef<HTMLDivElement | null>(null)
+  useTimeHits(timeCanvasRef, gridRef, props.dateProfile, cells)
 
   const [handleReady] = useState(() => {
     const timeScroller = createGridScroller({ section: 'time' })
     const dayScroller = createGridScroller({ pane: 'days' })
 
     return (grid: GridHandle | null) => {
+      gridRef.current = grid
       timeScroller.attach(grid)
       dayScroller.attach(grid)
       // time first: scrolling to a time resets the days
@@ -157,8 +174,13 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
   return (
     <Grid
       bare
+      semantics
+      navigation='cells' // a day is one, whatever the slots
+      id={baseId + 'grid'}
+      label={props.labelStr}
+      labelledBy={props.labelId}
       print={forPrint}
-      panes={panes}
+      columnGroups={columnGroups}
       direction={options.direction}
       height={verticalScrolling ? 'auto' : undefined}
       className={verticalScrolling ? classNames.liquid : ''}
@@ -171,7 +193,6 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
           kind='head'
           // the positioned events would cover it in Chrome
           repeat={false}
-          attrs={ROWGROUP_ATTRS}
           className={joinClassNames(
             generateClassName(options.tableHeaderClass, {
               isSticky: tableHeaderSticky,
@@ -190,7 +211,6 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
               key={tierNum}
               id={'head-' + tierNum}
               height='content'
-              attrs={{ role: 'row', 'aria-rowindex': tierNum + 1 }}
               fillerClassName={buildFillerClass(true)}
               dividerAfter={tierNum === headerTiers.length - 1 ? {
                 className: generateClassName(options.dayHeaderDividerClass, {
@@ -201,187 +221,139 @@ export const TimeGridLayoutGrid = memo(function TimeGridLayoutGrid(props: TimeGr
               } : undefined}
               views={{
                 axis: {
-                  rowLane: ({ reporter, ...area }) => (
-                    <div
-                      className={joinClassNames(
-                        options.dayHeaderRowClass,
-                        classNames.flexRow,
-                        classNames.contentBox,
-                        classNames.borderlessX,
-                        classNames.borderlessTop,
-                        tierNum === headerTiers.length - 1 && classNames.borderlessBottom,
-                      )}
-                    >
-                      {(options.weekNumbers && rowConfig.isDateRow) ? (
-                        <TimeGridWeekNumber
-                          dateProfile={props.dateProfile}
-                          innerWidthRef={reporter(0).reportWidth}
-                          width={undefined}
-                          isLiquid
-                          isNarrow={computeColumns(area).cellIsNarrow}
-                        />
-                      ) : (
-                        <TimeGridAxisEmpty
-                          width={undefined}
-                          isLiquid
-                        />
-                      )}
-                    </div>
-                  ),
+                  tiers: [{
+                    id: 'axis',
+                    className: buildDayHeaderRowClass(options.dayHeaderRowClass, headerTiers.length - tierNum - 1),
+                    plain: () => !hasWeekNumber(rowConfig), // is empty so can't be columnheader
+                    cell: ({ reportWidth, ...area }) => hasWeekNumber(rowConfig) && (
+                      <TimeGridWeekNumber
+                        dateProfile={props.dateProfile}
+                        innerWidthRef={reportWidth}
+                        isNarrow={computeColumns(area).cellIsNarrow}
+                      />
+                    ),
+                  }],
                 },
-                days: {
-                  rowLane: (area) => (
-                    <DayGridHeaderRow
-                      {...rowConfig}
-                      borderBottom={tierNum < headerTiers.length - 1}
-                      {...computeColumns(area)}
-                      rowLevel={headerTiers.length - tierNum - 1}
-                    />
-                  ),
-                },
+                days: buildDayHeaderView(
+                  rowConfig,
+                  options.dayHeaderRowClass,
+                  headerTiers.length - tierNum - 1,
+                  computeColumns,
+                ),
               }}
             />
           ))}
         </Grid.Group>
       )}
-      <Grid.Group
-        kind='body'
-        attrs={ROWGROUP_ATTRS}
-        className={joinClassNames(
-          generateClassName(options.tableBodyClass, {
-            borderlessX,
-            borderlessTop,
-            borderlessBottom,
-            multiMonthColumns: 0,
-          }),
-          !forPrint && classNames.flexCol,
-          classNames.isolate,
-          classNames.z0,
-        )}
-      >
-        {options.allDaySlot && (
-            <Grid.Body
-              id='all-day'
-              rows={ALL_DAY_ROWS}
-              rowKey='key'
-              rowHeight='content'
-              className={classNames.z1}
-              attrs={{ role: 'row', 'aria-rowindex': firstBodyRowIndex }}
+      <KeyboardGridContext.Provider value>
+        <Grid.Group
+          kind='body'
+          className={joinClassNames(
+            generateClassName(options.tableBodyClass, {
+              borderlessX,
+              borderlessTop,
+              borderlessBottom,
+              multiMonthColumns: 0,
+            }),
+            !forPrint && classNames.flexCol,
+            classNames.isolate,
+            classNames.z0,
+          )}
+        >
+          {options.allDaySlot && (
+            <TimeGridAllDay
+              {...props}
+              gridRef={gridRef}
               fillerClassName={buildFillerClass(false)}
-              dividerAfter={{ className: joinClassNames(options.allDayDividerClass, classNames.z2) }}
-              views={{
-                axis: {
-                  rowLane: ({ reporter, ...area }) => (
-                    <TimeGridAllDayHeader
-                      width={undefined}
-                      innerWidthRef={reporter(0).reportWidth}
-                      isNarrow={computeColumns(area).cellIsNarrow}
-                    />
-                  ),
-                },
-                days: {
-                  rowLane: (area) => (
-                    <TimeGridAllDayLane
+              computeColumns={computeColumns}
+            />
+          )}
+          <Grid.Body<TimeSlatMeta>
+            id='time'
+            rows={slatMetas}
+            rowKey='key'
+            rowHeight='uniform'
+            expandRows={options.expandRows}
+            height={verticalScrolling ? FILL : undefined}
+            className={classNames.z0}
+            rowLabel='time' // one row for screen readers. TimeGridAxis has its text
+            fillerClassName={buildFillerClass(false)}
+            views={{
+              axis: {
+                paneLane: (area) => (
+                  <TimeGridAxis
+                    {...area}
+                    slatMetas={slatMetas}
+                    isStack={isStack}
+                    isNarrow={computeColumns(area).cellIsNarrow}
+                  >
+                    {nowIndicatorDayDate != null && (
+                      <TimeGridNowIndicatorArrow
+                        nowDate={nowDate}
+                        dayDate={nowIndicatorDayDate}
+                        dateProfile={props.dateProfile}
+                        totalHeight={area.y.total}
+                      />
+                    )}
+                  </TimeGridAxis>
+                ),
+              },
+              days: {
+                canvasRef: timeCanvasRef,
+                background: isStack ? undefined : (area) => (
+                  <TimeGridSlots
+                    slatMetas={slatMetas}
+                    slatHeight={area.y.edge(1)}
+                    slatHeightRef={(area.layout && !forPrint) ? props.slatHeightRef : undefined}
+                  />
+                ),
+                attrs: ({ index }) => buildDayAttrs(cells[index], todayRange),
+                columnLane: ({ index, ...area }) => {
+                  const cell = cells[index]
+                  const { cellIsNarrow, cellIsMicro } = computeColumns(area)
+
+                  return (
+                    <TimeGridCol
                       dateProfile={props.dateProfile}
-                      todayRange={props.todayRange}
-                      cells={cells}
-                      showDayNumbers={false}
-                      forPrint={forPrint}
-                      className={classNames.borderless}
+                      nowMs={props.nowMs}
+                      todayRange={todayRange}
+                      date={cell.date}
+                      isMajor={cell.isMajor}
+                      slatCnt={slatMetas.length}
+                      renderProps={cell.renderProps}
+                      attrs={cell.attrs}
+                      label={cell.label}
+                      dateSpanProps={cell.dateSpanProps}
+                      isStack={isStack}
+                      borderStart={Boolean(index)}
+                      isNarrow={cellIsNarrow}
+                      isMicro={cellIsMicro}
 
                       // content
-                      fgEventSegs={props.fgEventSegs}
-                      bgEventSegs={props.bgEventSegs}
-                      businessHourSegs={props.businessHourSegs}
-                      dateSelectionSegs={props.dateSelectionSegs}
+                      fgEventSegs={props.fgEventSegsByCol[index]}
+                      bgEventSegs={props.bgEventSegsByCol[index]}
+                      businessHourSegs={props.businessHourSegsByCol[index]}
+                      nowIndicatorSegs={props.nowIndicatorSegsByCol[index]}
+                      dateSelectionSegs={props.dateSelectionSegsByCol[index]}
+                      eventDrag={props.eventDragByCol[index]}
+                      eventResize={props.eventResizeByCol[index]}
                       eventSelection={props.eventSelection}
-                      eventDrag={props.eventDrag}
-                      eventResize={props.eventResize}
-                      dayMaxEvents={props.dayMaxEvents}
-                      dayMaxEventRows={props.dayMaxEventRows}
 
                       // dimensions
-                      {...computeColumns(area)}
+                      height={(forPrint && !isStack) ? area.y.total : undefined}
+                      slatHeight={area.y.edge(1)}
                     />
-                  ),
+                  )
                 },
-              }}
-            />
-        )}
-        <Grid.Body<TimeSlatMeta>
-          id='time'
-          rows={slatMetas}
-          rowKey='key'
-          rowHeight='uniform'
-          expandRows={options.expandRows}
-          height={verticalScrolling ? FILL : undefined}
-          className={classNames.z0}
-          attrs={{ role: 'row', 'aria-rowindex': firstBodyRowIndex + (options.allDaySlot ? 1 : 0) }}
-          fillerClassName={buildFillerClass(false)}
-          views={{
-            axis: {
-              paneLane: (area) => (
-                <TimeGridAxis
-                  {...area}
-                  slatMetas={slatMetas}
-                  isStack={isStack}
-                  isNarrow={computeColumns(area).cellIsNarrow}
-                >
-                  {nowIndicatorDayDate != null && (
-                    <TimeGridNowIndicatorArrow
-                      nowDate={nowDate}
-                      dayDate={nowIndicatorDayDate}
-                      dateProfile={props.dateProfile}
-                      totalHeight={area.y.total}
-                    />
-                  )}
-                </TimeGridAxis>
-              ),
-            },
-            days: {
-              paneLane: (area) => (
-                <TimeGridSlots
-                  slatMetas={slatMetas}
-                  slatHeight={area.y.edge(1)}
-                  slatHeightRef={(area.layout && !forPrint) ? props.slatHeightRef : undefined}
-                  forPrint={forPrint}
-                  isStack={isStack}
-                >
-                  <TimeGridCols
-                    dateProfile={props.dateProfile}
-                    nowMs={props.nowMs}
-                    todayRange={props.todayRange}
-                    cells={cells}
-                    slatCnt={slatMetas.length}
-                    isStack={isStack}
-                    className={isStack ? '' : classNames.fill}
-
-                    // content
-                    fgEventSegsByCol={props.fgEventSegsByCol}
-                    bgEventSegsByCol={props.bgEventSegsByCol}
-                    businessHourSegsByCol={props.businessHourSegsByCol}
-                    nowIndicatorSegsByCol={props.nowIndicatorSegsByCol}
-                    dateSelectionSegsByCol={props.dateSelectionSegsByCol}
-                    eventDragByCol={props.eventDragByCol}
-                    eventResizeByCol={props.eventResizeByCol}
-                    eventSelection={props.eventSelection}
-
-                    // dimensions
-                    {...computeColumns(area)}
-                    slatHeight={area.y.edge(1)}
-                  />
-                </TimeGridSlots>
-              ),
-            },
-          }}
-        />
-      </Grid.Group>
+              },
+            }}
+          />
+        </Grid.Group>
+      </KeyboardGridContext.Provider>
     </Grid>
   )
 })
 
-const ROWGROUP_ATTRS = { role: 'rowgroup' }
-const ALL_DAY_ROWS = [{ key: 'all-day' }]
 const FILL = { grow: 1 }
 
 interface TimeGridAxisProps extends PaneLane {
@@ -408,7 +380,6 @@ function TimeGridAxis(props: TimeGridAxisProps) {
 
   return (
     <div
-      role='rowheader'
       className={classNames.rel} // for TimeGridNowIndicatorArrow
       style={{ height: (print && !isStack) ? y.total : undefined }}
     >
@@ -435,39 +406,29 @@ interface TimeGridSlotsProps {
   slatMetas: TimeSlatMeta[]
   slatHeight: number
   slatHeightRef: Ref<number> | undefined
-  forPrint: boolean
-  isStack: boolean
-  children: any
 }
 
 /*
-The days, and the slot lines across them
+The slot lines, behind the days
 */
-function TimeGridSlots({ slatMetas, slatHeight, slatHeightRef, forPrint, isStack, children }: TimeGridSlotsProps) {
+function TimeGridSlots({ slatMetas, slatHeight, slatHeightRef }: TimeGridSlotsProps) {
   useSlatHeightReport(slatHeightRef && slatHeight, slatHeightRef)
 
   return (
-    <div
-      className={forPrint ? classNames.rel : classNames.fill}
-      style={{ height: (forPrint && !isStack) ? slatHeight * slatMetas.length : undefined }}
-    >
-      {/* fills the space under the slots too */}
-      {children}
-      <div aria-hidden className={joinClassNames(classNames.flexCol, forPrint ? classNames.fillX : classNames.rel)}>
-        {!isStack && slatMetas.map((slatMeta, i) => (
-          <div
+    <div className={classNames.flexCol}>
+      {slatMetas.map((slatMeta, i) => (
+        <div
+          key={slatMeta.key}
+          className={classNames.flexRow}
+          style={{ height: slatHeight }}
+        >
+          <TimeGridSlatLane
+            {...slatMeta /* FYI doesn't need isoTimeStr */}
             key={slatMeta.key}
-            className={classNames.flexRow}
-            style={{ height: slatHeight }}
-          >
-            <TimeGridSlatLane
-              {...slatMeta /* FYI doesn't need isoTimeStr */}
-              key={slatMeta.key}
-              borderTop={Boolean(i)}
-            />
-          </div>
-        ))}
-      </div>
+            borderTop={Boolean(i)}
+          />
+        </div>
+      ))}
     </div>
   )
 }

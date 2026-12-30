@@ -6,8 +6,7 @@ import { useDateEnv } from '../../context/useGranularContexts'
 import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { memoize } from '../../util/memoize'
-import { COL_BORDER_WIDTH } from '../../layout/border-widths'
-import { memo, useState, type CSSProperties } from 'react'
+import { memo, useState } from 'react'
 import { BaseDayHeaderData, CellDataConfig, CellRenderConfig } from '../../day-table/header-tier'
 import { dayHeaderMicroFormat } from '../../day-table/day-header-format'
 import classNames from '../../styles.module.css'
@@ -19,12 +18,13 @@ import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/da
 export interface DayGridHeaderCellProps<BaseRenderProps, RenderProps> {
   renderConfig: CellRenderConfig<BaseRenderProps, RenderProps>
   dataConfig: CellDataConfig<BaseRenderProps>
+  role?: 'columnheader' // otherwise the element around it has it
   borderStart: boolean
-  colWidth?: number
+  width?: number // when wider than its share
   viewportWidth?: number
   cellIsNarrow: boolean
   cellIsMicro: boolean
-  rowLevel: number
+  rowLevel: number // 0 is closest to body, higher-up is ++
 }
 
 function DayGridHeaderCellImpl<
@@ -32,27 +32,6 @@ function DayGridHeaderCellImpl<
   RenderProps extends { text: string, isDisabled: boolean },
 >(props: DayGridHeaderCellProps<BaseRenderProps, RenderProps>) {
   const { dataConfig } = props
-  const colSpan = dataConfig.colSpan || 1
-  const totalColWidth = props.colWidth != null
-    ? props.colWidth * colSpan
-    : undefined
-  const isLiquid = totalColWidth == null
-
-  /*
-  A liquid cell that spans multiple columns can't use the .liquid class, which gives every
-  cell an equal share regardless of colSpan. Instead, grow proportionally to the columns
-  covered, reserving space for the internal column borders swallowed by the span.
-  Include this cell's own start border because flex-basis uses border-box sizing.
-  */
-  const isSpanning = isLiquid && colSpan > 1
-  const style = isSpanning ? {
-    flexGrow: colSpan,
-    flexBasis: (colSpan - 1) * COL_BORDER_WIDTH + (props.borderStart ? COL_BORDER_WIDTH : 0),
-    minWidth: 0,
-  } : {
-    width: totalColWidth,
-  }
-
   const baseClassName = joinClassNames(
     classNames.noMargin,
     classNames.noPadding,
@@ -61,15 +40,13 @@ function DayGridHeaderCellImpl<
     classNames.borderlessEnd,
     !props.borderStart && classNames.borderlessStart,
     classNames.borderlessBottom,
-    isLiquid && !isSpanning && classNames.liquid,
+    classNames.liquid,
   )
 
   // Structural gaps share cell geometry but never invoke the row's render hooks.
   if (dataConfig.blank) {
     return (
       <div
-        role='cell' // is empty so can't be columnheader
-        aria-colspan={dataConfig.colSpan}
         {...dataConfig.attrs}
         className={joinClassNames(
           baseClassName,
@@ -78,26 +55,16 @@ function DayGridHeaderCellImpl<
             isNarrow: props.cellIsNarrow,
           }),
         )}
-        style={style}
       />
     )
   }
 
-  return (
-    <DayGridHeaderCellLabel
-      {...props}
-      totalColWidth={totalColWidth}
-      baseClassName={baseClassName}
-      style={style}
-    />
-  )
+  return <DayGridHeaderCellLabel {...props} baseClassName={baseClassName} />
 }
 
 interface DayGridHeaderCellLabelProps<BaseRenderProps, RenderProps>
   extends DayGridHeaderCellProps<BaseRenderProps, RenderProps> {
-  totalColWidth: number | undefined
   baseClassName: string
-  style: CSSProperties | undefined
 }
 
 // a cell that isn't a structural gap. only these have the row's render hooks
@@ -106,7 +73,7 @@ function DayGridHeaderCellLabel<
   RenderProps extends { text: string, isDisabled: boolean },
 >(props: DayGridHeaderCellLabelProps<BaseRenderProps, RenderProps>) {
   const dateEnv = useDateEnv()
-  const { renderConfig, dataConfig, totalColWidth } = props
+  const { renderConfig, dataConfig, width } = props
   const [innerWidth, setInnerWidth] = useState<number | undefined>(undefined)
   // called twice per render when micro, so a memoize instance rather than useMemo
   const [buildText] = useState(() => memoize(buildDayHeaderText))
@@ -145,9 +112,9 @@ function DayGridHeaderCellLabel<
       // if center-aligned, and wants to be sticky, must be >75% viewport width,
       // to avoid looking awkwardly aligned
       align !== 'center' || (
-        totalColWidth != null &&
+        width != null &&
         props.viewportWidth != null &&
-        totalColWidth > props.viewportWidth * 0.75
+        width > props.viewportWidth * 0.75
       )
     )
 
@@ -190,8 +157,8 @@ function DayGridHeaderCellLabel<
 
   return (
     <div
-      role='columnheader'
-      aria-colspan={dataConfig.colSpan}
+      role={props.role}
+      aria-current={(props.role && dataConfig.isCurrent) ? 'date' : undefined}
       {...dataConfig.attrs}
       ref={renderHookEl.ref}
       className={joinClassNames(
@@ -201,7 +168,6 @@ function DayGridHeaderCellLabel<
         !isSticky && classNames.crop,
         dataConfig.attrs?.className,
       )}
-      style={props.style}
     >
       {dataConfig.a11yText && (
         <div className={classNames.srOnly}>{dataConfig.a11yText}</div>

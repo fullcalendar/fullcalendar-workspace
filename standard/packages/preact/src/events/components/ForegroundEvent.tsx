@@ -4,6 +4,7 @@ import { DateFormatter } from '../../datelib/formatting-interface'
 import { PlainMs } from '../../datelib/marker'
 import { EventRenderRange } from '../../event-segs/event-ranges'
 import { ElRef } from '../../render-hook/el-props'
+import { useInKeyboardGrid } from '../../context/keyboard-grid'
 import { useViewContext } from '../../context/useViewContext'
 import { Dictionary } from '../../util/object'
 import { ViewOptionsRefined } from '../../options/options'
@@ -76,6 +77,8 @@ export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEv
   const context = useViewContext()
   const { options } = context
   const { variant, eventRange } = props
+  // even without an action, so each can be read. mirrors are only for the eye
+  const isUntabbable = useInKeyboardGrid() || props.isMirror
   const display = useEventDisplay(props, variant.layers, variant.getTitleClassName?.(options), context)
   const { renderProps, isDraggable } = display
   // its mount hooks run after <CustomContent>'s layout effects, so the content is inside the element
@@ -89,6 +92,7 @@ export const ForegroundEvent = memo(function ForegroundEvent(props: ForegroundEv
     <Tag
       {...props.attrs}
       {...display.attrs}
+      {...(isUntabbable && UNTABBABLE_ATTRS)}
       // HACK because this event-element gets attached to root during some dragging
       dir={(props.isDragging && options.direction === 'rtl') ? 'rtl' : undefined}
       ref={handleElRef}
@@ -189,6 +193,7 @@ function renderEventEdge(
   )
 }
 
+const UNTABBABLE_ATTRS = { tabIndex: -1 }
 const DISPLAY_CONTENTS = { display: 'contents' }
 const ARIA_HIDDEN = { 'aria-hidden': true }
 

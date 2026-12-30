@@ -27,14 +27,16 @@ export class DayGridModel {
 
     for (let dayOffset = 1; dayOffset < 7; dayOffset++) {
       for (const sign of [1, -1]) {
-        let neighbor = this.findDatedCell(addDays(date, sign * dayOffset), resourceId)
+        let neighbor = this.findDatedCell(addDays(date, sign * dayOffset), resourceId)?.closest<HTMLElement>('[role=cell], [role=gridcell]')
 
         for (let i = 0; neighbor && i < dayOffset; i++) {
           neighbor = (sign > 0 ? neighbor.previousElementSibling : neighbor.nextElementSibling) as HTMLElement
         }
 
-        if (neighbor && neighbor.matches('.test-part-dayCell')) {
-          return neighbor
+        const neighborCell = neighbor && (neighbor.matches('.test-part-dayCell') ? neighbor : queryPart(neighbor, 'dayCell'))
+
+        if (neighborCell) {
+          return neighborCell
         }
       }
     }

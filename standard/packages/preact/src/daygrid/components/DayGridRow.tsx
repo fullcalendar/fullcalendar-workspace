@@ -10,6 +10,7 @@ import { DateProfile } from '../../date-profile/DateProfileGenerator'
 import { BgEvent, renderFill } from '../../events/components/BgEvent'
 import { DayTableCell } from '../../day-table/day-grid-range'
 import { RefMap } from '../../util/RefMap'
+import { isPropsEqualShallow } from '../../util/object'
 import { createFormatter } from '../../datelib/formatting'
 import { useAfterSize } from '../../layout/useAfterSize'
 import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
@@ -21,13 +22,15 @@ import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
 import { renderText } from '../../render-hook/render-hook-types'
 import { DayGridEvent } from './DayGridEvent'
 import { ViewContext } from '../../context/ViewContext'
-import { memo, useMemo, useRef, useState, type ReactElement, type Ref } from 'react'
+import {
+  createContext, memo, useContext, useMemo, useRef, useState,
+  type ReactElement, type ReactNode, type Ref,
+} from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useLatest } from '../../hooks/useLatest'
-import { useForwardedElRef } from '../../hooks/useForwardedElRef'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { DayRowEventRangePart, getDayGridSegKey } from '../day-row-range'
-import { DayGridCell } from './DayGridCell'
+import { DayGridCell, type DayGridCellProps } from './DayGridCell'
 import { COL_BORDER_WIDTH } from '../../layout/border-widths'
 import { MeasuredHeightHarness } from '../../layout/MeasuredHeightHarness'
 import {
@@ -62,7 +65,8 @@ import {
   DAY_GRID_NON_BUSINESS_Z_CLASS,
 } from './z-index'
 
-export interface DayGridRowProps {
+// what a row shows, wherever its cells are
+export interface DayGridRowContentProps {
   dateProfile: DateProfile
   todayRange: DayRange
   cells: DayTableCell[]
@@ -72,9 +76,6 @@ export interface DayGridRowProps {
   showWeekNumbers?: boolean
   forPrint: boolean
   isPrintWeek?: boolean // a week on paper, not TimeGrid's all-day row. see DayGridCell
-  borderBottom?: boolean
-  className?: string
-  role?: string
 
   // content
   fgEventSegs: (SlicedCoordRange & EventRangeProps)[]
@@ -88,27 +89,95 @@ export interface DayGridRowProps {
   dayMaxEventRows: boolean | number
 
   // dimensions
-  colWidth?: number
-  basis?: number // height before growing
   moreLinkHeight?: number
+}
 
-  // refs
-  rootElRef?: Ref<HTMLElement> // needed by TimeGrid, to attach Hit system
+export interface DayGridRowProps extends DayGridRowContentProps {
+  borderBottom?: boolean
+  className?: string
+  basis?: number // height before growing
   heightRef?: Ref<number>
+}
+
+interface DayGridRowContent {
+  weekNumberNode: ReactNode
+  cells: (DayGridCellProps & { key: string })[]
 }
 
 const DEFAULT_WEEK_NUM_FORMAT = createFormatter({ week: 'narrow' })
 
 /*
-One row of day cells. Places its foreground events from the cells' and the events' measured heights,
-re-rendering after size changes. See seg-placement-adapter and print-adapter
+One row of day cells, outside of a FullGrid. For MultiMonth's months on screen
 */
 export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
+  const context = useViewContext()
+  const { weekNumberNode, cells } = useDayGridRowContent(props)
+  const rootElRef = useReportedSize({ watchHeight: true, heightRef: props.heightRef })
+
+  return (
+    <div
+      role='row'
+      aria-label={buildDateStr(context, props.cells[0].date, 'week')}
+      className={joinClassNames(
+        context.options.dayRowClass,
+        props.className,
+        classNames.flexRow,
+        classNames.rel, // origin for the inline week number
+        classNames.borderlessX,
+        classNames.borderlessTop,
+        !props.borderBottom && classNames.borderlessBottom,
+        classNames.isolate,
+      )}
+      style={{
+        flexBasis: props.basis,
+      }}
+      ref={rootElRef}
+    >
+      {weekNumberNode}
+      {cells.map(({ key, ...cellProps }) => <DayGridCell key={key} {...cellProps} />)}
+    </div>
+  )
+})
+
+const RowContentContext = createContext<DayGridRowContent>(null)
+
+/*
+Around the cells of a FullGrid's row, which are DayGridRowCells. FullGrid draws it again whenever it
+draws the row, so this keeps what the cells get while its own props are the same
+*/
+export function DayGridRowScope({ children, ...props }: DayGridRowContentProps & { children: ReactNode }) {
+  const propsRef = useRef(props)
+
+  if (!isPropsEqualShallow(propsRef.current, props)) {
+    propsRef.current = props
+  }
+
+  const content = useDayGridRowContent(propsRef.current)
+
+  return (
+    <RowContentContext.Provider value={content}>
+      {content.weekNumberNode}
+      {children}
+    </RowContentContext.Provider>
+  )
+}
+
+export function DayGridRowCell({ col }: { col: number }) {
+  const { key, ...cellProps } = useContext(RowContentContext).cells[col]
+
+  return <DayGridCell key={key} {...cellProps} inGrid />
+}
+
+/*
+Places the foreground events of a row from the cells' and the events' measured heights, again after
+each size change. See seg-placement-adapter and print-adapter
+*/
+function useDayGridRowContent(props: DayGridRowContentProps): DayGridRowContent {
   const context = useViewContext()
   const { cells } = props
   const { options } = context
 
-  const [, setRenderCount] = useState(0) // to re-render after measuring
+  const [measureCount, setMeasureCount] = useState(0) // to place again after measuring
   const propsRef = useLatest(props)
   // grows only. see updateAutoPlacementRatchets
   const levelCapacityRef = useRef(DEFAULT_LEVEL_CAPACITY)
@@ -116,14 +185,14 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   const scheduleSegPositioning = useAfterSize(() => {
     if (!props.forPrint) {
       updateAutoPlacementRatchets(props, measures, levelCapacityRef)
-      setRenderCount(incrementCounter)
+      setMeasureCount(incrementCounter)
     }
   })
 
   // print-only. band thickness is row-wide while slots render per-cell, so this lives here
   const schedulePrintSegHeights = useAfterSize(() => {
     if (props.forPrint) {
-      setRenderCount(incrementCounter)
+      setMeasureCount(incrementCounter)
     }
   })
 
@@ -148,7 +217,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
 
     return measures
   })
-  const { headerHeightRefMap, mainHeightRefMap } = measures
 
   // print heights start over on each print
   useIsomorphicLayoutEffect(() => {
@@ -156,14 +224,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
       measures.printSegHeightRefMap = measures.createPrintSegHeightRefMap()
     }
   }, [props.forPrint])
-
-  // the root's height goes to heightRef, and the root to rootElRef (TimeGrid attaches its hit target)
-  const [, handleForwardedRootEl] = useForwardedElRef(props.rootElRef)
-  const handleSizedRootEl = useReportedSize({ watchHeight: true, heightRef: props.heightRef })
-  const [handleRootEl] = useState(() => (rootEl: HTMLElement | null) => {
-    handleForwardedRootEl(rootEl)
-    handleSizedRootEl(rootEl)
-  })
 
   const weekDateMarker = props.cells[0].date
   const fgEventSegs = useMemo(
@@ -182,6 +242,34 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
     [weekDateMarker, context, props.cellIsNarrow, hasNavLink],
   )
 
+  return useMemo(
+    () => buildRowContent(
+      props,
+      context,
+      measures,
+      levelCapacityRef.current,
+      fgEventSegs,
+      printPlan,
+      weekNumberRenderProps,
+    ),
+    [props, context, measureCount, fgEventSegs, printPlan, weekNumberRenderProps],
+  )
+}
+
+function buildRowContent(
+  props: DayGridRowContentProps,
+  context: ViewContext,
+  measures: RowMeasures,
+  levelCapacity: number,
+  fgEventSegs: (SlicedCoordRange & EventRangeProps)[],
+  printPlan: DayGridPrintPlan | null,
+  weekNumberRenderProps: InlineWeekNumberInfo,
+): DayGridRowContent {
+  const { cells } = props
+  const { options } = context
+  const { headerHeightRefMap, mainHeightRefMap } = measures
+  const weekDateMarker = cells[0].date
+  const hasNavLink = options.navLinks
   const screenFgLiquidHeight = props.dayMaxEvents === true || props.dayMaxEventRows === true
   let printColumns: DayGridPrintBandSlot[][] | null = null
   let screenColumns: DayGridPlacementColumn[] | null = null
@@ -208,7 +296,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
         cells.length,
         minMainHeight,
         props.moreLinkHeight,
-        levelCapacityRef.current,
+        levelCapacity,
         measures.sliceHeightRefMap.current,
       )
       : buildDayGridLevelPlacements(
@@ -246,7 +334,6 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
   }
 
   const highlightSegs = getHighlightSegs(props)
-  const fullWeekStr = buildDateStr(context, weekDateMarker, 'week')
   const fillsByCol: ReactElement[][] = cells.map(() => [])
 
   const weekNumberNode = (props.showWeekNumbers && !props.cellIsMicro) ? (
@@ -258,7 +345,7 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
               context,
               weekDateMarker,
               'week',
-              fullWeekStr,
+              buildDateStr(context, weekDateMarker, 'week'),
               /* isTabbable = */ false,
             )
             : {}
@@ -295,107 +382,82 @@ export const DayGridRow = memo(function DayGridRow(props: DayGridRowProps) {
     DAY_GRID_HIGHLIGHT_Z_CLASS,
   )
 
-  return (
-    <div
-      role={props.role as any /* !!! */}
-      aria-label={
-        props.role === 'row' // HACK
-          ? fullWeekStr
-          : undefined // can't have label on non-role div
-      }
-      className={joinClassNames(
-        options.dayRowClass,
-        props.className,
-        classNames.flexRow,
-        classNames.rel, // origin for the inline week number
-        classNames.borderlessX,
-        classNames.borderlessTop,
-        !props.borderBottom && classNames.borderlessBottom,
-        classNames.isolate,
-      )}
-      style={{
-        flexBasis: props.basis,
-      }}
-      ref={handleRootEl}
-    >
-      {weekNumberNode}
-      {props.cells.map((cell, col) => {
-        const printPopover = printPlan
-          ? buildDayGridPopoverSegs(
-            printPlan.sourceSegs,
-            printPlan.hiddenSlices,
-            col,
-          )
-          : null
-        const screenRenderSlices = printPlan ? null : screenColumns![col].renderSlices
-        let fg: ReactElement[]
-
-        if (printPlan) {
-          fg = renderPrintBandSlots(props, context, printColumns![col], measures.printSegHeightRefMap)
-        } else {
-          fg = [
-            ...renderLevelFgSegs(
-              props,
-              context,
-              screenMainOffsetsByCol[col],
-              screenRenderSlices!,
-              screenSliceCoords,
-              measures.sliceHeightRefMap,
-            ),
-            ...renderMirrorFgSegs(
-              props,
-              context,
-              col,
-              screenMainOffsetsByCol[col],
-              screenSliceCoords,
-            ),
-          ]
-        }
-
-        return (
-          <DayGridCell
-            key={cell.key}
-            dateProfile={props.dateProfile}
-            todayRange={props.todayRange}
-            date={cell.date}
-            isMajor={cell.isMajor}
-            isDisabled={cell.isDisabled}
-            showDayNumber={props.showDayNumbers}
-            isNarrow={props.cellIsNarrow}
-            isMicro={props.cellIsMicro}
-            borderStart={Boolean(col)}
-            isPrintWeek={props.isPrintWeek}
-
-            // content
-            fills={fillsByCol[col]}
-            segs={printPopover ? printPopover.segs : screenColumns![col].segs}
-            hiddenSegs={printPopover ? printPopover.hiddenSegs : screenColumns![col].hiddenSegs}
-            fgLiquidHeight={printPlan ? false : screenFgLiquidHeight}
-            fg={fg}
-            fgIsList={Boolean(screenRenderSlices?.length)}
-            eventDrag={printPlan ? null : props.eventDrag}
-            eventResize={printPlan ? null : props.eventResize}
-            eventSelection={props.eventSelection}
-
-            // render hooks
-            renderProps={cell.renderProps}
-            dateSpanProps={cell.dateSpanProps}
-            attrs={cell.attrs}
-            className={cell.className}
-
-            // dimensions
-            fgHeight={printPlan ? undefined : screenHeightsByCol[col]}
-            width={props.colWidth}
-
-            // refs
-            headerHeightRef={printPlan ? undefined : headerHeightRefMap.createRef(cell.key)}
-            mainHeightRef={printPlan ? undefined : mainHeightRefMap.createRef(cell.key)}
-          />
+  return {
+    weekNumberNode,
+    cells: cells.map((cell, col) => {
+      const printPopover = printPlan
+        ? buildDayGridPopoverSegs(
+          printPlan.sourceSegs,
+          printPlan.hiddenSlices,
+          col,
         )
-      })}
-    </div>
-  )
-})
+        : null
+      const screenRenderSlices = printPlan ? null : screenColumns![col].renderSlices
+      let fg: ReactElement[]
+
+      if (printPlan) {
+        fg = renderPrintBandSlots(props, context, printColumns![col], measures.printSegHeightRefMap)
+      } else {
+        fg = [
+          ...renderLevelFgSegs(
+            props,
+            context,
+            screenMainOffsetsByCol[col],
+            screenRenderSlices!,
+            screenSliceCoords,
+            measures.sliceHeightRefMap,
+          ),
+          ...renderMirrorFgSegs(
+            props,
+            context,
+            col,
+            screenMainOffsetsByCol[col],
+            screenSliceCoords,
+          ),
+        ]
+      }
+
+      return {
+        key: cell.key,
+        dateProfile: props.dateProfile,
+        todayRange: props.todayRange,
+        date: cell.date,
+        isMajor: cell.isMajor,
+        isDisabled: cell.isDisabled,
+        showDayNumber: props.showDayNumbers,
+        isNarrow: props.cellIsNarrow,
+        isMicro: props.cellIsMicro,
+        borderStart: Boolean(col),
+        isPrintWeek: props.isPrintWeek,
+
+        // content
+        fills: fillsByCol[col],
+        segs: printPopover ? printPopover.segs : screenColumns![col].segs,
+        hiddenSegs: printPopover ? printPopover.hiddenSegs : screenColumns![col].hiddenSegs,
+        fgLiquidHeight: printPlan ? false : screenFgLiquidHeight,
+        fg,
+        fgIsList: Boolean(screenRenderSlices?.length),
+        eventDrag: printPlan ? null : props.eventDrag,
+        eventResize: printPlan ? null : props.eventResize,
+        eventSelection: props.eventSelection,
+
+        // render hooks
+        renderProps: cell.renderProps,
+        dateSpanProps: cell.dateSpanProps,
+        label: cell.label,
+        attrs: cell.attrs,
+        className: cell.className,
+
+        // dimensions
+        fgHeight: printPlan ? undefined : screenHeightsByCol[col],
+
+        // refs
+        headerHeightRef: printPlan ? undefined : headerHeightRefMap.createRef(cell.key),
+        mainHeightRef: printPlan ? undefined : mainHeightRefMap.createRef(cell.key),
+      }
+    }),
+  }
+}
 
 interface RowMeasures {
   headerHeightRefMap: RefMap<string, number>
@@ -411,7 +473,7 @@ function incrementCounter(n: number): number {
 
 /** Mirrors align with kernel coordinates but bypass admission and measurement. */
 function renderMirrorFgSegs(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   context: ViewContext,
   col: number,
   mainOffset: number | undefined,
@@ -469,7 +531,7 @@ function renderMirrorFgSegs(
 
 /** Renders every kernel slice with its own measurement ref. */
 function renderLevelFgSegs(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   context: ViewContext,
   mainOffset: number | undefined,
   slices: Slice<DayGridSourceSeg>[],
@@ -533,7 +595,7 @@ function renderLevelFgSegs(
  * static top of its band slot.
 */
 function renderEventContent(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   { dateEnv }: ViewContext,
   range: SlicedCoordRange,
   eventRange: EventRangeProps['eventRange'],
@@ -568,7 +630,7 @@ function renderEventContent(
 
 /** Renders aligned print slots with in-flow event wrappers that can paginate with their bands. */
 function renderPrintBandSlots(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   context: ViewContext,
   slots: DayGridPrintBandSlot[],
   printSegHeightRefMap: RefMap<string, number>,
@@ -625,7 +687,7 @@ function computeSpanWidth(start: number, end: number) {
 
 /** Places each fill in its first cell while allowing its wrapper to span subsequent cells. */
 function appendFillSegs(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   context: ViewContext,
   fillsByCol: ReactElement[][],
   segs: DayRowEventRangePart[],
@@ -716,7 +778,7 @@ function computeFgDims(
  * consumes exact measurements and never predicts a thickness.
  */
 function updateAutoPlacementRatchets(
-  props: DayGridRowProps,
+  props: DayGridRowContentProps,
   measures: RowMeasures,
   levelCapacityRef: { current: number },
 ): void {
@@ -740,7 +802,7 @@ function updateAutoPlacementRatchets(
 // Internal Utils
 // -------------------------------------------------------------------------------------------------
 
-function getMirrorSegs(props: DayGridRowProps): (SlicedCoordRange & EventRangeProps)[] {
+function getMirrorSegs(props: DayGridRowContentProps): (SlicedCoordRange & EventRangeProps)[] {
   if (props.eventResize && props.eventResize.segs.length) { // messy check
     return props.eventResize.segs
   }
@@ -748,7 +810,7 @@ function getMirrorSegs(props: DayGridRowProps): (SlicedCoordRange & EventRangePr
   return []
 }
 
-function getHighlightSegs(props: DayGridRowProps): (SlicedCoordRange & EventRangeProps)[] {
+function getHighlightSegs(props: DayGridRowContentProps): (SlicedCoordRange & EventRangeProps)[] {
   if (props.eventDrag && props.eventDrag.segs.length) { // messy check
     return props.eventDrag.segs
   }
