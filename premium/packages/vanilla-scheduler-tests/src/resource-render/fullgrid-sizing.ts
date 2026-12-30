@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
+import { queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { getResourceCells, getResourceLane, getTimeScroller } from '../lib/models/timeline-layout'
 
@@ -101,5 +102,65 @@ describe('resource timeline lane measurements', () => {
     expect(unmounted.has(first)).toBe(true)
     expect([...unmounted].every(el => mounted.has(el))).toBe(true)
     expect(first.isConnected).toBe(false)
+  })
+})
+
+describe('resource group separators', () => {
+  const options = {
+    initialView: 'resourceTimelineDay',
+    expandRows: false,
+    resources: [
+      { id: 'a', title: 'A', wing: 'West' }, { id: 'b', title: 'B', wing: 'West' },
+      { id: 'c', title: 'C', wing: 'East' },
+    ],
+  }
+
+  it('includes the merged column separator exactly once', async () => {
+    const style = document.createElement('style')
+    style.textContent = `
+      .group-edge { border-bottom: 4px solid !important }
+      .group-box { height: 120px !important; margin: 0 !important; padding: 0 !important }
+    `
+    document.head.appendChild(style)
+    try {
+      const calendar = initCalendar({
+        ...options,
+        resourceRowClass: 'group-edge',
+        resourceColumns: [{ field: 'wing', group: true, cellInnerClass: 'group-box' }, { field: 'title' }],
+        resourceOrder: '-wing,title',
+      })
+      await waitForSettle()
+      const first = getResourceLane(calendar.el, 'a').getBoundingClientRect()
+      const second = getResourceLane(calendar.el, 'b').getBoundingClientRect()
+      expect(second.bottom - first.top).toBe(124)
+      expect(getResourceLane(calendar.el, 'c').getBoundingClientRect().top).toBe(second.bottom)
+    } finally {
+      style.remove()
+    }
+  })
+
+  it.each([[0, 4], [4, 0]])('uses the taller group pane with %ipx and %ipx borders', async (label, lane) => {
+    const style = document.createElement('style')
+    style.textContent = `
+      .group-header-edge { border-bottom: ${label}px solid !important }
+      .group-lane-edge { border-bottom: ${lane}px solid !important }
+      .group-box { height: 60px !important; margin: 0 !important; padding: 0 !important }
+    `
+    document.head.appendChild(style)
+    try {
+      const calendar = initCalendar({
+        ...options, resourceGroupField: 'wing',
+        resourceGroupHeaderClass: 'group-header-edge', resourceGroupHeaderInnerClass: 'group-box',
+        resourceGroupLaneClass: 'group-lane-edge', resourceGroupLaneInnerClass: 'group-box',
+      })
+      await waitForSettle()
+      const header = queryParts(calendar.el, 'resourceGroupHeader')[0].getBoundingClientRect()
+      const bookings = queryParts(calendar.el, 'resourceGroupLane')[0].getBoundingClientRect()
+      expect(header.height).toBe(64)
+      expect(bookings.height).toBe(header.height)
+      expect(bookings.top).toBe(header.top)
+    } finally {
+      style.remove()
+    }
   })
 })

@@ -97,6 +97,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
   }
 
   const { isStack } = props
+  const Tag = isStack ? 'td' : 'div'
   const renderProps: DayLaneInfo = {
     ...dateMeta,
     ...props.renderProps,
@@ -108,7 +109,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
 
   if (dateMeta.isDisabled) {
     return (
-      <div
+      <Tag
         role="cell"
         aria-disabled
         className={joinClassNames(
@@ -131,6 +132,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
   return (
     <GridCell<'dayLane', DayLaneInfo>
       part="dayLane"
+      tag={Tag}
       hooks={options}
       attrs={{
         ...props.attrs,
@@ -142,9 +144,10 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
       style={baseStyle}
       info={renderProps}
     >
-      {renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
-      {renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
-      {renderFillSegs(props, context, props.dateSelectionSegs, 'highlight')}
+      {/* Stacked bookings have no time scale for positioned fills. */}
+      {!isStack && renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
+      {!isStack && renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
+      {!isStack && renderFillSegs(props, context, props.dateSelectionSegs, 'highlight')}
       <div
         // events and more-links are list items
         role={sortedFgSegs.length ? 'list' : undefined}

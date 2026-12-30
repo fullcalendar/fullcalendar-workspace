@@ -9,7 +9,7 @@ const output = resolve(process.argv[2])
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch()
 try {
-  for (const view of ['timeGridDay', 'resourceTimeGridDay', 'resourceTimelineDay']) {
+  for (const view of ['timeGridDay', 'resourceTimeGridDay', 'resourceTimelineDay', 'timeGridWeek']) {
     const page = await browser.newPage({ viewport: { width: 790, height: 680 }, timezoneId: 'UTC' })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
@@ -23,13 +23,20 @@ try {
     await page.addScriptTag({ path: resolve('standard/packages/vanilla/dist/themes/classic/global.js') })
     await page.evaluate(async initialView => {
       const timeline = initialView === 'resourceTimelineDay'
+      const stack = initialView === 'timeGridWeek'
       const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+        eventPrintLayout: stack ? 'stack' : 'auto',
+        businessHours: stack,
+        timedText: 'TimedMarker',
         initialView, initialDate: '2025-01-01', height: 640, scrollTime: '06:00',
         resourceColumns: [{ field: 'wing', group: true, width: 80 }, { field: 'title', width: '25%' }],
         resources: [{ id: 'a', wing: 'West', title: 'First' }, { id: 'b', wing: 'West', title: 'Second' }],
         slotDuration: '01:00', slotMinHeight: 80, slotMinWidth: 70,
         slotLaneClass: 'screen-slot', slotHeaderClass: 'axis-label', eventClass: 'booking',
-        events: timeline ? Array.from({ length: 100 }, (_, index) => ({
+        events: stack ? [
+          { title: 'Stacked', start: '2025-01-01T09:00' },
+          { display: 'background', start: '2025-01-01T20:00', end: '2025-01-01T23:00' },
+        ] : timeline ? Array.from({ length: 100 }, (_, index) => ({
           title: 'Band' + String(index).padStart(3, '0'), resourceId: 'a',
           start: '2025-01-01T07:00', end: '2025-01-01T12:00',
         })) : [
@@ -59,10 +66,14 @@ try {
     const timeline = view === 'resourceTimelineDay'
     console.log(view, geometry, pages.length, 'pages')
     assert.deepEqual(geometry, {
-      rows: timeline ? 2 : 1, headers: timeline ? 1 : 0, slots: 0, events: timeline ? 100 : 2, restored: true,
+      rows: timeline ? 2 : 1, headers: timeline ? 1 : 0, slots: 0, events: timeline ? 100 : view === 'timeGridWeek' ? 1 : 2, restored: true,
     })
-    assert.ok(pages.length > 1)
-    if (timeline) {
+    if (view === 'timeGridWeek') {
+      assert.equal(pages.length, 1)
+      assert.match(pages[0], /Stacked/)
+      assert.doesNotMatch(pages[0], /TimedMarker/)
+    } else if (timeline) {
+      assert.ok(pages.length > 1)
       const labels = pages.join('').match(/Band\d{3}/g)
       assert.equal(labels.length, 100)
       assert.equal(new Set(labels).size, 100)
@@ -70,6 +81,7 @@ try {
         assert.match(pageText, /6am\s+7am/)
       }
     } else {
+      assert.ok(pages.length > 1)
       assert.match(pages[0], /Morning/)
       assert.match(pages[1], /9pm[^\n]*9:00\s+Evening/)
     }

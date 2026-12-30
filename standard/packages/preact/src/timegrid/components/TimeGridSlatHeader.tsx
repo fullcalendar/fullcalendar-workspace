@@ -24,7 +24,7 @@ const DEFAULT_SLAT_LABEL_FORMAT = createFormatter({
   meridiem: 'short',
 })
 
-export interface TimeGridSlatHeaderProps extends TimeSlatMeta {
+export interface TimeGridSlatHeaderProps extends Omit<TimeSlatMeta, 'key'> {
   // dimensions
   height?: number
   liquidHeight?: boolean

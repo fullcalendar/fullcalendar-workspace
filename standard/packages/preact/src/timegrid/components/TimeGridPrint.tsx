@@ -25,8 +25,8 @@ export function TimeGridPrint(props: TimeGridPrintProps) {
         inTableHeader: false,
         options: { dayMinWidth: options.dayMinWidth },
       })}
-      axis={isStack ? options.timedText : props.axis.slats.map((slat, index) => (
-        <div key={slat.key} className={classNames.noShrink} style={{ height: slatHeight }}>
+      axis={isStack ? <div className={classNames.srOnly}>{options.timedText}</div> : props.axis.slats.map(({ key, ...slat }, index) => (
+        <div key={key} className={classNames.noShrink} style={{ height: slatHeight }}>
           <TimeGridSlatHeader
             {...slat}
             borderTop={Boolean(index)}

@@ -38,7 +38,7 @@ export function CalendarMediaRoot(props: CalendarMediaRootProps) {
     const handleBeforePrint = () => {
       const root = getRoot.current()
       if (root) {
-        restoreFocus.current = capturePrintFocus(root)
+        restoreFocus.current ??= capturePrintFocus(root)
       }
       // The synchronous commit mounts print-only DOM during this beforeprint
       // task. Watchers registering during the bracket measure immediately, and
@@ -79,7 +79,8 @@ export function CalendarMediaRoot(props: CalendarMediaRootProps) {
 // Virtualized panes may remount different controls ahead of the focused
 // booking. Match its occurrence and cell before using its local ordinal.
 function capturePrintFocus(root: HTMLElement) {
-  const active = root.ownerDocument.activeElement as HTMLElement
+  const scope = root.getRootNode() as Document | ShadowRoot
+  const active = scope.activeElement as HTMLElement
   if (!active || !root.contains(active)) {
     return null
   }

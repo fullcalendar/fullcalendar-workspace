@@ -66,7 +66,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 - FIX: With Adaptive, a fixed calendar height no longer cuts off long printed tables. Returning from print restores horizontal scrolling in TimeGrid and returns focus to the previously focused booking when available.
 - CHANGE: Printed Resource Timeline views keep the slot headers, bookings, business hours and background events. Vertical lines between time slots now appear only on screen. A group can span pages with its label on the first page. A room taller than one page can break between rows of bookings.
-- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
+- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. Stacked print layouts omit timed background events and business-hour shading to keep them from spilling below the bookings. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
 
 ### Editing events
 

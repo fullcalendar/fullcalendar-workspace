@@ -63,6 +63,22 @@ describe('scroll position across printing, with dayMinWidth', () => {
     }
   })
 
+  it('keeps a horizontal position changed without a wheel before scroll end', async () => {
+    const calendar = initCalendar({ ...options, initialView: 'timeGridWeek', dayMinWidth: 300 })
+    const body = () => getHorizontalScroller(queryPart(calendar.el, 'dayLane')!)
+    await waitForSettle()
+    const scrolled = new Promise<void>(resolve => {
+      body().addEventListener('scroll', () => resolve(), { once: true })
+    })
+    body().scrollLeft = 275
+    await scrolled
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+    expect(body().scrollLeft).toBe(275)
+  })
+
   async function testScrollAcrossPrint(calendar: Calendar, partInScroller: string) {
     await waitForSettle()
     const scrollerEl = getScrollerEl(calendar, partInScroller)

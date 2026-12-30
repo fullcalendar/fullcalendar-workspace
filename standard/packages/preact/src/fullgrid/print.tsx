@@ -32,7 +32,7 @@ interface PrintLanesProps {
 }
 
 // A normal-flow axis establishes the page breaks. A positioned lane uses
-// the same fixed canvas height, while a stack grows in document flow.
+// the same fixed canvas height, while stacked lanes supply their own native cells.
 export function PrintLanes({ axisWidth, axis, dividerClass, height, lanes }: PrintLanesProps) {
   return (
     <PrintGrid widths={[axisWidth, 1, ...lanes.map(() => undefined)]}>
@@ -42,9 +42,9 @@ export function PrintLanes({ axisWidth, axis, dividerClass, height, lanes }: Pri
             <div className={classes.flexCol}>{axis}</div>
           </th>
           <td className={joinClassNames(classes.noPadding, dividerClass)} />
-          {lanes.map((lane, i) => (
+          {height == null ? lanes : lanes.map((lane, i) => (
             <td key={i} className={classes.noPadding}>
-              <div className={joinClassNames(classes.rel, height != null && classes.flexCol)} style={{ height }}>
+              <div className={joinClassNames(classes.rel, classes.flexCol)} style={{ height }}>
                 {lane}
               </div>
             </td>

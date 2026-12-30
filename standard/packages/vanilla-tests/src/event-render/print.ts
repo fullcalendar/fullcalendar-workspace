@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { initCalendar } from '../lib/calendar'
+import skeletonCss from 'fullcalendar/skeleton.css?inline'
+import { createCalendarElement, initCalendar } from '../lib/calendar'
 import { getEventIdOfEl, queryParts } from '../lib/models/events'
 import { getVisibleEventEls } from '../lib/models/event-content'
 import { waitForSettle } from '../lib/settle'
@@ -113,4 +114,25 @@ it.each(['ltr', 'rtl'] as const)('aligns printed multi-day events at the first c
   expect(Math.abs(event.left - Math.min(first.left, third.left))).toBeLessThan(5)
   expect(Math.abs(event.right - Math.max(first.right, third.right))).toBeLessThan(5)
   calendar.trigger('_afterprint')
+})
+
+it('restores the same occurrence after repeated print requests inside a shadow root', async () => {
+  const shadow = createCalendarElement().attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = skeletonCss
+  const el = document.createElement('div')
+  shadow.append(style, el)
+  const calendar = initCalendar({
+    initialView: 'timeGridDay', initialDate: '2025-01-02', eventInteractive: true,
+    events: [{ id: 'first', start: '2025-01-02T08:00' }, { id: 'second', start: '2025-01-02T09:00' }],
+  }, el)
+  await waitForSettle()
+  const booking = () => queryParts(el, 'event').find(node => getEventIdOfEl(node) === 'second')!
+  booking().focus({ preventScroll: true })
+  expect(shadow.activeElement).toBe(booking())
+  calendar.trigger('_beforeprint')
+  calendar.trigger('_beforeprint')
+  calendar.trigger('_afterprint')
+  await waitForSettle()
+  expect(shadow.activeElement).toBe(booking())
 })

@@ -38,6 +38,10 @@ it('keeps disabled and enabled lane edges aligned on screen and in stacked print
       expect(lanes).toHaveLength(7)
       expect(lanes.some(el => el.hasAttribute('aria-disabled'))).toBe(true)
       lanes.forEach((lane, index) => {
+        if (print) {
+          expect(lane.tagName).toBe('TD')
+          expect(lane.offsetHeight).toBe(lane.closest('tr')!.offsetHeight)
+        }
         expect(getComputedStyle(lane).paddingLeft).toBe('0px')
         expect(getComputedStyle(lane).marginLeft).toBe('0px')
         expect(Math.abs(lane.getBoundingClientRect().left - headers[index].getBoundingClientRect().left)).toBeLessThan(2)

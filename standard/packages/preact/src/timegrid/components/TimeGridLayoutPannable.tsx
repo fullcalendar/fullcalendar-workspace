@@ -9,7 +9,8 @@ import { SlicedEventInteraction } from '../../interactions/event-interaction-sta
 import { RefMap } from '../../util/RefMap'
 import { Ruler } from '../../fullgrid/Ruler'
 import { Scroller } from '../../fullgrid/Scroller'
-import { ScrollerInterface } from '../../fullgrid/scroller-types'
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
+import { ScrollerInterface, ScrollerSyncerInterface } from '../../fullgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { useAfterSize } from '../../layout/useAfterSize'
 import { getHorizontalGrid, getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
@@ -118,8 +119,8 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
   // scrollers
   // The print table replaces the body while the date headers stay
   // mounted. Restore the horizontal position independently of scrollTime.
-  const dayScrollerRef = useRef<ScrollerInterface | null>(null)
-  useInitialScroll({
+  const dayScrollerRef = useRef<ScrollerSyncerInterface | null>(null)
+  const dayScroll = useInitialScroll({
     scrollerRef: dayScrollerRef,
     isEnabled: !props.forPrint,
     createInitial: () => 0,
@@ -129,6 +130,17 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
     isUserScroll: isDevice => isDevice,
     readPosition: scroller => ({ x: scroller.x }),
   })
+  // Print may begin before scrollEnd or after focus moved the viewport
+  // without a wheel gesture. Keep the current synced coordinate.
+  useIsomorphicLayoutEffect(() => {
+    const syncer = dayScrollerRef.current
+    if (syncer) {
+      const remember = (_isDevice: boolean, x: number) => dayScroll.setPosition({ x })
+      syncer.addScrollListener(remember)
+      return () => syncer.removeScrollListener(remember)
+    }
+  }, [props.forPrint, dayScroll])
+
   const headerScrollerRef = useRef<Scroller>(null)
   const allDayScrollerRef = useRef<Scroller>(null)
   const mainScrollerRef = useRef<Scroller>(null)

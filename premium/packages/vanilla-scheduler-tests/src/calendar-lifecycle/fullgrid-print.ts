@@ -12,7 +12,7 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
       initialView, initialDate: '2025-01-01', eventPrintLayout, eventInteractive: true,
       resources: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
       dayMinWidth: resource ? 650 : undefined,
-      slotDuration: '01:00', slotMinHeight: 62,
+      slotDuration: '01:00', slotMinHeight: 62, businessHours: true, timedText: 'Timed test label',
       events: [{ id: 'late', title: 'Late', resourceId: 'b', start: '2025-01-01T21:00', end: '2025-01-01T22:00' }],
     })
     await waitForSettle()
@@ -36,7 +36,16 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
       expect(lanes[0].getBoundingClientRect().height).toBeCloseTo(slotHeight * 24, 0)
     } else {
       expect(labels).toHaveLength(0)
-      expect(lanes.at(-1)!.closest('td')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(rect.height)
+      const height = lanes[0].closest('tr')!.getBoundingClientRect().height
+      expect(height).toBeGreaterThanOrEqual(rect.height)
+      for (const lane of lanes) {
+        expect(lane.tagName).toBe('TD')
+        expect(lane.getBoundingClientRect().height).toBe(height)
+      }
+      expect(queryParts(lanes[0].closest('tr')!, 'nonBusinessHours')).toHaveLength(0)
+      const axis = lanes[0].closest('tr')!.querySelector('th')!
+      expect(axis.textContent).toBe('Timed test label')
+      expect(axis.firstElementChild!.firstElementChild!.getBoundingClientRect().width).toBeLessThanOrEqual(1)
     }
     calendar.trigger('_afterprint')
     await waitForSettle()
