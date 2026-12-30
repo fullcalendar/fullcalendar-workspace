@@ -12,7 +12,9 @@ interface GridCellProps<Name extends string, Info> {
   part: Name
   hooks: PartHooks<Name, Info>
   info: Info
-  tag?: 'td' | 'th'
+  tag?: 'div' | 'td' | 'th'
+  elRef?: Ref<HTMLElement>
+  style?: object
   attrs: Record<string, unknown>
   className?: string
   rowBorder?: string
@@ -31,7 +33,7 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
   const focusClass = useContext(GridFocusContext)
   const outer = useRef<HTMLElement>(null)
   const natural = useRef<number>(undefined)
-  const part = usePartEl(props.hooks, props.part, props.info, outer)
+  const part = usePartEl(props.hooks, props.part, props.info, props.elRef ?? outer)
   const report = useAfterSize(() => {
     const el = outer.current
     if (el && !props.tag && (props.heightRef || props.borderRef)) {
@@ -64,7 +66,9 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
     ...props.attrs,
     ...(managed && props.attrs['data-fg-cell'] != null && { tabIndex: -1 }),
     ref: part.ref,
-    className: joinClassNames(part.className, !props.tag && classes.gridFocus, focusClass, classes.noMargin, classes.noPadding, props.className),
+    style: props.style ?? props.attrs.style,
+    className: joinClassNames(part.className, (!props.tag || props.tag === 'div') && classes.gridFocus, focusClass,
+      classes.noMargin, classes.noPadding, props.className, props.attrs.className as string),
   }, props.innerClass ? (
     <div ref={props.heightRef ? inner : undefined} className={props.innerClass} style={props.innerStyle}>
       {props.children}

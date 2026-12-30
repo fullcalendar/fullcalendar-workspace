@@ -2,7 +2,6 @@ import { type Ref, type RefObject, useRef } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { ScrollerInterface } from '../fullgrid/scroller-types'
 import { ScrollerSyncerInterface } from '../fullgrid/scroller-types'
-import { getScrollerSyncerClass } from './layout-options'
 import { setRef } from '../util/vdom'
 import { useLatest } from '../hooks/useLatest'
 import { useViewContext } from '../context/useViewContext'
@@ -22,7 +21,7 @@ export function useScrollerSyncer(
   const outRefRef = useLatest(outRef)
 
   useIsomorphicLayoutEffect(() => {
-    const ScrollerSyncer = getScrollerSyncerClass(pluginHooks)
+    const ScrollerSyncer = pluginHooks.scrollerSyncerClass
     const syncer = new ScrollerSyncer(isHorizontal)
     const exposedTo = outRefRef.current
 

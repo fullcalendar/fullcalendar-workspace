@@ -3,11 +3,11 @@ import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { renderText, generateClassName } from '../../render-hook/render-hook-types'
 import { useDateEnv } from '../../context/useGranularContexts'
-import { useRenderHookEl } from '../../render-hook/useRenderHookEl'
+import { GridCell } from '../../fullgrid/GridCell'
 import { useReportedSize } from '../../layout/useReportedSize'
 import { memoize } from '../../util/memoize'
 import { COL_BORDER_WIDTH } from '../../layout/border-widths'
-import { createElement, memo, useState, type CSSProperties, type Ref } from 'react'
+import { memo, useState, type CSSProperties, type Ref } from 'react'
 import { BaseDayHeaderData, CellDataConfig, CellRenderConfig } from '../../day-table/header-tier'
 import { dayHeaderMicroFormat } from '../../day-table/day-header-format'
 import classNames from '../../styles.module.css'
@@ -185,14 +185,6 @@ function DayGridHeaderCellLabel<
     align === 'end' ? classNames.alignEnd :
       classNames.alignStart
 
-  const renderHookEl = useRenderHookEl({
-    // don't use custom classNames if disabled
-    // TODO: make DRY with DayCellContainer
-    classGenerator: isDisabled ? undefined : renderConfig.classNameGenerator,
-    didMount: renderConfig.didMount,
-    willUnmount: renderConfig.willUnmount,
-    renderProps: finalRenderProps,
-  })
   const innerElRef = useReportedSize({
     watchWidth: true,
     watchHeight: true,
@@ -202,53 +194,60 @@ function DayGridHeaderCellLabel<
     },
   })
 
-  return createElement(
-    props.cellTag,
-    {
-      role: 'columnheader',
-      'aria-colspan': dataConfig.colSpan,
-      colSpan: tableMode ? colSpan : undefined,
-      ...dataConfig.attrs,
-      ref: renderHookEl.ref,
-      className: joinClassNames(
-        renderHookEl.className,
+  return (
+    <GridCell
+      tag={props.cellTag}
+      part="header"
+      hooks={{
+        headerClass: isDisabled ? undefined : renderConfig.classNameGenerator,
+        headerDidMount: renderConfig.didMount,
+        headerWillUnmount: renderConfig.willUnmount,
+      }}
+      info={finalRenderProps}
+      attrs={{
+        ...dataConfig.attrs,
+        role: 'columnheader',
+        'aria-colspan': dataConfig.colSpan,
+        colSpan: tableMode ? colSpan : undefined,
+      }}
+      className={joinClassNames(
         props.baseClassName,
         !tableMode && alignClassName,
         !isSticky && classNames.crop,
-        dataConfig.attrs?.className,
-      ),
-      style: props.style,
-    },
-    dataConfig.a11yText && (
-      <div className={classNames.srOnly}>{dataConfig.a11yText}</div>
-    ),
-    <div
-      // hide the whole wrapper, otherwise screen readers find an empty group
-      aria-hidden={dataConfig.a11yText ? true : undefined}
-      ref={innerElRef}
-      className={joinClassNames(
-        classNames.flexCol,
-        classNames.noShrink,
-        classNames.whiteSpaceNoWrap,
-        tableMode && alignClassName,
-        isSticky && classNames.sticky,
       )}
-      style={{
-        left: edgeCoord,
-        right: edgeCoord,
-      }}
+      style={props.style}
     >
-      <CustomContent
-        tag='div'
-        attrs={dataConfig.innerAttrs}
-        className={generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps)}
-        renderProps={finalRenderProps}
-        revision={getRevision(finalRenderProps)}
-        generatorName={renderConfig.generatorName}
-        generator={renderConfig.customGenerator}
-        fallback={renderText}
-      />
-    </div>,
+      {dataConfig.a11yText && (
+        <div className={classNames.srOnly}>{dataConfig.a11yText}</div>
+      )}
+      <div
+        // hide the whole wrapper, otherwise screen readers find an empty group
+        aria-hidden={dataConfig.a11yText ? true : undefined}
+        ref={innerElRef}
+        className={joinClassNames(
+          classNames.flexCol,
+          classNames.noShrink,
+          classNames.whiteSpaceNoWrap,
+          tableMode && alignClassName,
+          isSticky && classNames.sticky,
+        )}
+        style={{
+          left: edgeCoord,
+          right: edgeCoord,
+        }}
+      >
+        <CustomContent
+          tag='div'
+          attrs={dataConfig.innerAttrs}
+          className={generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps)}
+          renderProps={finalRenderProps}
+          revision={getRevision(finalRenderProps)}
+          generatorName={renderConfig.generatorName}
+          generator={renderConfig.customGenerator}
+          fallback={renderText}
+        />
+      </div>
+    </GridCell>
   )
 }
 

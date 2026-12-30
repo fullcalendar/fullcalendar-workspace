@@ -9,7 +9,7 @@ import { SlicedEventInteraction } from '../../interactions/event-interaction-sta
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { getIsHeightAuto, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { Ruler } from '../../fullgrid/Ruler'
-import { Scroller } from '../../fullgrid/Scroller'
+import { VerticalGrid } from '../../fullgrid/VerticalGrid'
 import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
 import { memo, useRef, useState, type Ref } from 'react'
@@ -310,15 +310,10 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
         )}
         {/* SLATS
         -----------------------------------------------------------------------------------------*/}
-        <Scroller
-          vertical={verticalScrolling}
-          className={joinClassNames(
-            classNames.flexCol,
-            classNames.rel, // for Ruler.fillStart
-            verticalScrolling && classNames.liquid,
-            classNames.z0,
-          )}
-          ref={props.timeScrollerRef as any} // HACK
+        <VerticalGrid
+          bounded={verticalScrolling}
+          bodyClass={joinClassNames(classNames.rel, classNames.z0)}
+          bodyRef={props.timeScrollerRef as any}
           clientWidthRef={setClientWidth}
           clientHeightRef={setClientHeight}
         >
@@ -462,7 +457,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
               </>
             )}
           </div>
-        </Scroller>
+        </VerticalGrid>
       </div>
       <Ruler widthRef={handleTotalWidth} />
     </>

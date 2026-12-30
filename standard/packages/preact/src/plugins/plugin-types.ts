@@ -22,6 +22,7 @@ import { GenericRefiners, GenericListenerRefiners } from '../options/refine'
 import { Dictionary } from '../util/object'
 import { CalendarOptions } from '../options/options'
 import { CalendarData } from '../store/data-types'
+import type { Grid } from '../fullgrid/Grid'
 import { ScrollerSyncerClass } from '../fullgrid/scroller-types'
 
 // TODO: easier way to add new hooks? need to update a million things
@@ -60,6 +61,7 @@ export interface PluginInput {
   initialView?: string
   elementDraggingImpl?: ElementDraggingClass
   optionChangeHandlers?: OptionChangeHandlerMap
+  horizontalGrid?: typeof Grid
   scrollerSyncerClass?: ScrollerSyncerClass
   // NOTE: the LWC wrapper (standard/packages/lwc-calendar) reads these key
   // names off global-bundle plugin objects (recursing through `deps`) to
@@ -99,6 +101,7 @@ export interface PluginHooks {
   initialView: string
   elementDraggingImpl?: ElementDraggingClass
   optionChangeHandlers: OptionChangeHandlerMap
+  horizontalGrid: typeof Grid | null
   scrollerSyncerClass: ScrollerSyncerClass | null
   listenerRefiners: GenericListenerRefiners
   optionRefiners: GenericRefiners

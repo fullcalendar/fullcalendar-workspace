@@ -17,8 +17,7 @@ import { buildDateStr, buildNavLinkAttrs } from '../../views/nav-link'
 import { getRevision } from '../../api/live-api'
 import { CustomContent } from '../../render-hook/CustomContent'
 import { useViewContext } from '../../context/useViewContext'
-import { useViewOptions } from '../../context/useGranularContexts'
-import { usePartEl } from '../../render-hook/useRenderHookEl'
+import { GridCell } from '../../fullgrid/GridCell'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { findDayNumberText, findMonthText, findWeekdayText } from '../../util/date-format'
 import classNames from '../../styles.module.css'
@@ -26,7 +25,6 @@ import {
   type Ref,
   type RefObject,
   type ReactNode,
-  createElement,
   memo,
   useMemo,
   useRef,
@@ -164,7 +162,9 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
   const hasA11yDateText = props.showDayNumber && !hasNavLink
 
   return (
-    <DayGridCellEl
+    <GridCell<'dayCell', DayCellInfo>
+      part="dayCell"
+      hooks={options}
       tag={CellTag}
       elRef={rootElRef}
       className={joinClassNames(props.className, baseClassName)}
@@ -175,7 +175,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
         'data-date': formatDayString(props.date),
       }}
       style={cellStyle}
-      renderProps={renderProps}
+      info={renderProps}
     >
       {props.fills}
       <div
@@ -267,7 +267,7 @@ export const DayGridCell = memo(function DayGridCell(props: DayGridCellProps) {
           generateClassName(options.dayCellBottomClass, renderProps),
         )}
       />
-    </DayGridCellEl>
+    </GridCell>
   )
 })
 
@@ -349,33 +349,6 @@ function useBodyHeights(
   }, [])
 
   return handleBodyEl
-}
-
-interface DayGridCellElProps {
-  tag: 'td' | 'div'
-  elRef: Ref<HTMLElement>
-  className: string
-  attrs: Record<string, any>
-  style: { width?: number | string } | undefined
-  renderProps: DayCellInfo
-  children: ReactNode
-}
-
-// the cell's element, with its dayCell* render hooks. only for enabled days
-function DayGridCellEl({ tag, elRef, className, attrs, style, renderProps, children }: DayGridCellElProps) {
-  const options = useViewOptions()
-  const renderHookEl = usePartEl(options, 'dayCell', renderProps, elRef)
-
-  return createElement(
-    tag,
-    {
-      ...attrs,
-      ref: renderHookEl.ref,
-      className: joinClassNames(renderHookEl.className, className, attrs.className),
-      style,
-    },
-    children,
-  )
 }
 
 // Utils

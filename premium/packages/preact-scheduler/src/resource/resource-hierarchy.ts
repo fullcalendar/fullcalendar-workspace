@@ -120,7 +120,7 @@ function ensureGroupNode(
       let group = node.entity
       let cmp = flexibleCompare(groupValue, group.value) * groupSpec.order
 
-      if (cmp === 0 && groupValue === group.value) {
+      if (cmp === 0 && (groupValue === undefined) === (group.value === undefined)) {
         groupNode = node
         break
       } else if (cmp < 0) {
@@ -202,7 +202,7 @@ export function createEntityId(entity: Resource | Group): string {
 }
 
 export function createGroupId(group: Group): string {
-  return group.id || buildGroupId(buildGroupIdPath([], group.spec.field, group.value))
+  return 'g:' + (group.id || buildGroupId(buildGroupIdPath([], group.spec.field, group.value)))
 }
 
 export function isEntityGroup(entity: Resource | Group): entity is Group {
@@ -222,5 +222,5 @@ function buildGroupIdPath(
 }
 
 function buildGroupId(path: GroupIdPath): string {
-  return 'g:' + JSON.stringify(path)
+  return JSON.stringify(path)
 }

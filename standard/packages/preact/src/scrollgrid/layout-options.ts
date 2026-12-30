@@ -1,4 +1,4 @@
-import { ScrollerSyncerClass } from '../fullgrid/scroller-types'
+import type { PluginHooks } from '../plugins/plugin-types'
 
 export type CssDimValue = string | number
 
@@ -38,17 +38,13 @@ export function getFooterScrollbarSticky(options: {
   return Boolean(footerScrollbarSticky) && isHeightAuto
 }
 
-export function getScrollerSyncerClass(pluginHooks: {
-  scrollerSyncerClass: ScrollerSyncerClass | null,
-}): ScrollerSyncerClass {
-  const ScrollerSyncer = pluginHooks.scrollerSyncerClass
-
-  if (!ScrollerSyncer) {
+export function getHorizontalGrid(pluginHooks: PluginHooks) {
+  if (!pluginHooks.horizontalGrid) {
     throw new RangeError(
       'dayMinWidth requires the scrollgrid plugin, from your scheduler package, '
       + 'such as @fullcalendar/react-scheduler/scrollgrid',
     )
   }
 
-  return ScrollerSyncer
+  return pluginHooks.horizontalGrid
 }

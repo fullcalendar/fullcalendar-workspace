@@ -1,4 +1,4 @@
-import { type Ref, useRef, useState } from 'react'
+import { type RefObject, type Ref, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { useForwardedElRef } from '../hooks/useForwardedElRef'
 import { setRef } from '../util/vdom'
@@ -12,10 +12,13 @@ export interface GridProps extends VerticalGridProps {
   canvasWidth: number | undefined
   stickyFooter?: boolean
   horizontalRef?: Ref<ScrollerInterface>
+  horizontalPeers?: RefObject<Scroller>[]
+  railHeightRef?: Ref<number>
+  hideScrollbars?: boolean
 }
 
 // Two-axis sections share one horizontal position, including the optional sticky rail.
-export function Grid({ canvasWidth, stickyFooter, horizontalRef, ...sections }: GridProps) {
+export function Grid({ canvasWidth, stickyFooter, horizontalRef, horizontalPeers, railHeightRef, hideScrollbars, ...sections }: GridProps) {
   const showRail = stickyFooter && !sections.bounded
   const header = useRef<Scroller>(null)
   const [body, setBody] = useForwardedElRef(sections.bodyRef)
@@ -23,7 +26,7 @@ export function Grid({ canvasWidth, stickyFooter, horizontalRef, ...sections }: 
   const [syncer] = useState(() => new ScrollerSyncer(true))
 
   useIsomorphicLayoutEffect(() => {
-    syncer.handleChildren([header.current, body.current, footer.current])
+    syncer.handleChildren([body.current, header.current, ...(horizontalPeers || []).map(ref => ref.current), footer.current])
   })
   useIsomorphicLayoutEffect(() => {
     setRef(horizontalRef, syncer)
@@ -35,8 +38,8 @@ export function Grid({ canvasWidth, stickyFooter, horizontalRef, ...sections }: 
 
   return (
     <>
-      <VerticalGrid {...sections} horizontal headerRef={header} bodyRef={setBody} hideScrollbars={showRail} />
-      {showRail && <FooterScrollbar isSticky canvasWidth={canvasWidth} scrollerRef={footer} />}
+      <VerticalGrid {...sections} horizontal headerRef={header} bodyRef={setBody} hideScrollbars={showRail || hideScrollbars} />
+      {showRail && <FooterScrollbar isSticky canvasWidth={canvasWidth} scrollerRef={footer} scrollbarWidthRef={railHeightRef} />}
     </>
   )
 }

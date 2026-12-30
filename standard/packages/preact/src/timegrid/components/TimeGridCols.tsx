@@ -1,3 +1,4 @@
+import { UniformAxis } from '../../fullgrid/axis'
 import { TimeSlatAxis, slatToSnap } from '../time-slat-meta'
 import { PlainMs } from '../../datelib/marker'
 import { ZonedMs } from '../../datelib/time-zone'
@@ -57,10 +58,13 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
         return null
       }
 
-      const slatIndex = Math.floor(positionTop / slatHeight)
-      const slatTop = slatIndex * slatHeight
-      const partial = (positionTop - slatTop) / slatHeight // floating point number between 0 and 1
-      const snap = slatToSnap(props.axis, slatIndex, partial)
+      const axis = new UniformAxis(props.axis.slats.length, slatHeight)
+      const hit = axis.hit(positionTop)
+      if (!hit) {
+        return null
+      }
+      const slatTop = axis.edge(hit.index)
+      const snap = slatToSnap(props.axis, hit.index, hit.fraction)
       if (!snap) {
         return null
       }

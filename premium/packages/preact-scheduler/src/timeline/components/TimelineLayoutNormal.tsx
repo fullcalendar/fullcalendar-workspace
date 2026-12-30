@@ -1,23 +1,19 @@
-import { ScrollerSyncer } from '@fullcalendar/preact/fullgrid/two-axis'
+import { Grid } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   computeViewBorderless,
-  FooterScrollbar,
   generateClassName,
   getFooterScrollbarSticky,
   getIsHeightAuto,
   getTableHeaderSticky,
   Hit,
   Ruler,
-  Scroller,
   ScrollerInterface,
-  setRef,
   ViewContainer,
   useHitTarget,
   useMeasuredState,
   useAfterSize,
   useViewContext,
-  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineLayoutProps } from './timeline-layout-props'
@@ -44,9 +40,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const [totalWidth, setTotalWidth] = useMeasuredState()
 
   // refs
-  const headerScrollerRef = useRef<Scroller | null>(null)
-  const bodyScrollerRef = useRef<Scroller | null>(null)
-  const footerScrollerRef = useRef<Scroller | null>(null)
   const bodyElRef = useRef<HTMLDivElement | null>(null)
 
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
@@ -61,35 +54,6 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
   const endScrollbarWidth = (totalWidth != null && props.clientWidth != null)
     ? totalWidth - props.clientWidth
     : undefined
-
-  // the time syncer: header, body and footer scroll together. the view owns the scroll target
-  const syncerRef = useRef<ScrollerSyncer | null>(null)
-
-  // each mount, including a shown <Activity> and a Strict Mode replay
-  useIsomorphicLayoutEffect(() => {
-    const syncer = new ScrollerSyncer(true) // horizontal=true
-    syncer.handleChildren(getScrollers())
-    syncerRef.current = syncer
-    setRef(props.timeScrollerRef, syncer)
-
-    return () => {
-      setRef(props.timeScrollerRef, null)
-      syncer.destroy()
-    }
-  }, [])
-
-  // every commit, for scrollers that came or went
-  useIsomorphicLayoutEffect(() => {
-    syncerRef.current.handleChildren(getScrollers())
-  })
-
-  function getScrollers() {
-    return [
-      headerScrollerRef.current,
-      bodyScrollerRef.current,
-      footerScrollerRef.current,
-    ]
-  }
 
   // Hits
   // -----------------------------------------------------------------------------------------------
@@ -146,26 +110,22 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
         classNames.isolate,
       )}
     >
-      <div
-        className={joinClassNames(
+      <Grid
+        canvasWidth={canvasWidth}
+        horizontalRef={props.timeScrollerRef}
+        bounded={verticalScrolling}
+        stickyHeader={tableHeaderSticky}
+        stickyFooter={footerScrollbarSticky}
+        clientWidthRef={props.clientWidthRef}
+        endGutter={endScrollbarWidth}
+        headerClass={joinClassNames(
           generateClassName(options.tableHeaderClass, {
             isSticky: tableHeaderSticky,
-            borderlessX,
-            borderlessTop,
-            borderlessBottom,
-            multiMonthColumns: 0,
+            borderlessX, borderlessTop, borderlessBottom, multiMonthColumns: 0,
           }),
-          classNames.flexCol,
-          tableHeaderSticky && classNames.tableHeaderSticky,
           classNames.z1,
         )}
-      >
-        <Scroller passive
-          horizontal
-          hideScrollbars
-          className={classNames.flexRow}
-          ref={headerScrollerRef}
-        >
+        header={(
           <div
             className={joinClassNames(
               classNames.rel,
@@ -178,7 +138,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
 
               return (
                 <TimelineHeaderRow
-                  key={rowIndex}
+                  key={rowLevel}
                   dateProfile={props.dateProfile}
                   tDateProfile={tDateProfile}
                   nowDate={nowDate}
@@ -200,42 +160,18 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
               />
             )}
           </div>
-          {Boolean(endScrollbarWidth) && (
-            <div
-              className={joinClassNames(
-                generateClassName(options.fillerClass, { inTableHeader: true }),
-                classNames.borderlessY,
-                classNames.borderlessEnd,
-              )}
-              style={{ minWidth: endScrollbarWidth }}
-            />
-          )}
-        </Scroller>
-        <div
-          className={generateClassName(options.slotHeaderDividerClass, {
-            inTableHeader: true,
-            options: { dayMinWidth: options.dayMinWidth },
-          })}
-        />
-      </div>
-
-      <Scroller
-        vertical={verticalScrolling}
-        horizontal
-        hideScrollbars={footerScrollbarSticky}
-        className={joinClassNames(
+        )}
+        fillerClass={Boolean(endScrollbarWidth) && generateClassName(options.fillerClass, { inTableHeader: true })}
+        dividerClass={generateClassName(options.slotHeaderDividerClass, {
+          inTableHeader: true,
+          options: { dayMinWidth: options.dayMinWidth },
+        })}
+        bodyClass={joinClassNames(
           generateClassName(options.tableBodyClass, {
-            borderlessX,
-            borderlessTop,
-            borderlessBottom,
-            multiMonthColumns: 0,
+            borderlessX, borderlessTop, borderlessBottom, multiMonthColumns: 0,
           }),
-          classNames.flexCol,
-          verticalScrolling && classNames.liquid,
           classNames.z0,
         )}
-        ref={bodyScrollerRef}
-        clientWidthRef={props.clientWidthRef}
       >
         <div
           className={joinClassNames(classNames.rel, classNames.grow)}
@@ -283,16 +219,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
             />
           )}
         </div>
-      </Scroller>
-
-      {Boolean(footerScrollbarSticky) && (
-        <FooterScrollbar
-          isSticky
-          canvasWidth={canvasWidth}
-          scrollerRef={footerScrollerRef}
-        />
-      )}
-
+      </Grid>
       <Ruler widthRef={setTotalWidth} />
     </ViewContainer>
   )

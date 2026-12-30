@@ -4,10 +4,9 @@ import { joinClassNames } from '../../util/html'
 import { BgEvent, renderFill } from '../../events/components/BgEvent'
 import { buildEventRangeKey, EventRangeProps, sortEventSegs } from '../../event-segs/event-ranges'
 import { getEventRangeMeta } from '../../events/components/event-display-info'
-import { usePartEl } from '../../render-hook/useRenderHookEl'
+import { GridCell } from '../../fullgrid/GridCell'
 import { useViewContext } from '../../context/useViewContext'
-import { useViewOptions } from '../../context/useGranularContexts'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo } from 'react'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { PlainMs } from '../../datelib/marker'
 import { ZonedMs } from '../../datelib/time-zone'
@@ -128,7 +127,9 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
   )
 
   return (
-    <TimeGridColLane
+    <GridCell<'dayLane', DayLaneInfo>
+      part="dayLane"
+      hooks={options}
       attrs={{
         ...props.attrs,
         role: 'cell',
@@ -137,7 +138,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
       }}
       className={baseClassName}
       style={baseStyle}
-      renderProps={renderProps}
+      info={renderProps}
     >
       {renderFillSegs(props, context, props.businessHourSegs, 'non-business')}
       {renderFillSegs(props, context, props.bgEventSegs, 'bg-event')}
@@ -170,7 +171,7 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
         </div>
       )}
       {renderNowIndicator(props, isStack)}
-    </TimeGridColLane>
+    </GridCell>
   )
 })
 
@@ -463,29 +464,6 @@ function computeSegHStyle(options: ViewOptionsRefined, segRect: TimeGridSegPlace
   }
 
   return props
-}
-
-interface TimeGridColLaneProps {
-  attrs: Record<string, any>
-  className: string
-  style: { width: number | undefined }
-  renderProps: DayLaneInfo
-  children: ReactNode
-}
-
-// the day lane's element, with its dayLane* render hooks. only for enabled days
-function TimeGridColLane({ attrs, className, style, renderProps, children }: TimeGridColLaneProps) {
-  const options = useViewOptions()
-  const renderHookEl = usePartEl(options, 'dayLane', renderProps)
-
-  return (
-    <div
-      {...attrs}
-      ref={renderHookEl.ref}
-      className={joinClassNames(renderHookEl.className, className, attrs.className)}
-      style={style}
-    >{children}</div>
-  )
 }
 
 export function renderPlainFgSegs(

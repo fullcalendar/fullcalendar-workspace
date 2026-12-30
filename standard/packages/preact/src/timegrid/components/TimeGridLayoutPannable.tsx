@@ -11,13 +11,12 @@ import { Ruler } from '../../fullgrid/Ruler'
 import { Scroller } from '../../fullgrid/Scroller'
 import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
-import { FooterScrollbar } from '../../fullgrid/FooterScrollbar'
 import { useAfterSize } from '../../layout/useAfterSize'
-import { getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
+import { getHorizontalGrid, getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { isArraysEqual } from '../../util/array'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { memo, useRef, useState, type Ref } from 'react'
-import { useViewOptions } from '../../context/useGranularContexts'
+import { useViewContext } from '../../context/useViewContext'
 import { useScrollerSyncer } from '../../scrollgrid/useScrollerSyncer'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import classNames from '../../styles.module.css'
@@ -87,7 +86,8 @@ The TimeGrid layout with dayMinWidth: the days scroll horizontally, in header, a
 scrollers kept in sync, and the axis scrolls vertically with the body
 */
 export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props: TimeGridLayoutPannableProps) {
-  const options = useViewOptions()
+  const { options, pluginHooks } = useViewContext()
+  const Grid = getHorizontalGrid(pluginHooks)
   const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis()
   const [totalWidth, setTotalWidth] = useMeasuredState()
   const [bodyHeight, setBodyHeight] = useMeasuredState()
@@ -119,13 +119,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
   const headerScrollerRef = useRef<Scroller>(null)
   const allDayScrollerRef = useRef<Scroller>(null)
   const mainScrollerRef = useRef<Scroller>(null)
-  const footScrollerRef = useRef<Scroller>(null)
   const axisScrollerRef = useRef<Scroller>(null)
-  useScrollerSyncer(
-    /* isHorizontal = */ true,
-    [headerScrollerRef, allDayScrollerRef, mainScrollerRef, footScrollerRef],
-    props.dayScrollerRef,
-  )
   useScrollerSyncer(
     /* isHorizontal = */ false,
     // main first: once a scroll ends, the syncer's y reads its first scroller, and only main is sure
@@ -493,19 +487,16 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
             // AND because we need to containt the FooterScrollbar
             className={joinClassNames(classNames.flexCol, classNames.liquid)}
           >
-            <Scroller
-              vertical={verticalScrolling}
-              horizontal
-              hideScrollbars={
-                footerScrollbarSticky || // also means height:auto, so won't need vertical scrollbars anyway
-                forPrint
-              }
-              className={joinClassNames(
-                classNames.flexCol,
-                classNames.rel, // for Ruler.fillStart
-                verticalScrolling && classNames.liquid,
-              )}
-              ref={mainScrollerRef}
+            <Grid
+              bounded={verticalScrolling}
+              horizontalPeers={[headerScrollerRef, allDayScrollerRef]}
+              horizontalRef={props.dayScrollerRef}
+              stickyFooter={footerScrollbarSticky}
+              canvasWidth={canvasWidth}
+              hideScrollbars={forPrint}
+              railHeightRef={setStickyBottomScrollbarWidth}
+              bodyRef={mainScrollerRef}
+              bodyClass={classNames.rel}
               clientWidthRef={setClientWidth}
               clientHeightRef={setClientHeight}
             >
@@ -584,15 +575,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                   </>
                 )}
               </div>
-            </Scroller>
-            {Boolean(footerScrollbarSticky) && (
-              <FooterScrollbar
-                isSticky
-                canvasWidth={canvasWidth}
-                scrollerRef={footScrollerRef}
-                scrollbarWidthRef={setStickyBottomScrollbarWidth}
-              />
-            )}
+            </Grid>
           </div>
         </div>{/* END timed row */}
       </div>{/* END rowgroup */}

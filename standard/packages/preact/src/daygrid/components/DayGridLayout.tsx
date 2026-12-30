@@ -15,8 +15,7 @@ import { useViewOptions } from '../../context/useGranularContexts'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import { memo, useRef } from 'react'
-import { DayGridLayoutNormal } from './DayGridLayoutNormal'
-import { DayGridLayoutPannable } from './DayGridLayoutPannable'
+import { DayGridScreen } from './DayGridScreen'
 import { DayGridLayoutPrint } from './DayGridLayoutPrint'
 import { DayGridScreenLayoutProps } from './daygrid-layout-props'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
@@ -178,16 +177,12 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
 
   return (
     <>
-      {options.dayMinWidth
-        ? (
-          <DayGridLayoutPannable
-            {...screenLayoutProps}
-            canvasWidth={columns.canvasWidth}
-            appliedColWidth={columns.appliedColWidth}
-            xScrollerRef={xScrollerRef}
-          />
-        )
-        : <DayGridLayoutNormal {...screenLayoutProps} />}
+      <DayGridScreen
+        {...screenLayoutProps}
+        canvasWidth={columns.canvasWidth}
+        appliedColWidth={columns.appliedColWidth}
+        xScrollerRef={xScrollerRef}
+      />
       <Ruler widthRef={handleTotalWidth} />
     </>
   )
