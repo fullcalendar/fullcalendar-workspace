@@ -407,7 +407,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
           />
         ) : (
           <div
-            role='row'
+            role="row"
             aria-rowindex={firstBodyRowIndex + (options.allDaySlot ? 1 : 0)}
             className={joinClassNames(
               classNames.flexRow,
@@ -475,7 +475,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                       rowsNotExpanding && classNames.liquid,
                     )}
                     style={{
-                      minHeight: bottomScrollbarWidth
+                      minHeight: bottomScrollbarWidth,
                     }}
                   />
                 )}
@@ -554,7 +554,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                           slatLiquidHeight && classNames.liquid,
                         )}
                         style={{
-                          height: slatLiquidHeight ? '' : slatHeight
+                          height: slatLiquidHeight ? '' : slatHeight,
                         }}
                       >
                         <TimeGridSlatLane

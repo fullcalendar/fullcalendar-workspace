@@ -237,7 +237,7 @@ function DayGridHeaderCellLabel<
         }}
       >
         <CustomContent
-          tag='div'
+          tag="div"
           attrs={dataConfig.innerAttrs}
           className={generateClassName(renderConfig.innerClassNameGenerator, finalRenderProps)}
           renderProps={finalRenderProps}

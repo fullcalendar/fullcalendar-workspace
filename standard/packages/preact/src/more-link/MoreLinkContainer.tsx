@@ -233,8 +233,9 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
             alignParentTop={props.alignParentTop}
             forceTimed={props.forceTimed}
             onClose={handlePopoverClose}
-            children={props.popoverContent()}
-          />
+          >
+            {props.popoverContent()}
+          </MorePopover>
         </KeyboardGridContext.Provider>
       )}
     </>

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { ScrollerSyncer } from '../../../preact/src/fullgrid/ScrollerSyncer'
-import type { Scroller } from '../../../preact/src/fullgrid/Scroller'
 import { Emitter } from '../../../preact/src/util/Emitter'
+
+type Scroller = Parameters<ScrollerSyncer['handleChildren']>[0][number]
 
 function pane() {
   const emitter: Scroller['listener']['emitter'] = new Emitter()

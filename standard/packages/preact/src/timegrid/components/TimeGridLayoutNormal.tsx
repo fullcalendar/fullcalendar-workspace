@@ -322,14 +322,14 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
               )}
             >
               <div
-                role='row'
+                role="row"
                 className={joinClassNames(
                   classNames.flexRow,
                   classNames.fill,
                 )}
               >
                 <div
-                  role='rowheader'
+                  role="rowheader"
                   className={classNames.contentBox}
                   style={{ width: axisWidth }}
                 >
@@ -383,7 +383,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                       classNames.flexRow,
                     )}
                     style={{
-                      height: slatLiquidHeight ? undefined : slatHeight
+                      height: slatLiquidHeight ? undefined : slatHeight,
                     }}
                   >
                     <div

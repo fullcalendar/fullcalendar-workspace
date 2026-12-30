@@ -17,7 +17,7 @@ describe('FullGrid sections', () => {
       }
 
       function Probe() {
-        return createElement(GridComponent as any, {
+        const props = {
           bounded: true,
           canvasWidth: 1200,
           header: createElement('div', null, 'Header'),
@@ -27,7 +27,8 @@ describe('FullGrid sections', () => {
               afterSize(commit)
             }
           },
-        }, createElement('div', null, 'Row'))
+        }
+        return createElement(GridComponent, props, createElement('div', null, 'Row'))
       }
 
       const calendar = initCalendar({

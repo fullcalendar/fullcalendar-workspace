@@ -246,14 +246,14 @@ export function renderResourceLaneInner(
         : bg}
       <div ref={topElRef} className={joinClassNames(classNames.flexCol, classNames.noShrink)}>
         <CustomContent
-          tag='div'
+          tag="div"
           className={joinClassNames(
             classNames.noShrink,
             generateClassName(options.resourceLaneTopClass, renderProps),
           )}
           renderProps={renderProps}
           revision={getRevision(renderProps)}
-          generatorName='resourceLaneTopContent'
+          generatorName="resourceLaneTopContent"
           generator={options.resourceLaneTopContent}
         />
       </div>
@@ -273,14 +273,14 @@ export function renderResourceLaneInner(
       ) : events}
       <div ref={bottomElRef} className={joinClassNames(classNames.flexCol, classNames.noShrink)}>
         <CustomContent
-          tag='div'
+          tag="div"
           className={joinClassNames(
             classNames.noShrink,
             generateClassName(options.resourceLaneBottomClass, renderProps),
           )}
           renderProps={renderProps}
           revision={getRevision(renderProps)}
-          generatorName='resourceLaneBottomContent'
+          generatorName="resourceLaneBottomContent"
           generator={options.resourceLaneBottomContent}
         />
       </div>
