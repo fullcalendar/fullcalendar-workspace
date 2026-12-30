@@ -39,7 +39,7 @@ browser tests on each runtime. Both test packages passed TypeScript checks. Reme
 after these test changes reproduced the pass 4 sizes.
 
 To reproduce the combined entries, add `standard.join('+'), scheduler.join('+'),` to
-`combinations` in a temporary copy of [measure.mjs](FullGrid/measure.mjs). Run
+`combinations` in a temporary copy of [measure.mjs](fullgrid/measure.mjs). Run
 `node /path/to/copy.mjs /tmp/simplicity-sizes . --sizes-only` from the built workspace root.
 Read the two corresponding keys in `raw` and `sizes` in the resulting `sizes.json`.
 
@@ -162,7 +162,7 @@ minification and Node gzip defaults. Report raw minified and gzip bytes for each
 - Standard includes DayGrid, TimeGrid, MultiMonth and List.
 - Premium includes Timeline, Resource Timeline, Resource DayGrid and Resource TimeGrid with their dependencies.
 
-Use [check-size.mjs](FullGrid/check-size.mjs) for individual entries and inspect the module graph
+Use [check-size.mjs](fullgrid/check-size.mjs) for individual entries and inspect the module graph
 for accidental scroll synchronization or virtualization in basic views. The individual entries
 are separate checks and do not measure the two combined bundles. Investigate regressions before
 keeping a change. Never infer savings from deleted lines.
