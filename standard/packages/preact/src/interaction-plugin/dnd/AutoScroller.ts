@@ -182,10 +182,6 @@ export function createAutoScroller(): AutoScroller {
           bestSide = { scrollCache, name: 'bottom', distance: bottomDist }
         }
 
-        /*
-        TODO: fix broken RTL scrolling. canScrollLeft always returning false
-        https://github.com/fullcalendar/fullcalendar/issues/4837
-        */
         if (
           leftDist <= EDGE_THRESHOLD && everMovedLeft && scrollCache.canScrollLeft() &&
           (!bestSide || bestSide.distance > leftDist)

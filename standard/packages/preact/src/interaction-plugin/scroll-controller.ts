@@ -1,5 +1,7 @@
 /* eslint max-classes-per-file: "off" */
 
+import { computeElIsRtl } from '../util/dom-manip'
+import { convertRtlScrollX } from '../util/scroll-x'
 import { pendingDragScroll } from '../util/drag-scroll'
 
 /*
@@ -52,10 +54,12 @@ export abstract class ScrollController {
 
 export class ElementScrollController extends ScrollController {
   el: HTMLElement
+  private isRtl: boolean
 
   constructor(el: HTMLElement) {
     super()
     this.el = el
+    this.isRtl = computeElIsRtl(el)
   }
 
   getScrollTop() {
@@ -63,7 +67,8 @@ export class ElementScrollController extends ScrollController {
   }
 
   getScrollLeft() {
-    return this.el.scrollLeft
+    // Drag edges use physical distance from the left in both directions.
+    return this.isRtl ? this.getMaxScrollLeft() - convertRtlScrollX(this.el.scrollLeft, this.el) : this.el.scrollLeft
   }
 
   setScrollTop(top: number) {
@@ -76,7 +81,11 @@ export class ElementScrollController extends ScrollController {
 
   setScrollLeft(left: number) {
     const before = this.el.scrollLeft
-    this.el.scrollLeft = left
+    if (this.isRtl) {
+      this.el.scrollLeft = convertRtlScrollX(this.getMaxScrollLeft() - left, this.el)
+    } else {
+      this.el.scrollLeft = left
+    }
     if (this.el.scrollLeft !== before) {
       pendingDragScroll.add(this.el)
     }

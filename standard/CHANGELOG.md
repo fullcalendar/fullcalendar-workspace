@@ -64,6 +64,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Printing
 
+- FIX: Printed background events now have an outline in the event color. Previously, untitled background events could disappear entirely.
+  - **Forked themes** — In plain-CSS forks of Classic, Breezy, Forma, Monarch, Pulse, their MUI variants and Bootstrap 5, add `border-style: solid` to the print rule for `.print\:border-1` in `theme.css`. Without it, the browser can ignore the border width. See [Upgrading a Forked Theme](https://fullcalendar.io/docs/forking-themes#upgrading-a-forked-theme) for the stock CSS.
 - FIX: With Adaptive, a fixed calendar height no longer cuts off long printed tables. Returning from print restores horizontal scrolling in TimeGrid and returns focus to the previously focused booking when available.
 - CHANGE: Printed Resource Timeline views keep the slot headers, bookings, business hours and background events. Vertical lines between time slots now appear only on screen. A group can span pages with its label on the first page. A room taller than one page can break between rows of bookings.
 - FIX: When printing TimeGrid or Resource TimeGrid with stacked events (the Firefox default), Adaptive still positioned background events and business-hour shading by time of day. They could extend below the last event and add an extra page. Adaptive now omits both from the timed section in stacked mode.
@@ -79,6 +81,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Dragging, Selecting and Clicking
 
+- FIX: Dragging near a horizontal edge in an RTL calendar now scrolls in the pointer's direction without jumping back to the start (#4837).
+- FIX: After dropping over a different pane, a subsequent `scrollToTime` request now stays anchored when slot widths change.
 - FIX: When a drag moves between a scrollable header and the calendar body, auto-scrolling now continues from the current position and keeps the panes aligned.
 - FIX: Changing options during a drag could make a drop in the same calendar fire `eventLeave` and `eventReceive`
 - FIX: Drags are checked against each assigned room even before its resource loads. The `eventAllow` callback then receives no `resource`. A moving group no longer blocks itself when an event is unassigned or reassigned during the drag

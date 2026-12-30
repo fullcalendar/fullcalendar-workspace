@@ -29,6 +29,9 @@ try {
       const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
         eventPrintLayout: stack ? 'stack' : 'auto',
         businessHours: stack,
+        backgroundEventDidMount({ el }) {
+          el.dataset.printBackground = 'true'
+        },
         timedText: 'TimedMarker',
         initialView, initialDate: '2025-01-01', height: 640, scrollTime: '06:00',
         resourceColumns: [{ field: 'wing', group: true, width: 80 }, { field: 'title', width: '25%' }],
@@ -42,6 +45,7 @@ try {
           title: 'Band' + String(index).padStart(3, '0'), resourceId: 'a',
           start: '2025-01-01T07:00', end: '2025-01-01T12:00',
         })) : [
+          { display: 'background', resourceId: 'a', start: '2025-01-01T05:00', end: '2025-01-01T06:00' },
           { title: 'Morning', resourceId: 'a', start: '2025-01-01T02:00' },
           { title: 'Evening', resourceId: 'b', start: '2025-01-01T21:00' },
         ],
@@ -50,6 +54,11 @@ try {
       await FullCalendar.ProtectedApi.whenSettled()
       window.addEventListener('beforeprint', () => {
         window.geometry = {
+          outlines: Array.from(document.querySelectorAll('[data-print-background]')).filter(el => {
+            const style = getComputedStyle(el)
+            return el.offsetHeight && el.offsetWidth && parseFloat(style.borderTopWidth) > 0 &&
+              style.borderTopStyle !== 'none' && style.borderTopColor !== 'rgba(0, 0, 0, 0)'
+          }).length,
           rows: document.querySelectorAll('table > tbody > tr').length,
           headers: document.querySelectorAll('table > thead').length,
           slots: document.querySelectorAll('.screen-slot').length,
@@ -58,6 +67,7 @@ try {
       })
     }, view)
     const path = resolve(output, view + '.pdf')
+    await page.emulateMedia({ media: 'print' })
     await page.pdf({ path, format: 'A4', printBackground: true })
     const geometry = await page.evaluate(async () => {
       await FullCalendar.ProtectedApi.whenSettled()
@@ -68,6 +78,7 @@ try {
     const timeline = view === 'resourceTimelineDay'
     console.log(view, geometry, pages.length, 'pages')
     assert.deepEqual(geometry, {
+      outlines: timeline || view === 'timeGridWeek' ? 0 : 1,
       rows: timeline ? 2 : 1, headers: timeline ? 1 : 0, slots: 0, events: timeline ? 100 : view === 'timeGridWeek' ? 1 : 2, restored: true,
     })
     if (view === 'timeGridWeek') {

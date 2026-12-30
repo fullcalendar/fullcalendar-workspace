@@ -1024,6 +1024,7 @@
 
 @media print {
   .print\:border-1 {
+    border-style: var(--fc-breezy-border-style);
     border-width: 1px
   }
 

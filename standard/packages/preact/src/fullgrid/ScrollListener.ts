@@ -43,7 +43,6 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
   el.addEventListener('scroll', handleScroll, { passive: true })
   el.addEventListener('wheel', handleWheel, { passive: true })
   el.addEventListener('mousedown', handleMouseDown)
-  el.addEventListener('mouseup', handleMouseUp)
   el.addEventListener('touchstart', handleTouchStart, { passive: true })
   el.addEventListener('touchend', handleTouchEnd)
 
@@ -54,7 +53,7 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
       el.removeEventListener('scroll', handleScroll, { passive: true } as AddEventListenerOptions)
       el.removeEventListener('wheel', handleWheel, { passive: true } as AddEventListenerOptions)
       el.removeEventListener('mousedown', handleMouseDown)
-      el.removeEventListener('mouseup', handleMouseUp)
+      handleMouseUp()
       el.removeEventListener('touchstart', handleTouchStart, { passive: true } as AddEventListenerOptions)
       el.removeEventListener('touchend', handleTouchEnd)
     },
@@ -131,10 +130,15 @@ export function createScrollListener(el: HTMLElement): ScrollListener {
 
   function handleMouseDown() {
     isMouseDown = true
+    // A drag can finish in another pane or outside the calendar.
+    el.ownerDocument.defaultView?.addEventListener('mouseup', handleMouseUp, true)
+    el.ownerDocument.defaultView?.addEventListener('blur', handleMouseUp)
   }
 
   function handleMouseUp() {
     isMouseDown = false
+    el.ownerDocument.defaultView?.removeEventListener('mouseup', handleMouseUp, true)
+    el.ownerDocument.defaultView?.removeEventListener('blur', handleMouseUp)
   }
 
   // will fire *before* the scroll event is fired (might not cause a scroll!)

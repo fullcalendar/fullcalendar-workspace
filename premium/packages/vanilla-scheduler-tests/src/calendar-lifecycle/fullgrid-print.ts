@@ -31,6 +31,10 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
     const lanes = queryParts(calendar.el, 'dayLane')
     expect(lanes).toHaveLength(resource ? 2 : 7)
     const timedRow = lanes[0].closest('tr')!
+    if (!resource) {
+      // The week includes weekend shading in the all-day row.
+      expect(queryParts(calendar.el, 'nonBusinessHours').some(el => !timedRow.contains(el))).toBe(true)
+    }
     const backgrounds = queryParts(calendar.el, 'backgroundEvent')
     expect(backgrounds.some(el => !timedRow.contains(el) && el.classList.contains('all-day-bg'))).toBe(true)
     expect(new Set(lanes.map(lane => lane.closest('td'))).size).toBe(lanes.length)

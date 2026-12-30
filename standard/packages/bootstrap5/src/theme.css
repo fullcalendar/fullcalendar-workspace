@@ -730,6 +730,7 @@
 
 @media print {
   .print\:border-1 {
+    border-style: solid;
     border-width: 1px
   }
 

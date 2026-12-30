@@ -1001,6 +1001,7 @@
 
 @media print {
   .print\:border-1 {
+    border-style: var(--fc-pulse-border-style);
     border-width: 1px
   }
 

@@ -1012,6 +1012,7 @@ which wins in any load order, since :where() has no specificity.
 
 @media print {
   .print\:border-1 {
+    border-style: var(--fc-classic-border-style);
     border-width: 1px
   }
 

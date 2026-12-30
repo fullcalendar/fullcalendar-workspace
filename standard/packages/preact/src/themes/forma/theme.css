@@ -913,6 +913,7 @@
   }
 
   .print\:border-1 {
+    border-style: var(--fc-forma-border-style);
     border-width: 1px
   }
 
