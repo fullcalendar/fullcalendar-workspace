@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar systems · FullCalendar</title>
+
+  <link rel="stylesheet" href="../../vanilla/dist/skeleton.css">
+  <link rel="stylesheet" href="../../vanilla/dist/themes/classic/theme.css">
+  <link rel="stylesheet" href="../../vanilla/dist/themes/classic/palette.css">
+
+  <script src="../../vanilla/dist/all/global.js"></script>
+  <script src="../../vanilla/dist/themes/classic/global.js"></script>
+  <script src="../../vanilla/dist/locales-all/global.js"></script>
+
+  <!-- Load only the optional systems you need, after the main bundle. -->
+  <script src="../../vanilla/dist/calendar-systems/hebrew/global.js"></script>
+  <script src="../../vanilla/dist/calendar-systems/persian/global.js"></script>
+  <script src="../../vanilla/dist/calendar-systems/islamic-civil/global.js"></script>
+  <script src="../../vanilla/dist/calendar-systems/islamic-umalqura/global.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font: 14px/1.5 system-ui, sans-serif;
+      color: #192b40;
+    }
+    main, #controls {
+      max-width: 1100px;
+      margin: auto;
+      padding: 16px;
+    }
+    header {
+      background: #f2f6fa;
+      border-bottom: 1px solid #d4dfe9;
+    }
+    #controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+    }
+    label {
+      font-weight: 600;
+    }
+    #controls select, #controls button {
+      font: 14px system-ui, sans-serif;
+      padding: 6px 10px;
+      color: inherit;
+      background: white;
+      border: 1px solid #a1b2c4;
+      border-radius: 5px;
+    }
+    output {
+      margin-inline-start: auto;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      margin: 0 0 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="controls">
+      <label>Calendar system
+        <select id="system"></select>
+      </label>
+      <label>Locale
+        <select id="locale">
+          <option value="en">English</option>
+          <option value="fa">Persian</option>
+          <option value="he">Hebrew</option>
+          <option value="ar">Arabic</option>
+        </select>
+      </label>
+      <button type="button" id="reset">Back to March 25, 2024</button>
+      <output id="range"></output>
+    </div>
+  </header>
+  <main>
+    <p>Switch calendars and follow the March 25 meeting. Try Persian for the start of a new year or Hebrew in year view for both months of Adar.</p>
+    <div id="calendar"></div>
+  </main>
+
+  <script>
+    const initialDate = '2024-03-25'
+    const systemSelector = document.getElementById('system')
+    const localeSelector = document.getElementById('locale')
+    const range = document.getElementById('range')
+    const names = {
+      gregory: 'Gregorian',
+      iso8601: 'ISO 8601',
+      hebrew: 'Hebrew',
+      persian: 'Persian',
+      'islamic-civil': 'Islamic (civil)',
+      'islamic-umalqura': 'Islamic (Umm al-Qura)',
+    }
+
+    // The two built-ins take strings. Each optional script supplies a system object.
+    const systems = {
+      gregory: 'gregory',
+      iso8601: 'iso8601',
+      ...FullCalendar.calendarSystems,
+    }
+    for (const id of Object.keys(systems)) {
+      const option = new Option(names[id] || id, id)
+      if (!supportsSystem(id)) {
+        option.disabled = true
+        option.text += ' — unavailable in this browser'
+      }
+      systemSelector.add(option)
+    }
+
+    // Some browsers can format a calendar in Intl but reject it in native Temporal.
+    function supportsSystem(id) {
+      try {
+        if (globalThis.Temporal && typeof systems[id] === 'object') {
+          new Temporal.PlainDate(2024, 3, 25, id)
+        }
+        return new Intl.DateTimeFormat('en', { calendar: id }).resolvedOptions().calendar === id
+      } catch {
+        return false
+      }
+    }
+
+    const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+      initialDate,
+      initialView: 'dayGridMonth',
+      timeZone: 'UTC',
+      calendarSystem: systems[systemSelector.value],
+      locale: localeSelector.value,
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'multiMonthYear,dayGridMonth,timeGridWeek,listMonth',
+      },
+      weekNumbers: true,
+      navLinks: true,
+      events: [
+        { title: 'Sprint', start: '2024-03-10', end: '2024-03-14' },
+        { title: 'Launch', start: '2024-03-20' },
+        { title: 'March 25 meeting', start: '2024-03-25T10:00:00Z', color: '#7540a1' },
+        { title: 'Conference', start: '2024-03-30', end: '2024-04-03' },
+        { title: 'Review', start: '2024-04-09T14:00:00Z' },
+      ],
+      datesSet({ view }) {
+        // The end is exclusive. Show the last included day in UTC.
+        const lastDay = new Date(view.currentEnd.getTime() - 1)
+        range.textContent = 'ISO dates · ' + calendar.formatIso(view.currentStart, true)
+          + ' – ' + calendar.formatIso(lastDay, true)
+      },
+    })
+    calendar.render()
+
+    systemSelector.addEventListener('change', () => {
+      calendar.setOption('calendarSystem', systems[systemSelector.value])
+    })
+    localeSelector.addEventListener('change', () => {
+      calendar.setOption('locale', localeSelector.value)
+    })
+    document.getElementById('reset').addEventListener('click', () => {
+      calendar.gotoDate(initialDate)
+    })
+  </script>
+</body>
+</html>
