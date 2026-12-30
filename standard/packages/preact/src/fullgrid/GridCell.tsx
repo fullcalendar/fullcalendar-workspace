@@ -2,6 +2,7 @@ import { KeyboardGridContext, GridFocusContext } from './context'
 import { createElement, useContext, useRef, type ReactNode, type Ref } from 'react'
 import { type PartHooks, usePartEl } from '../render-hook/useRenderHookEl'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
+import { watchSize } from '../layout/resize-observer'
 import { useReportedSize } from '../layout/useReportedSize'
 import { useAfterSize } from '../layout/useAfterSize'
 import { joinClassNames } from '../util/html'
@@ -31,12 +32,12 @@ interface GridCellProps<Name extends string, Info> {
 export function GridCell<Name extends string, Info>(props: GridCellProps<Name, Info>) {
   const managed = useContext(KeyboardGridContext)
   const focusClass = useContext(GridFocusContext)
-  const outer = useRef<HTMLElement>(null)
+  const isDiv = !props.tag || props.tag === 'div'
   const natural = useRef<number>(undefined)
-  const part = usePartEl(props.hooks, props.part, props.info, props.elRef ?? outer)
+  const part = usePartEl(props.hooks, props.part, props.info, props.elRef)
   const report = useAfterSize(() => {
-    const el = outer.current
-    if (el && !props.tag && (props.heightRef || props.borderRef)) {
+    const el = part.elRef.current
+    if (el && isDiv && (props.heightRef || props.borderRef)) {
       const border = parseFloat(getComputedStyle(props.rowBorder != null ? el.parentElement : el).borderBottomWidth)
       setRef(props.borderRef, border)
       if (natural.current != null) {
@@ -52,10 +53,18 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
     },
   })
   useIsomorphicLayoutEffect(() => {
-    if (!props.tag && (props.heightRef || props.borderRef)) {
+    if (isDiv && (props.heightRef || props.borderRef)) {
       report()
     }
   }, [props.tag, props.heightRef, props.borderRef, part.className, props.className, props.rowBorder, report])
+
+  // Fixed-height lanes can lose content space to a late stylesheet
+  // without changing their border box or re-rendering the calendar.
+  useIsomorphicLayoutEffect(() => {
+    if (isDiv && props.borderRef && part.elRef.current) {
+      return watchSize(part.elRef.current, report, false, true, true)
+    }
+  }, [isDiv, props.borderRef, part.elRef, report])
 
   useIsomorphicLayoutEffect(() => () => {
     setRef(props.heightRef, null)
@@ -67,7 +76,7 @@ export function GridCell<Name extends string, Info>(props: GridCellProps<Name, I
     ...(managed && props.attrs['data-fg-cell'] != null && { tabIndex: -1 }),
     ref: part.ref,
     style: props.style ?? props.attrs.style,
-    className: joinClassNames(part.className, (!props.tag || props.tag === 'div') && classes.gridFocus, focusClass,
+    className: joinClassNames(part.className, isDiv && (focusClass || classes.gridFocus),
       classes.noMargin, classes.noPadding, props.className, props.attrs.className as string),
   }, props.innerClass ? (
     <div ref={props.heightRef ? inner : undefined} className={props.innerClass} style={props.innerStyle}>

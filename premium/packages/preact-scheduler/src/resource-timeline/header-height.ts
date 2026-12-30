@@ -21,8 +21,8 @@ export function computeResourceTimelineHeaderHeight(
 
   let timelineHeight = 0
 
-  for (let rowIndex = 0; rowIndex < timelineHeaderRowCnt; rowIndex += 1) {
-    const rowHeight = timelineHeaderRowInnerHeightMap.get(rowIndex)
+  for (let rowLevel = 0; rowLevel < timelineHeaderRowCnt; rowLevel += 1) {
+    const rowHeight = timelineHeaderRowInnerHeightMap.get(rowLevel)
 
     if (rowHeight == null) {
       return

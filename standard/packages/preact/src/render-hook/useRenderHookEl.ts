@@ -1,4 +1,4 @@
-import { type Ref } from 'react'
+import { type Ref, type RefObject } from 'react'
 import {
   ClassNameGenerator, DidMountHandler, WillUnmountHandler, generateClassName,
 } from './render-hook-types'
@@ -14,6 +14,7 @@ export interface RenderHookElInput<RenderProps> {
 }
 
 export interface RenderHookEl {
+  elRef: RefObject<HTMLElement | null>
   className: string
   ref: (el: HTMLElement | null) => void // stable
 }
@@ -30,6 +31,7 @@ export function useRenderHookEl<RenderProps>(input: RenderHookElInput<RenderProp
   useMountHooks(elRef, input.didMount, input.willUnmount, input.renderProps)
 
   return {
+    elRef,
     className: generateClassName(input.classGenerator, input.renderProps),
     ref,
   }

@@ -54,3 +54,11 @@ Agreed on theme ownership. Unlayered skeleton rules defeated Tailwind utilities 
 Find structural group matches across all siblings before insertion. Preserve the upstream test for ordered 1 and '1' sharing the first member's identity. Distinguish missing, null, zero and empty string. Clamp trailing header rows without dropping a bookable parent. Use namespaced print keys. Corrected managed popover tab order, passive body stops, spanning-cell movement and return to a surviving lane after deleting a booking. Navigation to unmounted items remains deferred.
 
 Fresh checks passed 100 with one skipped in Preact and 101 in React, including the drag check. Template generation and 197 targeted theme tests passed. Recheck the render fingerprint with final skeleton CSS.
+
+### Opus review of step 3
+
+The review reproduced lane offsets up to 48px after a tier count change. Index header measurements by level, matching the retained component keys. A zero-slot profile can settle without a width. Release the old height once the remaining content is measured. The reviewer reproduced both regressions on clean exports in both runtimes.
+
+Observe the content box of fixed-height lanes with the shared observer. A late stylesheet can change a separator without changing the border box. Keep the outer ref available even to consumers that forward it and treat an explicit div like the default. Delete stale placement samples on detach without scheduling another parent layout for the disappearing item. The reviewer saw an additional layout pass on some jumps even after dropping null invalidations. Track this separately from hook counts.
+
+Targeted checks passed 26 per runtime including changing 1→2→3→2→1 tiers, emptying a packed range, late CSS, virtualization, keyboard and pannable restoration. The nine standard print checks also passed in each runtime.

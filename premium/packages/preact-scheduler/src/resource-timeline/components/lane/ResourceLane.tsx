@@ -68,7 +68,7 @@ export function computeResourceLane(
   const bottom = extras.get('bottom')
   return {
     minHeight: (top ?? 0) + layout.placement.contentHeight + (bottom ?? 0),
-    settled: width != null && layout.placement.isSettled && top != null && bottom != null,
+    settled: (width != null || !profile.slots.length) && layout.placement.isSettled && top != null && bottom != null,
     result: cache.result(sliced, layout),
   }
 }

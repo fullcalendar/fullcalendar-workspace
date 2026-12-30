@@ -4,6 +4,37 @@ import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 import { getResourceCells, getResourceLane, getTimeScroller } from '../lib/models/timeline-layout'
 
 describe('resource timeline lane measurements', () => {
+  it('keeps both panes aligned when the number of slot header tiers changes', async () => {
+    const formats = [{ month: 'short' }, { day: 'numeric' }, { hour: 'numeric' }] as const
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineDay',
+      resources: [{ id: 'a', title: 'Room' }],
+    })
+
+    for (const count of [1, 2, 3, 2, 1]) {
+      calendar.setOption('slotHeaderFormat', formats.slice(-count))
+      await waitForSettle()
+      const cell = getResourceCells(calendar.el, 'a')[0]
+      expect(getResourceLane(calendar.el, 'a').getBoundingClientRect().top).toBe(cell.getBoundingClientRect().top)
+    }
+  })
+
+  it('releases a tall measured lane when there are no slots', async () => {
+    const calendar = initCalendar({
+      initialView: 'resourceTimelineDay',
+      initialDate: '2025-01-01',
+      expandRows: false,
+      resources: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
+      events: Array.from({ length: 4 }, () => ({ resourceId: 'a', start: '2025-01-01T10:00' })),
+    })
+    await waitForSettle()
+    const height = (id: string) => getResourceLane(calendar.el, id).getBoundingClientRect().height
+    expect(height('a')).toBeGreaterThan(height('b') + 30)
+    calendar.setOption('slotMaxTime', '00:00')
+    await waitForSettle()
+    expect(Math.abs(height('a') - height('b'))).toBeLessThanOrEqual(1)
+  })
+
   for (const [label, lane] of [[4, 0], [0, 4]]) {
     it(`sizes each pane with its own separator (label ${label}px, lane ${lane}px)`, async () => {
       const style = document.createElement('style')
@@ -30,6 +61,9 @@ describe('resource timeline lane measurements', () => {
         const second = getResourceLane(calendar.el, 'b')
         expect(first.getBoundingClientRect().height).toBe(40 + lane)
         expect(second.getBoundingClientRect().top).toBe(first.getBoundingClientRect().bottom)
+        style.textContent += '.lane-edge { border-bottom-width: 6px !important }'
+        await waitForSettle()
+        expect(first.getBoundingClientRect().height).toBe(46)
         calendar.setOption('resourceLaneTopClass', '')
         await waitForSettle()
         expect(first.getBoundingClientRect().height).toBe(30 + label)

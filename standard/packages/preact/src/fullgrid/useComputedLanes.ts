@@ -50,9 +50,16 @@ export function useComputedLanes<Row extends { key: string }, Cache, Result>(
 }
 
 export function createLaneSamples(invalidate: () => void) {
+  // A removed item is already absent from placement. Still delete its
+  // sample, but avoid invalidating the entire grid as a lane scrolls out.
+  function onSample(value: number | null) {
+    if (value != null) {
+      invalidate()
+    }
+  }
   return {
-    items: new RefMap<string, number>(invalidate),
-    controls: new RefMap<string, number>(invalidate),
+    items: new RefMap<string, number>(onSample),
+    controls: new RefMap<string, number>(onSample),
     // Top and bottom exist for the lane's entire lifetime. Keep their
     // samples when Activity temporarily detaches the measurement refs.
     extras: new RefMap<string, number>(invalidate, true),

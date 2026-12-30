@@ -12,6 +12,7 @@ export type DisconnectSize = () => void
 
 type SizeConfig = { // internal only
   callback: SizeCallback
+  contentBox: boolean
   width?: number // HACK: internal storage
   height?: number // HACK: internal storage
   watchWidth: boolean // TODO: use bitwise operations
@@ -107,7 +108,10 @@ const globalResizeObserver = typeof ResizeObserver !== 'undefined' && new Resize
     let width: number
     let height: number
 
-    if (entry.borderBoxSize && nativeBorderBoxEnabled) {
+    if (config.contentBox) {
+      width = entry.contentRect.width
+      height = entry.contentRect.height
+    } else if (entry.borderBoxSize && nativeBorderBoxEnabled) {
       const borderBoxSize: any = entry.borderBoxSize[0] || entry.borderBoxSize // HACK for Firefox
       width = borderBoxSize.inlineSize
       height = borderBoxSize.blockSize
@@ -143,13 +147,14 @@ export function watchSize(
   callback: SizeCallback,
   watchWidth = true,
   watchHeight = true,
+  contentBox = false,
 ): DisconnectSize {
-  const config: SizeConfig = { callback, watchWidth, watchHeight }
+  const config: SizeConfig = { callback, watchWidth, watchHeight, contentBox }
   configMap.set(el, config)
 
   // within a flushSyncWithSizeBatching commit; see its comment.
   // the stored dims dedupe the observer's later initial delivery.
-  if (isAcquiringImmediately) {
+  if (isAcquiringImmediately && !contentBox) {
     const { width, height } = el.getBoundingClientRect()
     config.width = width
     config.height = height
@@ -160,7 +165,7 @@ export function watchSize(
   // haven't implemented ResizeObserver. Reference: https://github.com/jsdom/jsdom/issues/3368
   if (globalResizeObserver) {
     globalResizeObserver.observe(el, {
-      box: nativeBorderBoxEnabled
+      box: nativeBorderBoxEnabled && !contentBox
         ? 'border-box'
         : undefined // default is 'content-box'
     })

@@ -809,7 +809,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                         cells={cells}
                         slotWidth={slotWidth}
                         innerWidthRef={rowLevel === 0 ? props.slotInnerWidthRef : undefined}
-                        innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
+                        innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowLevel)}
                         insetInlineStart={shift && shift[0]}
                         width={shift ? (shift[1] - shift[0]) : undefined}
                         cellStartIndex={shift && shift[2]}
