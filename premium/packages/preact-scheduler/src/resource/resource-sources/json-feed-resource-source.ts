@@ -43,49 +43,19 @@ export const jsonFeedResourceSource: ResourceSourceDef<JsonFeedMeta> = {
 
 }
 
-// TODO: somehow consolidate with event json feed
 function buildRequestParams(meta: JsonFeedMeta, range: DateRange | null, context: CalendarContext) {
-  let { dateEnv, options } = context
-  let startParam
-  let endParam
-  let timeZoneParam
-  let customRequestParams
-  let params = {}
+  const { dateEnv, options } = context
+  const params: Dictionary = {}
 
   if (range) {
-    startParam = meta.startParam
-    if (startParam == null) {
-      startParam = options.startParam
-    }
-
-    endParam = meta.endParam
-    if (endParam == null) {
-      endParam = options.endParam
-    }
-
-    timeZoneParam = meta.timeZoneParam
-    if (timeZoneParam == null) {
-      timeZoneParam = options.timeZoneParam
-    }
-
-    params[startParam] = dateEnv.formatIso(range.start)
-    params[endParam] = dateEnv.formatIso(range.end)
+    params[meta.startParam ?? options.startParam] = dateEnv.formatIso(range.start)
+    params[meta.endParam ?? options.endParam] = dateEnv.formatIso(range.end)
 
     if (dateEnv.timeZone !== 'local') {
-      params[timeZoneParam] = dateEnv.timeZone
+      params[meta.timeZoneParam ?? options.timeZoneParam] = dateEnv.timeZone
     }
   }
 
-  // retrieve any outbound GET/POST data from the options
-  if (typeof meta.extraParams === 'function') {
-    // supplied as a function that returns a key/value object
-    customRequestParams = meta.extraParams()
-  } else {
-    // probably supplied as a straight key/value object
-    customRequestParams = meta.extraParams || {}
-  }
-
-  Object.assign(params, customRequestParams)
-
-  return params
+  // Unlike event feeds, resource feeds let extra parameters override the date range.
+  return Object.assign(params, typeof meta.extraParams === 'function' ? meta.extraParams() : meta.extraParams)
 }

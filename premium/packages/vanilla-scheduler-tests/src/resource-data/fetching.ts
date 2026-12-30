@@ -210,6 +210,34 @@ describe('resource fetching', () => {
       fetchMock.restore()
     })
 
+    it('sends only extraParams when resources have no date range', async () => {
+      fetchMock.get(/my-feed\.php/, { body: [] })
+      const calendar = initCalendar({
+        ...options,
+        timeZone: 'UTC',
+        resources: { url: FEED_URL, extraParams: { team: 'a' } },
+      })
+      await whenLoaded(calendar)
+
+      expect(new URL(fetchMock.lastUrl()!).searchParams.toString()).toBe('team=a')
+    })
+
+    it('lets extraParams override the resource range and time zone', async () => {
+      fetchMock.get(/my-feed\.php/, { body: [] })
+      const calendar = initCalendar({
+        ...options,
+        timeZone: 'UTC',
+        refetchResourcesOnNavigate: true,
+        resources: { url: FEED_URL, extraParams: () => ({ start: 'custom', timeZone: 'custom' }) },
+      })
+      await whenLoaded(calendar)
+
+      const params = new URL(fetchMock.lastUrl()!).searchParams
+      expect(params.get('start')).toBe('custom')
+      expect(params.get('end')).toBe('2017-02-13T00:00:00Z')
+      expect(params.get('timeZone')).toBe('custom')
+    })
+
     it('reads the resources, stringifying numeric ids', async () => {
       fetchMock.get(/my-feed\.php/, {
         body: [

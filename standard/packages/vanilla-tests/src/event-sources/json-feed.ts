@@ -25,6 +25,20 @@ describe('events as a JSON feed', () => {
   }
 
   describe('request params', () => {
+    it('prefers the event range and time zone over conflicting extraParams', async () => {
+      fetchMock.get(/my-feed\.php/, { body: [] })
+      const calendar = initCalendar({
+        ...options,
+        timeZone: 'UTC',
+        events: { url: FEED_URL, extraParams: { start: 'custom', timeZone: 'custom' } },
+      })
+      await whenLoaded(calendar)
+
+      const params = lastRequestParams()
+      expect(params.get('start')).toBe('2014-04-27T00:00:00Z')
+      expect(params.get('timeZone')).toBe('UTC')
+    })
+
     // the month view shows Apr 27 - Jun 8
     it.each([
       ['local', '2014-04-27T00:00:00-04:00', '2014-06-08T00:00:00-04:00', null],

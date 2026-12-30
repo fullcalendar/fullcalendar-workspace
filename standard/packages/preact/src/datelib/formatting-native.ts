@@ -174,7 +174,8 @@ export class NativeDateFormatter implements DateFormatter {
     // interval output currently omits zone names and collapses equal-wall-clock
     // endpoints — upstream limitations we deliberately do not paper over
     const parts = format.formatRangeToParts(start.instantMs, end.instantMs)
-    return postProcessRangeParts(parts, extendedOptions)
+    processPartsLoop(parts, extendedOptions)
+    return finishParts(parts, extendedOptions)
   }
 
   private getFormats(context: DateFormattingContext): CachedFormats {
@@ -268,27 +269,13 @@ function postProcessParts(
     }
   }
 
-  if (extendedOptions.forceCommas) {
-    for (const part of parts) {
-      if (part.type === 'literal' && WHITESPACE_ONLY_RE.test(part.value)) {
-        part.value = `,${part.value}`
-      }
-    }
-  }
-
-  if (extendedOptions.omitTrailing) {
-    stripTrailingLiteral(parts)
-  }
-
-  return parts.filter((part) => part.value)
+  return finishParts(parts, extendedOptions)
 }
 
-function postProcessRangeParts(
-  parts: Intl.DateTimeRangeFormatPart[],
+function finishParts<T extends Intl.DateTimeFormatPart>(
+  parts: T[],
   extendedOptions: Partial<NativeDateFormatterOptions>,
-): DateTimeRangeFormatPartWithWeek[] {
-  processPartsLoop(parts, extendedOptions)
-
+): T[] {
   if (extendedOptions.forceCommas) {
     for (const part of parts) {
       if (part.type === 'literal' && WHITESPACE_ONLY_RE.test(part.value)) {
@@ -297,23 +284,12 @@ function postProcessRangeParts(
     }
   }
 
-  if (extendedOptions.omitTrailing) {
-    stripTrailingLiteral(parts)
+  const lastPart = parts[parts.length - 1]
+  if (extendedOptions.omitTrailing && lastPart?.type === 'literal') {
+    lastPart.value = lastPart.value.replace(TRAILING_RE, '')
   }
 
   return parts.filter((part) => part.value)
-}
-
-function stripTrailingLiteral<T extends { type: string, value: string }>(parts: T[]): void {
-  const lastPart = parts[parts.length - 1]
-
-  if (lastPart?.type === 'literal') {
-    lastPart.value = lastPart.value.replace(TRAILING_RE, '')
-
-    if (!lastPart.value) {
-      parts.pop()
-    }
-  }
 }
 
 function formatWeekNumberParts(

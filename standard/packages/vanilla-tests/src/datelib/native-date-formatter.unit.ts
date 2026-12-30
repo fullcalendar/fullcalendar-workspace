@@ -595,6 +595,15 @@ describe('NativeDateFormatter', () => {
       expect(parts[2].type).toBe('weekday')
     })
 
+    it('preserves Intl order and source for a range collapsed to three parts', () => {
+      const fmt = new NativeDateFormatterNew({
+        weekday: 'long', day: 'numeric', omitCommas: true, weekdayJustify: 'start',
+      })
+      const parts = fmt.formatRangeToParts(date, date, ctx)
+      expect(parts.map((part) => part.type)).toEqual(['day', 'literal', 'weekday'])
+      expect(parts.every((part) => part.source === 'shared')).toBe(true)
+    })
+
     it('weekdayJustify is a no-op when parts count is not 3', () => {
       // month added → en-US produces 5 parts, guard (parts.length === 3) does not fire
       const fmtBase = new NativeDateFormatterNew({

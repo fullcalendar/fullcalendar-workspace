@@ -57,38 +57,11 @@ export const jsonFeedEventSourcePlugin = {
 } as PluginInput
 
 function buildRequestParams(meta: JsonFeedMeta, range: DateRange, context: CalendarContext) {
-  let { dateEnv, options } = context
-  let startParam
-  let endParam
-  let timeZoneParam
-  let customRequestParams
-  let params = {}
-
-  startParam = meta.startParam
-  if (startParam == null) {
-    startParam = options.startParam
-  }
-
-  endParam = meta.endParam
-  if (endParam == null) {
-    endParam = options.endParam
-  }
-
-  timeZoneParam = meta.timeZoneParam
-  if (timeZoneParam == null) {
-    timeZoneParam = options.timeZoneParam
-  }
-
-  // retrieve any outbound GET/POST data from the options
-  if (typeof meta.extraParams === 'function') {
-    // supplied as a function that returns a key/value object
-    customRequestParams = meta.extraParams()
-  } else {
-    // probably supplied as a straight key/value object
-    customRequestParams = meta.extraParams || {}
-  }
-
-  Object.assign(params, customRequestParams)
+  const { dateEnv, options } = context
+  const startParam = meta.startParam ?? options.startParam
+  const endParam = meta.endParam ?? options.endParam
+  const timeZoneParam = meta.timeZoneParam ?? options.timeZoneParam
+  const params = Object.assign({}, typeof meta.extraParams === 'function' ? meta.extraParams() : meta.extraParams)
 
   params[startParam] = dateEnv.formatIso(range.start)
   params[endParam] = dateEnv.formatIso(range.end)
