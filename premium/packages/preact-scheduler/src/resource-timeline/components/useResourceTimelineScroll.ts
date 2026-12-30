@@ -12,7 +12,7 @@ import {
 import { type RefObject } from 'react'
 import { type RowModel } from '../rows'
 import { type TimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { computeTimelineScrollX } from '../../timeline/timeline-positioning'
+import { computeTimelineScrollX, getTimelineScrollTarget } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 
 export interface ResourceTimelineGeometry extends GridGeometry {
@@ -76,11 +76,8 @@ export function useResourceTimelineScroll(input: ResourceTimelineScrollInput) {
   }, [emitter, scroll])
 
   const geometry = geometryRef.current.props
-  const target = (options.scrollTimeReset && timeScroll.isResetPending(geometry.dateProfile))
-    ? { logical: options.scrollTime }
-    : timeScroll.getTarget()
   const forcedTimeScroll = computeTimelineScrollX(
-    target,
+    getTimelineScrollTarget(timeScroll, geometry.dateProfile, options),
     context.dateEnv,
     geometry.dateProfile,
     geometry.tDateProfile,

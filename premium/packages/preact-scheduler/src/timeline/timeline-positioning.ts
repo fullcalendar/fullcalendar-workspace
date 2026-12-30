@@ -1,5 +1,8 @@
 import { UniformAxis } from '@fullcalendar/preact/fullgrid/two-axis'
-import { addDays, asRoughMs, CoordRange, DateProfileGenerator, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
+import {
+  addDays, asRoughMs, CoordRange, DateProfileGenerator, DateEnv, PlainMs, DateProfile, DateSpan,
+  DateValueRange, InitialScroll, multiplyDuration, ScrollTarget, startOfDay, ViewOptionsRefined, ZonedMs,
+} from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
 import { computeDateSlotCoverage, computeMsSlotCoverage, projectEdgeTime, shownBefore } from './slot-coverage'
@@ -83,6 +86,17 @@ export function timeToScrollX(
 ): number {
   const x = timeToCoord(time, dateEnv, dateProfile, tDateProfile, slotWidth)
   return x ? x + 1 : x
+}
+
+// Print and virtualization need this render's target before layout effects apply a pending reset.
+export function getTimelineScrollTarget(
+  timeScroll: InitialScroll<Duration>,
+  dateProfile: DateProfile,
+  options: ViewOptionsRefined,
+): ScrollTarget<Duration> {
+  return options.scrollTimeReset && timeScroll.isResetPending(dateProfile)
+    ? { logical: options.scrollTime }
+    : timeScroll.getTarget()
 }
 
 /*

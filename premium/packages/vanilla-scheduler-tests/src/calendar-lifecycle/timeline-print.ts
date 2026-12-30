@@ -4,6 +4,38 @@ import { getEventEls } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
 
 describe('timeline print', () => {
+  it.each(['timelineDay', 'resourceTimelineDay'])('uses the new scrollTime when navigating during print in %s', async (initialView) => {
+    const calendar = initCalendar({
+      initialView,
+      initialDate: '2024-01-03',
+      slotDuration: '01:00',
+      slotMinWidth: 100,
+      scrollTime: '02:00',
+      resources: [{ id: 'a', title: 'A' }],
+      events: [
+        { start: '2024-01-03T02:00', resourceId: 'a' },
+        { start: '2024-01-04T06:00', resourceId: 'a' },
+      ],
+    })
+    await waitForSettle()
+
+    calendar.trigger('_beforeprint')
+    try {
+      await waitForSettle()
+      const eventLeft = () => getEventEls(calendar.el)[0].getBoundingClientRect().left
+      const firstLeft = eventLeft()
+      calendar.batchRendering(() => {
+        calendar.setOption('scrollTime', '06:00')
+        calendar.next()
+      })
+      await waitForSettle()
+
+      expect(Math.abs(eventLeft() - firstLeft)).toBeLessThan(2)
+    } finally {
+      calendar.trigger('_afterprint')
+    }
+  })
+
   // the view's first render happens in print mode, before any screen layout has mounted
   it.each(['resourceTimelineDay', 'timelineDay'])('renders %s when first shown while printing', async (viewType) => {
     const calendar = initCalendar({

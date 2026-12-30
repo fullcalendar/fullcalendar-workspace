@@ -21,28 +21,28 @@ import { type TimelineSourceSeg } from '../seg-placement-adapter'
 import { TimelineEvent } from './TimelineEvent'
 import { TimelineLaneMoreLink } from './TimelineLaneMoreLink'
 
-export interface TimelinePrintFgProps {
-  dateProfile: DateProfile
+interface TimelinePrintBandProps {
   tDateProfile: TimelineDateProfile
   nowMs: ZonedMs
   todayRange: DayRange
-
-  // content
-  fgEventSegs: (TimelineRange & EventRangeProps)[]
   eventSelection: string
-  dateSpanProps?: Dictionary // so can include a resource
-  renderProps?: Dictionary // so can include a resource
-
-  // dimensions
-  slotWidth: number | undefined
+  renderProps?: Dictionary
   timeCanvasClipStart?: number
 }
 
+export interface TimelinePrintFgProps extends TimelinePrintBandProps {
+  dateProfile: DateProfile
+  dateSpanProps?: Dictionary
+  fgEventSegs: (TimelineRange & EventRangeProps)[]
+  slotWidth: number | undefined
+}
+
 export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrintFgProps) {
+  const { fgEventSegs, slotWidth, dateProfile, dateSpanProps, ...bandProps } = props
   const { layout: { eventBands, moreLinkBand }, printHeights } = useTimelinePrintBands(
-    props.fgEventSegs,
-    props.tDateProfile,
-    props.slotWidth,
+    fgEventSegs,
+    bandProps.tDateProfile,
+    slotWidth,
   )
 
   return (
@@ -52,46 +52,23 @@ export const TimelinePrintFg = memo(function TimelinePrintFg(props: TimelinePrin
           key={band.levelIndex}
           band={band}
           heightRefMap={printHeights.segHeightRefMap}
-          dateProfile={props.dateProfile}
-          tDateProfile={props.tDateProfile}
-          nowMs={props.nowMs}
-          todayRange={props.todayRange}
-          eventSelection={props.eventSelection}
-          dateSpanProps={props.dateSpanProps}
-          renderProps={props.renderProps}
-          timeCanvasClipStart={props.timeCanvasClipStart}
+          {...bandProps}
         />
       ))}
       {moreLinkBand && (
         <TimelinePrintMoreLinkBand
           band={moreLinkBand}
           heightRefMap={printHeights.moreLinkHeightRefMap}
-          dateProfile={props.dateProfile}
-          tDateProfile={props.tDateProfile}
-          nowMs={props.nowMs}
-          todayRange={props.todayRange}
-          eventSelection={props.eventSelection}
-          dateSpanProps={props.dateSpanProps}
-          renderProps={props.renderProps}
-          timeCanvasClipStart={props.timeCanvasClipStart}
+          {...bandProps}
+          dateProfile={dateProfile}
+          dateSpanProps={dateSpanProps}
         />
       )}
     </div>
   )
 })
 
-interface TimelinePrintBandBaseProps {
-  dateProfile: DateProfile
-  tDateProfile: TimelineDateProfile
-  nowMs: ZonedMs
-  todayRange: DayRange
-  eventSelection: string
-  dateSpanProps?: Dictionary
-  renderProps?: Dictionary
-  timeCanvasClipStart?: number
-}
-
-interface TimelinePrintEventBandProps extends TimelinePrintBandBaseProps {
+interface TimelinePrintEventBandProps extends TimelinePrintBandProps {
   band: PrintEventBand<TimelineSourceSeg>
   heightRefMap: RefMap<string, number>
 }
@@ -108,10 +85,8 @@ function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
     >
       {band.slices.map((slice) => {
         const { sourceSeg } = slice
-        const seg = sourceSeg
-        const { eventRange } = seg
-        const { instanceId } = eventRange.instance
-        const isSelected = instanceId === props.eventSelection
+        const { eventRange } = sourceSeg
+        const isSelected = eventRange.instance.instanceId === props.eventSelection
 
         return (
           <MeasuredHeightHarness
@@ -146,7 +121,9 @@ function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
   )
 }
 
-interface TimelinePrintMoreLinkBandProps extends TimelinePrintBandBaseProps {
+interface TimelinePrintMoreLinkBandProps extends TimelinePrintBandProps {
+  dateProfile: DateProfile
+  dateSpanProps?: Dictionary
   band: PrintMoreLinkBand<TimelineSourceSeg>
   heightRefMap: RefMap<string, number>
 }

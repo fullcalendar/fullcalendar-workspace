@@ -12,7 +12,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import { useMemo, useRef, useState } from 'react'
 import { buildTimelineDateProfile } from '../timeline-date-profile'
-import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../timeline-positioning'
+import { clampScrollX, computeSlotWidth, computeTimelineScrollX, getTimelineScrollTarget, timeToScrollX } from '../timeline-positioning'
 import { TimelineLaneSlicer } from '../TimelineLaneSlicer'
 import { TimelineLayoutPrint } from './TimelineLayoutPrint'
 import { TimelineLayoutNormal } from './TimelineLayoutNormal'
@@ -114,16 +114,11 @@ function TimelineViewBody(props: ViewProps) {
   }
 
   if (props.forPrint) {
-    // where the screen was scrolled to. a reset this render causes isn't applied until its effects
-    const timeScrollTarget = (options.scrollTimeReset && timeScroll.isResetPending(props.dateProfile))
-      ? { logical: options.scrollTime }
-      : timeScroll.getTarget()
-
     return (
       <TimelineLayoutPrint
         {...baseProps}
         timeCanvasClipStart={computeTimelineScrollX(
-          timeScrollTarget,
+          getTimelineScrollTarget(timeScroll, props.dateProfile, options),
           context.dateEnv,
           props.dateProfile,
           tDateProfile,

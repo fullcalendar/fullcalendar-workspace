@@ -19,7 +19,7 @@ import { filterResourceStore } from '../../resource/resource-filtering'
 import { ResourceSplitter } from '../../resource/ResourceSplitter'
 import { ResourceViewProps } from '../../resource/view-props'
 import { buildTimelineDateProfile } from '../../timeline/timeline-date-profile'
-import { clampScrollX, computeSlotWidth, computeTimelineScrollX, timeToScrollX } from '../../timeline/timeline-positioning'
+import { clampScrollX, computeSlotWidth, computeTimelineScrollX, getTimelineScrollTarget, timeToScrollX } from '../../timeline/timeline-positioning'
 import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { TimelineLaneSlicer } from '../../timeline/TimelineLaneSlicer'
 import { DimConfig, parseDimConfig, pixelizeDimConfigs, resizeSiblingDimConfig, SiblingDimConfig } from '../col-positioning'
@@ -240,29 +240,20 @@ function ResourceTimelineViewBody(props: ResourceViewProps) {
     indentWidth: expanderWidth,
   }
 
-  // where the screen was scrolled to. a reset this render causes isn't applied until its effects
-  function computePrintTimeCanvasClipStart(): number {
-    const target = (options.scrollTimeReset && timeScroll.isResetPending(dateProfile))
-      ? { logical: options.scrollTime }
-      : timeScroll.getTarget()
-
-    return computeTimelineScrollX(
-      target,
-      context.dateEnv,
-      dateProfile,
-      tDateProfile,
-      slotWidth ?? ESTIMATED_SLOT_WIDTH,
-      maxHScroll,
-    ) ?? 0
-  }
-
   return (
     <>
       {props.forPrint ? (
         <ResourceTimelineLayoutPrint
           {...baseProps}
           spreadsheetWidthConfig={spreadsheetWidthConfig}
-          timeCanvasClipStart={computePrintTimeCanvasClipStart()}
+          timeCanvasClipStart={computeTimelineScrollX(
+            getTimelineScrollTarget(timeScroll, dateProfile, options),
+            context.dateEnv,
+            dateProfile,
+            tDateProfile,
+            slotWidth ?? ESTIMATED_SLOT_WIDTH,
+            maxHScroll,
+          ) ?? 0}
         />
       ) : (
         <ResourceTimelineLayoutNormal
