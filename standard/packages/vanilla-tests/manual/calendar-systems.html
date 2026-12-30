@@ -46,28 +46,42 @@
       max-width: 100%;
       font-weight: 600;
     }
-    #controls select, #controls button {
+    select {
       font: 14px system-ui, sans-serif;
       padding: 6px 10px;
       color: inherit;
       background: white;
       border: 1px solid #a1b2c4;
       border-radius: 5px;
-    }
-    select {
       min-width: 0;
       max-width: 240px;
-    }
-    #dates {
-      display: flex;
-      gap: 6px;
     }
     output {
       margin-inline-start: auto;
       font-variant-numeric: tabular-nums;
     }
-    p {
-      margin: 0 0 20px;
+    footer {
+      margin-top: 20px;
+      border-top: 1px solid #d4dfe9;
+      padding-block: 12px;
+    }
+    footer p {
+      margin: 6px 0;
+    }
+    footer button {
+      border: 0;
+      background: none;
+      padding: 0;
+      font: inherit;
+      color: #175faa;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    footer button:disabled {
+      color: #687485;
+      text-decoration: none;
+      cursor: default;
     }
   </style>
 </head>
@@ -82,17 +96,21 @@
       <label>Locale
         <select id="locale"></select>
       </label>
-      <div id="dates" role="group" aria-label="Jump to date">
-        <button type="button" id="reset">March 25, 2024</button>
-        <button type="button" id="islamic-new-year">July 7, 2024</button>
-      </div>
       <output id="range"></output>
     </div>
   </header>
   <main>
-    <p>Follow the March 25 meeting across calendars. Try Hebrew in Year view to see both months of Adar.
-      Jump to July 7 in Month view to compare the two Islamic calendars.</p>
     <div id="calendar"></div>
+    <footer>
+      <strong>Calendar examples</strong>
+      <p><button type="button" data-system="hebrew" data-view="multiMonthYear" data-date="2024-03-25">Hebrew leap year</button>
+        — Year 5784 has 13 months, including Adar I and Adar II.</p>
+      <p><button type="button" data-system="persian" data-date="2024-03-20">Persian New Year</button>
+        — Farvardin 1 falls on March 20, 2024.</p>
+      <p>July 7, 2024 is
+        <button type="button" data-system="islamic-civil" data-date="2024-07-07">the last day of 1445 in Islamic Civil</button>
+        and <button type="button" data-system="islamic-umalqura" data-date="2024-07-07">the first day of 1446 in Umm al-Qura</button>.</p>
+    </footer>
   </main>
 
   <script>
@@ -178,12 +196,20 @@
     localeSelector.addEventListener('change', () => {
       calendar.setOption('locale', localeSelector.value)
     })
-    document.getElementById('reset').addEventListener('click', () => {
-      calendar.gotoDate(initialDate)
-    })
-    document.getElementById('islamic-new-year').addEventListener('click', () => {
-      calendar.gotoDate('2024-07-07')
-    })
+    for (const button of document.querySelectorAll('footer button')) {
+      const { system, view = 'dayGridMonth', date } = button.dataset
+      if (!systems[system] || !supportsSystem(system)) {
+        button.disabled = true
+        button.textContent += ' (unavailable in this browser)'
+        continue
+      }
+      button.addEventListener('click', () => {
+        systemSelector.value = system
+        calendar.setOption('calendarSystem', systems[system])
+        calendar.changeView(view, date)
+        document.querySelector('header').scrollIntoView()
+      })
+    }
   </script>
 </body>
 </html>
