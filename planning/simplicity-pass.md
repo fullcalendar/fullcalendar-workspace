@@ -1,6 +1,6 @@
 # Standard and Premium simplicity pass
 
-Reviewed after FullGrid at `340956068`. Implementation is pending.
+Reviewed after FullGrid at `340956068`. All four implementation passes are complete.
 The audit covered both package trees, including code inherited from upstream.
 
 Prefer code a maintainer can understand locally. Share a decision when two callers must stay
@@ -10,6 +10,31 @@ No intentional changes to public behavior, plugin contracts, themes or bundle bo
 
 Paths below are relative to `standard/packages/preact/src` and
 `premium/packages/preact-scheduler/src` unless a package is named.
+
+## Results
+
+All sizes are bytes. Each row measures the same two production bundles after rebuilding
+in the same checkout with Node 24.22.1 and esbuild 0.15.18. Test counts are targeted runs
+for that pass. Some tests run in multiple passes.
+
+| Revision | Standard min | Standard gzip | Premium min | Premium gzip | Preact passed | React passed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline `06785d63b` | 264,421 | 86,981 | 372,774 | 121,423 | — | — |
+| 1 · `e5fbbdc83` | 264,131 | 86,884 | 372,484 | 121,359 | 89 | 89 |
+| 2 · `b45461f62` | 263,908 | 86,850 | 372,193 | 121,299 | 134 | 134 |
+| 3 · `d15c57aad` | 263,773 | 86,777 | 372,059 | 121,269 | 297 | 297 |
+| 4 · `84510d12d` | 263,773 | 86,777 | 371,532 | 121,202 | 107 | 119 |
+| Saved | 648 | 204 | 1,242 | 221 | | |
+
+No test failures. The 12 React Activity cases in pass 4 skip on Preact. The resource header
+hook fit the proposed signature. The exclusions recorded below stayed out of scope.
+The FullGrid size checks passed. Neither DayGrid nor TimeGrid alone pulled in the syncer or
+virtualizer in either runtime.
+
+To reproduce the combined entries, add `standard.join('+'), scheduler.join('+'),` to
+`combinations` in a temporary copy of [measure.mjs](FullGrid/measure.mjs). Run
+`node /path/to/copy.mjs /tmp/simplicity-sizes . --sizes-only` from the built workspace root.
+Read the two corresponding keys in `raw` and `sizes` in the resulting `sizes.json`.
 
 ## 1. Delete unused code and redundant declarations
 
