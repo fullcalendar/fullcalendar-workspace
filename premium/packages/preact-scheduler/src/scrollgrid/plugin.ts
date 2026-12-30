@@ -1,6 +1,6 @@
+import { ScrollerSyncer } from '@fullcalendar/preact/fullgrid/two-axis'
 import { PluginInput } from '@fullcalendar/preact/public-api'
 import premiumCommonPlugin from '../premium-common/plugin'
-import { ScrollerSyncer } from './ScrollerSyncer'
 
 export default {
   name: 'scrollgrid',

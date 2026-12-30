@@ -1,4 +1,7 @@
-import { Emitter, isArraysEqual, Scroller, ScrollerSyncerInterface } from '@fullcalendar/preact/protected-api'
+import { Emitter } from '../util/Emitter'
+import { isArraysEqual } from '../util/array'
+import type { Scroller } from './Scroller'
+import type { ScrollerSyncerInterface } from './scroller-types'
 
 export class ScrollerSyncer implements ScrollerSyncerInterface {
   private emitter: Emitter<{
@@ -16,14 +19,13 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
   ) {}
 
   handleChildren(scrollers: Scroller[]): void {
+    scrollers = scrollers.filter(Boolean)
     if (!isArraysEqual(this.scrollers, scrollers)) {
       this.destroy()
 
       for (const scroller of scrollers) {
-        if (scroller) { // could be null
-          this.destroyFuncs.push(this.bindScroller(scroller))
-          this.scrollers.push(scroller)
-        }
+        this.destroyFuncs.push(this.bindScroller(scroller))
+        this.scrollers.push(scroller)
       }
     }
   }
@@ -32,6 +34,7 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
     for (let destroyFunc of this.destroyFuncs) {
       destroyFunc()
     }
+    this.masterScroller = null
     this.destroyFuncs = []
     this.scrollers = []
   }

@@ -1,5 +1,5 @@
 import { joinClassNames } from '../../util/html'
-import { Scroller } from '../../scrollgrid/Scroller'
+import { Scroller } from '../../fullgrid/Scroller'
 import { getTableHeaderSticky, getIsHeightAuto } from '../../scrollgrid/layout-options'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { useViewOptions } from '../../context/useGranularContexts'

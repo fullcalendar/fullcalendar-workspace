@@ -1,3 +1,4 @@
+import { findRowAt } from '../../../../../standard/packages/preact/src/fullgrid/findRowAt'
 import { describe, expect, it } from 'vitest'
 import { parseFieldSpecs } from '@fullcalendar/preact/protected-api'
 import { buildResourceHierarchy } from '../../../preact-scheduler/src/resource/resource-hierarchy'
@@ -5,7 +6,6 @@ import {
   buildRows,
   buildTableGroupColCells,
   computeRowGeometry,
-  findRowAt,
   isResourceRow,
   type RowModel,
 } from '../../../preact-scheduler/src/resource-timeline/rows'

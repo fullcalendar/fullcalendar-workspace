@@ -1,4 +1,3 @@
-import { CssDimValue } from './layout-options'
 import { memo, type Ref } from 'react'
 import { Scroller } from './Scroller'
 import { useReportedSize } from '../layout/useReportedSize'
@@ -7,7 +6,7 @@ import classNames from '../styles.module.css'
 
 export interface FooterScrollbarProps {
   isSticky?: boolean
-  canvasWidth: CssDimValue
+  canvasWidth: string | number
   scrollerRef?: Ref<Scroller>
   scrollbarWidthRef?: Ref<number>
 }
@@ -28,7 +27,7 @@ export const FooterScrollbar = memo(function FooterScrollbar(props: FooterScroll
         props.isSticky && classNames.footerScrollbarSticky,
       )}
     >
-      <Scroller horizontal ref={props.scrollerRef}>
+      <Scroller passive horizontal ref={props.scrollerRef}>
         <div style={{ minWidth: props.canvasWidth }} />
       </Scroller>
     </div>

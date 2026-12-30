@@ -1,4 +1,6 @@
-import { debounce, useLatest, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { debounce } from '../util/debounce'
+import { useLatest } from '../hooks/useLatest'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { type RefObject, useState } from 'react'
 
 export interface WindowScrollTracker {

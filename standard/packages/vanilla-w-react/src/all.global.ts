@@ -1,5 +1,6 @@
 import * as Preact from 'react'
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime'
+import * as FullGrid from '@fullcalendar/react/fullgrid/two-axis'
 import * as ProtectedApi from '@fullcalendar/react/protected-api'
 import * as ProtectedStyles from '@fullcalendar/react/protected-styles'
 import * as Interaction from '@fullcalendar/react/interaction'
@@ -15,6 +16,7 @@ export * from '@fullcalendar/react/public-api'
 export { Calendar } from './all'
 export {
   Preact,
+  FullGrid,
   ProtectedApi,
   ProtectedStyles,
   Interaction,

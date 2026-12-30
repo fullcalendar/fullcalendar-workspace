@@ -1,4 +1,7 @@
-import { RefMap } from '@fullcalendar/preact/protected-api'
+import { ItemPosition } from '@fullcalendar/preact/fullgrid/two-axis'
+import {
+  RefMap,
+} from '@fullcalendar/preact/protected-api'
 import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { GroupCell, GroupRow, ResourceRow, ROW_BORDER_WIDTH } from '../../rows'
@@ -6,7 +9,6 @@ import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'
 import type { ProcessedColSpec } from '../../col-options'
-import { ItemPosition } from '../../virtual/virtualizer'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 
 export interface BodySectionProps {

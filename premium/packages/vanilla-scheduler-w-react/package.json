@@ -28,6 +28,7 @@
     "importRemaps": {
       "@fullcalendar/react": "fullcalendar-w-react",
       "@fullcalendar/react/public-api": "fullcalendar-w-react/public-api",
+      "@fullcalendar/react/fullgrid/two-axis": "fullcalendar-w-react/fullgrid/two-axis",
       "@fullcalendar/react/protected-api": "fullcalendar-w-react/protected-api",
       "@fullcalendar/react/protected-styles": "fullcalendar-w-react/protected-styles",
       "@fullcalendar/react/interaction": "fullcalendar-w-react/interaction",
@@ -44,6 +45,7 @@
       "externalGlobals": {
         "fullcalendar-w-react": "FullCalendar",
         "fullcalendar-w-react/public-api": "FullCalendar",
+        "fullcalendar-w-react/fullgrid/two-axis": "FullCalendar.FullGrid",
         "fullcalendar-w-react/protected-api": "FullCalendar.ProtectedApi",
         "fullcalendar-w-react/protected-styles": "FullCalendar.ProtectedStyles",
         "fullcalendar-w-react/interaction": "FullCalendar.Interaction",

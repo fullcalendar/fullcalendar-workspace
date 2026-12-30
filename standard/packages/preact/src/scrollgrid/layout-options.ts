@@ -1,4 +1,4 @@
-import { ScrollerSyncerClass } from './scroller-types'
+import { ScrollerSyncerClass } from '../fullgrid/scroller-types'
 
 export type CssDimValue = string | number
 

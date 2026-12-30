@@ -1,8 +1,8 @@
 import { joinClassNames } from '../../util/html'
-import { Scroller } from '../../scrollgrid/Scroller'
-import { ScrollerInterface } from '../../scrollgrid/scroller-types'
+import { Scroller } from '../../fullgrid/Scroller'
+import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { getFooterScrollbarSticky, getTableHeaderSticky, getIsHeightAuto } from '../../scrollgrid/layout-options'
-import { FooterScrollbar } from '../../scrollgrid/FooterScrollbar'
+import { FooterScrollbar } from '../../fullgrid/FooterScrollbar'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useScrollerSyncer } from '../../scrollgrid/useScrollerSyncer'
@@ -64,7 +64,7 @@ export const DayGridLayoutPannable = memo(function DayGridLayoutPannable(props: 
           classNames.flexCol,
           tableHeaderSticky && classNames.tableHeaderSticky,
         )}>
-          <Scroller
+          <Scroller passive
             horizontal
             hideScrollbars
             className={classNames.flexRow}

@@ -7,11 +7,11 @@ import { DayTableCell } from '../../day-table/day-grid-range'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { RefMap } from '../../util/RefMap'
-import { Ruler } from '../../scrollgrid/Ruler'
-import { Scroller } from '../../scrollgrid/Scroller'
-import { ScrollerInterface } from '../../scrollgrid/scroller-types'
+import { Ruler } from '../../fullgrid/Ruler'
+import { Scroller } from '../../fullgrid/Scroller'
+import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { SlicedCoordRange } from '../../event-segs/coord-range'
-import { FooterScrollbar } from '../../scrollgrid/FooterScrollbar'
+import { FooterScrollbar } from '../../fullgrid/FooterScrollbar'
 import { useAfterSize } from '../../layout/useAfterSize'
 import { getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { isArraysEqual } from '../../util/array'
@@ -256,7 +256,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
             />
             {/* HEADER / main (horizontal scroller)
             -------------------------------------------------------------------------------------*/}
-            <Scroller
+            <Scroller passive
               horizontal
               hideScrollbars
               className={joinClassNames(classNames.flexRow, classNames.liquid)}
@@ -409,7 +409,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
         >
           {/* SLATS / labels (vertical scroller)
           ---------------------------------------------------------------------------------------*/}
-          <Scroller
+          <Scroller passive
             vertical={verticalScrolling}
             hideScrollbars
             className={joinClassNames(classNames.flexCol, classNames.contentBox)}

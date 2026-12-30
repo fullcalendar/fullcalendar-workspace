@@ -1,3 +1,4 @@
+import { findRowAt, type RowAnchor, type GridVirtualizers, ScrollerSyncer, computeShift, type ItemPosition, Virtualizer, syncVirtualizerList, useWindowScrollTracking } from '@fullcalendar/preact/fullgrid/two-axis'
 import { Duration, joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   useAfterSize,
@@ -25,7 +26,6 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { memo, useRef, useState, type Ref, type RefObject } from 'react'
-import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { getTimelineSlotEl } from '../../timeline/components/timeline-slot-el'
 import { TimelineHeaderCellData, TimelineSlot, isNowInTimelineRange } from '../../timeline/timeline-date-profile'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
@@ -37,7 +37,6 @@ import { ESTIMATED_SLOT_WIDTH } from '../../timeline/slot-estimate'
 import { DimConfig } from '../col-positioning'
 import {
   computeRowGeometry,
-  findRowAt,
   isResourceRow,
   type GroupCell,
   type GroupRow,
@@ -50,14 +49,9 @@ import { ResizableTwoCol } from './ResizableTwoCol'
 import { BodySection } from './spreadsheet/BodySection'
 import { HeaderCells } from './spreadsheet/HeaderCells'
 import { HeaderCell } from './spreadsheet/HeaderCell'
-import { computeShift, type ItemPosition, Virtualizer } from '../virtual/virtualizer'
-import { syncVirtualizerList } from '../virtual/virtualizer-lists'
-import { useWindowScrollTracking } from './useWindowScrollTracking'
 import {
-  type EntityScroll,
   type ResourceTimelineGeometry,
   type ResourceTimelineSyncers,
-  type ResourceTimelineVirtualizers,
   useResourceTimelineScroll,
 } from './useResourceTimelineScroll'
 import { AriaProxyRows, buildAriaBodyRows, buildAriaCellAttrs, getAriaTableRole } from './aria'
@@ -88,10 +82,10 @@ interface ResourceTimelineLayoutNormalProps extends ResourceTimelineLayoutProps 
   timeScroll: InitialScroll<Duration>
   timeScrollerRef: Ref<ScrollerInterface | null> // the time syncer, for timeScroll
   maxHScroll: number | undefined // with the estimated slot width until measured, as the slot virtualizer
-  entityScrollRef: RefObject<EntityScroll> // the resource the body is scrolled to. mutated in place
+  entityScrollRef: RefObject<RowAnchor> // the resource the body is scrolled to. mutated in place
 }
 
-export type { EntityScroll } from './useResourceTimelineScroll'
+export type { RowAnchor as EntityScroll } from '@fullcalendar/preact/fullgrid/two-axis'
 
 
 /*
@@ -163,7 +157,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   // virtualizers
   const [virtualizerKit] = useState(() => {
     const getSlotWidth = () => geometryRef.current.props.slotWidth ?? ESTIMATED_SLOT_WIDTH
-    const virtualizers: ResourceTimelineVirtualizers = {
+    const virtualizers: GridVirtualizers = {
       row: new Virtualizer<Row>(
         (row) => row.key,
         (_key, index) => geometryRef.current.tops[index],
@@ -178,7 +172,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         /* overscan = */ 3,
       ),
       groupCols: [],
-      timeHeaders: [],
+      headers: [],
     }
     const setVirtualizerViewportSize = (height: number) => {
       virtualizers.row.handleViewportSize(height)
@@ -192,22 +186,22 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const { virtualizers, setVirtualizerViewportSize } = virtualizerKit
 
   // the three syncers, created first on each mount, so the scroll finds them
-  const [syncers] = useState<ResourceTimelineSyncers>(() => ({ time: null, body: null, spreadsheet: null }))
+  const [syncers] = useState<ResourceTimelineSyncers>(() => ({ main: null, body: null, spreadsheet: null }))
   useIsomorphicLayoutEffect(() => {
-    syncers.time = new ScrollerSyncer(true) // horizontal=true
+    syncers.main = new ScrollerSyncer(true) // horizontal=true
     syncers.body = new ScrollerSyncer() // horizontal=false
     syncers.spreadsheet = new ScrollerSyncer(true) // horizontal=true
-    setRef(props.timeScrollerRef, syncers.time)
+    setRef(props.timeScrollerRef, syncers.main)
 
     return () => {
       setRef(props.timeScrollerRef, null)
-      syncers.time.destroy()
+      syncers.main.destroy()
       syncers.body.destroy()
       syncers.spreadsheet.destroy()
     }
   }, [])
   useIsomorphicLayoutEffect(() => { // every commit
-    syncers.time.handleChildren([
+    syncers.main.handleChildren([
       timeHeaderScrollerRef.current,
       timeBodyScrollerRef.current,
       timeFooterScrollerRef.current,
@@ -226,11 +220,11 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   const windowTracker = useWindowScrollTracking(
     getIsHeightAuto(context.options),
     bodyElRef,
-    (entityScroll) => scroll.handleAnyEntityScroll(entityScroll), // `scroll` is defined below
+    (entityScroll) => scroll.handleAnyRowScroll(entityScroll), // `scroll` is defined below
     setVirtualizerViewportSize,
   )
 
-  const scroll = useResourceTimelineScroll({
+  const { scroll, forcedTimeScroll } = useResourceTimelineScroll({
     geometryRef,
     syncers,
     virtualizers,
@@ -260,7 +254,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
         setTimeClientWidth(timeClientWidth)
 
         virtualizers.slot.handleViewportSize(timeClientWidth)
-        for (const timeHeaderVirtualizer of virtualizers.timeHeaders) {
+        for (const timeHeaderVirtualizer of virtualizers.headers) {
           timeHeaderVirtualizer.handleViewportSize(timeClientWidth)
           // TODO: what about difference in scrollbar width?
         }
@@ -297,7 +291,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   })
   const [timelineHeaderRowInnerHeightMap] = useState(() => new RefMap<number, number>(scheduleHeaderHeights))
   const [dataGridHeaderRowInnerHeightMap] = useState(() => new RefMap<boolean, number>(scheduleHeaderHeights))
-  const { dataGridEntityInnerHeightMap, timeEntityInnerHeightMap } = scroll
+  const { labelHeights: dataGridEntityInnerHeightMap, laneHeights: timeEntityInnerHeightMap } = scroll
 
   // hits
   useHitTarget(bodyElRef, {
@@ -386,8 +380,8 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
       groupColVirtualizer.scroll = virtualizers.row.scroll
     },
   )
-  virtualizers.timeHeaders = syncVirtualizerList(
-    virtualizers.timeHeaders,
+  virtualizers.headers = syncVirtualizerList(
+    virtualizers.headers,
     cellRows.length,
     () => new Virtualizer<TimelineHeaderCellData>(
       (cell) => cell.key,
@@ -402,7 +396,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
       timeHeaderVirtualizer.scroll = first.scroll
     },
   )
-  const { groupCols: groupColVirtualizers, timeHeaders: timeHeaderVirtualizers } = virtualizers
+  const { groupCols: groupColVirtualizers, headers: timeHeaderVirtualizers } = virtualizers
 
   // Expansion-filtered rows, including those outside the virtualized viewport.
   // `totalCnt` also includes collapsed descendants; `rowPositions` below is the mounted subset.
@@ -443,7 +437,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
 
   // ensure in-range items are computed with most recent scroll, even tho maybe not applied yet
   // (with the previous render's maxVScroll, as the class did)
-  const forcedEntityScroll = scroll.computeEntityScroll({ rowModel, heights, tops, maxVScroll: prevMaxVScroll })
+  const forcedEntityScroll = scroll.computeRowScroll({ rowModel, heights, tops, maxVScroll: prevMaxVScroll })
 
   const rowPositions = virtualizers.row.computePositions(rows, virtualizationDisabled, forcedEntityScroll)
 
@@ -496,7 +490,6 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
   )
   geometryRef.current = { ...geometryRef.current, maxVScroll }
 
-  const forcedTimeScroll = scroll.computeTimeScroll(props)
   const slotDatePositions = virtualizers.slot.computePositions(props.tDateProfile.slots, virtualizationDisabled, forcedTimeScroll)
   const slotDateShift = computeShift(slotDatePositions)
 
@@ -607,7 +600,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                     />
                   </div>
                 )}
-                <Scroller
+                <Scroller passive
                   horizontal
                   hideScrollbars
                   className={joinClassNames(classNames.flexCol, classNames.grow)}
@@ -736,7 +729,7 @@ export const ResourceTimelineLayoutNormal = memo(function ResourceTimelineLayout
                 classNames.z1,
               )}
             >
-              <Scroller
+              <Scroller passive
                 ref={timeHeaderScrollerRef}
                 horizontal
                 hideScrollbars

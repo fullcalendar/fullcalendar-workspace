@@ -1,6 +1,6 @@
 import { type RefObject, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
-import { ScrollerInterface } from './scroller-types'
+import { ScrollerInterface } from '../fullgrid/scroller-types'
 import { useLatest } from '../hooks/useLatest'
 
 export interface ScrollCoords {

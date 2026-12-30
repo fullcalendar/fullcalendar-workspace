@@ -5,7 +5,7 @@ import { DayTableCell, DayGridRange } from '../../day-table/day-grid-range'
 import { RowConfig } from '../../day-table/header-tier'
 import { EventRangeProps } from '../../event-segs/event-ranges'
 import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
-import { ScrollerInterface } from '../../scrollgrid/scroller-types'
+import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { RefMap } from '../../util/RefMap'
 
 /*

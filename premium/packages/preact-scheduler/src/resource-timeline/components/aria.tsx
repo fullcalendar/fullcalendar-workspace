@@ -1,6 +1,6 @@
+import { type ItemPosition } from '@fullcalendar/preact/fullgrid/two-axis'
 import { isEntityGroup } from '../../resource/resource-hierarchy'
 import { type GroupCell, type Row } from '../rows'
-import { type ItemPosition } from '../virtual/virtualizer'
 
 export interface AriaBodyRow {
   row: Row

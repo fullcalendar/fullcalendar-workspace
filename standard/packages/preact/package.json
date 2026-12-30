@@ -53,6 +53,13 @@
       "./protected-api": {
         "format": "module"
       },
+      "./fullgrid/vertical": {
+        "format": "module",
+        "src": "fullgrid/VerticalGrid"
+      },
+      "./fullgrid/two-axis": {
+        "format": "module"
+      },
       "./protected-styles": {
         "format": "module"
       },

@@ -68,6 +68,12 @@
       "./protected-api": {
         "format": "module"
       },
+      "./fullgrid/vertical": {
+        "format": "module"
+      },
+      "./fullgrid/two-axis": {
+        "format": "module"
+      },
       "./protected-styles": {
         "format": "module"
       },

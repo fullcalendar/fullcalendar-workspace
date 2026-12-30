@@ -175,7 +175,7 @@ export { isSegsEqual } from './day-table/useDayTableSegs'
 export { createEventRangeReuse } from './day-table/range-reuse'
 export { useTimeGridModel, buildDayGridModel } from './day-table/useDayTableModel'
 
-export { Scroller } from './scrollgrid/Scroller'
+export { Scroller } from './fullgrid/Scroller'
 
 export type { SliceableProps, SlicedProps, SplittableProps } from './event-segs/slicing'
 export {
@@ -202,10 +202,10 @@ export {
 } from './scrollgrid/layout-options'
 
 // new
-export { ScrollerSyncerInterface, ScrollerInterface } from './scrollgrid/scroller-types'
+export { ScrollerSyncerInterface, ScrollerInterface } from './fullgrid/scroller-types'
 export { useInitialScroll } from './scrollgrid/useInitialScroll'
 export type { ScrollTarget, ScrollCoords, InitialScroll } from './scrollgrid/useInitialScroll'
-export { Ruler } from './scrollgrid/Ruler'
+export { Ruler } from './fullgrid/Ruler'
 
 export { RefMap } from './util/RefMap'
 
@@ -241,7 +241,7 @@ export { CustomRenderingStore } from './render-hook/CustomRenderingStore'
 
 export { CoordRange, SlicedCoordRange } from './event-segs/coord-range'
 
-export { FooterScrollbar } from './scrollgrid/FooterScrollbar'
+export { FooterScrollbar } from './fullgrid/FooterScrollbar'
 
 export { createFormatter } from './datelib/formatting'
 

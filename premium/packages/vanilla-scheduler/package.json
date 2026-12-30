@@ -30,6 +30,7 @@
     "importRemaps": {
       "@fullcalendar/preact": "fullcalendar",
       "@fullcalendar/preact/public-api": "fullcalendar/public-api",
+      "@fullcalendar/preact/fullgrid/two-axis": "fullcalendar/fullgrid/two-axis",
       "@fullcalendar/preact/protected-api": "fullcalendar/protected-api",
       "@fullcalendar/preact/protected-styles": "fullcalendar/protected-styles",
       "@fullcalendar/preact/interaction": "fullcalendar/interaction",
@@ -47,6 +48,7 @@
       "externalGlobals": {
         "fullcalendar": "FullCalendar",
         "fullcalendar/public-api": "FullCalendar",
+        "fullcalendar/fullgrid/two-axis": "FullCalendar.FullGrid",
         "fullcalendar/protected-api": "FullCalendar.ProtectedApi",
         "fullcalendar/protected-styles": "FullCalendar.ProtectedStyles",
         "fullcalendar/interaction": "FullCalendar.Interaction",

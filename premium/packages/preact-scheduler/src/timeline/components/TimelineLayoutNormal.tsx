@@ -1,3 +1,4 @@
+import { ScrollerSyncer } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   computeViewBorderless,
@@ -20,7 +21,6 @@ import {
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineLayoutProps } from './timeline-layout-props'
 import { memo, useRef, type Ref } from 'react'
-import { ScrollerSyncer } from '../../scrollgrid/ScrollerSyncer'
 import { isNowInTimelineRange } from '../timeline-date-profile'
 import { computeTimelineHitData } from '../timeline-positioning'
 import { TimelineBg } from './TimelineBg'
@@ -156,7 +156,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           classNames.z1,
         )}
       >
-        <Scroller
+        <Scroller passive
           horizontal
           hideScrollbars
           className={classNames.flexRow}

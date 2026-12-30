@@ -22,7 +22,7 @@ import { GenericRefiners, GenericListenerRefiners } from '../options/refine'
 import { Dictionary } from '../util/object'
 import { CalendarOptions } from '../options/options'
 import { CalendarData } from '../store/data-types'
-import { ScrollerSyncerClass } from '../scrollgrid/scroller-types'
+import { ScrollerSyncerClass } from '../fullgrid/scroller-types'
 
 // TODO: easier way to add new hooks? need to update a million things
 

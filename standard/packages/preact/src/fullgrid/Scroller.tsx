@@ -12,6 +12,7 @@ import classNames from '../styles.module.css'
 export interface ScrollerProps {
   vertical?: boolean // true always implies 'auto' (won't show scrollbars if no overflow)
   horizontal?: boolean // (same)
+  passive?: boolean // a mirror or scrollbar rail, excluded from drag autoscroll
   hideScrollbars?: boolean // default: false
   children?: ReactNode
 
@@ -76,7 +77,7 @@ export const Scroller: ComponentType<ScrollerProps & { ref?: Ref<ScrollerHandle>
           classNames.noPadding,
           classNames.rel, // for children fillTop/fillStart
           props.hideScrollbars && classNames.noScrollbars,
-          classNames.internalScroller,
+          !props.passive && (props.horizontal || props.vertical) && classNames.internalScroller,
         )}
         style={{
           ...props.style,
@@ -177,7 +178,9 @@ class ScrollerState implements ScrollerHandle {
 
     if (el) {
       this.disconnectHRuler = watchWidth(el, (clientWidth) => {
-        if (this._isUnmounting) return
+        if (this._isUnmounting) {
+          return
+        }
         if (clientWidth !== this.clientWidth) {
           this.clientWidth = clientWidth
           setRef(this.props.clientWidthRef, clientWidth)
@@ -199,7 +202,9 @@ class ScrollerState implements ScrollerHandle {
 
     if (el) {
       this.disconnectVRuler = watchHeight(el, (clientHeight) => {
-        if (this._isUnmounting) return
+        if (this._isUnmounting) {
+          return
+        }
         if (clientHeight !== this.clientHeight) {
           this.clientHeight = clientHeight
           setRef(this.props.clientHeightRef, clientHeight)
