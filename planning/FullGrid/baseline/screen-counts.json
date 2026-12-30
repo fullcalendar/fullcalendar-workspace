@@ -1,0 +1,33 @@
+{
+  "timelineDay": {
+    "slotHeaderContent": 24,
+    "eventContent": 3
+  },
+  "dayGridMonth": {
+    "eventContent": 3
+  },
+  "timeGridWeek": {
+    "eventContent": 3,
+    "slotHeaderContent": 24
+  },
+  "timelineWeek": {
+    "slotHeaderContent": 7,
+    "eventContent": 3
+  },
+  "resourceTimelineDay": {
+    "resourceCellContent": 3,
+    "slotHeaderContent": 24,
+    "eventContent": 3,
+    "resourceLaneDidMount": 3
+  },
+  "resourceTimeGridDay": {
+    "eventContent": 3,
+    "slotHeaderContent": 24
+  },
+  "resourceDayGridDay": {
+    "eventContent": 3
+  },
+  "multiMonthYear": {
+    "eventContent": 10
+  }
+}
