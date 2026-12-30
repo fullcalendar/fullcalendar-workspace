@@ -4,6 +4,26 @@
 
 The launch design is settled. These are remaining activities and deliberate deferrals. An unchecked release item means verification or communication is still due. Later topics are outside the current implementation plan.
 
+## Handoff before merging to main
+
+The reviewed integration is `0e9d36fc7`. It combines the [four simplicity passes](../simplicity-pass.md)
+through `912569a11` with the [calendar-system changes](../calendar-systems-run-log.md)
+through `64f8f4f41`. The simplicity measurements predate that merge. Compare against a fresh
+build of the intended main revision for release numbers.
+
+- Review the full branch range against the latest main. It includes the earlier component and
+  data architecture work as well as FullGrid and calendar systems. Keep the unreleased notes
+  for all three areas together when preparing the release.
+- The merge passed both bundle checks and targeted tests on React and Preact. Opus verified
+  the combined Standard, Scheduler and calendar-system browser scripts and found no merge
+  blockers. Consider keeping that temporary browser check as a permanent integration test.
+- Include a non-Gregorian example in the manual print checks below. Try a Hebrew leap year
+  with Adar II in Resource Timeline and MultiMonth. The merge review checked the on-screen
+  result only. Verify printed labels, alignment and scroll restoration.
+- The [demo notes](../calendar-systems-run-log.md) leave one presentation question open.
+  Should Default (v7) and explicit Gregorian remain separate choices? Compare Persian labels
+  and month boundaries before deciding. This is independent of the [v8 proposal](../calendar-systems-v8-breaking-changes.md).
+
 ## Before release
 
 ### Product decisions and communication
