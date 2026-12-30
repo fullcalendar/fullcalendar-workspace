@@ -39,12 +39,7 @@ export async function writeBundles(
       isDev,
       /* sourcemaps = */ isDev || Boolean(process.env.SOURCEMAPS),
     ),
-    pkgBundleStruct.globalConfig &&
-      await buildGlobalOptions(
-        pkgBundleStruct,
-        isDev,
-        /* sourcemaps = */ isDev || Boolean(process.env.SOURCEMAPS),
-      ),
+    ...await buildGlobalOptions(pkgBundleStruct, isDev, isDev || Boolean(process.env.SOURCEMAPS)),
     !isDev && buildDtsOptions(pkgBundleStruct, isDev)
   ].filter(Boolean) as RollupOptions[]
 
@@ -75,12 +70,7 @@ export async function watchBundles(
         isDev,
         /* sourcemaps = */ isDev,
       ),
-      pkgBundleStruct.globalConfig &&
-        await buildGlobalOptions(
-          pkgBundleStruct,
-          isDev,
-          /* sourcemaps = */ isDev,
-        ),
+      ...await buildGlobalOptions(pkgBundleStruct, isDev, isDev),
       !isDev && buildDtsOptions(pkgBundleStruct, isDev),
     ].filter(Boolean) as RollupWatchOptions[]
 

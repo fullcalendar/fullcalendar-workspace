@@ -90,3 +90,19 @@ describe('date environment', () => {
   })
 })
 
+it('distinguishes omitted, Gregorian and ISO formats without changing the month', async () => {
+  const date = new Date('2024-03-11')
+  const calendar = initCalendar({ initialView: 'dayGridMonth', initialDate: date, locale: 'fa' })
+  const format = { year: 'numeric', month: 'long', day: 'numeric' } as const
+  for (const system of [undefined, 'gregory', 'iso8601', undefined] as const) {
+    calendar.setOption('calendarSystem', system)
+    await waitForSettle()
+    const expected = new Intl.DateTimeFormat('fa', { ...format, calendar: system, timeZone: 'UTC' })
+    expect(calendar.formatDate(date, format)).toBe(expected.format(date))
+    const override = { ...format, calendar: 'hebrew' }
+    expect(calendar.formatDate(date, override)).toBe(
+      new Intl.DateTimeFormat('fa', { ...override, timeZone: 'UTC' }).format(date),
+    )
+    expect(calendar.view.currentStart).toEqual(new Date('2024-03-01'))
+  }
+})

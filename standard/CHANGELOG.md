@@ -1,6 +1,26 @@
 
 ## unreleased
 
+### Calendar Systems
+
+- NEW: `calendarSystem` sets month and year boundaries, navigation and native date labels across FullCalendar and Scheduler. Import `hebrew`, `persian`, `islamic-civil` or `islamic-umalqura` from your connector. For example, in React:
+
+  ```jsx
+  import persian from '@fullcalendar/react/calendar-systems/persian'
+
+  <FullCalendar calendarSystem={persian} />
+  ```
+
+  For script tags, load `calendar-systems/persian/global.js` after the main bundle and pass `FullCalendar.calendarSystems.persian`. No plugin registration is required.
+
+  The built-in values `'gregory'` and `'iso8601'` need no imports. Salesforce LWC ships only these built-ins. ISO labels are localized and may put the year first (for example, “2024 March”).
+
+  Omitting the option preserves Gregorian arithmetic and the locale's default date formatting. A native format's own `calendar` option still overrides the label. Moment and Luxon format strings continue to use their own calendar rules.
+
+  If the runtime's `Intl.DateTimeFormat` falls back to a different calendar, native formatting throws a `RangeError` to prevent labels from disagreeing with the selected system.
+
+  Event dates, ISO inputs and week numbering are unchanged. Use `weekNumberCalculation: 'ISO'` independently for ISO week numbers.
+
 ### One Object per Event
 
 - CHANGE: Each event now has one `EventApi` object, and it always shows the event's current data. `getEventById`, `getEvents` and every callback give you the same object each time, like the DOM's `getElementById`. Before, you got a new object each time, with the data from that moment. `oldEvent`, an event while it's dragged or selected, and the moving event in `eventOverlap` are still such copies. Each occurrence of a recurring event has its own object, and `getEventById` gives one for the recurring event itself. `ResourceApi` and `EventSourceApi` objects work the same way

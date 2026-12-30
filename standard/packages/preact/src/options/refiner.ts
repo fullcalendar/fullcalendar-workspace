@@ -208,6 +208,7 @@ export function createOptionsRefinerCache(): OptionsRefinerCache {
       refinedOptions.weekTextLong,
       refinedOptions.weekTextShort,
       pluginHooks.cmdFormatter,
+      refinedOptions.calendarSystem,
     )
     let weekRules = buildWeekRulesMemo(
       locale.week,
@@ -435,9 +436,10 @@ function buildDateFormatting(
   weekTextLong: string,
   weekTextShort: string,
   cmdFormatter: CmdDateFormatterFunc | undefined,
+  calendarSystem: CalendarOptions['calendarSystem'],
 ): DateFormatting {
   return new DateFormatting({
-    calendarSystem: 'gregory', // TODO: make this a setting
+    calendarSystem,
     timeZone,
     locale,
     weekTextLong,

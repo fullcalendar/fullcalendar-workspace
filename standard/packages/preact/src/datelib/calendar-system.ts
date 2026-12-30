@@ -1,3 +1,4 @@
+import type { CalendarSystem as CalendarSystemHandle } from '@fullcalendar/core/protected-api'
 import { PlainMs, arrayToMarker, markerToArray } from './marker'
 import { padStart } from './utils'
 
@@ -23,20 +24,27 @@ export interface CalendarSystem {
   addYearsMonths(d: PlainMs, years: number, months: number): PlainMs
 }
 
-type CalendarSystemFactory = () => CalendarSystem
+export type CalendarSystemInput = 'gregory' | 'iso8601' | CalendarSystemHandle
 
-let calendarSystemFactories: { [id: string]: CalendarSystemFactory } = {}
+// Optional script-tag bundles and separate connectors must recognize each other's handles.
+export const systemKey = Symbol.for('fullcalendar.calendarSystem.v1')
 
-export function registerCalendarSystem(id: string, factory: CalendarSystemFactory) {
-  calendarSystemFactories[id] = factory
-}
-
-export function createCalendarSystem(id: string): CalendarSystem {
-  return calendarSystemFactories[id]()
+export function resolveCalendarSystem(input: CalendarSystemInput | undefined): CalendarSystem {
+  if (input === undefined || input === 'gregory') {
+    return gregory
+  }
+  if (input === 'iso8601') {
+    return iso
+  }
+  const system = (input as unknown as { [systemKey]: CalendarSystem })?.[systemKey]
+  if (!system) {
+    throw new Error('Invalid calendarSystem. Use \'gregory\', \'iso8601\' or import a system from your connector\'s calendar-systems/<id> entry.')
+  }
+  return system
 }
 
 class GregorianCalendarSystem implements CalendarSystem {
-  id = 'gregory'
+  constructor(readonly id: string) {}
 
   getMarkerYear(d: PlainMs) {
     return new Date(d).getUTCFullYear()
@@ -71,4 +79,5 @@ class GregorianCalendarSystem implements CalendarSystem {
   }
 }
 
-registerCalendarSystem('gregory', () => new GregorianCalendarSystem())
+const gregory = new GregorianCalendarSystem('gregory')
+const iso = new GregorianCalendarSystem('iso8601')
