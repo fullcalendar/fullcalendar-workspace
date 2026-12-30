@@ -176,5 +176,6 @@ declare const calendarSystemBrand: unique symbol
 
 /** An opaque calendar system imported from a connector's calendar-systems entry point. */
 export interface CalendarSystem {
+  readonly id: string
   readonly [calendarSystemBrand]: true
 }

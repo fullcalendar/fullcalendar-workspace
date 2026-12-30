@@ -16,12 +16,10 @@
   <script src="../../vanilla/dist/locales/he/global.js"></script>
   <script src="../../vanilla/dist/locales/fa/global.js"></script>
 
-  <!-- Load the shared runtime once, then just the systems you need. -->
-  <script src="../../vanilla/dist/calendar-systems-core/global.js"></script>
-  <script src="../../vanilla/dist/calendar-systems/hebrew/global.js"></script>
-  <script src="../../vanilla/dist/calendar-systems/persian/global.js"></script>
+  <script src="../../vanilla/dist/calendar-systems/global.js"></script>
 </head>
 <body>
-  <script src="calendar-systems.js"></script>
+  <!-- The app controls which registered systems the picker offers. -->
+  <script src="calendar-systems.js" data-systems="hebrew persian"></script>
 </body>
 </html>

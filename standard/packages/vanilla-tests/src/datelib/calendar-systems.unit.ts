@@ -3,16 +3,15 @@ import { DateEnv } from '../../../preact/src/datelib/env'
 import { buildWeekRules } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
 import type { CalendarSystem } from 'fullcalendar'
-import hebrew from '../../../preact/src/calendar-systems/hebrew'
-import islamicCivil from '../../../preact/src/calendar-systems/islamic-civil'
-import islamicUmmAlQura from '../../../preact/src/calendar-systems/islamic-umalqura'
-import persian from '../../../preact/src/calendar-systems/persian'
+import * as systems from '../../../preact/src/calendar-systems'
 import { shouldDisplayMonthStart } from '../../../preact/src/daygrid/month-start'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { createFormatter } from '../../../preact/src/datelib/formatting'
 import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-utils'
 import type { PlainMs } from '../../../preact/src/datelib/marker'
 import type { Locale } from '../../../preact/src/datelib/locale'
+
+const { hebrew, islamicCivil, islamicUmmAlQura, persian } = systems
 
 const enLocale: Locale = {
   codeArg: 'en',
@@ -35,6 +34,16 @@ function toIsoDay(env: DateEnv, marker: PlainMs): string {
 
 const ONE_MONTH = createDuration({ months: 1 })
 const ONE_YEAR = createDuration({ years: 1 })
+
+it('uses the calendar identified by each exported handle', () => {
+  for (const system of Object.values(systems)) {
+    const env = createEnv(system)
+    const date = env.createMarker('2024-03-25')
+    const formatter = new Intl.DateTimeFormat('en', { calendar: system.id, timeZone: 'UTC', day: 'numeric' })
+    expect(formatter.resolvedOptions().calendar).toBe(system.id)
+    expect(env.getDay(date), system.id).toBe(Number(formatter.format(date)))
+  }
+})
 
 it.each([null, 'hebrew', { id: 'hebrew' }])('rejects an invalid calendar system %j', (input) => {
   expect(() => createEnv(input as unknown as CalendarSystem)).toThrow('Invalid calendarSystem')

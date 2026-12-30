@@ -24,10 +24,19 @@ export interface CalendarSystem {
   addYearsMonths(d: PlainMs, years: number, months: number): PlainMs
 }
 
-export type CalendarSystemInput = 'gregory' | 'iso8601' | CalendarSystemHandle
+export type CalendarSystemInput = string | CalendarSystemHandle
 
 // Optional script-tag bundles and separate connectors must recognize each other's handles.
 export const systemKey = Symbol.for('fullcalendar.calendarSystem.v1')
+
+// Only the optional global script registers systems. ESM callers pass handles directly.
+const registeredSystems = new Map<string, CalendarSystemHandle>()
+
+export function registerCalendarSystems(systems: CalendarSystemHandle[]) {
+  for (const system of systems) {
+    registeredSystems.set(system.id, system)
+  }
+}
 
 export function resolveCalendarSystem(input: CalendarSystemInput | undefined): CalendarSystem {
   if (input === undefined || input === 'gregory') {
@@ -36,9 +45,11 @@ export function resolveCalendarSystem(input: CalendarSystemInput | undefined): C
   if (input === 'iso8601') {
     return iso
   }
-  const system = (input as unknown as { [systemKey]: CalendarSystem })?.[systemKey]
+  const handle = typeof input === 'string' ? registeredSystems.get(input) : input
+  const system = (handle as unknown as { [systemKey]: CalendarSystem })?.[systemKey]
   if (!system) {
-    throw new Error('Invalid calendarSystem. Use \'gregory\', \'iso8601\' or import a system from your connector\'s calendar-systems/<id> entry.')
+    const id = typeof input === 'string' ? ` "${input}"` : ''
+    throw new Error(`Invalid calendarSystem${id}. Use "gregory", "iso8601", a named import from your connector's calendar-systems entry, or load calendar-systems/global.js before using an alternate ID.`)
   }
   return system
 }

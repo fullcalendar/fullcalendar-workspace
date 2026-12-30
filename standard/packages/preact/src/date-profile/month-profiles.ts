@@ -25,6 +25,13 @@ export function buildMonthDateProfiles(
       start: hiddenDays.skip(monthStart),
       end: hiddenDays.skip(monthEnd, -1, true),
     }
+    monthStart = monthEnd
+
+    // A short month can fall entirely on hidden weekdays.
+    if (currentRange.start >= currentRange.end) {
+      continue
+    }
+
     let renderRange = buildDayTableRenderRange({
       currentRange,
       snapToWeek: true,
@@ -55,8 +62,6 @@ export function buildMonthDateProfiles(
       slotMinTime: dateProfile.slotMinTime,
       slotMaxTime: dateProfile.slotMaxTime,
     })
-
-    monthStart = monthEnd
   }
 
   return monthDateProfiles

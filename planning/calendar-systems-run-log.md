@@ -3,19 +3,36 @@
 The [v7 plan](calendar-systems-plan.md) was implemented as one integrated change.
 The [v8 default change](calendar-systems-v8-breaking-changes.md) remains separate.
 
-## Manual demos
+## Current v7 delivery
 
-After building vanilla, open either HTML file directly. Both share their controls,
-styles, calendar and example links.
+The [public API](calendar-systems-plan.md) supersedes the original four-system
+split build below. The main script is 96,185 bytes minified and gzipped, up 89
+bytes from the prior split build. The optional `calendar-systems/global.js` is
+10,833 bytes for all 14 systems (Terser 5.46 and Node gzip). CI separately uses
+esbuild and gzip and checks individual named imports, the entire module and
+automatic registration. The special Rollup resolver for Temporal's internal
+files has been removed.
 
-- [All systems and locales](../standard/packages/vanilla-tests/manual/calendar-systems.html)
-  loads `calendar-systems-all/global.js` after `all/global.js`.
-- [Hebrew and Persian](../standard/packages/vanilla-tests/manual/calendar-systems-selected.html)
-  loads `calendar-systems-core/global.js` once, then each selected system and only
-  the corresponding optional locales. Keep the core and individual files on the same version.
+- Both download ZIPs contain the single optional script. All seven connectors
+  passed module and date round-trip checks with Temporal 1.0.7 and 1.0.9.
+- Each renderer passed 52 targeted standard and 29 Scheduler tests. Both test
+  packages type-checked. Both demos ran in Chromium, WebKit and Firefox.
+- In Chromium, all 14 alternate systems rendered 12 or 13 month panels for
+  the year containing March 25, 2024. Next opened the adjacent year and
+  Previous returned to the original start date.
+- Rollup 4.60.2 retained only the requested calendar metadata in sample builds
+  for Persian, Hebrew, Umm al-Qura, Chinese and ROC. CI checks all names with esbuild.
+- The [full switcher](../standard/packages/vanilla-tests/manual/calendar-systems.html)
+  offers all IDs. The [selected switcher](../standard/packages/vanilla-tests/manual/calendar-systems-selected.html)
+  uses the same script and limits its optional choices to Hebrew and Persian.
+  Both share the same UI. Select an ID with `calendar.setOption('calendarSystem', 'persian')`.
 
-Loading scripts adds entries to `FullCalendar.calendarSystems`. Switch with
-`calendar.setOption('calendarSystem', FullCalendar.calendarSystems.persian)`.
+Opus 5.6 on high approved the API and found one rendering defect. MultiMonth
+now skips a month when all of its days are hidden, preventing an empty tile
+labeled with the next month. Verified with Coptic 1737 before and after the fix.
+Added checks for Chinese leap-month navigation and all 14 handles against Intl.
+The review also confirmed the native Firefox 146 limitation for Umm al-Qura
+and browser-dependent era and leap-month labels, now recorded in the changelog.
 
 **Open question** — Keep Default (v7) and explicit Gregorian separate in the demo?
 With a Persian locale, omission uses Persian labels with Gregorian month boundaries.
@@ -29,7 +46,9 @@ Explicit Gregorian uses Gregorian labels too. This is separate from the v8 API p
   Temporal rejected Umm al-Qura even though Intl could format it. Chromium and
   WebKit supported all six systems.
 
-## Decisions for morning review
+## Historical notes for the superseded four-system build
+
+### Decisions for morning review
 
 - **ISO is a distinct built-in.** Gregorian and ISO share the existing date arithmetic
   with separate identifiers. Native labels use the requested identifier. Week numbering
@@ -56,7 +75,7 @@ Explicit Gregorian uses Gregorian labels too. This is separate from the v8 API p
   separate static resource loader. The supported npm connectors and both download
   archives ship all four systems.
 
-## Size measurements
+### Size measurements
 
 Vanilla global scripts, Terser 5.46.0 defaults followed by Node gzip defaults.
 Each request is compressed separately. The archives ship unminified JS.
@@ -82,7 +101,7 @@ counts differ from the Terser comparison. It warns above 90% and fails over budg
 or on a mismatch in emitted calendar metadata. The main bundles have isolation
 checks independent of unrelated calendar UI size changes.
 
-## Split build verification
+### Split build verification
 
 - Both demos passed in Chromium, WebKit and Firefox, including the footer examples
   and the Persian locale comparison. Both renderer runs passed 28 targeted tests each.
@@ -91,7 +110,7 @@ checks independent of unrelated calendar UI size changes.
 - Downstream Rollup 2 consumers may still retain extra Temporal code before
   minification. The module ordering workaround applies to our script builds.
 
-## Original implementation verification
+### Original implementation verification
 
 - Built core types, Preact, React, vanilla and its React mirror, Vue, web component,
   Angular and both Scheduler renderer stacks. Verified the four scripts inside each ZIP
@@ -114,7 +133,7 @@ checks independent of unrelated calendar UI size changes.
   Rollup plugin type mismatch, reproduced with the original build sources. ESLint flags
   the pre-existing empty object type for popoverCloseContent in options.ts.
 
-## Review
+### Review
 
 Opus 5.6 on high approved subject to including the optional scripts in the Scheduler ZIP.
 The archive now includes them and its contents were verified. Incorporated the LWC and

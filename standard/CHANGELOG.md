@@ -3,22 +3,25 @@
 
 ### Calendar Systems
 
-- NEW: `calendarSystem` sets month and year boundaries, navigation and native date labels across FullCalendar and Scheduler. Import `hebrew`, `persian`, `islamic-civil` or `islamic-umalqura` from your connector. For example, in React:
+- NEW: `calendarSystem` sets month and year boundaries, navigation and native date labels across FullCalendar and Scheduler. Each connector exposes 14 optional calendar systems as named exports. For example, in React:
 
   ```jsx
-  import persian from '@fullcalendar/react/calendar-systems/persian'
+  import { persian } from '@fullcalendar/react/calendar-systems'
 
   <FullCalendar calendarSystem={persian} />
   ```
 
-  For all four systems, import the default map from your connector's `calendar-systems-all` entry or load `calendar-systems-all/global.js` after the main script.
-  For two or more systems loaded up front, we recommend the combined script. For a single system or lazy loading, load `calendar-systems-core/global.js` once after the main script, then `calendar-systems/persian/global.js` or other individual systems from the same version. Pass `FullCalendar.calendarSystems.persian` as the option. Module imports need no separate runtime import.
+  Pass the imported object directly. Its readonly `id` holds the canonical calendar identifier, for example `islamicUmmAlQura.id` is `'islamic-umalqura'`. ESM imports do not register IDs globally.
+
+  With script tags, load `calendar-systems/global.js` after the main bundle. It registers all 14 IDs automatically. Use `calendarSystem: 'persian'` or another registered ID. An unknown or unregistered ID throws an error.
 
   The built-in values `'gregory'` and `'iso8601'` need no imports. Salesforce LWC ships only these built-ins. ISO labels are localized and may put the year first (for example, “2024 March”).
 
   Omitting the option preserves Gregorian arithmetic and the locale's default date formatting. A native format's own `calendar` option still overrides the label. Moment and Luxon format strings continue to use their own calendar rules.
 
   If the runtime's `Intl.DateTimeFormat` falls back to a different calendar, native formatting throws a `RangeError` to prevent labels from disagreeing with the selected system.
+
+  Calendar availability and labels depend on the browser. Firefox 146 rejects `islamic-umalqura` in native Temporal even when Intl can format it. Some browsers show generic era labels such as `ERA1` for Coptic and Ethiopic dates. Intl range formatting may also combine a Chinese or Dangi month and its leap month under one label.
 
   Event dates, ISO inputs and week numbering are unchanged. Use `weekNumberCalculation: 'ISO'` independently for ISO week numbers.
 

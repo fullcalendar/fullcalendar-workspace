@@ -1,4 +1,4 @@
-import hebrew from 'fullcalendar/calendar-systems/hebrew'
+import { hebrew } from 'fullcalendar/calendar-systems'
 import { describe, expect, it, vi } from 'vitest'
 import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { TimelineModel } from '../lib/models/timeline'

@@ -1,7 +1,5 @@
 import { expect, it } from 'vitest'
-import hebrew from 'fullcalendar/calendar-systems/hebrew'
-import persian from 'fullcalendar/calendar-systems/persian'
-import islamic from 'fullcalendar/calendar-systems/islamic-umalqura'
+import { chinese, coptic, hebrew, persian, islamicUmmAlQura as islamic } from 'fullcalendar/calendar-systems'
 import { initCalendar } from '../lib/calendar'
 import { DayGridModel } from '../lib/models/day-grid'
 import { queryPart, queryParts } from '../lib/models/events'
@@ -72,4 +70,43 @@ it('marks lunar month starts in a continuous DayGrid year', async () => {
   expect(label('2024-03-11')).toContain('Ramadan')
   expect(label('2024-04-10')).toContain('Shawwal')
   expect(label('2024-04-01')).toBe('22')
+})
+
+it('switches between named imports using their canonical IDs as application keys', async () => {
+  const systems = new Map([coptic, chinese, islamic].map(system => [system.id, system]))
+  expect(systems.get('islamic-umalqura')).toBe(islamic)
+  const calendar = initCalendar({
+    initialView: 'dayGridMonth', initialDate: '2024-02-15', calendarSystem: systems.get('chinese'),
+  })
+  await waitForSettle()
+  expect(calendar.view.currentStart).toEqual(new Date('2024-02-10'))
+  calendar.setOption('calendarSystem', systems.get('coptic'))
+  await waitForSettle()
+  expect(calendar.view.currentStart).toEqual(new Date('2024-02-09'))
+})
+
+it('navigates from the second Chinese month into its leap month', async () => {
+  const calendar = initCalendar({
+    initialView: 'dayGridMonth', initialDate: '2023-03-01', calendarSystem: chinese,
+  })
+  await waitForSettle()
+  expect(calendar.view.currentStart).toEqual(new Date('2023-02-20'))
+  calendar.next()
+  await waitForSettle()
+  expect(calendar.view.currentStart).toEqual(new Date('2023-03-22'))
+  expect(calendar.view.currentEnd).toEqual(new Date('2023-04-20'))
+})
+
+it('omits a Coptic month whose five days are all hidden', async () => {
+  const calendar = initCalendar({
+    initialView: 'multiMonthYear', initialDate: '2021-03-01', calendarSystem: coptic,
+    hiddenDays: [1, 2, 3, 4, 5], // September 6–10, 2021 is Monday through Friday
+  })
+  await waitForSettle()
+  const tiles = () => queryParts(calendar.el, 'singleMonthHeaderInner')
+  expect(tiles()).toHaveLength(12)
+
+  calendar.setOption('hiddenDays', [])
+  await waitForSettle()
+  expect(tiles()).toHaveLength(13)
 })

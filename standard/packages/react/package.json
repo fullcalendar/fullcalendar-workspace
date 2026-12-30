@@ -67,10 +67,7 @@
         "format": "module",
         "generator": "./scripts/generate-locales-all.ts"
       },
-      "./calendar-systems-all": {
-        "format": "module"
-      },
-      "./calendar-systems/*": {
+      "./calendar-systems": {
         "format": "module"
       },
       "./locales/*": {

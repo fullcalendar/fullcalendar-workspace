@@ -34,19 +34,25 @@ const range = document.getElementById('range')
 const names = {
   gregory: 'Gregorian',
   iso8601: 'ISO 8601',
+  buddhist: 'Buddhist',
+  chinese: 'Chinese',
+  coptic: 'Coptic',
+  dangi: 'Dangi',
+  ethiopic: 'Ethiopic',
+  ethioaa: 'Ethiopic (Amete Alem)',
   hebrew: 'Hebrew',
-  persian: 'Persian',
+  indian: 'Indian',
   'islamic-civil': 'Islamic (civil)',
+  'islamic-tbla': 'Islamic (tabular)',
   'islamic-umalqura': 'Islamic (Umm al-Qura)',
+  japanese: 'Japanese',
+  persian: 'Persian',
+  roc: 'Republic of China',
 }
 
-// The two built-ins take strings. Each optional script supplies a system object.
-const systems = {
-  gregory: 'gregory',
-  iso8601: 'iso8601',
-  ...FullCalendar.calendarSystems,
-}
-for (const id of Object.keys(systems)) {
+const selected = document.currentScript.dataset.systems
+const systems = selected ? ['gregory', 'iso8601', ...selected.split(' ')] : Object.keys(names)
+for (const id of systems) {
   const option = new Option(names[id] || id, id)
   if (!supportsSystem(id)) {
     option.disabled = true
@@ -58,7 +64,7 @@ for (const id of Object.keys(systems)) {
 // Some browsers can format a calendar in Intl but reject it in native Temporal.
 function supportsSystem(id) {
   try {
-    if (globalThis.Temporal && typeof systems[id] === 'object') {
+    if (globalThis.Temporal && id !== 'gregory' && id !== 'iso8601') {
       new Temporal.PlainDate(2024, 3, 25, id)
     }
     return new Intl.DateTimeFormat('en', { calendar: id }).resolvedOptions().calendar === id
@@ -71,7 +77,7 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
   initialDate,
   initialView: 'dayGridMonth',
   timeZone: 'UTC',
-  calendarSystem: systems[systemSelector.value],
+  calendarSystem: systemSelector.value || undefined,
   locale: 'en',
   headerToolbar: {
     left: 'prev,next today',
@@ -104,14 +110,14 @@ for (const code of calendar.getAvailableLocaleCodes()) {
 localeSelector.value = 'en'
 
 systemSelector.addEventListener('change', () => {
-  calendar.setOption('calendarSystem', systems[systemSelector.value])
+  calendar.setOption('calendarSystem', systemSelector.value || undefined)
 })
 localeSelector.addEventListener('change', () => {
   calendar.setOption('locale', localeSelector.value)
 })
 for (const button of document.querySelectorAll('footer button')) {
   const { system, view = 'dayGridMonth', date } = button.dataset
-  if (!systems[system]) {
+  if (!systems.includes(system)) {
     button.closest('p').remove()
     continue
   }
@@ -122,7 +128,7 @@ for (const button of document.querySelectorAll('footer button')) {
   }
   button.addEventListener('click', () => {
     systemSelector.value = system
-    calendar.setOption('calendarSystem', systems[system])
+    calendar.setOption('calendarSystem', system)
     calendar.changeView(view, date)
     document.querySelector('header').scrollIntoView()
   })

@@ -4,9 +4,10 @@ import * as CalendarFns from 'temporal-polyfill/fns/Calendar'
 import { CalendarSystem, systemKey } from './calendar-system'
 import { PlainMs, addMs, arrayToMarker, markerToArray, timeAsMs } from './marker'
 
-export function createCalendarSystem(id: string, calendar: CalendarFns.Record): CalendarSystemHandle {
+export function createCalendarSystem(id: string, getCalendar: () => CalendarFns.Record): CalendarSystemHandle {
   return Object.freeze({
-    [systemKey]: new TemporalCalendarSystem(id, calendar),
+    id,
+    [systemKey]: new TemporalCalendarSystem(id, getCalendar()),
   }) as unknown as CalendarSystemHandle
 }
 

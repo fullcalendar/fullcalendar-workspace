@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
@@ -7,9 +7,23 @@ import { gzipSync } from 'node:zlib'
 import { buildSync, transformSync } from 'esbuild'
 
 const packages = fileURLToPath(new URL('../../packages/', import.meta.url))
-const ids = readdirSync(join(packages, 'preact/src/calendar-systems'))
-  .filter(file => file.endsWith('.ts'))
-  .map(file => file.slice(0, -3)).sort()
+const systems = {
+  buddhist: 'buddhist',
+  chinese: 'chinese',
+  coptic: 'coptic',
+  dangi: 'dangi',
+  ethiopic: 'ethiopic',
+  ethiopicAmeteAlem: 'ethioaa',
+  hebrew: 'hebrew',
+  indian: 'indian',
+  islamicCivil: 'islamic-civil',
+  islamicTabular: 'islamic-tbla',
+  islamicUmmAlQura: 'islamic-umalqura',
+  japanese: 'japanese',
+  persian: 'persian',
+  roc: 'roc',
+}
+const ids = Object.values(systems).sort()
 
 // Check the emitted data, not just the names registered at runtime. Temporal
 // defines its calendars in one file, so a module-level allowlist is insufficient.
@@ -36,39 +50,21 @@ function checkSize(label: string, code: string, budget: number) {
   }
 }
 
-function checkRegistry(calendar: { calendarSystems?: Record<string, unknown> }, expected: string[]) {
-  assert(calendar.calendarSystems)
-  assert.deepEqual(Object.keys(calendar.calendarSystems).sort(), expected)
-  for (const id of expected) {
-    assert(calendar.calendarSystems[id], `Missing calendar system ${id}`)
-  }
-}
-
 for (const pkg of ['vanilla', 'vanilla-w-react', 'web-component']) {
   const load = (path: string) => readFileSync(join(packages, pkg, 'dist', path, 'global.js'), 'utf8')
   checkMain(`${pkg} main`, load('all'))
 
-  const core = load('calendar-systems-core')
-  const all = load('calendar-systems-all')
-  checkData(`${pkg} core`, core, [])
-  checkData(`${pkg} all`, all, ids)
-  checkSize(`${pkg} core`, core, 9600)
-  checkSize(`${pkg} all`, all, 11200)
-
-  const combined = { FullCalendar: {} }
-  runInNewContext(all, combined)
-  checkRegistry(combined.FullCalendar, ids)
-
-  const selected = { FullCalendar: {} }
-  runInNewContext(core, selected)
-  checkRegistry(selected.FullCalendar, [])
-  for (const [index, id] of ids.entries()) {
-    const script = load(`calendar-systems/${id}`)
-    checkData(`${pkg} ${id}`, script, [id])
-    checkSize(`${pkg} ${id}`, script, 1000)
-    runInNewContext(script, selected)
-    checkRegistry(selected.FullCalendar, ids.slice(0, index + 1))
+  const code = load('calendar-systems')
+  checkData(pkg, code, ids)
+  checkSize(pkg, code, 14000)
+  const registered: string[] = []
+  const ProtectedApi = {
+    registerCalendarSystems(handles: { id: string }[]) {
+      registered.push(...handles.map(handle => handle.id))
+    },
   }
+  runInNewContext(code, { FullCalendar: { ProtectedApi } })
+  assert.deepEqual(registered.sort(), ids)
 }
 
 // Bundle the public module entries as a consumer would. The connector builds
@@ -76,16 +72,18 @@ for (const pkg of ['vanilla', 'vanilla-w-react', 'web-component']) {
 for (const pkg of ['preact', 'react', 'vanilla', 'vanilla-w-react', 'web-component', 'vue3']) {
   const dist = join(packages, pkg, 'dist')
   const entries = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')).exports
-  const bundle = (file: string) => buildSync({
-    entryPoints: [join(dist, file)], bundle: true, write: false, format: 'esm',
+  const bundle = (file: string, name = '*') => buildSync({
+    stdin: { contents: `export ${name} from '${file}'`, resolveDir: dist },
+    bundle: true, write: false, format: 'esm',
   }).outputFiles[0].text
-  const all = bundle(entries['./calendar-systems-all'].default)
+  const entry = entries['./calendar-systems'].default
+  const all = bundle(entry)
   checkData(`${pkg} ESM all`, all, ids)
-  checkSize(`${pkg} ESM all`, all, 13200)
-  for (const id of ids) {
-    const code = bundle(entries['./calendar-systems/*'].default.replace('*', id))
+  checkSize(`${pkg} ESM all`, all, 15800)
+  for (const [name, id] of Object.entries(systems)) {
+    const code = bundle(entry, `{ ${name} }`)
     checkData(`${pkg} ESM ${id}`, code, [id])
-    checkSize(`${pkg} ESM ${id}`, code, 12000)
+    checkSize(`${pkg} ESM ${id}`, code, 12500)
   }
   for (const name of ['.', './all']) {
     checkMain(`${pkg} ESM ${name}`, bundle(entries[name].default))

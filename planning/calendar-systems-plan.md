@@ -18,7 +18,7 @@ behind FullCalendar and never infer the calendar system from the locale. See the
 ```tsx
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
-import persian from '@fullcalendar/react/calendar-systems/persian'
+import { persian } from '@fullcalendar/react/calendar-systems'
 
 <FullCalendar
   plugins={[dayGridPlugin]}
@@ -28,18 +28,19 @@ import persian from '@fullcalendar/react/calendar-systems/persian'
 />
 ```
 
-Use one calendar-wide option, `calendarSystem?: 'gregory' | 'iso8601' | CalendarSystem`.
-The two strings use the existing calendar identifiers understood by Intl. The other values
-are opaque, immutable FullCalendar objects. No additional plugin registration, arbitrary
-string lookup, public Temporal types or user-implemented arithmetic interface. Reject unknown
-strings with an actionable error pointing to the relevant import pattern.
+Use one calendar-wide option, `calendarSystem?: string | CalendarSystem`. Imported
+objects expose a readonly canonical `id` and hide all Temporal types. An ESM
+application can build its own map keyed by those IDs. Importing objects has no
+registration side effects. Only the optional global script registers alternate
+IDs. Reject unknown or unregistered strings with an actionable error. There is
+no plural option or discovery method.
 
 | Input | Month and year boundaries | Native date formatting |
 | --- | --- | --- |
 | Omitted or reset to undefined | Gregorian | Keep the locale's current default |
 | `'gregory'` | Gregorian | Explicit Gregorian |
 | `'iso8601'` | ISO 8601 (same month and year boundaries as Gregorian) | Explicit ISO calendar, still localized |
-| Imported system | Selected system | Selected system |
+| Imported system or registered ID | Selected system | Selected system |
 
 A format's own `calendar` still takes precedence for that label. ISO mode does not promise
 literal YYYY-MM-DD output. Instance methods `calendar.formatDate` and `calendar.formatRange`
@@ -66,37 +67,29 @@ The locale data does not establish week conventions for alternate year boundarie
 
 ### Connector entry points
 
-Each connector exports a default value at `calendar-systems/<id>` for `hebrew`, `persian`,
-`islamic-civil` and `islamic-umalqura`. The default export from `calendar-systems-all` is a map keyed
-by those same IDs. Scheduler apps use their standard connector.
-No additional npm package or Gregorian/ISO subpaths.
+Each connector exposes the same [named exports](../standard/packages/preact/src/calendar-systems.ts)
+from `calendar-systems`. Scheduler applications use their standard connector.
+Angular re-exports the names from vanilla. The global builds of vanilla, its
+React mirror and the web component ship one optional `calendar-systems/global.js`.
 
-| Package | Build work |
+| ESM export | Script ID |
 | --- | --- |
-| `@fullcalendar/preact` | Author the four [entry points](../standard/packages/preact/package.json) once. Split [the existing adapters](../standard/packages/preact/src/datelib/calendar-systems-non-iso.ts) into a shared adapter and a named Temporal factory import per entry. |
-| `@fullcalendar/react`, `@fullcalendar/vue3`, `fullcalendar` | Follow the locale exports and [generated re-exports](../standard/packages/vanilla/scripts/generate-locales.ts). Mirror vanilla changes in `fullcalendar-w-react` for React tests. |
-| `@fullcalendar/web-component` | Include [module and global subpaths](../standard/packages/web-component/package.json) alongside the vanilla equivalents. |
-| `@fullcalendar/angular` | Extend [distribution postprocessing](../standard/packages/angular/scripts/postprocess-dist.ts) to discover vanilla entries and emit module and type exports. |
+| `buddhist`, `chinese`, `coptic`, `dangi`, `ethiopic`, `hebrew`, `indian`, `japanese`, `persian`, `roc` | Same as export |
+| `ethiopicAmeteAlem` | `ethioaa` |
+| `islamicCivil` | `islamic-civil` |
+| `islamicTabular` | `islamic-tbla` |
+| `islamicUmmAlQura` | `islamic-umalqura` |
 
-### Prove bundle isolation first
+### Bundle isolation
 
-The [global build](../standard/scripts/src/pkg/utils/rollup-presets.ts) shares modules
-between entries and moves shared code into the primary bundle. Putting four optional
-scripts in that graph risks sending alternate calendar data to every Gregorian user.
-The locale `unshared` exception alone cannot guarantee per-system tree-shaking when
-multiple Temporal factories come from one module.
-
-1. Keep Temporal external in ESM. Bundle `calendar-systems-all/global.js` separately
-   so it contains exactly the four supported systems and one copy of their runtime.
-2. For individual scripts, use a second split graph with `calendar-systems-core/global.js`
-   as its primary entry. Load it once after the main script and before any
-   `calendar-systems/<id>/global.js` files. Use matching package versions. Each
-   script adds its own `FullCalendar.calendarSystems[id]` without selecting it.
-   Ship both loading patterns in the vanilla and Scheduler archives.
+1. Keep Temporal external in ESM. Pass statically selected factories to pure
+   handle initializers so bundlers can discard unselected implementations.
+2. Build the optional script separately from the main script. It registers all
+   14 systems through the internal protected API without changing the default.
+   Ship the same script in the vanilla and Scheduler archives.
 3. Run the [bundle check](../standard/scripts/src/check-calendar-bundles.ts) after
-   the build. Check the calendar data in globals and bundled ESM consumer fixtures,
-   exercise script registration and enforce compressed size budgets. A size delta
-   alone can miss an unwanted calendar or a missing implementation.
+   the build. Verify calendar data in globals and bundled ESM consumers, exercise
+   registration, and enforce compressed size budgets. Check every named import.
 
 ### Option identity and compatibility
 
@@ -107,7 +100,7 @@ multiple Temporal factories come from one module.
   [Option comparison](../standard/packages/preact/src/util/object.ts) can treat two empty
   plain objects as equal. A shared symbol also works across separately built scripts,
   where a module-local WeakMap or constructor check would fail. Keep methods out of the
-  public type. Remove the factory registry and migrate fixtures to direct values.
+  public type. Keep the ID registry local to the loaded calendar library.
 - Use [calendar-only refiners](../standard/packages/preact/src/options/options.ts).
   Allow resetting to `undefined`. Reject null, unknown strings and objects without a
   compatible implementation with a message showing how to import a system.
@@ -162,7 +155,7 @@ computed by the implementation under test.
 Keep the existing 21 calendar-system cases. Check standalone date and range formatting
 in fa and th against Intl defaults, then omitted versus explicit Gregorian and ISO on
 the instance.
-Smoke-check all four imports, including Islamic Civil, through packaging checks. Avoid
+Smoke-check all 14 imports, through packaging checks. Avoid
 a view × system matrix, duplicate toolbar tests and extra interaction permutations.
 Add a browser case only for a distinct uncovered path or reproduced defect.
 
@@ -170,8 +163,8 @@ Add a browser case only for a distinct uncovered path or reproduced defect.
 
 1. Run the isolation prototype above. Check Temporal
    function imports against the minimum declared peer (1.0.7) and installed 1.0.9.
-   Verify generated declarations and package exports from built artifacts. Load two
-   global scripts together, including a hyphenated ID, and switch between both values.
+   Verify generated declarations and package exports from built artifacts. Load the optional
+   script after core and switch between two registered IDs, including a hyphenated ID.
 2. Add targeted rendering fixtures, fix demonstrated defects at their shared source, then
    rerun affected existing Gregorian navigation, formatting, week and Scheduler tests.
    Use current builds for both renderers and the repository's browser models.

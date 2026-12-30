@@ -42,7 +42,7 @@ for (const file of fs.globSync('**/*.d.ts', { cwd: ANGULAR_DIST })) {
 }
 
 // 1. Discover default exports with one subdirectory per entry.
-const groups = ['locales', 'calendar-systems']
+const groups = ['locales']
 const defaultModules = groups.flatMap((group) => {
   const files = fs.globSync(`${group}/*/index.js`, { cwd: VANILLA_DIST })
   if (!files.length) {
@@ -78,7 +78,7 @@ const pluginUtilityModules = Object.entries(buildExports)
       './multimonth',
       './interaction',
       './locales-all',
-      './calendar-systems-all',
+      './calendar-systems',
       './protected-api',
       './protected-styles'
     ].includes(key)
@@ -88,8 +88,7 @@ const pluginUtilityModules = Object.entries(buildExports)
 for (const exportKey of pluginUtilityModules) {
   const modulePath = exportKey.slice(2) // 'daygrid', 'interaction', etc.
 
-  // Special case: protected-api has no default export
-  const content = modulePath === 'protected-api'
+  const content = modulePath === 'protected-api' || modulePath === 'calendar-systems'
     ? `export * from "fullcalendar/${modulePath}"\n`
     : `export * from "fullcalendar/${modulePath}"\nexport { default } from "fullcalendar/${modulePath}"\n`
 
