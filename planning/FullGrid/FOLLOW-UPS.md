@@ -1,0 +1,40 @@
+# FullGrid follow-ups
+
+[Review brief](./README.md) · [Walkthrough](./CONTEXT.md) · [Decision record](./decisions.html#review)
+
+The launch design is settled. These are remaining activities and deliberate deferrals. An unchecked release item means verification or communication is still due. Later topics are outside the current implementation plan.
+
+## Before release
+
+### Product decisions and communication
+
+- [ ] **P3 · Revisit printed Timeline rules shortly before launch.** The implementation omits the rules. Decide whether to accept that tradeoff for release. Restoration would need a theme-compatible solution that survives page breaks. Keep background events and business hours either way.
+- [ ] **P3 and P5 · Record the two visual differences** in the appropriate changelogs and print documentation. Suggested copy follows. Use the first item if the omission ships.
+  - Printed Resource Timeline views no longer show vertical lines between time slots below the header. These lines still appear on screen.
+  - Printed TimeGrid and Resource TimeGrid views in grid mode retain hour marks on the time axis. Horizontal hour lines no longer extend across the days. Screen views are unchanged.
+- [ ] **P2 and P5 · Explain pagination.** Group labels may appear only on the first page of a group. Document that Firefox defaults to stacked TimeGrid events. Forcing `eventPrintLayout: 'grid'` can hide bookings that begin on later pages. Advise developers choosing that override to verify a one-page layout with their intended print settings. There is no page-count detection or automatic retry.
+- [ ] **C2, H3 and F1 · Review theme migration notes.** Previously suppressed inner margins can now affect spacing, especially group lanes and content above or below bookings. This change is accepted for this refactor. Verify native expander button styling and selectors targeting the old cell wrapper. If fork owners need edits, name the affected themes, hooks and replacements in the forked-theme changelog guidance. The five prebuilt themes inspected earlier had no suppressed margins on the affected hooks.
+- [ ] **F2 and F3 · Describe actual keyboard support.** Explain that native Tab reaches mounted controls and that virtualization can leave actions outside the tab order until scrolled into view. Avoid announcing a general roving tabindex API or promising the exact prototype key bindings.
+- [ ] **B2 · Review the shipping numbers.** Record separate DayGrid and TimeGrid deltas against the chosen upstream base, the skeleton CSS change and the import combinations measured. If either exceeds +20,000 gzip bytes, review the tradeoff before rollout. The earlier deletion experiment did not satisfy the gate.
+
+### Verification that needs a person
+
+- [ ] **F1–F3 and H3 · Keyboard and screen readers.** With roving off, check ordinary Tab order, announced expansion state, activation exactly once, recovery after collapse, and access to mounted events and more-links before and after manual scrolling. Check visible focus with sticky headers, oversized lanes, merged cells, forced colors and each prebuilt theme. Record browser, assistive technology and observations. Browser automation alone cannot establish announcement quality.
+- [ ] **P1–P5 and B1 · Actual print workflows.** Compare browser Print and `window.print()` with and without Adaptive, including Scheduler global. Include Safari’s print dialog, Firefox’s default and override, and Chromium. Inspect a long group, a 100-level room, a cropped timeline, mixed column widths, all-day content and page-two alignment. Verify that printing from a measured view restores the previous scroll position and focus. For an unusually early print, only check that no JavaScript error occurs. Visual accuracy can wait for screen geometry.
+- [ ] **M1, C1 and A1 · Real scrolling and resizing.** Check touch and trackpad movement, classic and overlay scrollbars, resizing in RTL, synchronized panes and visible focus on mounted controls. Look at the first visible frame as well as the final layout. Record the frequency and size of corrective shifts without assuming a one-pass guarantee.
+
+## After the refactor
+
+| Topic | Revisit when | Scope held back |
+| --- | --- | --- |
+| F3 · Keyboard navigation across virtual windows | Before releasing managed navigation | Decide how to reach unmounted rows, bookings and more-links in both directions, including focus recovery when scrolling. Evaluate navigation cost without assuming the reference branch’s `reportItems` API. |
+| F2, F3 · Public keyboard policy | Nested and ordinary views have reliable keyboard and assistive-technology results | Per-view option name and defaults, explicit overrides for nested rows, general navigation inside cells, focus ownership for editors and `info.isFocused`. Keep `eventInteractive` independent. |
+| A1 · Timeline width options | Next breaking release | The [existing v8 ticket](/Users/adam/Code/fullcalendar-architecture/planning/features/timeline-slot-width.md) covers clamping natural widths with `slotMinWidth` and `slotMaxWidth`, a fixed `slotWidth`, and unused space after a cap. Preserve v7 behavior now. |
+| M1 · Reactive state | FullCalendar undertakes its broader state migration | Consider computed signals. Keep the calculation pure and compatible with React and Preact memoization today. |
+| B3 · Svelte and standalone distribution | Work on another host resumes or a second product needs an independent install | Svelte parity, public package boundaries, standalone styling, versioning and external support. No separate publication for this release. |
+| H1 and H2 · Richer hierarchy inputs | A concrete view or measured data workload requires it | Mixed group layouts per level, streaming or sparse rows, remote data adapters, incremental indexing and extreme dimensions. Callers can update the hierarchy they own. Keep rolling estimates internal. |
+| A2 and P4 · More general rendering options | A real view needs them | A second vertical time axis, general-purpose nonuniform time slots, and a print flag on ordinary cells or headers. Independent header levels and `lane.print` cover the agreed cases. |
+
+## Retired approaches
+
+Do not schedule the old `bare` switch, `mergeBy`, two parallel print renderers, image-generated slot borders, the `-5%` overshoot or a separate lightweight DayGrid implementation as future work. Keep older experiments as evidence. Reconsider a choice if a concrete requirement or regression invalidates the agreed design.
