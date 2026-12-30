@@ -36,7 +36,7 @@ Add this very simple set of reset classes to the top of the file along with the 
   }
 
   /*
-  NOTE: apply this to buttonClass and popoverCloseClass
+  NOTE: apply this to buttonClass, popoverCloseClass and resourceExpanderClass
   */
   .button-reset {
     appearance: button;
@@ -60,7 +60,7 @@ Do this to the file:
 
   set `scopeClass` to `root-reset` so it applies to the calendar root, popovers and floating drag copies
 
-  add button-reset to the end of the first string literal declarations for `buttonClass` and `popoverCloseClass`
+  add button-reset to the end of the first string literal declarations for `buttonClass`, `popoverCloseClass` and `resourceExpanderClass`
 
 There's a block near the top of the file with the selector `*,:before,:after,::backdrop`
 

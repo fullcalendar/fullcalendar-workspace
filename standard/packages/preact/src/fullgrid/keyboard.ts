@@ -40,8 +40,11 @@ export function useGridKeyboard(managed: boolean) {
       if (root.current.contains(active.current)) {
         select(active.current)
         const previous = focusedItem.current
-        if (previous && !previous.isConnected && previous.ownerDocument.activeElement === previous.ownerDocument.body) {
-          active.current.focus({ preventScroll: true })
+        if (previous && !previous.isConnected) {
+          focusedItem.current = null
+          if (previous.ownerDocument.activeElement === previous.ownerDocument.body) {
+            active.current.focus({ preventScroll: true })
+          }
         }
       } else {
         const first = cells(root.current)
@@ -59,6 +62,12 @@ export function useGridKeyboard(managed: boolean) {
     if (cell) {
       focusedItem.current = ev.target === cell ? null : ev.target as HTMLElement
       select(cell)
+    }
+  }
+
+  function onBlurCapture(ev: FocusEvent) {
+    if (ev.relatedTarget && !root.current?.contains(ev.relatedTarget as Node)) {
+      focusedItem.current = null
     }
   }
 
@@ -101,5 +110,5 @@ export function useGridKeyboard(managed: boolean) {
     }
   }
 
-  return { root, attrs: managed ? { onFocusCapture, onKeyDown } : {} }
+  return { root, attrs: managed ? { onFocusCapture, onBlurCapture, onKeyDown } : {} }
 }

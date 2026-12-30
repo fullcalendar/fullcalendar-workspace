@@ -3,6 +3,8 @@ import classNames from 'fullcalendar/protected-styles'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryPart, queryParts } from '@fullcalendar-tests/standard/src/lib/models/events'
 import { waitForSettle } from '@fullcalendar-tests/standard/src/lib/settle'
+import { wheelScroll } from '@fullcalendar-tests/standard/src/lib/user-scroll'
+import { getHorizontalScroller } from '../lib/models/timeline-layout'
 import { createHeldFetch } from '../lib/fetching'
 
 /*
@@ -97,5 +99,54 @@ describe('timeGrid sizing with horizontal scrolling', () => {
 
       expect(calendar.el.querySelector(`.${classNames.footerScrollbarSticky}`) !== null).toBe(isSticky)
     })
+  })
+})
+
+describe.each(['ltr', 'rtl'] as const)('adding panes while horizontally scrolled in %s', (direction) => {
+  const delta = direction === 'rtl' ? -300 : 300
+
+  it.each(['dayGridMonth', 'timeGridWeek'])('aligns the new header in %s', async (initialView) => {
+    const calendar = initCalendar({
+      initialView, direction, dayMinWidth: 300, dayHeaders: false, allDaySlot: false, height: 500,
+    })
+    await waitForSettle()
+    const body = getHorizontalScroller(queryPart(calendar.el, initialView === 'dayGridMonth' ? 'dayCell' : 'dayLane')!)
+    await wheelScroll(body, 0, delta)
+    const x = body.scrollLeft
+    expect(Math.abs(x)).toBeGreaterThan(0)
+    calendar.setOption('dayHeaders', true)
+    await waitForSettle()
+    const header = getHorizontalScroller(queryPart(calendar.el, 'dayHeader')!)
+    expect(header.scrollLeft).toBe(x)
+    if (initialView === 'timeGridWeek') {
+      calendar.setOption('allDaySlot', true)
+      await waitForSettle()
+      const allDay = getHorizontalScroller(queryPart(calendar.el, 'dayCell')!)
+      expect(allDay.scrollLeft).toBe(x)
+      await wheelScroll(allDay, 0, delta)
+      expect(body.scrollLeft).not.toBe(x)
+      expect(header.scrollLeft).toBe(allDay.scrollLeft)
+      expect(body.scrollLeft).toBe(allDay.scrollLeft)
+    }
+  })
+
+  it.each(['dayGridMonth', 'timelineWeek'])('aligns a sticky rail added to %s', async (initialView) => {
+    const calendar = initCalendar({
+      initialView, direction, dayMinWidth: 300, slotMinWidth: 150, height: 500, footerScrollbarSticky: true,
+    })
+    await waitForSettle()
+    const body = getHorizontalScroller(queryPart(calendar.el, initialView === 'dayGridMonth' ? 'dayCell' : 'slotLane')!)
+    await wheelScroll(body, 0, delta)
+    const x = body.scrollLeft
+    expect(Math.abs(x)).toBeGreaterThan(0)
+    calendar.setOption('height', 'auto')
+    await waitForSettle()
+    const rail = calendar.el.querySelector<HTMLElement>(`.${classNames.footerScrollbarSticky} > div`)!
+    expect(rail.scrollLeft).toBe(x)
+    if (rail.offsetHeight) {
+      await wheelScroll(rail, 0, delta)
+      expect(body.scrollLeft).not.toBe(x)
+      expect(rail.scrollLeft).toBe(body.scrollLeft)
+    }
   })
 })

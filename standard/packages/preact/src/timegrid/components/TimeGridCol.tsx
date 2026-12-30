@@ -113,6 +113,8 @@ export const TimeGridCol = memo(function TimeGridCol(props: TimeGridColProps) {
         aria-disabled
         className={joinClassNames(
           generateClassName(options.dayLaneClass, renderProps),
+          classNames.noPadding,
+          classNames.noMargin,
           baseClassName,
         )}
         style={baseStyle}

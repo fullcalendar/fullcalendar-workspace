@@ -62,3 +62,9 @@ The review reproduced lane offsets up to 48px after a tier count change. Index h
 Observe the content box of fixed-height lanes with the shared observer. A late stylesheet can change a separator without changing the border box. Keep the outer ref available even to consumers that forward it and treat an explicit div like the default. Delete stale placement samples on detach without scheduling another parent layout for the disappearing item. The reviewer saw an additional layout pass on some jumps even after dropping null invalidations. Track this separately from hook counts.
 
 Targeted checks passed 26 per runtime including changing 1→2→3→2→1 tiers, emptying a packed range, late CSS, virtualization, keyboard and pannable restoration. The nine standard print checks also passed in each runtime.
+
+### Opus review of step 5
+
+Use the same outer lane restriction for enabled and disabled days. Move application spacing to dayLaneInnerClass. The alternative of permitting margins on the outer lane can move column edges. Fix late panes in the shared syncer, including the pre-existing case where turning on headers or the sticky rail jumps to a different date. Use only the synced axis of a surviving pane. Apply the gutter threshold before asking for filler classes. Step 4 recheck agreed on the hierarchy and theme fixes. Clear stale managed focus references and let an application-supplied focus class control the outline.
+
+Real wheel tests in LTR and RTL, classic and overlay configurations passed 28 per runtime. The standard run passed 22 per runtime including single and multiple columns in MultiMonth, filler counts, lane alignment and exactly one scroll end. The first version of the alignment assertion missed disabled headers because they skip the public class hook. It now measures all siblings.

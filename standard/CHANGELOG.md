@@ -46,6 +46,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Views
 
+- FIX: When you show day headers, the all-day row or a sticky scrollbar after scrolling horizontally, the new section now starts at the visible dates.
+- CHANGE: In TimeGrid and Resource TimeGrid, move padding and margins from `dayLaneClass` to `dayLaneInnerClass`. Outer lanes now ignore both to keep dates aligned, including disabled dates.
 - FEATURE: `slotPrecision` in TimeGrid, Timeline and Resource Timeline controls how events and the now indicator fit into slots. Choose `'slot'` to fill each touched slot, `'day'` for individual days on a larger date axis, or `'time'` for actual times. The default `'auto'` keeps the existing rounding rules. `nowIndicatorSnap` is deprecated. Explicit booleans still override indicator positioning in v7
 - CHANGE: Timeline groups consecutive visible days into multi-day slots. With weekends hidden, Friday and Monday can share a two-day slot. In v7, multiples of seven days still count calendar days. Use `{ weeks: 1 }` to align weeks to `firstDay`, with `slotPrecision: 'day'` for daily bars (#6925)
 - FIX: Timeline header and body slots agree across hidden dates. Changing `snapDuration` changes interaction steps without moving bars. Dates near the end of a month use its actual length
@@ -153,9 +155,10 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 
 - FIX: Resource Timeline keeps group and resource expansion independent when a resource ID looks like a group path. Missing group values and explicit nulls remain distinct.
 - CHANGE: Resource Timeline uses table semantics even for nested rows. Tab to a resource or group disclosure button and press Enter or Space to expand or collapse it. The button takes its name from the resource title or group value. Interactive bookings and more-links stay in the native Tab order as rows scroll into view.
-  - **Forked themes** — In plain-CSS forks of Classic, Breezy, Forma, Monarch, Pulse, Bootstrap 5 and MUI, prepend `button-reset` to `resourceExpanderClass` to avoid browser padding, borders and backgrounds. Update selectors targeting a span to target the button. Tailwind Preflight already resets buttons. Keep `resourceExpanderContent` noninteractive. A nested button or link can intercept activation. See [Upgrading a Forked Theme](https://fullcalendar.io/docs/forking-themes#upgrading-a-forked-theme).
+  - **Forked themes** — In plain-CSS forks of Classic, Breezy, Forma, Monarch, Pulse, Bootstrap 5 and MUI, prepend `button-reset` to `resourceExpanderClass` to avoid browser padding, borders and backgrounds. Update selectors targeting a span to target the button. Tailwind Preflight already resets buttons. Custom CSS themes need an equivalent button reset. Keep `resourceExpanderContent` noninteractive. A nested button or link can intercept activation. See [Upgrading a Forked Theme](https://fullcalendar.io/docs/forking-themes#upgrading-a-forked-theme).
 
 - FIX: Resource Timeline sizes each row to fit both the resource label and its bookings, even when the two panes have different bottom border widths.
+- FIX: Resource Timeline keeps labels and bookings aligned when you change the number of slot header rows. Rows can shrink again when the visible time range becomes empty.
 - CHANGE: Margins on Resource Timeline group lane content and on content above or below bookings now contribute to row height. If you added padding to compensate for ignored margins, remove the extra spacing.
 
 - FIX: Resource IDs such as `constructor`, `toString`, `valueOf` and `__proto__` work in lookups, rendering and expansion. Previously resources could disappear without a warning

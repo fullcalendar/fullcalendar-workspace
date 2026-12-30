@@ -21,12 +21,16 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
   handleChildren(scrollers: Scroller[]): void {
     scrollers = scrollers.filter(Boolean)
     if (!isArraysEqual(this.scrollers, scrollers)) {
+      const previous = this.scrollers
       const master = this.masterScroller
+      const source = master && scrollers.includes(master)
+        ? master
+        : scrollers.find(scroller => previous.includes(scroller))
       if (master && !scrollers.includes(master)) {
         // The removed element can already be detached. Read the synced
         // position from a surviving pane during the end notification.
-        if (scrollers.length) {
-          this.scrollers = scrollers
+        if (source) {
+          this.scrollers = scrollers.filter(scroller => previous.includes(scroller))
         }
         master.endScroll()
       }
@@ -36,6 +40,9 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
       }
 
       for (const scroller of scrollers) {
+        if (source && !previous.includes(scroller)) {
+          scroller.scrollTo(this.isHorizontal ? { x: source.x } : { y: source.y })
+        }
         this.destroyFuncs.push(this.bindScroller(scroller))
         this.scrollers.push(scroller)
       }

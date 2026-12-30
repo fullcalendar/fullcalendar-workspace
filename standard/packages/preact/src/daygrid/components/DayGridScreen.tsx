@@ -26,7 +26,8 @@ export const DayGridScreen = memo(function DayGridScreen(props: DayGridScreenPro
   const pannable = Boolean(options.dayMinWidth)
   const Sections = pannable ? getHorizontalGrid(pluginHooks) : VerticalGrid
   const sticky = getTableHeaderSticky(options)
-  const gutter = totalWidth != null && clientWidth != null ? totalWidth - clientWidth : undefined
+  const measuredGutter = totalWidth != null && clientWidth != null ? totalWidth - clientWidth : undefined
+  const gutter = !pannable && measuredGutter < 3 ? 0 : measuredGutter
   const showHeader = Boolean(options.dayHeaders)
 
   return (
@@ -49,7 +50,7 @@ export const DayGridScreen = memo(function DayGridScreen(props: DayGridScreenPro
           cellIsMicro={cellIsMicro}
         />
       ) : undefined}
-      endGutter={!pannable && gutter < 3 ? 0 : gutter}
+      endGutter={gutter}
       fillerClass={showHeader && gutter > 0 && generateClassName(options.fillerClass, { inTableHeader: true })}
       dividerClass={showHeader && generateClassName(options.dayHeaderDividerClass, {
         isSticky: sticky,

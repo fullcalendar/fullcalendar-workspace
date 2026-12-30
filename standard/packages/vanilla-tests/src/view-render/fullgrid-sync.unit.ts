@@ -7,7 +7,11 @@ function pane() {
   const emitter: Scroller['listener']['emitter'] = new Emitter()
   return {
     x: 120,
-    scrollTo() {},
+    scrollTo({ x }: { x?: number }) {
+      if (x != null) {
+        this.x = x
+      }
+    },
     listener: { emitter },
     endScroll() {
       emitter.trigger('scrollEnd', true)
@@ -30,7 +34,10 @@ it.each([true, false])('pairs start and end during a change of panes, master ret
   if (!retain) {
     body.x = 0
   }
-  syncer.handleChildren(retain ? [mirror, body] : [mirror])
+  const newPane = pane()
+  newPane.x = 0
+  syncer.handleChildren(retain ? [newPane, mirror, body] : [newPane, mirror])
+  expect(newPane.x).toBe(120)
   expect(calls).toEqual(retain ? ['start'] : ['start', 'end'])
   body.endScroll()
   expect(calls).toEqual(['start', 'end'])
