@@ -1,10 +1,10 @@
-import { CalendarSystem, createCalendarSystem } from './calendar-system'
+import { CalendarSystem, CalendarSystemInput, resolveCalendarSystem } from './calendar-system'
 import type { CmdDateFormatterFunc } from './formatting-interface'
 import type { Locale } from './locale'
 
 export interface DateFormattingSettings {
   timeZone: string
-  calendarSystem: string
+  calendarSystem?: CalendarSystemInput
   locale: Locale
   weekTextLong?: string
   weekTextShort?: string
@@ -19,6 +19,7 @@ command formatter a plugin may provide. Separate from DateEnv's week rules, so a
 export class DateFormatting {
   timeZone: string
   calendarSystem: CalendarSystem
+  formatCalendarId?: string
   locale: Locale
   weekTextLong: string
   weekTextShort: string
@@ -32,7 +33,10 @@ export class DateFormatting {
 
   constructor(settings: DateFormattingSettings) {
     this.timeZone = settings.timeZone
-    this.calendarSystem = createCalendarSystem(settings.calendarSystem)
+    this.calendarSystem = resolveCalendarSystem(settings.calendarSystem)
+    if (settings.calendarSystem !== undefined) {
+      this.formatCalendarId = this.calendarSystem.id
+    }
     this.locale = settings.locale
     this.weekTextLong = settings.weekTextLong
     this.weekTextShort = settings.weekTextShort ?? settings.weekTextLong

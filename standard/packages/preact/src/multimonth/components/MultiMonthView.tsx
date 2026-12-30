@@ -128,7 +128,7 @@ function MultiMonthViewBody(props: ViewProps) {
         ref={scrollerRef}
       >
         <div
-          role='list'
+          role="list"
           ref={tilesElRef}
           aria-labelledby={props.labelId}
           aria-label={props.labelStr}
@@ -172,7 +172,8 @@ function buildMonthFormat(
   dateEnv: DateEnv,
 ): DateFormatter {
   return formatOverride ||
-    ((dateEnv.getYear(monthDateProfiles[0].currentRange.start) !==
+    ((monthDateProfiles.length > 1 &&
+      dateEnv.getYear(monthDateProfiles[0].currentRange.start) !==
       dateEnv.getYear(monthDateProfiles[monthDateProfiles.length - 1].currentRange.start))
       ? YEAR_MONTH_FORMATTER
       : YEAR_FORMATTER)

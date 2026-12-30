@@ -1,3 +1,4 @@
+import { hebrew } from 'fullcalendar/calendar-systems'
 import { describe, expect, it, vi } from 'vitest'
 import { pointer } from '@fullcalendar-tests/standard/src/lib/pointer'
 import { TimelineModel } from '../lib/models/timeline'
@@ -272,4 +273,18 @@ it.each([true, false])('inverts mixed overnight groups in one scale, all-day fir
   expect(fills).toHaveLength(1)
   const start = getSlotEdgeX(calendar.el, 1)
   expectElAtX(fills[0], false, start, (start + getSlotEdgeX(calendar.el, 2)) / 2, 3)
+})
+
+it('allocates Adar II one thirteenth of a Hebrew leap-year slot', async () => {
+  const calendar = initCalendar({
+    initialView: 'resourceTimeline', initialDate: '2024-03-25', calendarSystem: hebrew,
+    duration: { years: 1 }, slotDuration: { years: 1 }, slotPrecision: 'day',
+    resources: [{ id: 'a' }],
+    events: [{ resourceId: 'a', start: '2024-03-11', end: '2024-04-09' }],
+  })
+  await waitForSettle()
+  expect(queryParts(calendar.el, 'slotHeader')[0].textContent).toContain('5784')
+  const left = getSlotEdgeX(calendar.el, 0)
+  const month = (getSlotEdgeX(calendar.el, 1) - left) / 13
+  expectElAtX(getEventEls(calendar.el)[0], false, left + 6 * month, left + 7 * month, 3)
 })

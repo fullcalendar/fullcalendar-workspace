@@ -1,4 +1,5 @@
 import { BaseOptions, BaseOptionsRefined, RawOptionsFromRefiners, RefinedOptionsFromRefiners } from '@fullcalendar/core/protected-api'
+import type { CalendarSystemInput } from '../datelib/calendar-system'
 import { DateProfileGeneratorClass, RenderRangeBuilder } from '../date-profile/DateProfileGenerator'
 import { CalendarApi } from '../api/CalendarApi'
 import { CalendarController } from '../calendar/CalendarController'
@@ -2433,6 +2434,9 @@ export interface CalendarListenersRefined extends RefinedOptionsFromRefiners<Cal
 // ---------------------------------------------
 
 export const CALENDAR_ONLY_OPTION_REFINERS = { // does not include base nor calendar listeners
+
+  /** Calendar for month and year arithmetic and native date labels. */
+  calendarSystem: identity as Identity<CalendarSystemInput>,
 
   /**
    * Class names for the calendar's root element. A string, or a function that receives

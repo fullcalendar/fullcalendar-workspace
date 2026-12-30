@@ -1,4 +1,5 @@
 
+export type { CalendarSystem } from '@fullcalendar/core/protected-api'
 export { CalendarApi } from './api/CalendarApi'
 export { CalendarController } from './calendar/CalendarController'
 export { ViewApi } from './api/ViewApi'

@@ -76,21 +76,53 @@ export async function buildGlobalOptions(
   pkgBundleStruct: PkgBundleStruct,
   isDev: boolean,
   sourcemaps: boolean,
-): Promise<RollupOptions> {
-  return {
-    input: buildGlobalInput(pkgBundleStruct),
+): Promise<RollupOptions[]> {
+  if (!pkgBundleStruct.globalConfig) {
+    return []
+  }
+  const { shared, isolated } = buildGlobalInput(pkgBundleStruct)
+  const output = await buildGlobalOutputOptions(pkgBundleStruct, sourcemaps)
+  const options: RollupOptions[] = [{
+    input: shared,
     plugins: await buildGlobalPlugins(
       pkgBundleStruct,
       isDev,
       sourcemaps,
     ),
-    output: await buildGlobalOutputOptions(pkgBundleStruct, sourcemaps),
+    output,
     onwarn(warning) {
       if (warning.code !== 'CIRCULAR_DEPENDENCY') {
         console.error(`${pkgBundleStruct.pkgDir}(iife): ${warning}`)
       }
     },
+  }]
+
+  // Keep the optional Temporal calendar implementations out of the main script.
+  for (const [name, path] of Object.entries(isolated)) {
+    options.push({
+      input: { [name]: path },
+      plugins: calendarPlugins(pkgBundleStruct),
+      output: { ...output, format: 'iife' },
+    })
   }
+  return options
+}
+
+function calendarPlugins(pkgBundleStruct: PkgBundleStruct): Plugin[] {
+  return [
+    generatedContentPlugin(entryStructsToContentMap(pkgBundleStruct.entryStructMap)),
+    {
+      name: 'temporal-module-order',
+      // Rollup 2 must visit Temporal modules in order or it treats reads of imported
+      // constants as possible errors and retains every calendar. Remove on Rollup 3+.
+      moduleParsed(info) {
+        if (/[\\/]node_modules[\\/]temporal-(polyfill|utils)[\\/]/.test(info.id)) {
+          info.moduleSideEffects = true
+        }
+      },
+    },
+    nodeResolvePlugin(),
+  ]
 }
 
 export function buildDtsOptions(pkgBundleStruct: PkgBundleStruct, isDev: boolean): RollupOptions | undefined {
@@ -133,9 +165,10 @@ function buildModuleInput(pkgBundleStruct: PkgBundleStruct): InputMap {
   return inputMap
 }
 
-function buildGlobalInput(pkgBundleStruct: PkgBundleStruct): InputMap {
+function buildGlobalInput(pkgBundleStruct: PkgBundleStruct) {
   const { entryConfigMap, entryStructMap } = pkgBundleStruct
-  const inputMap: InputMap = {}
+  const shared: InputMap = {}
+  const isolated: InputMap = {}
 
   for (let entryAlias in entryStructMap) {
     const entryStruct = entryStructMap[entryAlias]
@@ -144,11 +177,12 @@ function buildGlobalInput(pkgBundleStruct: PkgBundleStruct): InputMap {
     if (entryConfig.format === 'global') {
       const distAlias = buildEntryDistAlias(entryAlias, entryStruct.entryGlob, entryConfig)
 
-      inputMap[distAlias] = entryStruct.entrySrcPath
+      const inputs = entryConfig.isolated ? isolated : shared
+      inputs[distAlias] = entryStruct.entrySrcPath
     }
   }
 
-  return inputMap
+  return { shared, isolated }
 }
 
 function buildDtsInput(pkgBundleStruct: PkgBundleStruct): InputMap {

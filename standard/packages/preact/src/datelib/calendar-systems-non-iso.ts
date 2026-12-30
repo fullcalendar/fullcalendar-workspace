@@ -1,29 +1,14 @@
+import type { CalendarSystem as CalendarSystemHandle } from '@fullcalendar/core/protected-api'
 import * as PlainDateFns from 'temporal-polyfill/fns/PlainDate'
 import * as CalendarFns from 'temporal-polyfill/fns/Calendar'
-import { CalendarSystem } from './calendar-system'
+import { CalendarSystem, systemKey } from './calendar-system'
 import { PlainMs, addMs, arrayToMarker, markerToArray, timeAsMs } from './marker'
 
-/*
-Calendars other than the Gregorian, by Temporal. Nothing in the bundles imports this module, so a
-Gregorian calendar costs nothing for it, and each calendar's data comes only with its factory (a
-later calendar plugin can move this module out whole). Register one to use it:
-  registerCalendarSystem('hebrew', createHebrewCalendarSystem)
-*/
-
-export function createHebrewCalendarSystem(): CalendarSystem {
-  return new TemporalCalendarSystem('hebrew', CalendarFns.getHebrew())
-}
-
-export function createIslamicUmmAlQuraCalendarSystem(): CalendarSystem {
-  return new TemporalCalendarSystem('islamic-umalqura', CalendarFns.getIslamicUmmAlQura())
-}
-
-export function createIslamicCivilCalendarSystem(): CalendarSystem {
-  return new TemporalCalendarSystem('islamic-civil', CalendarFns.getIslamicCivil())
-}
-
-export function createPersianCalendarSystem(): CalendarSystem {
-  return new TemporalCalendarSystem('persian', CalendarFns.getPersian())
+export function createCalendarSystem(id: string, getCalendar: () => CalendarFns.Record): CalendarSystemHandle {
+  return Object.freeze({
+    id,
+    [systemKey]: new TemporalCalendarSystem(id, getCalendar()),
+  }) as unknown as CalendarSystemHandle
 }
 
 class TemporalCalendarSystem implements CalendarSystem {

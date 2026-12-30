@@ -2,12 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { DateEnv } from '../../../preact/src/datelib/env'
 import { buildWeekRules } from '../../../preact/src/datelib/week-rules'
 import { DateFormatting } from '../../../preact/src/datelib/date-formatting'
-import { registerCalendarSystem } from '../../../preact/src/datelib/calendar-system'
-import {
-  createHebrewCalendarSystem,
-  createIslamicUmmAlQuraCalendarSystem,
-  createPersianCalendarSystem,
-} from '../../../preact/src/datelib/calendar-systems-non-iso'
+import type { CalendarSystem } from 'fullcalendar'
+import * as systems from '../../../preact/src/calendar-systems'
 import { shouldDisplayMonthStart } from '../../../preact/src/daygrid/month-start'
 import { createDuration } from '../../../preact/src/datelib/duration'
 import { createFormatter } from '../../../preact/src/datelib/formatting'
@@ -15,14 +11,7 @@ import { joinDateTimeFormatParts } from '../../../preact/src/datelib/formatting-
 import type { PlainMs } from '../../../preact/src/datelib/marker'
 import type { Locale } from '../../../preact/src/datelib/locale'
 
-/*
-Date math in calendars other than the Gregorian. Not yet a public option: these build a DateEnv with
-the calendar directly. The expected dates agree with Intl's (ICU's) calendars.
-*/
-
-registerCalendarSystem('hebrew', createHebrewCalendarSystem)
-registerCalendarSystem('islamic-umalqura', createIslamicUmmAlQuraCalendarSystem)
-registerCalendarSystem('persian', createPersianCalendarSystem)
+const { hebrew, islamicCivil, islamicUmmAlQura, persian } = systems
 
 const enLocale: Locale = {
   codeArg: 'en',
@@ -32,7 +21,7 @@ const enLocale: Locale = {
   options: {},
 }
 
-function createEnv(calendarSystem: string): DateEnv {
+function createEnv(calendarSystem: CalendarSystem): DateEnv {
   return new DateEnv(
     new DateFormatting({ timeZone: 'UTC', calendarSystem, locale: enLocale }),
     buildWeekRules(enLocale.week),
@@ -46,8 +35,30 @@ function toIsoDay(env: DateEnv, marker: PlainMs): string {
 const ONE_MONTH = createDuration({ months: 1 })
 const ONE_YEAR = createDuration({ years: 1 })
 
+it('uses the calendar identified by each exported handle', () => {
+  for (const system of Object.values(systems)) {
+    const env = createEnv(system)
+    const date = env.createMarker('2024-03-25')
+    const formatter = new Intl.DateTimeFormat('en', { calendar: system.id, timeZone: 'UTC', day: 'numeric' })
+    expect(formatter.resolvedOptions().calendar).toBe(system.id)
+    expect(env.getDay(date), system.id).toBe(Number(formatter.format(date)))
+  }
+})
+
+it.each([null, 'hebrew', { id: 'hebrew' }])('rejects an invalid calendar system %j', (input) => {
+  expect(() => createEnv(input as unknown as CalendarSystem)).toThrow('Invalid calendarSystem')
+})
+
+it('distinguishes the two Islamic systems at the start of 1446', () => {
+  const civil = createEnv(islamicCivil)
+  const saudi = createEnv(islamicUmmAlQura)
+  const date = civil.createMarker('2024-07-10')
+  expect(toIsoDay(civil, civil.startOfYear(date))).toBe('2024-07-08')
+  expect(toIsoDay(saudi, saudi.startOfYear(date))).toBe('2024-07-07')
+})
+
 describe('Hebrew calendar', () => {
-  const env = createEnv('hebrew')
+  const env = createEnv(hebrew)
   const shevat1 = env.createMarker('2024-01-11') // 1 Shevat 5784, a leap year
   const adarII1 = env.createMarker('2024-03-11') // 1 Adar II 5784
   const nisan1 = env.createMarker('2024-04-09') // 1 Nisan 5784
@@ -124,7 +135,7 @@ describe('Hebrew calendar', () => {
 })
 
 describe('Islamic (Umm al-Qura) calendar', () => {
-  const env = createEnv('islamic-umalqura')
+  const env = createEnv(islamicUmmAlQura)
 
   it('starts a month on its first day', () => {
     expect(toIsoDay(env, env.startOfMonth(env.createMarker('2024-03-20')))).toBe('2024-03-11') // 1 Ramadan 1445
@@ -149,7 +160,7 @@ describe('Islamic (Umm al-Qura) calendar', () => {
 })
 
 describe('Persian calendar', () => {
-  const env = createEnv('persian')
+  const env = createEnv(persian)
 
   it('starts a month on its first day', () => {
     expect(toIsoDay(env, env.startOfMonth(env.createMarker('2024-03-25')))).toBe('2024-03-20') // 1 Farvardin 1403

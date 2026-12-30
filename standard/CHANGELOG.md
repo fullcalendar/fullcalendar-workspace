@@ -1,6 +1,30 @@
 
 ## unreleased
 
+### Calendar Systems
+
+- NEW: `calendarSystem` sets month and year boundaries, navigation and native date labels across FullCalendar and Scheduler. Each connector exposes 14 optional calendar systems as named exports. For example, in React:
+
+  ```jsx
+  import { persian } from '@fullcalendar/react/calendar-systems'
+
+  <FullCalendar calendarSystem={persian} />
+  ```
+
+  Pass the imported object directly. Its readonly `id` holds the canonical calendar identifier, for example `islamicUmmAlQura.id` is `'islamic-umalqura'`. ESM imports do not register IDs globally.
+
+  With script tags, load `calendar-systems/global.js` after the main bundle. It registers all 14 IDs automatically. Use `calendarSystem: 'persian'` or another registered ID. An unknown or unregistered ID throws an error.
+
+  The built-in values `'gregory'` and `'iso8601'` need no imports. Salesforce LWC ships only these built-ins. ISO labels are localized and may put the year first (for example, “2024 March”).
+
+  Omitting the option preserves Gregorian arithmetic and the locale's default date formatting. A native format's own `calendar` option still overrides the label. Moment and Luxon format strings continue to use their own calendar rules.
+
+  If the runtime's `Intl.DateTimeFormat` falls back to a different calendar, native formatting throws a `RangeError` to prevent labels from disagreeing with the selected system.
+
+  Calendar availability and labels depend on the browser. Firefox 146 rejects `islamic-umalqura` in native Temporal even when Intl can format it. Some browsers show generic era labels such as `ERA1` for Coptic and Ethiopic dates. Intl range formatting may also combine a Chinese or Dangi month and its leap month under one label.
+
+  Event dates, ISO inputs and week numbering are unchanged. Use `weekNumberCalculation: 'ISO'` independently for ISO week numbers.
+
 ### One Object per Event
 
 - CHANGE: Each event now has one `EventApi` object, and it always shows the event's current data. `getEventById`, `getEvents` and every callback give you the same object each time, like the DOM's `getElementById`. Before, you got a new object each time, with the data from that moment. `oldEvent`, an event while it's dragged or selected, and the moving event in `eventOverlap` are still such copies. Each occurrence of a recurring event has its own object, and `getEventById` gives one for the recurring event itself. `ResourceApi` and `EventSourceApi` objects work the same way

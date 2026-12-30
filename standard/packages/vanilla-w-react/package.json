@@ -84,6 +84,15 @@
         "format": "global",
         "generator": "./scripts/generate-locales-all-global.ts"
       },
+      "./calendar-systems": {
+        "format": "module",
+        "dist": "calendar-systems/index"
+      },
+      "./calendar-systems/global": {
+        "format": "global",
+        "generator": "../../scripts/src/pkg/calendar-systems.ts",
+        "isolated": true
+      },
       "./locales/*": {
         "format": "module",
         "generator": "./scripts/generate-locales.ts",

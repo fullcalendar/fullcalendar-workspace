@@ -50,6 +50,7 @@ export interface EntryConfig {
   generator?: string
   sideEffects?: boolean
   primary?: boolean // primary entry for its format; global entries also drive iifeSplit
+  isolated?: boolean // bundle this script separately from the main global
   secondaryProp?: string // for iifeSplit
 }
 

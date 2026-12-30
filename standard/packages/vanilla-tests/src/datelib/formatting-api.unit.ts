@@ -59,3 +59,11 @@ describe('formatDate with a calendar', () => {
   })
 })
 
+it.each(['fa', 'th'])('keeps the default Intl calendar for standalone %s formatting', (locale) => {
+  const options = { locale, timeZone: 'UTC', year: 'numeric' } as const
+  const formatter = new Intl.DateTimeFormat(locale, options)
+  const start = new Date('2024-03-11')
+  const end = new Date('2025-03-25')
+  expect(formatDate(start, options)).toBe(formatter.format(start))
+  expect(formatRange(start, end, options)).toBe(formatter.formatRange(start, end))
+})

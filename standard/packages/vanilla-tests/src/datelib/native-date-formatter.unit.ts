@@ -102,6 +102,16 @@ function makePrettyDateTimeFormatter() {
 // ---------------------------------------------------------------------------
 
 describe('NativeDateFormatter', () => {
+  it('rejects a silent Intl calendar fallback unless the format overrides the calendar', () => {
+    const context = makeContext('en-US')
+    // A well-formed but unsupported identifier makes Intl fall back to Gregorian.
+    context.formatting.formatCalendarId = 'unknown'
+    const fmt = new NativeDateFormatterNew({ year: 'numeric' })
+    expect(() => formatParts(fmt, MON_NOON, context)).toThrow(RangeError)
+
+    const override = new NativeDateFormatterNew({ calendar: 'gregory', year: 'numeric' })
+    expect(formatParts(override, MON_NOON, context)).toBe('2024')
+  })
 
   // ==========================================================================
   // sanitizeSettings (exercised via constructor + formatToParts)

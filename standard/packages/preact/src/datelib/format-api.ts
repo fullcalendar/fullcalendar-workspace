@@ -60,7 +60,6 @@ function buildDateEnv(settings: FormatRangeOptions & Record<string, any>) {
   let locale = buildLocale(settings.locale || 'en', organizeRawLocales([]).map) // TODO: don't hardcode 'en' everywhere
   let formatting = new DateFormatting({
     timeZone: settings.timeZone ?? BASE_OPTION_DEFAULTS.timeZone,
-    calendarSystem: settings.calendarSystem ?? 'gregory',
     locale,
     weekTextLong: settings.weekTextLong,
     weekTextShort: settings.weekTextShort,

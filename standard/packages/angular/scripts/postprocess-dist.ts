@@ -41,21 +41,23 @@ for (const file of fs.globSync('**/*.d.ts', { cwd: ANGULAR_DIST })) {
   }
 }
 
-// 1. Vanilla publishes each locale at locales/<code>/index.js.
-const localeModules = fs.globSync('locales/*/index.js', { cwd: VANILLA_DIST })
-  .map(file => `./locales/${path.basename(path.dirname(file))}`)
-
-if (!localeModules.length) {
-  throw new Error('No Vanilla locale modules found. Build fullcalendar before @fullcalendar/angular.')
-}
+// 1. Discover default exports with one subdirectory per entry.
+const groups = ['locales']
+const defaultModules = groups.flatMap((group) => {
+  const files = fs.globSync(`${group}/*/index.js`, { cwd: VANILLA_DIST })
+  if (!files.length) {
+    throw new Error(`No Vanilla ${group} found. Build fullcalendar before @fullcalendar/angular.`)
+  }
+  return files.map(file => `./${group}/${path.basename(path.dirname(file))}`)
+})
 
 // 2. Get the theme modules from buildConfig.exports.
 const themeModules = Object.entries(buildExports)
   .filter(([key, val]) => key.startsWith('./themes/') && val.format === 'module')
   .map(([key]) => key)
 
-// 3. Re-export each locale and theme with its matching declaration.
-for (const exportKey of [...localeModules, ...themeModules]) {
+// 3. Re-export each default export with its matching declaration.
+for (const exportKey of [...defaultModules, ...themeModules]) {
   const modulePath = exportKey.slice(2)
   const content = `export { default } from "fullcalendar/${modulePath}"\n`
   fs.mkdirSync(path.dirname(path.join(ANGULAR_DIST, modulePath)), { recursive: true })
@@ -63,7 +65,7 @@ for (const exportKey of [...localeModules, ...themeModules]) {
   fs.writeFileSync(path.join(ANGULAR_DIST, `${modulePath}.d.ts`), content)
 }
 
-console.log(`Generated ${localeModules.length} locale and ${themeModules.length} theme re-exports`)
+console.log(`Generated ${defaultModules.length} default and ${themeModules.length} theme re-exports`)
 
 // 4. Generate plugin/utility module re-exports (driven by buildConfig.exports)
 const pluginUtilityModules = Object.entries(buildExports)
@@ -76,6 +78,7 @@ const pluginUtilityModules = Object.entries(buildExports)
       './multimonth',
       './interaction',
       './locales-all',
+      './calendar-systems',
       './protected-api',
       './protected-styles'
     ].includes(key)
@@ -85,8 +88,7 @@ const pluginUtilityModules = Object.entries(buildExports)
 for (const exportKey of pluginUtilityModules) {
   const modulePath = exportKey.slice(2) // 'daygrid', 'interaction', etc.
 
-  // Special case: protected-api has no default export
-  const content = modulePath === 'protected-api'
+  const content = modulePath === 'protected-api' || modulePath === 'calendar-systems'
     ? `export * from "fullcalendar/${modulePath}"\n`
     : `export * from "fullcalendar/${modulePath}"\nexport { default } from "fullcalendar/${modulePath}"\n`
 
@@ -114,10 +116,11 @@ console.log(`Copied ${cssExports.length} CSS files`)
 // 6. Update package.json with new exports
 const angularPkg = JSON.parse(fs.readFileSync(path.join(ANGULAR_DIST, 'package.json'), 'utf-8'))
 
-// Add locale wildcard
-angularPkg.exports['./locales/*'] = {
-  types: './locales/*.d.ts',
-  default: './locales/*.mjs'
+for (const group of groups) {
+  angularPkg.exports[`./${group}/*`] = {
+    types: `./${group}/*.d.ts`,
+    default: `./${group}/*.mjs`
+  }
 }
 
 // Add theme module exports
