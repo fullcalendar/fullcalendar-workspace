@@ -13,40 +13,50 @@ import { ViewContainer } from '../../views/ViewContainer'
 import { afterSize } from '../../layout/resize-observer'
 import { joinClassNames } from '../../util/html'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState, type Ref } from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewContext } from '../../context/useViewContext'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import classNames from '../../styles.module.css'
-import { buildSlatMetas, buildTimeSlatAxis, timeToShare } from '../time-slat-meta'
+import { buildSlatMetas, buildTimeSlatAxis, timeToShare, TimeSlatAxis } from '../time-slat-meta'
 import { TimeGridRange } from '../../day-table/time-grid-range'
 import { TimeGridLayoutPannable } from './TimeGridLayoutPannable'
 import { TimeGridLayoutNormal } from './TimeGridLayoutNormal'
 import { RowConfig } from '../../day-table/header-tier'
 import { computeViewBorderless } from '../../views/view-borderless'
 
-export interface TimeGridLayoutProps {
+export interface TimeGridLayoutProps extends TimeGridContentProps {
   labelId: string | undefined
   labelStr: string | undefined
+  className: string
+}
 
+export interface TimeGridBodyProps extends TimeGridContentProps {
+  axis: TimeSlatAxis
+  dayMaxEvents: boolean | number
+  dayMaxEventRows: boolean | number
+  timeScrollerRef?: Ref<ScrollerInterface>
+  slatHeightRef?: Ref<number>
+}
+
+interface TimeGridContentProps {
   dateProfile: DateProfile
   nowDate: PlainMs
   nowMs: ZonedMs
   todayRange: DayRange
   cells: DayTableCell[]
   forPrint: boolean
-  className: string
 
   // header content
   headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
 
   // all-day content
-  fgEventSegs: (SlicedCoordRange & EventRangeProps)[],
-  bgEventSegs: (SlicedCoordRange & EventRangeProps)[],
-  businessHourSegs: (SlicedCoordRange & EventRangeProps)[],
-  dateSelectionSegs: (SlicedCoordRange & EventRangeProps)[],
-  eventDrag: SlicedEventInteraction<SlicedCoordRange> | null,
-  eventResize: SlicedEventInteraction<SlicedCoordRange> | null,
+  fgEventSegs: (SlicedCoordRange & EventRangeProps)[]
+  bgEventSegs: (SlicedCoordRange & EventRangeProps)[]
+  businessHourSegs: (SlicedCoordRange & EventRangeProps)[]
+  dateSelectionSegs: (SlicedCoordRange & EventRangeProps)[]
+  eventDrag: SlicedEventInteraction<SlicedCoordRange> | null
+  eventResize: SlicedEventInteraction<SlicedCoordRange> | null
 
   // timed content
   fgEventSegsByCol: (TimeGridRange & EventRangeProps)[][]
@@ -149,8 +159,8 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
   const eventDragByCol = props.forPrint ? buildEmptyInteractionCols(props.eventDragByCol) : props.eventDragByCol
   const eventResizeByCol = props.forPrint ? buildEmptyInteractionCols(props.eventResizeByCol) : props.eventResizeByCol
 
-  const commonLayoutProps = {
-    dateProfile: dateProfile,
+  const commonLayoutProps: TimeGridBodyProps = {
+    dateProfile,
     nowDate: props.nowDate,
     nowMs: props.nowMs,
     todayRange: props.todayRange,

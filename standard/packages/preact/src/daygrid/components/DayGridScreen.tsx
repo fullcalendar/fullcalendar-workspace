@@ -1,6 +1,5 @@
 import { VerticalGrid } from '../../fullgrid/VerticalGrid'
 import { Scroller } from '../../fullgrid/Scroller'
-import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { getHorizontalGrid, getFooterScrollbarSticky, getTableHeaderSticky, getIsHeightAuto } from '../../scrollgrid/layout-options'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { useViewContext } from '../../context/useViewContext'
@@ -8,16 +7,8 @@ import { memo, type Ref } from 'react'
 import { DayGridRows } from './DayGridRows'
 import { DayGridHeader } from './DayGridHeader'
 import classNames from '../../styles.module.css'
-import { DayGridScreenLayoutProps } from './daygrid-layout-props'
+import { DayGridScreenProps } from './daygrid-layout-props'
 import { computeViewBorderless } from '../../views/view-borderless'
-
-export interface DayGridScreenProps extends DayGridScreenLayoutProps {
-  // dimensions, measured by DayGridLayout (see DayGridColumns)
-  canvasWidth: number | undefined
-  appliedColWidth: number | undefined
-
-  xScrollerRef: Ref<ScrollerInterface> // gets the syncer of the header, body and footer scrollers
-}
 
 export const DayGridScreen = memo(function DayGridScreen(props: DayGridScreenProps) {
   const { options, pluginHooks } = useViewContext()

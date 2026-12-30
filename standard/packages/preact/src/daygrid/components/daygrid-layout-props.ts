@@ -8,10 +8,7 @@ import { SlicedEventInteraction } from '../../interactions/event-interaction-sta
 import { ScrollerInterface } from '../../fullgrid/scroller-types'
 import { RefMap } from '../../util/RefMap'
 
-/*
-What every DayGrid layout version renders: Normal, Pannable (dayMinWidth), and Print, which MultiMonth's
-SingleMonth renders too
-*/
+// Content shared by DayGrid's screen and print layouts, including MultiMonth's print rows.
 export interface DayGridContentProps {
   dateProfile: DateProfile
   todayRange: DayRange
@@ -31,9 +28,7 @@ export interface DayGridContentProps {
   cellIsMicro: boolean
 }
 
-// what the screen versions, Normal and Pannable, render besides: interactions, and their scrollers
-export interface DayGridScreenLayoutProps extends DayGridContentProps {
-
+export interface DayGridScreenProps extends DayGridContentProps {
   // interaction content
   dateSelectionSegs: (DayGridRange & EventRangeProps)[]
   eventDrag: SlicedEventInteraction<DayGridRange> | null
@@ -42,9 +37,12 @@ export interface DayGridScreenLayoutProps extends DayGridContentProps {
   // dimensions, measured by DayGridLayout
   totalWidth: number | undefined
   clientWidth: number | undefined
+  canvasWidth: number | undefined
+  appliedColWidth: number | undefined
 
   // refs
   clientWidthRef: Ref<number>
   scrollerRef: Ref<ScrollerInterface> // gets the body scroller, the only one that scrolls vertically
+  xScrollerRef: Ref<ScrollerInterface> // horizontal syncer for the header, body and footer
   rowHeightRefMap: RefMap<string, number>
 }

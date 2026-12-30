@@ -1,27 +1,16 @@
 import { joinClassNames } from '../../util/html'
-import { PlainMs } from '../../datelib/marker'
-import { ZonedMs } from '../../datelib/time-zone'
-import { DayRange } from '../../datelib/date-range'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
-import { DayTableCell } from '../../day-table/day-grid-range'
-import { EventRangeProps } from '../../event-segs/event-ranges'
-import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { getIsHeightAuto, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { Ruler } from '../../fullgrid/Ruler'
 import { VerticalGrid } from '../../fullgrid/VerticalGrid'
-import { ScrollerInterface } from '../../fullgrid/scroller-types'
-import { SlicedCoordRange } from '../../event-segs/coord-range'
-import { memo, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
 import { useViewOptions } from '../../context/useGranularContexts'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import classNames from '../../styles.module.css'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
-import { RowConfig } from '../../day-table/header-tier'
-import { TimeSlatAxis } from "../time-slat-meta"
-import { TimeGridRange } from '../../day-table/time-grid-range'
+import type { TimeGridBodyProps } from './TimeGridLayout'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridAxisEmpty } from "./TimeGridAxisEmpty"
@@ -36,49 +25,10 @@ import { computeViewBorderless } from '../../views/view-borderless'
 import { useSlatHeightReport, useTimeGridAxis } from './useTimeGridAxis'
 import { settleRequestAnimationFrame } from '../../util/settle'
 
-export interface TimeGridLayoutNormalProps {
-  dateProfile: DateProfile
-  nowDate: PlainMs
-  nowMs: ZonedMs
-  todayRange: DayRange
-  cells: DayTableCell[]
-  axis: TimeSlatAxis,
-  forPrint: boolean
-
-  // header content
-  headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
-
-  // all-day content
-  fgEventSegs: (SlicedCoordRange & EventRangeProps)[]
-  bgEventSegs: (SlicedCoordRange & EventRangeProps)[]
-  businessHourSegs: (SlicedCoordRange & EventRangeProps)[]
-  dateSelectionSegs: (SlicedCoordRange & EventRangeProps)[]
-  eventDrag: SlicedEventInteraction<SlicedCoordRange> | null
-  eventResize: SlicedEventInteraction<SlicedCoordRange> | null
-  dayMaxEvents: boolean | number
-  dayMaxEventRows: boolean | number
-
-  // timed content
-  fgEventSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  bgEventSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  businessHourSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  nowIndicatorSegsByCol: TimeGridRange[][]
-  dateSelectionSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  eventDragByCol: SlicedEventInteraction<TimeGridRange>[]
-  eventResizeByCol: SlicedEventInteraction<TimeGridRange>[]
-
-  // universal content
-  eventSelection: string
-
-  // refs
-  timeScrollerRef?: Ref<ScrollerInterface>
-  slatHeightRef?: Ref<number>
-}
-
 /*
 The TimeGrid layout without dayMinWidth: one vertical scroller, with the axis inside it
 */
-export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: TimeGridLayoutNormalProps) {
+export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: TimeGridBodyProps) {
   const options = useViewOptions()
   const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis(props.forPrint)
   const [totalWidth, setTotalWidth] = useState<number | undefined>(undefined)
@@ -120,21 +70,17 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
   const verticalScrolling = !forPrint && !getIsHeightAuto(options)
   const tableHeaderSticky = !forPrint && getTableHeaderSticky(options)
 
-  const slatCnt = props.axis.slats.length
-  const [slatHeight, slatLiquidHeight] = computeSlatHeight(
+  const [slatHeight, slatLiquidHeight, totalSlatHeight] = computeSlatHeight(
     !getIsHeightAuto(options) && options.expandRows,
-    slatCnt,
+    props.axis.slats.length,
     options.slotMinHeight,
     slatInnerHeight,
     clientHeight,
   )
   useSlatHeightReport(slatHeight, props.slatHeightRef)
 
-  // TODO: have computeSlatHeight return?
-  const totalSlatHeight = (slatHeight || 0) * slatCnt
-
   const rowsNotExpanding = verticalScrolling && !options.expandRows &&
-    clientHeight != null && clientHeight > totalSlatHeight
+    clientHeight != null && clientHeight > (totalSlatHeight ?? 0)
 
   const { cellIsNarrow, cellIsMicro } = computeDayGridColumns(props.cells.length, clientWidth, undefined, options)
 
@@ -438,7 +384,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
                   nowDate={nowDate}
                   dayDate={nowIndicatorDayDate}
                   axis={props.axis}
-                  totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
+                  totalHeight={totalSlatHeight}
                 />
               )}
             </div>

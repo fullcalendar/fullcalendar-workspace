@@ -1,32 +1,22 @@
 import { joinClassNames } from '../../util/html'
-import { PlainMs } from '../../datelib/marker'
-import { ZonedMs } from '../../datelib/time-zone'
-import { DayRange } from '../../datelib/date-range'
-import { DateProfile } from '../../date-profile/DateProfileGenerator'
-import { DayTableCell } from '../../day-table/day-grid-range'
-import { EventRangeProps } from '../../event-segs/event-ranges'
-import { SlicedEventInteraction } from '../../interactions/event-interaction-state'
 import { RefMap } from '../../util/RefMap'
 import { Ruler } from '../../fullgrid/Ruler'
 import { Scroller } from '../../fullgrid/Scroller'
 import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect'
-import { ScrollerInterface, ScrollerSyncerInterface } from '../../fullgrid/scroller-types'
-import { SlicedCoordRange } from '../../event-segs/coord-range'
+import { ScrollerSyncerInterface } from '../../fullgrid/scroller-types'
 import { useAfterSize } from '../../layout/useAfterSize'
 import { getHorizontalGrid, getIsHeightAuto, getFooterScrollbarSticky, getTableHeaderSticky } from '../../scrollgrid/layout-options'
 import { isArraysEqual } from '../../util/array'
 import { generateClassName } from '../../render-hook/render-hook-types'
-import { memo, useRef, useState, type Ref } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useViewContext } from '../../context/useViewContext'
 import { useInitialScroll } from '../../scrollgrid/useInitialScroll'
 import { useScrollerSyncer } from '../../scrollgrid/useScrollerSyncer'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import classNames from '../../styles.module.css'
 import { DayGridHeaderRow } from '../../daygrid/components/DayGridHeaderRow'
-import { RowConfig } from '../../day-table/header-tier'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
-import { TimeSlatAxis } from "../time-slat-meta"
-import { TimeGridRange } from '../../day-table/time-grid-range'
+import type { TimeGridBodyProps } from './TimeGridLayout'
 import { TimeGridAllDayHeader } from "./TimeGridAllDayHeader"
 import { TimeGridAllDayLane } from "./TimeGridAllDayLane"
 import { TimeGridCols } from "./TimeGridCols"
@@ -40,45 +30,7 @@ import { TimeGridAxisEmpty } from "./TimeGridAxisEmpty"
 import { TimeGridPrint } from './TimeGridPrint'
 import { useSlatHeightReport, useTimeGridAxis } from './useTimeGridAxis'
 
-export interface TimeGridLayoutPannableProps {
-  dateProfile: DateProfile
-  nowDate: PlainMs
-  nowMs: ZonedMs
-  todayRange: DayRange
-  cells: DayTableCell[]
-  axis: TimeSlatAxis
-  forPrint: boolean
-
-  // header content
-  headerTiers: RowConfig<any, { text: string, isDisabled: boolean }>[]
-
-  // all-day content
-  fgEventSegs: (SlicedCoordRange & EventRangeProps)[]
-  bgEventSegs: (SlicedCoordRange & EventRangeProps)[]
-  businessHourSegs: (SlicedCoordRange & EventRangeProps)[]
-  dateSelectionSegs: (SlicedCoordRange & EventRangeProps)[]
-  eventDrag: SlicedEventInteraction<SlicedCoordRange> | null
-  eventResize: SlicedEventInteraction<SlicedCoordRange> | null
-  dayMaxEvents: boolean | number
-  dayMaxEventRows: boolean | number
-
-  // timed content
-  fgEventSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  bgEventSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  businessHourSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  nowIndicatorSegsByCol: TimeGridRange[][]
-  dateSelectionSegsByCol: (TimeGridRange & EventRangeProps)[][]
-  eventDragByCol: SlicedEventInteraction<TimeGridRange>[]
-  eventResizeByCol: SlicedEventInteraction<TimeGridRange>[]
-
-  // universal content
-  eventSelection: string
-
-  // refs
-  timeScrollerRef?: Ref<ScrollerInterface>
-  slatHeightRef?: Ref<number>
-
-  // dimensions
+interface TimeGridLayoutPannableProps extends TimeGridBodyProps {
   dayMinWidth: number
 }
 
@@ -174,21 +126,17 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
     options,
   )
 
-  const slatCnt = props.axis.slats.length
-  const [slatHeight, slatLiquidHeight] = computeSlatHeight( // TODO: memo?
+  const [slatHeight, slatLiquidHeight, totalSlatHeight] = computeSlatHeight( // TODO: memo?
     !getIsHeightAuto(options) && options.expandRows,
-    slatCnt,
+    props.axis.slats.length,
     options.slotMinHeight,
     slatInnerHeight,
     clientHeight,
   )
   useSlatHeightReport(slatHeight, props.slatHeightRef)
 
-  // TODO: have computeSlatHeight return?
-  const totalSlatHeight = (slatHeight || 0) * slatCnt
-
   const rowsNotExpanding = verticalScrolling && !options.expandRows &&
-    clientHeight != null && clientHeight > totalSlatHeight
+    clientHeight != null && clientHeight > (totalSlatHeight ?? 0)
 
   const firstBodyRowIndex = options.dayHeaders ? headerTiers.length + 1 : 1
 
@@ -475,7 +423,7 @@ export const TimeGridLayoutPannable = memo(function TimeGridLayoutPannable(props
                     nowDate={nowDate}
                     dayDate={nowIndicatorDayDate}
                     axis={props.axis}
-                    totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
+                    totalHeight={totalSlatHeight}
                   />
                 )}
                 {Boolean(rowsNotExpanding || bottomScrollbarWidth) && (

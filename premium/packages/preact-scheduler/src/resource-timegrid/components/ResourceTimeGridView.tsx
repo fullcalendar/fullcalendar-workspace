@@ -6,7 +6,6 @@ import {
   TimeGridLayout,
   TimeGridRange,
   computeTimeGridPrintMode,
-  useDayHeaderFormatter,
   useHitComboRule,
   useNow,
   useTimedSegsByCol,
@@ -14,19 +13,17 @@ import {
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import { useMemo } from 'react'
-import { buildResourceRowConfigs } from '../../resource-day-table/header-tier'
-import { DEFAULT_RESOURCE_ORDER } from '../../resource/resource-hierarchy'
+import { useResourceHeaderTiers } from '../../resource-day-table/header-tier'
 import { ResourceViewProps } from '../../resource/view-props'
-import { computeHasEventsByDate, filterResourceStore } from '../../resource/resource-filtering'
+import { computeHasEventsByDate } from '../../resource/resource-filtering'
 import {
   buildResourceDayTable,
   isResourceHitComboAllowed,
-  toResourceHeaderInput,
 } from '../../resource-day-table/model'
 import {
   resolveLaneEventSelection, useResourceDayTableSegs, useResourceNowIndicatorSegsByCol,
 } from '../../resource-day-table/slicing'
-import { flattenResources } from '../../resource/resource-hierarchy'
+import { useDayTableResources } from '../../resource-day-table/useDayTableResources'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const ResourceTimeGridView = createViewComponent(ResourceTimeGridViewBody)
@@ -40,23 +37,7 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
   const { dayCols } = plainModel
   const { nowDate, nowMs, todayRange } = useNow(options.nowIndicator ? 'minute' : 'day', undefined, true)
 
-  const activeDays = dateProfile.activeDayRange
-  const resourceStore = useMemo(
-    () => filterResourceStore(
-      props.resourceStore,
-      options.filterResourcesWithEvents,
-      props.rawEventStore,
-      dateProfile.activeRange,
-      zone,
-      activeDays,
-    ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone, activeDays],
-  )
-  const resourceOrderSpecs = options.resourceOrder || DEFAULT_RESOURCE_ORDER
-  const resources = useMemo(
-    () => flattenResources(resourceStore, resourceOrderSpecs),
-    [resourceStore, resourceOrderSpecs],
-  )
+  const { resourceStore, resources } = useDayTableResources(props, dateProfile.activeDayRange)
 
   // an event must intersect a column's rendered range to earn a column there
   const isFilteredByDate = options.filterResourcesWithEvents && dayCols.length > 1
@@ -100,24 +81,15 @@ function ResourceTimeGridViewBody(props: ResourceViewProps) {
   )
 
   const datesRepDistinctDays = true
-  const dayHeaderFormat = useDayHeaderFormatter(datesRepDistinctDays, colCount)
   const isStack = computeTimeGridPrintMode(props.forPrint, options.eventPrintLayout) === 'stack'
   const blankRenderProps = useMemo(() => buildBlankDayLaneProps(isStack), [isStack])
-  const headerTiers = useMemo(
-    () => buildResourceRowConfigs(
-      toResourceHeaderInput(model, datesAboveResources),
-      datesRepDistinctDays,
-      dateProfile,
-      todayRange,
-      dayHeaderFormat,
-      context,
-      options.dayLaneClass,
-      blankRenderProps,
-    ),
-    [
-      model, datesAboveResources, datesRepDistinctDays, dateProfile, todayRange, dayHeaderFormat, context,
-      options.dayLaneClass, blankRenderProps,
-    ],
+  const headerTiers = useResourceHeaderTiers(
+    model,
+    datesRepDistinctDays,
+    dateProfile,
+    todayRange,
+    options.dayLaneClass,
+    blankRenderProps,
   )
 
   useHitComboRule((hit0, hit1) => (

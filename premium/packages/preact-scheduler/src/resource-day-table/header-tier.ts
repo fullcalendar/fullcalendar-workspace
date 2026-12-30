@@ -1,12 +1,44 @@
 import { DayHeaderInfo } from '@fullcalendar/preact/public-api'
-import { DateFormatter, PlainMs, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
+import { useMemo } from 'react'
+import { useDayHeaderFormatter, useViewContext, DateFormatter, PlainMs, DateProfile, formatDayString, getDateMeta, Dictionary, ViewContext, DayRange, markerKey } from '@fullcalendar/preact/protected-api'
 import { buildDateDataConfigs, buildDateRenderConfig, buildDateRowConfig, CellDataConfig, CellRenderConfig, RowConfig } from '@fullcalendar/preact/protected-api'
 import { getResourceApi } from '../resource/api/ResourceApi'
-import { ResourceHeaderInput } from './model'
+import { ResourceHeaderInput, toResourceHeaderInput } from './model'
+import { ResourceDayTableModel } from './projection'
 import { Resource } from '../resource/resource'
 import { ResourceDayHeaderInfo } from './info-types'
 
-export function buildResourceRowConfigs(
+export function useResourceHeaderTiers(
+  model: ResourceDayTableModel,
+  datesRepDistinctDays: boolean,
+  dateProfile: DateProfile,
+  todayRange: DayRange,
+  blankClassNameGenerator: CellRenderConfig<any>['classNameGenerator'],
+  blankRenderProps: Dictionary, // memoized by the view
+) {
+  const context = useViewContext()
+  const { datesAboveResources } = context.options
+  const dayHeaderFormat = useDayHeaderFormatter(datesRepDistinctDays, model.colCount)
+
+  return useMemo(
+    () => buildResourceRowConfigs(
+      toResourceHeaderInput(model, datesAboveResources),
+      datesRepDistinctDays,
+      dateProfile,
+      todayRange,
+      dayHeaderFormat,
+      context,
+      blankClassNameGenerator,
+      blankRenderProps,
+    ),
+    [
+      model, datesAboveResources, datesRepDistinctDays, dateProfile, todayRange, dayHeaderFormat,
+      context, blankClassNameGenerator, blankRenderProps,
+    ],
+  )
+}
+
+function buildResourceRowConfigs(
   resourceDayTableModel: ResourceHeaderInput,
   datesRepDistinctDays: boolean,
   dateProfile: DateProfile,

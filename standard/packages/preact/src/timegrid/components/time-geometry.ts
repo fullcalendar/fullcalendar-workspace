@@ -9,25 +9,18 @@ export function computeSlatHeight(
 ): [
   slatHeight: number | undefined,
   slatLiquid: boolean,
+  totalSlatHeight: number | undefined,
 ] {
   if (!slatInnerHeight || !scrollerHeight) {
-    return [undefined, false]
+    return [undefined, false, undefined]
   }
 
   const slatMinHeight = Math.max(slatInnerHeight + 1, explicitSlatMinHeight)
   const slatLiquidHeight = scrollerHeight / slatCnt
-  let slatLiquid: boolean
-  let slatHeight: number
+  const slatLiquid = expandRows && slatLiquidHeight >= slatMinHeight
+  const slatHeight = slatLiquid ? slatLiquidHeight : slatMinHeight
 
-  if (expandRows && slatLiquidHeight >= slatMinHeight) {
-    slatLiquid = true
-    slatHeight = slatLiquidHeight
-  } else {
-    slatLiquid = false
-    slatHeight = slatMinHeight
-  }
-
-  return [slatHeight, slatLiquid]
+  return [slatHeight, slatLiquid, slatHeight * slatCnt]
 }
 
 /*

@@ -17,7 +17,6 @@ import { useMeasuredState } from '../../layout/useMeasuredState'
 import { memo, useRef } from 'react'
 import { DayGridScreen } from './DayGridScreen'
 import { DayGridLayoutPrint } from './DayGridLayoutPrint'
-import { DayGridScreenLayoutProps } from './daygrid-layout-props'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
 import { computeTopFromDate } from '../../day-table/grid-positions'
 import { RowConfig } from '../../day-table/header-tier'
@@ -154,31 +153,27 @@ function DayGridLayoutBody(props: DayGridLayoutProps) {
     )
   }
 
-  const screenLayoutProps: DayGridScreenLayoutProps = {
-    dateProfile: props.dateProfile,
-    todayRange: props.todayRange,
-    cellRows: props.cellRows,
-    headerTiers: props.headerTiers,
-    fgEventSegs: props.fgEventSegs,
-    bgEventSegs: props.bgEventSegs,
-    businessHourSegs: props.businessHourSegs,
-    dateSelectionSegs: props.dateSelectionSegs,
-    eventDrag: props.eventDrag,
-    eventResize: props.eventResize,
-    eventSelection: props.eventSelection,
-    totalWidth,
-    clientWidth,
-    cellIsNarrow: columns.cellIsNarrow,
-    cellIsMicro: columns.cellIsMicro,
-    clientWidthRef: handleClientWidth,
-    scrollerRef,
-    rowHeightRefMap,
-  }
-
   return (
     <>
       <DayGridScreen
-        {...screenLayoutProps}
+        dateProfile={props.dateProfile}
+        todayRange={props.todayRange}
+        cellRows={props.cellRows}
+        headerTiers={props.headerTiers}
+        fgEventSegs={props.fgEventSegs}
+        bgEventSegs={props.bgEventSegs}
+        businessHourSegs={props.businessHourSegs}
+        dateSelectionSegs={props.dateSelectionSegs}
+        eventDrag={props.eventDrag}
+        eventResize={props.eventResize}
+        eventSelection={props.eventSelection}
+        totalWidth={totalWidth}
+        clientWidth={clientWidth}
+        cellIsNarrow={columns.cellIsNarrow}
+        cellIsMicro={columns.cellIsMicro}
+        clientWidthRef={handleClientWidth}
+        scrollerRef={scrollerRef}
+        rowHeightRefMap={rowHeightRefMap}
         canvasWidth={columns.canvasWidth}
         appliedColWidth={columns.appliedColWidth}
         xScrollerRef={xScrollerRef}

@@ -4,22 +4,19 @@ import {
   DayGridLayout,
   DayGridRange,
   useDayGridViewData,
-  useDayHeaderFormatter,
   useHitComboRule,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import { useMemo } from 'react'
-import { DEFAULT_RESOURCE_ORDER } from '../../resource/resource-hierarchy'
 import { ResourceViewProps } from '../../resource/view-props'
-import { computeHasEventsByDate, filterResourceStore } from '../../resource/resource-filtering'
+import { computeHasEventsByDate } from '../../resource/resource-filtering'
 import {
   buildResourceDayTable,
   isResourceHitComboAllowed,
-  toResourceHeaderInput,
 } from '../../resource-day-table/model'
 import { useResourceDayTableSegs } from '../../resource-day-table/slicing'
-import { flattenResources } from '../../resource/resource-hierarchy'
-import { buildResourceRowConfigs } from '../../resource-day-table/header-tier'
+import { useDayTableResources } from '../../resource-day-table/useDayTableResources'
+import { useResourceHeaderTiers } from '../../resource-day-table/header-tier'
 
 // memoized on its props, and marked as a view (see createViewComponent)
 export const ResourceDayGridView = createViewComponent(ResourceDayGridViewBody)
@@ -30,21 +27,7 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
   const { zone } = context.dateEnv
   const { dateProfile } = props
 
-  const resourceStore = useMemo(
-    () => filterResourceStore(
-      props.resourceStore,
-      options.filterResourcesWithEvents,
-      props.rawEventStore,
-      dateProfile.activeRange,
-      zone,
-    ),
-    [props.resourceStore, options.filterResourcesWithEvents, props.rawEventStore, dateProfile.activeRange, zone],
-  )
-  const resourceOrderSpecs = options.resourceOrder || DEFAULT_RESOURCE_ORDER
-  const resources = useMemo(
-    () => flattenResources(resourceStore, resourceOrderSpecs),
-    [resourceStore, resourceOrderSpecs],
-  )
+  const { resourceStore, resources } = useDayTableResources(props)
   const { dayTableModel: plainModel, datesRepDistinctDays, todayRange } = useDayGridViewData(dateProfile)
   const { dayCols } = plainModel // the first row's dates, as whole days
 
@@ -73,24 +56,15 @@ function ResourceDayGridViewBody(props: ResourceViewProps) {
     context,
   )
 
-  const dayHeaderFormat = useDayHeaderFormatter(datesRepDistinctDays, model.colCount)
   const businessHours = Boolean(options.businessHours)
   const blankRenderProps = useMemo(() => buildBlankDayCellProps(businessHours), [businessHours])
-  const headerTiers = useMemo(
-    () => buildResourceRowConfigs(
-      toResourceHeaderInput(model, datesAboveResources),
-      datesRepDistinctDays,
-      dateProfile,
-      todayRange,
-      dayHeaderFormat,
-      context,
-      options.dayCellClass,
-      blankRenderProps,
-    ),
-    [
-      model, datesAboveResources, datesRepDistinctDays, dateProfile, todayRange, dayHeaderFormat, context,
-      options.dayCellClass, blankRenderProps,
-    ],
+  const headerTiers = useResourceHeaderTiers(
+    model,
+    datesRepDistinctDays,
+    dateProfile,
+    todayRange,
+    options.dayCellClass,
+    blankRenderProps,
   )
 
   useHitComboRule((hit0, hit1) => (

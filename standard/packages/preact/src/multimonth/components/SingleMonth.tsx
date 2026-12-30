@@ -16,7 +16,7 @@ import { useReportedSize } from '../../layout/useReportedSize'
 import { useMeasuredState } from '../../layout/useMeasuredState'
 import { buildDateRowConfig } from '../../day-table/header-tier'
 import { computeDayGridColumns } from '../../day-table/column-sizing'
-import { createDayHeaderFormatter } from '../../day-table/day-header-format'
+import { useDayHeaderFormatter } from '../../daygrid/components/useDayGridViewData'
 import { DayGridRows } from '../../daygrid/components/DayGridRows'
 import { DayGridRange } from '../../day-table/day-grid-range'
 import { DAY_GRID_LANE } from '../../day-table/lanes'
@@ -58,14 +58,7 @@ export const SingleMonth = memo(function SingleMonth(props: SingleMonthProps) {
     context,
   )
 
-  const dayHeaderFormat = useMemo(
-    () => createDayHeaderFormatter(
-      options.dayHeaderFormat,
-      false, // datesRepDistinctDays
-      dayTableModel.colCount,
-    ),
-    [options.dayHeaderFormat, dayTableModel.colCount],
-  )
+  const dayHeaderFormat = useDayHeaderFormatter(false, dayTableModel.colCount)
   const rowConfig = useMemo(
     () => buildDateRowConfig(
       dayTableModel.headerDates,
