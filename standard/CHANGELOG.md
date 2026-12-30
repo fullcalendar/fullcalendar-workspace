@@ -66,8 +66,9 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 - FIX: With Adaptive, a fixed calendar height no longer cuts off long printed tables. Returning from print restores horizontal scrolling in TimeGrid and returns focus to the previously focused booking when available.
 - CHANGE: Printed Resource Timeline views keep the slot headers, bookings, business hours and background events. Vertical lines between time slots now appear only on screen. A group can span pages with its label on the first page. A room taller than one page can break between rows of bookings.
-- CHANGE: With Adaptive, TimeGrid and Resource TimeGrid now omit all-day and timed background events from both the all-day row and the time slots when printing. This applies to both `eventPrintLayout: 'grid'` and `'stack'`. Screen rendering is unchanged.
-- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. Stacked layouts omit business-hour shading in the timed section because there is no vertical time scale. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
+- FIX: When printing TimeGrid or Resource TimeGrid with stacked events (the Firefox default), Adaptive still positioned background events and business-hour shading by time of day. They could extend below the last event and add an extra page. Adaptive now omits both from the timed section in stacked mode.
+- CHANGE: Adaptive also omits background events from the all-day row in both TimeGrid print layouts and from the timed section in `eventPrintLayout: 'grid'`. This applies to TimeGrid and Resource TimeGrid. Screen rendering is unchanged.
+- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
 
 ### Editing events
 
