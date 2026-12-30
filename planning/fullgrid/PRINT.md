@@ -17,4 +17,4 @@ Returning to the calendar restores the screen scroll position. If the focused bo
 
 After the [production build](./BASELINE.md), run `node planning/fullgrid/print.mjs /tmp/fullgrid-print`. The check uses the installed Playwright Chromium, the standard and Scheduler global scripts, Classic, Breezy and Poppler's `pdftotext`. It writes four A4 PDFs, including a stacked week with background events and business hours. It checks for visible background-event borders in positioned TimeGrid, the evening booking beside the 9pm label on page two, all 100 distinct booking labels across pages of one room, repeated time headers and restored screen slots.
 
-The [manual release checks](./FOLLOW-UPS.md#verification-that-needs-a-person) cover print dialogs and other browsers.
+The [manual release checks](../release-prep/fullgrid-follow-ups.md#verification-that-needs-a-person) cover print dialogs and other browsers.

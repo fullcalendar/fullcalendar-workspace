@@ -111,7 +111,7 @@ The full theme check found a Vue integration assertion that counted six button i
 - The transition sample retained settled placement and hook counts, with zero drift on return. Limiting and unlimiting each took eight placement calculations, down from nine. Scrolling away took one extra layout in this sample.
 - `node planning/fullgrid/check-size.mjs` passed in this checkout. DayGrid measured 75,570 gzip bytes (+492), TimeGrid 83,793 (+1,046) and skeleton CSS 9,445 bytes (+216) or 2,571 gzipped (+104). The five-byte gzip differences from the [clean export](./integrated-sizes.json) fall within the 32-byte control tolerance.
 
-The remaining release work is the [manual checklist](./FOLLOW-UPS.md#verification-that-needs-a-person). On-page Firefox and WebKit coverage does not establish actual dialog pagination. The real screen-reader and physical input checks remain open.
+The remaining release work is the [manual checklist](../release-prep/fullgrid-follow-ups.md#verification-that-needs-a-person). On-page Firefox and WebKit coverage does not establish actual dialog pagination. The real screen-reader and physical input checks remain open.
 
 ### Product follow-up · printing and drag autoscroll
 
@@ -125,6 +125,6 @@ The original print checks counted mounted backgrounds but missed invisible outli
 
 Track mouse release on the owning window during a press so dropping over another pane cannot leave the body in a pressed state. Share RTL scroll conversion between the grid and the drag controller, which measures physical distance from the left edge. The tests cover crossing panes in both directions, resizing after release and all-day business-hour shading. Both runtimes passed 53 standard and 21 Scheduler tests each.
 
-Opus signed off on all three fixes at 2482ea9cb. It verified that RTL drags no longer jump when starting mid-scroll at 1x and 1.5x pixel density, and that releasing outside the calendar preserves subsequent time requests. The separate [RTL page scrolling limitation](./FOLLOW-UPS.md#after-the-refactor) remains open. The 197 targeted theme checks passed. DayGrid and TimeGrid passed the size gate at +519 and +1,064 gzip bytes in this checkout.
+Opus signed off on all three fixes at 2482ea9cb. It verified that RTL drags no longer jump when starting mid-scroll at 1x and 1.5x pixel density, and that releasing outside the calendar preserves subsequent time requests. The separate [RTL page scrolling limitation](../release-prep/fullgrid-follow-ups.md#after-the-refactor) remains open. The 197 targeted theme checks passed. DayGrid and TimeGrid passed the size gate at +519 and +1,064 gzip bytes in this checkout.
 
 After the print CSS changes, all 933 theme render comparisons passed, including the 30 Preact 10 cases. The generated fingerprint passed `pnpm test:render:check`.

@@ -1,6 +1,6 @@
 # FullGrid follow-ups
 
-[Review brief](./README.md) · [Walkthrough](./CONTEXT.md) · [Decision record](./decisions.html#review)
+[Review brief](../fullgrid/README.md) · [Walkthrough](../fullgrid/CONTEXT.md) · [Decision record](../fullgrid/decisions.html#review)
 
 The launch design is settled. These are remaining activities and deliberate deferrals. An unchecked release item means verification or communication is still due. Later topics are outside the current implementation plan.
 
@@ -28,7 +28,7 @@ build of the intended main revision for release numbers.
 
 ### Product decisions and communication
 
-See the [printing notes](./PRINT.md), [unreleased changelog](../../standard/CHANGELOG.md), [measurements](./integrated-sizes.json) and [verification log](./DECISION-LOG.md).
+See the [printing notes](../fullgrid/PRINT.md), [unreleased changelog](../../standard/CHANGELOG.md), [measurements](../fullgrid/integrated-sizes.json) and [verification log](../fullgrid/DECISION-LOG.md).
 
 - [x] **P3 · Omit vertical slot rules in printed Resource Timeline.** Keep background events and business hours in that view.
 - [x] **P3 and P5 · Record the two visual differences** in the appropriate changelogs and print documentation.

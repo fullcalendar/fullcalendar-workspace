@@ -1,6 +1,6 @@
 # Why the FullGrid decisions fit together
 
-[Review brief](./README.md) · [Follow-ups](./FOLLOW-UPS.md) · [Interactive examples](./decisions.html#start)
+[Review brief](./README.md) · [Follow-ups](../release-prep/fullgrid-follow-ups.md) · [Interactive examples](./decisions.html#start)
 
 Imagine Resource Timeline with a resource pane on the left and a time pane on the right. Wing A contains two rooms. Room 101 has overlapping bookings, Room 102 has none. The resource pane can scroll horizontally on its own. Scroll vertically and both sides must still agree on exactly where Room 102 begins. That one example exercises almost the entire design.
 
