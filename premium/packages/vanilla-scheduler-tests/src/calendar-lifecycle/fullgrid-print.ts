@@ -13,6 +13,7 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
       resources: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
       dayMinWidth: resource ? 650 : undefined,
       slotDuration: '01:00', slotMinHeight: 62, businessHours: true, timedText: 'Timed test label',
+      backgroundEventClass: info => info.event.allDay ? 'all-day-bg' : 'timed-bg',
       events: [
         { id: 'late', title: 'Late', resourceId: 'b', start: '2025-01-01T21:00', end: '2025-01-01T22:00' },
         { resourceId: 'a', start: '2025-01-01', display: 'background' },
@@ -27,9 +28,11 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
     event().focus({ preventScroll: true })
     expect(document.activeElement).toBe(event())
     calendar.trigger('_beforeprint')
-    expect(queryParts(calendar.el, 'backgroundEvent')).toHaveLength(0)
     const lanes = queryParts(calendar.el, 'dayLane')
     expect(lanes).toHaveLength(resource ? 2 : 7)
+    const timedRow = lanes[0].closest('tr')!
+    const backgrounds = queryParts(calendar.el, 'backgroundEvent')
+    expect(backgrounds.some(el => !timedRow.contains(el) && el.classList.contains('all-day-bg'))).toBe(true)
     expect(new Set(lanes.map(lane => lane.closest('td'))).size).toBe(lanes.length)
     expect(lanes[0].closest('table')!.tHead).toBeNull()
     expect(queryParts(calendar.el, 'slotLane')).toHaveLength(0)
@@ -37,21 +40,24 @@ describe.each(['grid', 'stack'] as const)('TimeGrid print in %s mode', (eventPri
     const rect = event().getBoundingClientRect()
     expect(rect.height).toBeGreaterThan(0)
     if (eventPrintLayout === 'grid') {
-      expect(queryParts(lanes[0].closest('tr')!, 'nonBusinessHours').length).toBeGreaterThan(0)
+      expect(backgrounds).toHaveLength(backgroundCount)
+      expect(backgrounds.some(el => timedRow.contains(el) && el.classList.contains('timed-bg'))).toBe(true)
+      expect(queryParts(timedRow, 'nonBusinessHours').length).toBeGreaterThan(0)
       expect(labels).toHaveLength(24)
       expect(labels[0].getBoundingClientRect().height).toBeCloseTo(slotHeight, 0)
       expect(Math.abs(rect.top - labels[21].getBoundingClientRect().top)).toBeLessThan(3)
       expect(lanes[0].getBoundingClientRect().height).toBeCloseTo(slotHeight * 24, 0)
     } else {
       expect(labels).toHaveLength(0)
-      const height = lanes[0].closest('tr')!.getBoundingClientRect().height
+      const height = timedRow.getBoundingClientRect().height
       expect(height).toBeGreaterThanOrEqual(rect.height)
       for (const lane of lanes) {
         expect(lane.tagName).toBe('TD')
         expect(lane.getBoundingClientRect().height).toBe(height)
       }
-      expect(queryParts(lanes[0].closest('tr')!, 'nonBusinessHours')).toHaveLength(0)
-      const axis = lanes[0].closest('tr')!.querySelector('th')!
+      expect(queryParts(timedRow, 'backgroundEvent')).toHaveLength(0)
+      expect(queryParts(timedRow, 'nonBusinessHours')).toHaveLength(0)
+      const axis = timedRow.querySelector('th')!
       expect(axis.textContent).toBe('Timed test label')
       expect(axis.firstElementChild!.firstElementChild!.getBoundingClientRect().width).toBeLessThanOrEqual(1)
     }
