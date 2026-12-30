@@ -1,0 +1,21 @@
+{
+  "node": "v24.22.1",
+  "esbuild": "0.15.18",
+  "skeleton": 9229,
+  "skeletonGzip": 2477,
+  "sizes": {
+    "daygrid": 74982,
+    "timegrid": 82610,
+    "multimonth": 75053,
+    "list": 58433,
+    "timeline": 91454,
+    "resource-timeline": 111248,
+    "resource-daygrid": 84520,
+    "resource-timegrid": 92725,
+    "daygrid+scrollgrid": 76556,
+    "timegrid+scrollgrid": 84203,
+    "daygrid+timegrid": 82616,
+    "resource-timeline+adaptive": 111448,
+    "timegrid+resource-timeline+adaptive": 114728
+  }
+}
