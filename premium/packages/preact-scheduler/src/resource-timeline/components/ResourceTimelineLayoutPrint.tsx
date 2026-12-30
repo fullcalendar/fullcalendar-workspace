@@ -294,7 +294,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
               return (
                 <ResourcePrintRow
                   {...splitProps[resource.id]}
-                  key={resource.id}
+                  key={printRow.key}
                   row={printRow}
                   indent={printRow.depth + Number(hasNesting) /* in a tree, room for the expander */}
                   groupColCells={groupColCellRows[rowIndex0]}

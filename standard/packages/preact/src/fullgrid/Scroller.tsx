@@ -2,7 +2,8 @@ import { computeElIsRtl } from '../util/dom-manip'
 import { memoWithEquality, setRef } from '../util/vdom'
 import { watchHeight, watchWidth } from '../layout/resize-observer'
 import { Dictionary } from '../util/object'
-import { forwardRef, useState, type ComponentType, type ReactNode, type Ref } from 'react'
+import { KeyboardGridContext } from './context'
+import { forwardRef, useContext, useState, type ComponentType, type ReactNode, type Ref } from 'react'
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
 import { joinClassNames } from '../util/html'
 import { ScrollerInterface } from './scroller-types'
@@ -52,6 +53,7 @@ callbacks and API live on one ScrollerState object, made once
 */
 export const Scroller: ComponentType<ScrollerProps & { ref?: Ref<ScrollerHandle> }> = memoWithEquality(
   forwardRef<ScrollerHandle, ScrollerProps>(function Scroller(props, ref) {
+    const managed = useContext(KeyboardGridContext)
     const [scroller] = useState(() => new ScrollerState())
 
     // as a class instance's this.props: the ref callbacks of this render's commit read this render's
@@ -72,7 +74,7 @@ export const Scroller: ComponentType<ScrollerProps & { ref?: Ref<ScrollerHandle>
     return (
       <div
         ref={scroller.handleEl}
-        tabIndex={props.passive ? -1 : undefined}
+        tabIndex={props.passive || managed ? -1 : undefined}
         className={joinClassNames(
           props.className,
           classNames.noPadding,

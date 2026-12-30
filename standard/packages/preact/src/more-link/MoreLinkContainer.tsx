@@ -220,20 +220,22 @@ export const MoreLinkContainer = memo(function MoreLinkContainer(props: MoreLink
         />
       )}
       {isPopoverOpen && (
-        <MorePopover
-          id={popoverId}
-          titleId={popoverId + '-title'}
-          dates={dates}
-          dateProfile={props.dateProfile}
-          todayRange={props.todayRange}
-          dateSpanProps={props.dateSpanProps}
-          renderProps={props.renderProps}
-          alignEl={props.alignElRef ? props.alignElRef.current : linkElRef.current}
-          alignParentTop={props.alignParentTop}
-          forceTimed={props.forceTimed}
-          onClose={handlePopoverClose}
-          children={props.popoverContent()}
-        />
+        <KeyboardGridContext.Provider value={false}>
+          <MorePopover
+            id={popoverId}
+            titleId={popoverId + '-title'}
+            dates={dates}
+            dateProfile={props.dateProfile}
+            todayRange={props.todayRange}
+            dateSpanProps={props.dateSpanProps}
+            renderProps={props.renderProps}
+            alignEl={props.alignElRef ? props.alignElRef.current : linkElRef.current}
+            alignParentTop={props.alignParentTop}
+            forceTimed={props.forceTimed}
+            onClose={handlePopoverClose}
+            children={props.popoverContent()}
+          />
+        </KeyboardGridContext.Provider>
       )}
     </>
   )

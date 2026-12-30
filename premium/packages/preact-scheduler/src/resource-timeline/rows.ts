@@ -58,7 +58,7 @@ export function buildRows(
   keepCollapsed = false,
   limit?: number,
 ): RowModel {
-  return projectTree(hierarchy, {
+  const model = projectTree(hierarchy, {
     key: node => createEntityId(node.entity),
     children: node => node.children,
     group: node => node.entity as Group,
@@ -71,4 +71,10 @@ export function buildRows(
     includeCollapsed: keepCollapsed,
     limit,
   })
+  if (limit != null) {
+    while (model.rows.length && !isResourceRow(model.rows[model.rows.length - 1])) {
+      model.indexByKey.delete(model.rows.pop().key)
+    }
+  }
+  return model
 }

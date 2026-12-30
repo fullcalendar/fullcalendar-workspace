@@ -12,6 +12,10 @@ function row(el: HTMLElement) {
   return Number(el.dataset.fgCell)
 }
 
+function endRow(el: HTMLElement) {
+  return row(el) + (Number(el.getAttribute('aria-rowspan')) || 1)
+}
+
 function col(el: HTMLElement) {
   return Number(el.getAttribute('aria-colindex'))
 }
@@ -21,6 +25,7 @@ function col(el: HTMLElement) {
 export function useGridKeyboard(managed: boolean) {
   const root = useRef<HTMLElement>(null)
   const active = useRef<HTMLElement>(null)
+  const focusedItem = useRef<HTMLElement>(null)
 
   function select(cell: HTMLElement) {
     if (active.current && cell !== active.current) {
@@ -34,8 +39,14 @@ export function useGridKeyboard(managed: boolean) {
     if (managed && root.current) {
       if (root.current.contains(active.current)) {
         select(active.current)
+        const previous = focusedItem.current
+        if (previous && !previous.isConnected && previous.ownerDocument.activeElement === previous.ownerDocument.body) {
+          active.current.focus({ preventScroll: true })
+        }
       } else {
-        const first = cells(root.current).sort((a, b) => row(a) - row(b) || col(a) - col(b))[0]
+        const first = cells(root.current)
+          .filter(el => !el.hasAttribute('aria-rowspan'))
+          .sort((a, b) => row(a) - row(b) || col(a) - col(b))[0]
         if (first) {
           select(first)
         }
@@ -46,6 +57,7 @@ export function useGridKeyboard(managed: boolean) {
   function onFocusCapture(ev: FocusEvent) {
     const cell = (ev.target as HTMLElement).closest<HTMLElement>(cellSelector)
     if (cell) {
+      focusedItem.current = ev.target === cell ? null : ev.target as HTMLElement
       select(cell)
     }
   }
@@ -74,10 +86,14 @@ export function useGridKeyboard(managed: boolean) {
       next = items[0]
     } else if (horizontal || vertical) {
       const axis = horizontal ? col : row
-      const cross = horizontal ? row : col
       next = cells(root.current)
-        .filter(el => cross(el) === cross(cell) && dir * (axis(el) - axis(cell)) > 0)
-        .sort((a, b) => dir * (axis(a) - axis(b)))[0]
+        .filter(el => {
+          const intersects = horizontal
+            ? row(el) < endRow(cell) && row(cell) < endRow(el)
+            : col(el) === col(cell)
+          return intersects && dir * (axis(el) - axis(cell)) > 0
+        })
+        .sort((a, b) => dir * (axis(a) - axis(b)) || row(a) - row(b))[0]
     }
     if (next) {
       ev.preventDefault()

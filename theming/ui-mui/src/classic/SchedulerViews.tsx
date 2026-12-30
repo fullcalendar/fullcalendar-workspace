@@ -50,7 +50,7 @@ export default function SchedulerViews({
       resourceCellClass="border border-(--mui-palette-divider)"
       resourceCellInnerClass="m-2 text-sm"
       resourceIndentClass="ms-2 -me-1 justify-center"
-      resourceExpanderClass={`group ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
+      resourceExpanderClass={`button-reset group ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
       resourceExpanderContent={(info) => (
         <EventCalendarExpanderIcon isExpanded={info.isExpanded} />
       )}

@@ -50,7 +50,7 @@ export function Scheduler({
       resourceCellClass="border border-(--fc-classic-border)"
       resourceCellInnerClass="m-2 text-sm"
       resourceIndentClass="ms-2 -me-1 justify-center"
-      resourceExpanderClass={`group ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
+      resourceExpanderClass={`button-reset group ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
       resourceExpanderContent={(info) => info.isExpanded
         ? minusSquare(expanderIconClass)
         : plusSquare(expanderIconClass)}

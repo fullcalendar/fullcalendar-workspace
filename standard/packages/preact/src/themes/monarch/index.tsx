@@ -564,7 +564,7 @@ export default {
     resourceCellClass: "border border-(--fc-monarch-border)",
     resourceCellInnerClass: "m-2 text-sm",
     resourceIndentClass: "ms-1 -me-1.5 justify-center",
-    resourceExpanderClass: `group p-1 rounded-full ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${outlineColorClass}`,
+    resourceExpanderClass: `button-reset group p-1 rounded-full ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${outlineColorClass}`,
     resourceExpanderContent: (info) => chevronDown(
       joinClassNames(
         `size-4 ${mutedFgPressableGroupClass}`,

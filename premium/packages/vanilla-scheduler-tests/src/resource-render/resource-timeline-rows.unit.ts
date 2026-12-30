@@ -71,6 +71,15 @@ describe('ResourceTimeline rows', () => {
       }
     })
 
+    it('omits an orphan group header at a print cutoff', () => {
+      const store = Object.fromEntries(FOUR_ROOMS.map(room => [room.id, { ...room, extendedProps: room }]))
+      const hierarchy = buildResourceHierarchy(store as any, [], [{ field: 'building' }])
+      const model = buildRows(hierarchy, 0, {}, true, true, 5)
+      expect(model.rows).toHaveLength(4)
+      expect(model.indexByKey.has(groupKey(['building', 'B']))).toBe(false)
+      expect(buildRows(hierarchy, 0, {}, true, true, 6).rows).toHaveLength(6)
+    })
+
     it('clamps print spans and omits groups beyond the limit', () => {
       const store = Object.fromEntries(FOUR_ROOMS.map(room => [room.id, { ...room, extendedProps: room }]))
       const hierarchy = buildResourceHierarchy(store as any, [], BUILDING_AND_FLOOR)

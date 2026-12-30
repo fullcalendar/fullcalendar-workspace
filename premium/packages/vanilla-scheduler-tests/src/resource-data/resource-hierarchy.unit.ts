@@ -124,6 +124,16 @@ describe('buildResourceHierarchy', () => {
       return summarize(buildResourceHierarchy(buildStore(inputs), parseFieldSpecs(order), groupSpecs))
     }
 
+    it.each([1, -1, 0])('keeps one key per mixed group through reorder (order %i)', order => {
+      const values = [null, undefined, 0, '', 1, 0, ['A'], ['A']]
+      for (let i = 0; i < values.length; i += 1) {
+        values.push(values.shift())
+        const groups = buildGroups(values.map((g, n) => ({ id: 'r' + n, g })), 'id', [{ field: 'g', order }])
+        expect(groups).toHaveLength(6)
+        expect(new Set(groups.map(([group]) => group.id)).size).toBe(6)
+      }
+    })
+
     it('places an unordered group by its first member in the store, not in the order', () => {
       expect(buildGroups([{ id: 'z', g: 'B' }, { id: 'y', g: 'A' }, { id: 'a', g: 'B' }], 'id', [{ field: 'g' }]))
         .toEqual([

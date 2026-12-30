@@ -87,7 +87,7 @@ export const ResourceGroupHeaderCell = memoWithEquality(function ResourceGroupHe
         <ResourceExpander
           isExpanded={props.isExpanded}
           entityKey={forPrint ? undefined : createGroupId(props.group)}
-          label={String(props.group.value ?? props.group.spec.field)}
+          label={String(props.group.value ?? '').trim() || props.group.spec.field}
         />
       </ResourceIndent>
       <CustomContent

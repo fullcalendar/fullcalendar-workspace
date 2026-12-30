@@ -1,5 +1,5 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, hasCustomRenderingHandler, useViewContext } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, hasCustomRenderingHandler, useViewContext, setRef, useStableCallback } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { KeyboardGridContext } from '@fullcalendar/preact/fullgrid/two-axis'
 import { expanderProps } from '@fullcalendar/preact/fullgrid/tree'
@@ -31,8 +31,6 @@ export const ResourceExpander = memo(function ResourceExpander(props: ResourceEx
 
   const className = joinClassNames(
     generateClassName(classNameGenerator, renderProps),
-    classNames.disclosure,
-    classNames.gridFocus,
     classNames.flexRow,
     classNames.cursorPointer,
     classNames.selectNone,
@@ -50,9 +48,24 @@ export const ResourceExpander = memo(function ResourceExpander(props: ResourceEx
     />
   )
 
+  const handleProbe = useStableCallback((el: HTMLElement | null) => {
+    if (el) {
+      el.setAttribute('inert', '')
+    }
+    setRef(props.elRef, el)
+  })
+
   // The offscreen sizing copy and printed icons have no interactive descendants.
   if (!props.entityKey) {
-    return <span aria-hidden inert ref={props.elRef} className={className}>{icon}</span>
+    return (
+      <span
+        aria-hidden
+        ref={handleProbe}
+        className={className}
+      >
+        {icon}
+      </span>
+    )
   }
 
   const button = expanderProps(props.isExpanded, managed, isExpanded => {

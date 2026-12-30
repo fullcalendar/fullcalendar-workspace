@@ -46,7 +46,7 @@ export function Scheduler({
       resourceCellClass="border border-(--fc-forma-border)"
       resourceCellInnerClass="m-2 text-sm"
       resourceIndentClass="ms-1 -me-1.5 justify-center"
-      resourceExpanderClass={`group p-0.5 rounded-sm ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
+      resourceExpanderClass={`button-reset group p-0.5 rounded-sm ${mutedHoverPressableClass} ${outlineWidthFocusClass} ${primaryOutlineColorClass}`}
       resourceExpanderContent={(info) => chevronDown(
         joinClassNames(
           `size-4 ${mutedFgPressableGroupClass}`,

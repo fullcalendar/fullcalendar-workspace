@@ -75,7 +75,11 @@ export function buildResourceHierarchy(
 
       for (const groupSpec of groupSpecs) {
         groupIdPath = buildGroupIdPath(groupIdPath, groupSpec.field, resourceNode.resourceFields[groupSpec.field])
-        siblings = ensureGroupNode(resourceNode, groupSpec, siblings, groupIdPath).children
+        const group = ensureGroupNode(resourceNode, groupSpec, siblings, groupIdPath)
+        // Descendants inherit the first member's canonical path.
+        groupIdPath[groupIdPath.length - 1] = group.entity.value === undefined
+          ? [groupSpec.field] : [groupSpec.field, group.entity.value]
+        siblings = group.children
       }
 
       siblings.push(resourceNode)
@@ -109,49 +113,36 @@ function ensureGroupNode(
   resNodes: GenericNode[],
   groupIdPath: GroupIdPath,
 ): GroupNode {
-  let groupValue = resourceNode.resourceFields[groupSpec.field]
-  let groupNode: GroupNode | undefined
-  let newGroupIndex: number
+  const groupValue = resourceNode.resourceFields[groupSpec.field]
+  const id = buildGroupId(groupIdPath)
 
-  // find an existing group that matches, or determine the position for a new group
+  // Comparison is not transitive for mixed values. A matching sibling can
+  // follow the first greater one. Find it before choosing the insertion point.
+  const match = resNodes.find(({ entity }) => entity.id === id)
+  if (match) {
+    return match as GroupNode
+  }
+  let index = resNodes.length
   if (groupSpec.order) {
-    for (newGroupIndex = 0; newGroupIndex < resNodes.length; newGroupIndex += 1) {
-      let node = resNodes[newGroupIndex] as GroupNode
-      let group = node.entity
-      let cmp = flexibleCompare(groupValue, group.value) * groupSpec.order
-
-      if (cmp === 0 && (groupValue === undefined) === (group.value === undefined)) {
-        groupNode = node
-        break
-      } else if (cmp < 0) {
-        break
+    for (let i = 0; i < resNodes.length; i += 1) {
+      const node = resNodes[i] as GroupNode
+      const other = node.entity.value
+      const cmp = flexibleCompare(groupValue, other) * groupSpec.order
+      // Preserve ordered numeric/string equivalents, including 1 and "1".
+      if (!cmp && groupValue != null && other != null &&
+          typeof groupValue !== typeof other && String(groupValue) === String(other)) {
+        return node
       }
-    }
-  } else { // the groups are unordered
-    for (newGroupIndex = 0; newGroupIndex < resNodes.length; newGroupIndex += 1) {
-      let node = resNodes[newGroupIndex] as GroupNode
-      let group = node.entity
-
-      if (group && groupValue === group.value) {
-        groupNode = node
-        break
+      if (cmp < 0 && index === resNodes.length) {
+        index = i
       }
     }
   }
-
-  if (!groupNode) {
-    groupNode = {
-      entity: {
-        id: buildGroupId(groupIdPath),
-        value: groupValue,
-        spec: groupSpec,
-      },
-      children: [],
-    }
-
-    resNodes.splice(newGroupIndex, 0, groupNode)
+  const groupNode: GroupNode = {
+    entity: { id, value: groupValue, spec: groupSpec },
+    children: [],
   }
-
+  resNodes.splice(index, 0, groupNode)
   return groupNode
 }
 

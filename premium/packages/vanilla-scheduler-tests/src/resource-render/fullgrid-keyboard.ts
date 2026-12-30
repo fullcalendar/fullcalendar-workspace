@@ -76,4 +76,33 @@ it('uses one stop in managed mode and returns from a booking to the focused lane
   await userEvent.keyboard('{Escape}')
   expect(document.activeElement).toBe(lane)
   expect(getComputedStyle(lane).outlineStyle).not.toBe('none')
+  await userEvent.keyboard('{Enter}')
+  calendar.getEvents()[0].remove()
+  await waitForSettle()
+  expect(document.activeElement).toBe(lane)
+  await userEvent.tab()
+  expect(calendar.el.querySelector('[role=treegrid]')!.contains(document.activeElement)).toBe(false)
+})
+
+it('reaches a spanning label from its second row', async () => {
+  const calendar = initCalendar({
+    ...options, _gridKeyboard: true,
+    resources: [{ id: 'a', wing: 'East' }, { id: 'b', wing: 'East' }],
+    resourceColumns: [{ field: 'wing', group: true }, { field: 'title' }],
+  })
+  await waitForSettle()
+  getResourceCells(calendar.el, 'b')[0].focus()
+  await userEvent.keyboard('{ArrowLeft}')
+  expect(document.activeElement?.getAttribute('aria-rowspan')).toBe('2')
+})
+
+it('names blank groups and preserves zero as a label', async () => {
+  const calendar = initCalendar({
+    ...options, resourceGroupField: 'wing',
+    resources: [{ id: 'a', wing: '' }, { id: 'b', wing: 0 }, { id: 'c' }, { id: 'd', wing: null }],
+  })
+  await waitForSettle()
+  const names = [...calendar.el.querySelectorAll('[data-fg-expander]')].map(el => el.getAttribute('aria-label'))
+  expect(names.sort()).toEqual(['0', 'wing', 'wing', 'wing'])
+  expect(queryParts(calendar.el, 'resourceExpander').some(el => el.inert)).toBe(true)
 })

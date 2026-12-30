@@ -46,3 +46,11 @@ Both reviewers agreed on the approach after a second round. Corrected three igno
 - Standard checks passed 374 with 13 skipped under Preact and 387 under React. Scheduler checks passed 289 with 12 skipped under Preact and 301 under React. The extra real drag test passed in both runtimes, rerunning React in isolation after a Vite dependency optimization stalled during the concurrent snapshot run.
 - Replayed all 43 hook scenarios under both runtimes. No content or lifecycle count increased. Only Resource Timeline class hooks changed. Initial layout took one fewer outer pass. Adding an event took one extra outer pass and one extra lane class evaluation, and navigating took two extra lane class evaluations. These reflect the lane sample updates now participating in the parent solver. Keep the tradeoff visible when revisiting measurement cost.
 - The hierarchy comparison includes ordered numeric and text equivalents. Preserve upstream comparator semantics there, and keep namespaces internal to expansion and geometry keys. Further review fixes follow separately.
+
+### Opus review of step 4
+
+Agreed on theme ownership. Unlayered skeleton rules defeated Tailwind utilities even at zero specificity. Use the existing button-reset in stock CSS, Bootstrap 5, MUI and simple fork templates, and allow Tailwind Preflight to handle Tailwind forks. Keep the probe inert through its ref for compatibility with older React. Check for a repeated accessible name with a screen reader.
+
+Find structural group matches across all siblings before insertion. Preserve the upstream test for ordered 1 and '1' sharing the first member's identity. Distinguish missing, null, zero and empty string. Clamp trailing header rows without dropping a bookable parent. Use namespaced print keys. Corrected managed popover tab order, passive body stops, spanning-cell movement and return to a surviving lane after deleting a booking. Navigation to unmounted items remains deferred.
+
+Fresh checks passed 100 with one skipped in Preact and 101 in React, including the drag check. Template generation and 197 targeted theme tests passed. Recheck the render fingerprint with final skeleton CSS.

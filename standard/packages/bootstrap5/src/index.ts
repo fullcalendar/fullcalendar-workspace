@@ -414,7 +414,7 @@ export default {
     resourceCellInnerClass: "m-2 text-sm",
     resourceIndentClass: "ms-2 -me-1 justify-center",
     resourceExpanderClass: (info) => joinClassNames(
-      `group ${outlineWidthFocusClass} ${primaryOutlineColorClass} bi bi-chevron-down`,
+      `button-reset group ${outlineWidthFocusClass} ${primaryOutlineColorClass} bi bi-chevron-down`,
       !info.isExpanded && '-rotate-90 [[dir=rtl]_&]:rotate-90',
     ),
     resourceHeaderRowClass: "border border-(--bs-border-color)",

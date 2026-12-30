@@ -12,7 +12,7 @@ All themes start out as configuration files and tailwind classnames and are manu
   - theming/ui-default-react-tailwind/src/theme-*/_compiled/{event-calendar,scheduler}(-simple)?.tsx?
   - For Classic only, theming/ui-default-react-tailwind/src/theme-classic/_compiled/{event-calendar,scheduler}-simple-tailwind.tsx (see [Classic's Size Variables](#classics-size-variables))
 
-The `-simple` compiled files are copy-paste fork templates for end-users. All three reset classnames (see [Reset Classnames](#reset-classnames-root-reset--button-reset--link-reset) below) are obligatory in every `event-calendar-simple` file. The `scheduler-simple` files build on it, so they need none of their own. When the user picks Tailwind (`needsThemeCss === false`), [the demo generator](demo-react/src/lib/demo-generator-code.ts) replaces the exact expression `joinClassNames('root-reset', scopeClass)` with `scopeClass` and removes `button-reset` and `link-reset` by regex. In development, the generator reports an error if the template still contains `root-reset` after the replacement.
+The `-simple` compiled files are copy-paste fork templates for end-users. All three reset classnames (see [Reset Classnames](#reset-classnames-root-reset--button-reset--link-reset) below) are obligatory in every `event-calendar-simple` file. The `scheduler-simple` files also use `button-reset` on the disclosure button. When the user picks Tailwind (`needsThemeCss === false`), [the demo generator](demo-react/src/lib/demo-generator-code.ts) replaces the exact expression `joinClassNames('root-reset', scopeClass)` with `scopeClass` and removes `button-reset` and `link-reset` by regex. In development, the generator reports an error if the template still contains `root-reset` after the replacement.
 
 ### Classic's Size Variables
 
@@ -134,7 +134,7 @@ These three classnames are CSS resets defined in each theme's `theme.css` and us
 
 Canonical placements per theme:
 - `root-reset` — on `scopeClass`, which covers the calendar root, popovers and floating drag copies
-- `button-reset` — on toolbar button class variables and on `popoverCloseClass`
+- `button-reset` — on toolbar button class variables, on `popoverCloseClass` and on `resourceExpanderClass`
 - `link-reset` — on `eventClass`, conditionally: `data.event.url && 'link-reset'`
 
 ## Theme Forks
