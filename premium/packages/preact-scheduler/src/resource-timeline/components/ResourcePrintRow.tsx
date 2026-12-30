@@ -18,7 +18,7 @@ import { useTimelinePrintBands } from '../../timeline/useTimelinePrintBands'
 import { TimelineDateProfile } from '../../timeline/timeline-date-profile'
 import { ResourceRow, TableGroupColCell } from '../rows'
 import { ProcessedColSpec, getResourceFieldValue } from '../col-options'
-import { renderResourceLaneInner, useResourceLane } from './lane/ResourceLane'
+import { renderResourceLaneInner, usePrintResourceLane } from './lane/ResourceLane'
 import { ResourceLaneInfo } from '../info-types'
 import { ResourceCell } from './spreadsheet/ResourceCell'
 import { ResourceGroupCell } from './spreadsheet/ResourceGroupCell'
@@ -47,7 +47,7 @@ export interface ResourcePrintRowProps extends SplittableProps {
 export const ResourcePrintRow = memo(function ResourcePrintRow(props: ResourcePrintRowProps) {
   const { row } = props
   const { entity: resource } = row
-  const lane = useResourceLane(resource, props, props.dateProfile, props.tDateProfile)
+  const lane = usePrintResourceLane(resource, props, props.dateProfile, props.tDateProfile)
   const { options, slicedProps, renderProps } = lane
   const resourceLaneClassName = generateClassName(options.resourceLaneClass, renderProps)
   const { layout: { eventBands, moreLinkBand }, printHeights } = useTimelinePrintBands(

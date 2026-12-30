@@ -23,7 +23,11 @@ export class ScrollerSyncer implements ScrollerSyncerInterface {
     if (!isArraysEqual(this.scrollers, scrollers)) {
       const master = this.masterScroller
       if (master && !scrollers.includes(master)) {
-        // Finish while the old position is still readable by listeners.
+        // The removed element can already be detached. Read the synced
+        // position from a surviving pane during the end notification.
+        if (scrollers.length) {
+          this.scrollers = scrollers
+        }
         master.endScroll()
       }
       this.destroy()

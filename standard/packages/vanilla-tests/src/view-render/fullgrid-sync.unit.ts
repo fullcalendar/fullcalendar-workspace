@@ -21,9 +21,15 @@ it.each([true, false])('pairs start and end during a change of panes, master ret
   const mirror = pane()
   const calls: string[] = []
   syncer.addScrollStartListener(() => calls.push('start'))
-  syncer.addScrollEndListener(() => calls.push('end'))
-  syncer.handleChildren([body])
+  syncer.addScrollEndListener(() => {
+    expect(syncer.x).toBe(120)
+    calls.push('end')
+  })
+  syncer.handleChildren([body, mirror])
   body.listener.emitter.trigger('scroll', true)
+  if (!retain) {
+    body.x = 0
+  }
   syncer.handleChildren(retain ? [mirror, body] : [mirror])
   expect(calls).toEqual(retain ? ['start'] : ['start', 'end'])
   body.endScroll()

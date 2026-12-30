@@ -1,9 +1,10 @@
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { createElement, memo, type Ref } from 'react'
+import { memo, type Ref } from 'react'
 import { Group } from '../../../resource/resource-hierarchy'
 import { GroupSpec } from '../../col-options'
 import { ResourceGroupLaneInfo } from '../../info-types'
@@ -15,10 +16,11 @@ export interface GroupLaneProps extends AriaCellInput {
   borderBottom: boolean
 
   // refs
+  borderRef?: Ref<number>
   innerHeightRef?: Ref<number>
 
   // positioning
-  height?: number // does NOT include the border
+  height?: number
   forPrint?: boolean
 }
 
@@ -33,41 +35,41 @@ export const GroupLane = memo(function GroupLane(props: GroupLaneProps) {
     fieldValue: group.value,
     view: context.viewApi,
   }
-  let renderHookEl = usePartEl(groupSpec, 'lane', renderProps)
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
-  return createElement(
-    forPrint ? 'td' : 'div',
-    {
-      ...buildAriaCellAttrs(props),
-      role: getAriaCellRole(props),
-      ref: renderHookEl.ref,
-      className: joinClassNames(
-        renderHookEl.className,
+  return (
+    <GridCell<'lane', ResourceGroupLaneInfo>
+      part="lane"
+      hooks={groupSpec}
+      info={renderProps}
+      tag={forPrint ? 'td' : undefined}
+      attrs={{
+        ...buildAriaCellAttrs(props),
+        role: getAriaCellRole(props),
+        style: forPrint ? undefined : {
+          height: props.height,
+        },
+      }}
+      className={joinClassNames(
         !forPrint && classNames.liquid, // expand to whole row
-        classNames.noMargin,
-        classNames.noPadding,
         !forPrint && classNames.flexCol,
-        classNames.contentBox,
         classNames.borderlessX,
         classNames.borderlessTop,
         !props.borderBottom && classNames.borderlessBottom,
-      ),
-      style: forPrint ? undefined : {
-        height: props.height,
-      },
-    },
-    <CustomContent
-      tag="div"
-      elRef={innerElRef}
-      className={joinClassNames(
-        generateClassName(groupSpec.laneInnerClass, renderProps),
-        classNames.noShrink,
-        classNames.noMargin,
       )}
-      renderProps={renderProps}
-      generatorName="resourceGroupLaneContent"
-      generator={groupSpec.laneContent}
-    />,
+      heightRef={props.innerHeightRef}
+      borderRef={props.borderRef}
+      innerClass={joinClassNames(classNames.flexCol, classNames.noShrink)}
+    >
+      <CustomContent
+        tag="div"
+        className={joinClassNames(
+          generateClassName(groupSpec.laneInnerClass, renderProps),
+          classNames.noShrink,
+        )}
+        renderProps={renderProps}
+        generatorName="resourceGroupLaneContent"
+        generator={groupSpec.laneContent}
+      />
+    </GridCell>
   )
 })

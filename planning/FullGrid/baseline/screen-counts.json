@@ -4,6 +4,7 @@
     "eventContent": 3
   },
   "dayGridMonth": {
+    "dayCellTopContent": 42,
     "eventContent": 3
   },
   "timeGridWeek": {
@@ -11,7 +12,7 @@
     "slotHeaderContent": 24
   },
   "timelineWeek": {
-    "slotHeaderContent": 7,
+    "slotHeaderContent": 10,
     "eventContent": 3
   },
   "resourceTimelineDay": {
@@ -28,6 +29,8 @@
     "eventContent": 3
   },
   "multiMonthYear": {
+    "dayCellTopContent": 730,
+    "moreLinkContent": 41,
     "eventContent": 10
   }
 }

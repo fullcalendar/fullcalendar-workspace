@@ -1,21 +1,19 @@
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  useLatest, useDateEnv, useViewOptions,
+  useDateEnv, useViewOptions, memoize, type ViewContext,
   getEventRangeMeta, DateEnv, DateProfile, Dictionary, sortEventSegs,
   RefMap,
   EventRangeProps,
-  setRef,
   SlicedEventInteraction,
   MeasuredHeightHarness,
   type Slice,
   getSliceKey,
-  useAfterSize,
   DayRange,
   ZonedMs,
-  useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { memo, useMemo, useRef, useState, type Ref } from 'react'
+import { memo } from 'react'
+import { createLaneSamples } from '@fullcalendar/preact/fullgrid/two-axis'
 import { TimelineDateProfile } from '../timeline-date-profile'
 import { TimelineRange } from '../TimelineLaneSlicer'
 import { TimelineEvent } from './TimelineEvent'
@@ -53,91 +51,49 @@ export interface TimelineFgProps {
   clipStart?: number
   clipEnd?: number
 
-  // ref
-  heightRef?: Ref<number>
+  layout: TimelineLaneLayout
+}
+
+export type TimelineLaneLayout = ReturnType<ReturnType<typeof createTimelinePlacement>['place']>
+
+// Each lane has its own cache. A new sample invalidates placement without
+// rebuilding the sorted or clipped event list.
+export function createTimelinePlacement(invalidate: () => void) {
+  const samples = createLaneSamples(invalidate)
+  const sort = memoize(sortEventSegs<TimelineRange & EventRangeProps>)
+  const project = memoize(buildTimelineSegSources)
+  const place = memoize((
+    sources: TimelineSourceSeg[], strict: boolean, limit: number,
+    _itemRevision: string, _controlRevision: string,
+  ) => ({
+    placement: buildTimelineSegPlacements(sources, strict, limit, samples.items.current, samples.controls.current),
+    samples,
+  }))
+
+  return {
+    samples,
+    place(
+      segs: TimelineFgProps['fgEventSegs'],
+      context: ViewContext,
+      profile: TimelineDateProfile,
+      width: number | undefined,
+      start?: number,
+      end?: number,
+    ) {
+      const { options, dateEnv } = context
+      const sizing = resolveTimelineEventProjectionSizing(width, options.eventMinWidth)
+      const sorted = sort(segs, options.eventOrder, dateEnv.zone)
+      const sources = project(sorted, sizing.eventMinWidth, dateEnv, profile, sizing.slotWidth, start, end)
+      return place(sources, options.eventOrderStrict, options.eventMaxStack, samples.items.rev, samples.controls.rev)
+    },
+  }
 }
 
 export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
   const dateEnv = useDateEnv()
   const options = useViewOptions()
-  const { tDateProfile } = props
-
-  // measurements. a new rev re-renders
-  const [, setSegHeightRev] = useState<string | undefined>(undefined)
-  const [, setMoreLinkHeightRev] = useState<string | undefined>(undefined)
-  // one handler each, so it runs once however many heights changed
-  const scheduleSliceHeights = useAfterSize(() => {
-    setSegHeightRev(sliceHeightRefMap.rev)
-  })
-  const scheduleMoreLinkHeights = useAfterSize(() => {
-    setMoreLinkHeightRev(moreLinkHeightRefMap.rev)
-  })
-  const [sliceHeightRefMap] = useState(() => new RefMap<string, number>(scheduleSliceHeights)) // keyed by slice part key
-  const [moreLinkHeightRefMap] = useState(() => new RefMap<string, number>(scheduleMoreLinkHeights)) // keyed by stable more-link key
-
-  let mirrorSegs =
-    (props.eventDrag ? props.eventDrag.segs : null) ||
-    (props.eventResize ? props.eventResize.segs : null) ||
-    []
-
-  let fgSegs = useMemo(
-    () => sortEventSegs(props.fgEventSegs, options.eventOrder, dateEnv.zone),
-    [props.fgEventSegs, options.eventOrder, dateEnv],
-  )
-  const projectionSizing = resolveTimelineEventProjectionSizing(
-    props.slotWidth,
-    options.eventMinWidth,
-  )
-  let sourceSegs = useMemo(
-    () => buildTimelineSegSources(
-      fgSegs,
-      projectionSizing.eventMinWidth,
-      dateEnv,
-      tDateProfile,
-      projectionSizing.slotWidth,
-      props.clipStart,
-      props.clipEnd,
-    ),
-    [
-      fgSegs, projectionSizing.eventMinWidth, dateEnv, tDateProfile, projectionSizing.slotWidth,
-      props.clipStart, props.clipEnd,
-    ],
-  )
-  let placementResult = buildTimelineSegPlacements(
-    sourceSegs,
-    options.eventOrderStrict,
-    options.eventMaxStack,
-    sliceHeightRefMap.current,
-    moreLinkHeightRefMap.current,
-  )
-
-  const totalHeight = placementResult.contentHeight
-  /*
-  An assumed slot width may paint, but it may not report a height upward. It would be wrong
-  until the width is measured. An empty lane waits for the width too, which stops it from
-  latching 0 before its events arrive.
-
-  With virtualization, sourceSegs are only those within the horizontal clip, and the height is
-  reported from them. A resource row fits the events on screen, and shrinks after scrolling
-  past a tall stack, unlike without virtualization.
-  */
-  const totalHeightSettled = props.slotWidth != null &&
-    placementResult.isSettled
-
-  // reports the height after each commit that settles a new one. could be ready to fire on mount, if
-  // zero events and zero height
-  const firedTotalHeightRef = useRef<number | undefined>(undefined)
-  const heightRefRef = useLatest(props.heightRef)
-  useIsomorphicLayoutEffect(() => {
-    if (totalHeightSettled && totalHeight !== firedTotalHeightRef.current) {
-      firedTotalHeightRef.current = totalHeight
-      setRef(props.heightRef, totalHeight)
-    }
-  })
-  useIsomorphicLayoutEffect(() => () => {
-    firedTotalHeightRef.current = undefined
-    setRef(heightRefRef.current, null)
-  }, [])
+  const { placement: placementResult, samples } = props.layout
+  const mirrorSegs = props.eventDrag?.segs || props.eventResize?.segs || []
 
   const hasListItems = Boolean(
     placementResult.renderSlices.length || placementResult.moreLinks.length,
@@ -159,11 +115,11 @@ export const TimelineFg = memo(function TimelineFg(props: TimelineFgProps) {
         props,
         placementResult.renderSlices,
         placementResult.sliceCoords,
-        sliceHeightRefMap,
+        samples.items,
         dateEnv,
       )}
       {renderMirrorSegs(props, options.eventMinWidth, dateEnv, mirrorSegs, placementResult.sliceCoords)}
-      {renderMoreLinks(props, placementResult.moreLinks, moreLinkHeightRefMap)}
+      {renderMoreLinks(props, placementResult.moreLinks, samples.controls)}
     </div>
   )
 })

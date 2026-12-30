@@ -1,10 +1,11 @@
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
-import { CustomContent, generateClassName, getRevision, usePartEl, useReportedSize, useViewContext, setRef, DateProfile, EventStore, EventUiBases, DateSpan, EventInteractionState, SplittableProps, useAfterSize, DayRange, ZonedMs, useIsomorphicLayoutEffect } from '@fullcalendar/preact/protected-api'
+import { CustomContent, generateClassName, getRevision, useReportedSize, useViewContext, DateProfile, SplittableProps, DayRange, ZonedMs, type ViewContext, memoize, isPropsEqualShallow } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { memo, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
 import { TimelineDateProfile } from '../../../timeline/timeline-date-profile'
-import { TimelineFg } from '../../../timeline/components/TimelineFg'
+import { TimelineFg, createTimelinePlacement, type TimelineLaneLayout } from '../../../timeline/components/TimelineFg'
 import { TimelineBg } from '../../../timeline/components/TimelineBg'
 import { TimelineLaneSlicer } from '../../../timeline/TimelineLaneSlicer'
 import { ResourceLaneContentArgInput, ResourceLaneInfo } from '../../info-types'
@@ -16,18 +17,13 @@ export interface ResourceLaneProps extends AriaCellInput {
   tDateProfile: TimelineDateProfile
   nowMs: ZonedMs
   todayRange: DayRange
+  borderRef: Ref<number>
   borderBottom: boolean
   role?: string // aria
   className?: string
 
   // content
-  eventStore: EventStore | null
-  eventUiBases: EventUiBases
-  businessHours: EventStore | null
-  dateSelection: DateSpan | null
-  eventDrag: EventInteractionState | null
-  eventResize: EventInteractionState | null
-  eventSelection: string
+  computed: ReturnType<typeof computeResourceLane>['result']
   resource: Resource
 
   // dimensions
@@ -43,53 +39,46 @@ export interface ResourceLaneProps extends AriaCellInput {
   clipStart?: number
   clipEnd?: number
 
-  // refs
-  heightRef?: Ref<number>
+}
+
+export function createResourceLaneCache(invalidate: () => void) {
+  return {
+    slicer: new TimelineLaneSlicer(),
+    foreground: createTimelinePlacement(invalidate),
+    result: memoize((slicedProps: ResourceLaneParts['slicedProps'], layout: TimelineLaneLayout) => ({
+      slicedProps, layout,
+    }), (a, b) => a.layout === b.layout && isPropsEqualShallow(a.slicedProps, b.slicedProps)),
+  }
+}
+
+export function computeResourceLane(
+  cache: ReturnType<typeof createResourceLaneCache>,
+  input: SplittableProps,
+  context: ViewContext,
+  dateProfile: DateProfile,
+  profile: TimelineDateProfile,
+  width: number | undefined,
+  start?: number,
+  end?: number,
+) {
+  const sliced = sliceLane(cache.slicer, input, context, dateProfile, profile)
+  const layout = cache.foreground.place(sliced.fgEventSegs, context, profile, width, start, end)
+  const extras = layout.samples.extras.current
+  const top = extras.get('top')
+  const bottom = extras.get('bottom')
+  return {
+    minHeight: (top ?? 0) + layout.placement.contentHeight + (bottom ?? 0),
+    settled: width != null && layout.placement.isSettled && top != null && bottom != null,
+    result: cache.result(sliced, layout),
+  }
 }
 
 export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps) {
-  const { resource } = props
-  const lane = useResourceLane(resource, props, props.dateProfile, props.tDateProfile)
-  const { options, slicedProps } = lane
-
-  /* height: the top and bottom content's, plus the events' */
-
-  const scheduleHeight = useAfterSize(() => {
-    if (heights.top != null && heights.bottom != null && heights.events != null) {
-      setRef(props.heightRef, heights.top + heights.bottom + heights.events)
-    }
-  })
-  const [heights] = useState(() => {
-    const heights = {
-      top: undefined as number | undefined,
-      bottom: undefined as number | undefined,
-      events: undefined as number | undefined,
-      handleEventsHeight(eventsHeight: number) {
-        heights.events = eventsHeight
-        scheduleHeight()
-      },
-    }
-    return heights
-  })
-  const handleTopEl = useReportedSize({
-    watchHeight: true,
-    onSize(_width, height) {
-      heights.top = height
-      scheduleHeight()
-    },
-  })
-  const handleBottomEl = useReportedSize({
-    watchHeight: true,
-    onSize(_width, height) {
-      heights.bottom = height
-      scheduleHeight()
-    },
-  })
-
-  // each mount: when shown again in <Activity>, the kept heights are reported again
-  useIsomorphicLayoutEffect(() => {
-    scheduleHeight()
-  }, [])
+  const { resource, computed: { slicedProps, layout } } = props
+  const lane = useResourceLane(resource, slicedProps)
+  const { options } = lane
+  const handleTopEl = useReportedSize({ watchHeight: true, heightRef: layout.samples.extras.createRef('top') })
+  const handleBottomEl = useReportedSize({ watchHeight: true, heightRef: layout.samples.extras.createRef('bottom') })
 
   // before the cell's render hooks, so the top and bottom classes are generated first, as when the
   // cell was a child component
@@ -119,14 +108,12 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
       clipStart={props.clipStart}
       clipEnd={props.clipEnd}
 
-      // ref
-      heightRef={heights.handleEventsHeight}
+      layout={layout}
     />,
     false,
     handleTopEl,
     handleBottomEl,
   )
-  const renderHookEl = usePartEl(options, 'resourceLane', lane.renderProps)
 
   return (
     <div
@@ -141,29 +128,28 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
         insetInlineStart: props.insetInlineStart ?? props.clipStart,
       }}
     >
-      <div
-        {...buildAriaCellAttrs(props)}
-        role={getAriaCellRole(props)}
-        data-resource-id={resource.id}
-        ref={renderHookEl.ref}
+      <GridCell
+        part="resourceLane"
+        hooks={options}
+        info={lane.renderProps}
+        borderRef={props.borderRef}
+        attrs={{
+          ...buildAriaCellAttrs(props),
+          role: getAriaCellRole(props),
+          'data-resource-id': resource.id,
+          style: { height: props.height },
+        }}
         className={joinClassNames(
-          renderHookEl.className,
           classNames.liquid,
-          classNames.noMargin,
-          classNames.noPadding,
           classNames.flexCol,
-          classNames.contentBox,
           classNames.borderlessX,
           classNames.borderlessTop,
           !props.borderBottom && classNames.borderlessBottom,
           classNames.rel, // for fillTop
         )}
-        style={{
-          height: props.height,
-        }}
       >
         {inner}
-      </div>
+      </GridCell>
     </div>
   )
 })
@@ -175,9 +161,7 @@ row's other cells
 */
 export function useResourceLane(
   resource: Resource,
-  laneProps: SplittableProps,
-  dateProfile: DateProfile,
-  tDateProfile: TimelineDateProfile,
+  slicedProps: ReturnType<TimelineLaneSlicer['sliceProps']>,
 ) {
   const context = useViewContext()
   const { options } = context
@@ -192,18 +176,20 @@ export function useResourceLane(
   )
   const dateSpanProps = useMemo(() => buildResourceDateSpanProps(resource.id), [resource.id])
 
-  const [slicer] = useState(() => new TimelineLaneSlicer())
-  const slicedProps = slicer.sliceProps(
-    laneProps,
-    tDateProfile.isTimeScale ? null : options.nextDayThreshold,
-    context,
-    dateProfile,
-    context.dateProfileGenerator,
-    tDateProfile,
-    context.dateEnv,
-  )
-
   return { options, renderProps, eventRenderProps, dateSpanProps, slicedProps }
+}
+
+export function usePrintResourceLane(resource: Resource, props: SplittableProps, dateProfile: DateProfile, profile: TimelineDateProfile) {
+  const [slicer] = useState(() => new TimelineLaneSlicer())
+  const context = useViewContext()
+  return useResourceLane(resource, sliceLane(slicer, props, context, dateProfile, profile))
+}
+
+function sliceLane(slicer: TimelineLaneSlicer, input: SplittableProps, context: ViewContext, dateProfile: DateProfile, profile: TimelineDateProfile) {
+  return slicer.sliceProps(
+    input, profile.isTimeScale ? null : context.options.nextDayThreshold, context,
+    dateProfile, context.dateProfileGenerator, profile, context.dateEnv,
+  )
 }
 
 export type ResourceLaneParts = ReturnType<typeof useResourceLane>
@@ -227,8 +213,8 @@ export function renderResourceLaneInner(
   clipEnd: number | undefined,
   events: ReactNode,
   forPrint: boolean,
-  topElRef?: Ref<HTMLElement>,
-  bottomElRef?: Ref<HTMLElement>,
+  topElRef?: Ref<HTMLDivElement>,
+  bottomElRef?: Ref<HTMLDivElement>,
 ): ReactNode {
   const { options, renderProps, eventRenderProps, slicedProps } = lane
   const bg = (
@@ -257,33 +243,33 @@ export function renderResourceLaneInner(
       {forPrint
         ? <div className={joinClassNames(classNames.fill, classNames.crop)}>{bg}</div>
         : bg}
-      <CustomContent
-        tag='div'
-        elRef={topElRef}
-        className={joinClassNames(
-          classNames.noMargin,
-          classNames.noShrink,
-          generateClassName(options.resourceLaneTopClass, renderProps),
-        )}
-        renderProps={renderProps}
-        revision={getRevision(renderProps)}
-        generatorName='resourceLaneTopContent'
-        generator={options.resourceLaneTopContent}
-      />
+      <div ref={topElRef} className={joinClassNames(classNames.flexCol, classNames.noShrink)}>
+        <CustomContent
+          tag='div'
+          className={joinClassNames(
+            classNames.noShrink,
+            generateClassName(options.resourceLaneTopClass, renderProps),
+          )}
+          renderProps={renderProps}
+          revision={getRevision(renderProps)}
+          generatorName='resourceLaneTopContent'
+          generator={options.resourceLaneTopContent}
+        />
+      </div>
       {events}
-      <CustomContent
-        tag='div'
-        elRef={bottomElRef}
-        className={joinClassNames(
-          classNames.noMargin,
-          classNames.noShrink,
-          generateClassName(options.resourceLaneBottomClass, renderProps),
-        )}
-        renderProps={renderProps}
-        revision={getRevision(renderProps)}
-        generatorName='resourceLaneBottomContent'
-        generator={options.resourceLaneBottomContent}
-      />
+      <div ref={bottomElRef} className={joinClassNames(classNames.flexCol, classNames.noShrink)}>
+        <CustomContent
+          tag='div'
+          className={joinClassNames(
+            classNames.noShrink,
+            generateClassName(options.resourceLaneBottomClass, renderProps),
+          )}
+          renderProps={renderProps}
+          revision={getRevision(renderProps)}
+          generatorName='resourceLaneBottomContent'
+          generator={options.resourceLaneBottomContent}
+        />
+      </div>
     </>
   )
 

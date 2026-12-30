@@ -99,6 +99,7 @@ export const ResourceSubrow = memoWithEquality(function ResourceSubrow(props: Re
             innerHeightRef={innerHeightRefMap.createRef(i)}
             width={colWidths[i]}
             indentWidth={props.indentWidth}
+            rowBorder={props.borderBottom ? joinClassNames(options.resourceRowClass) : classNames.borderlessBottom}
             borderStart={props.borderStart || Boolean(i)}
           />
         )

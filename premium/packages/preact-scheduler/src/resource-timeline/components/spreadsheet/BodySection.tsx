@@ -4,7 +4,7 @@ import {
 } from '@fullcalendar/preact/protected-api'
 import { memo } from 'react'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { GroupCell, GroupRow, ResourceRow, ROW_BORDER_WIDTH } from '../../rows'
+import { GroupCell, GroupRow, ResourceRow } from '../../rows'
 import { ResourceGroupSubrow } from './ResourceGroupSubrow'
 import { ResourceGroupHeaderCell } from './ResourceGroupHeaderCell'
 import { ResourceSubrow } from './ResourceSubrow'
@@ -78,11 +78,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
                 cellColIndex={colIndex}
                 innerHeightRef={rowInnerHeightRefMap.createRef(groupKey)}
                 top={groupCellPosition.start}
-                height={
-                  (rowHeight != null && isNotLast)
-                    ? rowHeight + ROW_BORDER_WIDTH // considering bottom border, which is added to cell
-                    : rowHeight
-                }
+                height={rowHeight}
               />
             )
           })}
@@ -160,11 +156,7 @@ export const BodySection = memo(function BodySection(props: BodySectionProps) {
               inTreeGrid={props.inTreeGrid}
               cellRowIndex={1 + headerRowSpan + resourceRow.index}
               top={rowPosition.start}
-              height={
-                (rowHeight != null && isNotLast)
-                  ? rowHeight + ROW_BORDER_WIDTH // considering bottom border, which is added to cell
-                  : rowHeight
-              }
+              height={rowHeight}
               indentWidth={props.indentWidth}
             />
           )

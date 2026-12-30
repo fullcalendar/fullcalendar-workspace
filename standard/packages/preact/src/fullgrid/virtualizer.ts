@@ -17,7 +17,7 @@ export class Virtualizer<Item> {
 
   constructor(
     private getItemKey: (item: Item) => string,
-    private getItemStart: undefined | ((key: string, index: number, item: Item) => number),
+    private getItemStart: (key: string, index: number, item: Item) => number,
     private getItemSize: (key: string, index: number, item: Item) => number,
 
     // called when viewport changes and Virtualizer wants caller (aka renderer) to rerender items
@@ -82,34 +82,24 @@ export class Virtualizer<Item> {
     const count = items.length
     let itemPositions: ItemPosition<Item>[] = []
     let index = 0
-    let runningStart = 0
 
     while (index < count) {
       const item = items[index]
       const key = getItemKey(item)
-      const start = getItemStart ? getItemStart(key, index, item) : runningStart
+      const start = getItemStart(key, index, item)
       const size = getItemSize(key, index, item)
       if (start + size > scroll) {
         break
       }
       index++
-      runningStart += size
     }
 
     // back up for underscan
-    const startIndex = Math.max(index - overscan, 0)
-    while (index > startIndex) {
-      const item = items[index - 1]
-      const key = getItemKey(item)
-      const size = getItemSize(key, index - 1, item)
-      index--
-      runningStart -= size
-    }
-
+    index = Math.max(index - overscan, 0)
     while (index < count) {
       const item = items[index]
       const key = getItemKey(item)
-      const start = getItemStart ? getItemStart(key, index, item) : runningStart
+      const start = getItemStart(key, index, item)
       const size = getItemSize(key, index, item)
       if (start >= scroll + viewportSize) {
         break
@@ -122,7 +112,6 @@ export class Virtualizer<Item> {
         size,
       })
       index++
-      runningStart += size
     }
 
     const endIndex = Math.min(index + overscan, count)
@@ -131,7 +120,7 @@ export class Virtualizer<Item> {
     while (index < endIndex) {
       const item = items[index]
       const key = getItemKey(item)
-      const start = getItemStart ? getItemStart(key, index, item) : runningStart
+      const start = getItemStart(key, index, item)
       const size = getItemSize(key, index, item)
       itemPositions.push({
         item,
@@ -141,7 +130,6 @@ export class Virtualizer<Item> {
         size,
       })
       index++
-      runningStart += size
     }
 
     return itemPositions
@@ -149,13 +137,11 @@ export class Virtualizer<Item> {
 
   private computeAllPositions(items: Item[]): ItemPosition<Item>[] {
     const { getItemKey, getItemStart, getItemSize } = this
-    let runningStart = 0
 
     return items.map((item, index) => {
       const key = getItemKey(item)
-      const start = getItemStart ? getItemStart(key, index, item) : runningStart
+      const start = getItemStart(key, index, item)
       const size = getItemSize(key, index, item)
-      runningStart += size
       return {
         item,
         key,

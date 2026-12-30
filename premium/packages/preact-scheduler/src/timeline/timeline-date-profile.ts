@@ -43,6 +43,7 @@ export interface TimelineHeaderCellData {
   text: string
   textParts: DateTimeFormatPartWithWeek[]
   rowUnit: string
+  slotStart: number
   colspan: number
 }
 

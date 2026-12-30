@@ -1,10 +1,11 @@
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { renderFieldValue } from './ResourceCell'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
-  CustomContent, generateClassName, usePartEl, useReportedSize, useViewContext,
+  CustomContent, generateClassName, useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { createElement, memo, type Ref } from 'react'
+import { memo, type Ref } from 'react'
 import type { ProcessedColSpec } from '../../col-options'
 import { ResourceCellInfo } from '../../info-types'
 import { type AriaCellInput, buildAriaCellAttrs } from '../aria'
@@ -14,6 +15,7 @@ export interface ResourceGroupCellProps extends AriaCellInput {
   fieldValue: any
   rowSpan?: number
   borderStart: boolean
+  rowBorder?: string
   borderBottom?: boolean
   innerHeightRef?: Ref<number>
   forPrint?: boolean
@@ -31,24 +33,23 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
     index: colSpec.index,
     view: context.viewApi,
   }
-  const renderHookEl = usePartEl(colSpec, 'cell', renderProps)
-  const innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
-  return createElement(
-    forPrint ? 'td' : 'div',
-    {
-      ...(forPrint ? {
-        rowSpan: props.rowSpan,
-      } : {
-        ...buildAriaCellAttrs(props),
-        role: 'rowheader',
-        'aria-rowspan': props.rowSpan,
-      }),
-      ref: renderHookEl.ref,
-      className: joinClassNames(
-        renderHookEl.className,
-        classNames.noMargin,
-        classNames.noPadding,
+  return (
+    <GridCell<'cell', ResourceCellInfo>
+      part="cell"
+      hooks={colSpec}
+      info={renderProps}
+      tag={forPrint ? 'td' : undefined}
+      attrs={{
+        ...(forPrint ? {
+          rowSpan: props.rowSpan,
+        } : {
+          ...buildAriaCellAttrs(props),
+          role: 'rowheader',
+          'aria-rowspan': props.rowSpan,
+        }),
+      }}
+      className={joinClassNames(
         !forPrint && classNames.flexCol,
         classNames.alignStart,
         !forPrint && classNames.liquid,
@@ -58,11 +59,10 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
         classNames.borderlessEnd,
         !props.borderStart && classNames.borderlessStart,
         !props.borderBottom && classNames.borderlessBottom,
-      ),
-    },
-    <div
-      ref={innerElRef}
-      className={joinClassNames(
+      )}
+      heightRef={props.innerHeightRef}
+      rowBorder={props.rowBorder}
+      innerClass={joinClassNames(
         classNames.noShrink,
         classNames.whiteSpaceNoWrap,
         classNames.flexRow,
@@ -77,6 +77,6 @@ export const ResourceGroupCell = memo(function ResourceGroupCell(props: Resource
         generator={colSpec.cellContent}
         fallback={renderFieldValue}
       />
-    </div>,
+    </GridCell>
   )
 })

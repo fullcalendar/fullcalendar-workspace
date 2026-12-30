@@ -15,6 +15,17 @@ FORCE_REACT=1 node scripts/bin/dom-snapshot.js record fg-current --only 'counts 
 for runtime in preact react; do
   diff -u planning/FullGrid/baseline/counts.$runtime.json .dom-snapshots/fg-current.$runtime/counts.json
 done
+baseline="$implementation/planning/FullGrid/baseline"
+diff -u "$baseline/screen-counts.json" /tmp/fullgrid-current/screen-counts.json
+node -e '
+  const a = require(process.argv[1])
+  const b = require(process.argv[2])
+  for (const [view, size] of Object.entries(a.sizes)) {
+    if (!(Math.abs(size - b.sizes[view]) <= 32)) {
+      throw Error(view + " differs from control")
+    }
+  }
+' "$baseline/sizes.json" /tmp/fullgrid-current/sizes.json
 for file in "$implementation"/planning/FullGrid/baseline/*.png; do
   cmp "$file" "/tmp/fullgrid-current/$(basename "$file")"
 done
@@ -45,3 +56,5 @@ For a separate behavior comparison, run `node planning/FullGrid/measure.mjs /tmp
 Both runtime runs passed 44 tests each (43 scenarios and runtime detection), with zero failures and 187 unrelated DOM fixtures skipped per run. Neither reported variable counts.
 
 The 43 scenarios do not exercise virtual unmounts, disclosure actions, or plain Timeline and MultiMonth. [Screen counts](baseline/screen-counts.json) supplement initial renders only. Use targeted interaction tests for the missing transitions.
+
+Run `node planning/FullGrid/transitions.mjs "$control"` from the implementation checkout to reproduce [the transition sample](baseline/transitions.json). Run it again without the path for the candidate. It instruments the in-memory Preact browser bundle. Compare placement and per-hook counts for each action. Browser layout counts and distinct sampled frame positions are diagnostic and can vary with timing. Check the return trip against the initial measured row, allowing 1px drift.

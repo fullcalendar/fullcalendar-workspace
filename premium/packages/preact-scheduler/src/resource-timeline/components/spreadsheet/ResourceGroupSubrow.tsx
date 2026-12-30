@@ -61,6 +61,7 @@ export const ResourceGroupSubrow = memo(function ResourceGroupSubrow(props: Reso
         colSpec={props.colSpec}
         fieldValue={props.fieldValue}
         rowSpan={props.rowSpan}
+        rowBorder={props.borderBottom ? joinClassNames(options.resourceRowClass) : classNames.borderlessBottom}
         borderStart={props.borderStart}
         innerHeightRef={props.innerHeightRef}
       />

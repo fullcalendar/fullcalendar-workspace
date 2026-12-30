@@ -15,16 +15,17 @@ import {
   ViewContainer,
   useHitTarget,
   useMeasuredState,
+  useAfterSize,
   useViewContext,
   useIsomorphicLayoutEffect,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
 import { TimelineLayoutProps } from './timeline-layout-props'
-import { memo, useRef, type Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
 import { isNowInTimelineRange } from '../timeline-date-profile'
 import { computeTimelineHitData } from '../timeline-positioning'
 import { TimelineBg } from './TimelineBg'
-import { TimelineFg } from './TimelineFg'
+import { TimelineFg, createTimelinePlacement } from './TimelineFg'
 import { TimelineHeaderRow } from './TimelineHeaderRow'
 import { TimelineNowIndicator } from './TimelineNowIndicator'
 import { TimelineSlats } from './TimelineSlats'
@@ -50,6 +51,9 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
 
   const { borderlessX, borderlessTop, borderlessBottom } = computeViewBorderless(options)
   const { tDateProfile, nowDate, todayRange, slicedProps, slotWidth, canvasWidth } = props
+  const [, setRevision] = useState(0)
+  const invalidate = useAfterSize(() => setRevision(value => value + 1))
+  const [lane] = useState(() => createTimelinePlacement(invalidate))
   const { cellRows } = tDateProfile
   const verticalScrolling = !getIsHeightAuto(options)
   const tableHeaderSticky = getTableHeaderSticky(options)
@@ -258,6 +262,7 @@ export const TimelineLayoutNormal = memo(function TimelineLayoutNormal(props: Ti
           />
           <div className={joinClassNames(options.timelineTopClass)} />
           <TimelineFg
+            layout={lane.place(slicedProps.fgEventSegs, context, tDateProfile, slotWidth)}
             dateProfile={props.dateProfile}
             tDateProfile={tDateProfile}
             nowMs={props.nowMs}

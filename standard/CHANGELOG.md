@@ -70,6 +70,8 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Dragging, Selecting and Clicking
 
+- CHANGE: Dragging near the edge of a synchronized header, a TimeGrid axis or a separate scrollbar no longer starts auto-scrolling. Move over the scrollable body to scroll during a drag.
+
 - FIX: Changing options during a drag could make a drop in the same calendar fire `eventLeave` and `eventReceive`
 - FIX: Drags are checked against each assigned room even before its resource loads. The `eventAllow` callback then receives no `resource`. A moving group no longer blocks itself when an event is unassigned or reassigned during the drag
 - CHANGE: Unassigned bookings and selections check all rooms for overlap. A room can now reject an unassigned event dropped over its booking. Overlap callbacks may see additional events
@@ -148,6 +150,9 @@ Each rule now repeats on one clock, which its `dtstart` chooses, as the iCalenda
 - CHANGE: The `eventDataTransform` function gets an iCalendar event's timed `start` and `end` in UTC (`2026-11-10T14:00:00Z`), and an `allDay` property
 
 ### Resource Views
+
+- FIX: Resource Timeline sizes each row to fit both the resource label and its bookings, even when the two panes have different bottom border widths.
+- CHANGE: Margins on Resource Timeline group lane content and on content above or below bookings now contribute to row height. If you added padding to compensate for ignored margins, remove the extra spacing.
 
 - FIX: Resource IDs such as `constructor`, `toString`, `valueOf` and `__proto__` work in lookups, rendering and expansion. Previously resources could disappear without a warning
 

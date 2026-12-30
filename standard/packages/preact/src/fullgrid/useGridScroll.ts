@@ -53,6 +53,7 @@ export function useGridScroll(input: GridScrollInput) {
   const isActiveRef = useRef(true) // until unmount. children report row heights from their layout effects
 
   const [ctrl] = useState(() => {
+    let tentative = new Map<string, number>()
     const getIsVerticalScrolling = () => inputRef.current.bounded
 
     const ctrl = {
@@ -74,6 +75,7 @@ export function useGridScroll(input: GridScrollInput) {
         (val, key, oldVal) => ctrl.handleLabelHeightChange(val, key, oldVal),
         /* ignoreDeletes = */ true,
       ),
+      laneBorders: new RefMap<string, number>(() => afterSize(inputRef.current.rerender), true),
       laneHeights: new RefMap<string, number>(
         (val, key, oldVal) => ctrl.handleLaneHeightChange(val, key, oldVal),
         /* ignoreDeletes = */ true,
@@ -82,15 +84,47 @@ export function useGridScroll(input: GridScrollInput) {
       estimatedRowHeight: DEFAULT_OWN_CELL_HEIGHT, // the assumed height of rows not measured yet
       recentlyMeasuredRowKeys: [] as string[], // the last ROW_HEIGHT_SAMPLE_SIZE, oldest first
 
-      // a row's height for layout: its taller cell, or the estimate for an unmeasured label
-      getRowHeight(rowKey: string): number {
-        const labelHeight = ctrl.labelHeights.current.get(rowKey) ?? ctrl.estimatedRowHeight
+      // Natural lanes report through laneHeights. Computed lanes supply their
+      // minimum here, before the row solver runs, without a second commit.
+      sizeLanes<Row extends { key: string }>(
+        rows: Row[],
+        measure: (row: Row) => { minHeight: number, settled: boolean } | undefined | false,
+      ) {
+        const next = new Map<string, number>()
+        for (const row of rows) {
+          const { key } = row
+          const lane = measure(row)
+          if (!lane && !tentative.has(key)) {
+            continue
+          }
 
-        // map doesn't contain group-column-cell heights, thus ||0
-        // TODO: better use estimatedRowHeight
-        const laneHeight = ctrl.laneHeights.current.get(rowKey) || 0
+          const oldHeight = ctrl.getRowHeight(key)
+          const retained = ctrl.laneHeights.current.get(key)
+          let height = retained ?? 0
+          if (lane) {
+            const border = ctrl.laneBorders.current.get(key)
+            const required = lane.minHeight + (border ?? 0)
+            if (lane.settled && border != null) {
+              height = required
+              ctrl.laneHeights.current.set(key, height)
+            } else {
+              height = Math.max(retained ?? ctrl.estimatedRowHeight, required)
+              next.set(key, height)
+            }
+          }
+          const newHeight = Math.max(height, ctrl.labelHeights.current.get(key) ?? ctrl.estimatedRowHeight)
+          if (newHeight !== oldHeight) {
+            ctrl.adjustAnchor(key, oldHeight - newHeight)
+          }
+        }
+        tentative = next
+      },
 
-        return Math.max(labelHeight, laneHeight)
+      getRowHeight(key: string): number {
+        return Math.max(
+          ctrl.labelHeights.current.get(key) ?? ctrl.estimatedRowHeight,
+          tentative.get(key) ?? ctrl.laneHeights.current.get(key) ?? 0,
+        )
       },
 
       /*
@@ -112,10 +146,13 @@ export function useGridScroll(input: GridScrollInput) {
           (!ctrl.isScrolling || !syncers.body?.y) &&
           recentlyMeasuredRowKeys.length
         ) {
-          const sortedHeights = recentlyMeasuredRowKeys.map((key) => Math.max(
-            ctrl.labelHeights.current.get(key),
-            ctrl.laneHeights.current.get(key) || 0,
-          )).sort((a, b) => a - b)
+          const sortedHeights = recentlyMeasuredRowKeys
+            .filter(key => !tentative.has(key) && ctrl.laneHeights.current.has(key))
+            .map(ctrl.getRowHeight)
+            .sort((a, b) => a - b)
+          if (!sortedHeights.length) {
+            return
+          }
           const estimatedRowHeight = sortedHeights[sortedHeights.length >> 1]
 
           if (estimatedRowHeight !== ctrl.estimatedRowHeight) {
@@ -128,7 +165,7 @@ export function useGridScroll(input: GridScrollInput) {
       // A row is as tall as its taller cell, so a cell's change in height is not the row's. An empty
       // lane, for example, is much shorter than its row, and has no effect on the row's height
       handleLabelHeightChange(val: number, key: string, oldVal: number | null) {
-        const laneHeight = ctrl.laneHeights.current.get(key) || 0
+        const laneHeight = tentative.get(key) ?? ctrl.laneHeights.current.get(key) ?? 0
 
         if (oldVal == null) {
           ctrl.recentlyMeasuredRowKeys.push(key)
@@ -160,27 +197,22 @@ export function useGridScroll(input: GridScrollInput) {
           return
         }
 
-        const { geometryRef, syncers, rerender } = inputRef.current
+        ctrl.adjustAnchor(key, oldHeight - newHeight)
+        afterSize(inputRef.current.rerender)
+      },
 
-        if (ctrl.isScrolling) {
-          const scrollSlackDelta = oldHeight - newHeight
-          if (scrollSlackDelta) {
-            const { rowModel, tops } = geometryRef.current
-            // a row's place, or for a group column's cell, its first row's. none if it isn't shown
-            const rowIndex = rowModel.indexByKey.get(key)
-            // Live scroll position, because currentRowScroll lags when the browser clamps the
-            // scroll after content shrinks, and its scroll event hasn't fired yet
-            if (rowIndex != null && tops[rowIndex] < syncers.body.y) {
-              if (getIsVerticalScrolling()) {
-                ctrl.scrollSlack += scrollSlackDelta
-              }
-            }
-          }
-        } else {
+      adjustAnchor(key: string, delta: number) {
+        const { geometryRef, syncers } = inputRef.current
+        if (!ctrl.isScrolling) {
           ctrl.queuedRowScroll = true
+        } else if (delta && getIsVerticalScrolling()) {
+          const { rowModel, tops } = geometryRef.current
+          const index = rowModel.indexByKey.get(key)
+          // Use the live position. A browser clamp can precede the scroll event.
+          if (index != null && tops[index] < syncers.body.y) {
+            ctrl.scrollSlack += delta
+          }
         }
-
-        afterSize(rerender)
       },
 
       // Row scrolling
@@ -260,7 +292,7 @@ export function useGridScroll(input: GridScrollInput) {
             scroll.key = undefined
             scroll.fromBottom = undefined
           } else {
-            const rowIndex = findRowAt(heights, tops, y)
+            const rowIndex = findRowAt(heights, tops, y, rowModel.rows, ctrl.laneBorders.current)
 
             if (rowIndex >= 0) {
               scroll.key = rowModel.rows[rowIndex].key

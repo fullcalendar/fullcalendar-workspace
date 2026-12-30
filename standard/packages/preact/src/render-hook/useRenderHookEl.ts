@@ -35,7 +35,7 @@ export function useRenderHookEl<RenderProps>(input: RenderHookElInput<RenderProp
   }
 }
 
-type PartHooks<Name extends string, Props> =
+export type PartHooks<Name extends string, Props> =
   Partial<Record<`${Name}Class`, ClassNameGenerator<Props>>> &
   Partial<Record<`${Name}DidMount`, DidMountHandler<Props>>> &
   Partial<Record<`${Name}WillUnmount`, WillUnmountHandler<Props>>>

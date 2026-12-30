@@ -231,7 +231,7 @@ export function buildHeaderRows(
       if (isSuperRow) {
         let textParts = formatCell(date, start, format, dateEnv)
         if (!leadingCell || (leadingCell.text !== joinDateTimeFormatParts(textParts))) {
-          newCell = buildCellObject(key, date, start, isMajor, textParts, rowUnit)
+          newCell = buildCellObject(key, slotIndex, date, start, isMajor, textParts, rowUnit)
         } else {
           leadingCell.colspan += 1
         }
@@ -242,7 +242,7 @@ export function buildHeaderRows(
           : isInt(dateEnv.countDurationsBetween(startDate, date, labelInterval)))
       ) {
         let textParts = formatCell(date, start, format, dateEnv)
-        newCell = buildCellObject(key, date, start, isMajor, textParts, rowUnit)
+        newCell = buildCellObject(key, slotIndex, date, start, isMajor, textParts, rowUnit)
       } else {
         leadingCell.colspan += 1
       }
@@ -272,6 +272,7 @@ function formatCell(
 
 function buildCellObject(
   key: string,
+  slotStart: number,
   date: PlainMs,
   start: ZonedMs | undefined,
   isMajor: boolean,
@@ -279,5 +280,5 @@ function buildCellObject(
   rowUnit: string,
 ): TimelineHeaderCellData {
   const text = joinDateTimeFormatParts(textParts)
-  return { key, date, start, isMajor, text, textParts, rowUnit, colspan: 1 } // colspan mutated later
+  return { key, slotStart, date, start, isMajor, text, textParts, rowUnit, colspan: 1 } // colspan mutated later
 }

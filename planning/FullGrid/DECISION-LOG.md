@@ -15,8 +15,19 @@ Use package builds and the locked esbuild version for the control and all subseq
 
 ### Opus review of step 1
 
-Opus independently reproduced the hook counts and seven original PNGs. Two clean paths gave DayGrid 75,078 and 75,073, TimeGrid 82,747 and 82,742. The original local 74,982 and 82,610 were lower than path hashing alone explains. Adopt the first clean export of 88d016595 as the control, preserve raw sizes, reject watch builds and avoid exact equality on gzip. The step 2 day-view deltas are consequently −249 and −246. The reference is +27,656 and +26,888 and exceeds both gates. Expanded the Timeline controls to include visible events, independent tiers and the indicator. Retained the default license notice. The bottom-left strip is unsuitable for visual assertions.
+Opus independently reproduced the hook counts and seven original PNGs. Two clean paths gave DayGrid 75,078 and 75,073, TimeGrid 82,747 and 82,742. The original local 74,982 and 82,610 were lower than path hashing alone explains. Adopt the first clean export of 88d016595 as the control, preserve raw sizes, reject watch builds and avoid exact equality on gzip. The step 2 deltas against this control are −249 and −246, or −153 and −109 against the initial checkout. Treat these small changes as inconclusive. The reference is +27,656 and +26,888 and exceeds both gates. Expanded the Timeline controls to include visible events, independent tiers and the indicator. Retained the default license notice. The bottom-left strip is unsuitable for visual assertions.
 
 ### Opus review of step 2
 
 The wrapper risk was real. Vue and Web Component Scheduler needed explicit two-axis remaps, and Web Component lacked the protected module exports its Scheduler already referenced. Built both wrappers and verified that their Scheduler output imports the host entry and contains no new ResizeObserver. Pane changes now preserve a scrolling master or finish its scroll on removal. Both unit cases pass. The graph check inspects hashed chunks and rejected a deliberate syncer import. Bounded grids retain their vertical scrollbar. Drag autoscroll now skips header mirrors, the TimeGrid axis and footer rails. The timed and all-day bodies remain eligible.
+
+### Review follow-up
+
+Both reviewers agreed on the approach after a second round. Corrected three ignored option names, asserted the month and week tiers, regenerated the affected control and recorded upstream transition counts before comparing changes. If a detached scroll master has already lost its position, read from the surviving synchronized pane on scroll end. The unit test now simulates a detached element.
+
+## Step 3 · Geometry and measurement
+
+- Reuse the real mounted border in the host measurement batch. This handles theme classes and final edge suppression without mounting a probe or firing duplicate lifecycle hooks. A row may draw the label separator on its wrapper. Each pane contributes its own complete height.
+- Keep placement caches only for mounted rows. Retain settled heights independently across virtual unmounts. Compute placement against the horizontal clip and samples once per input change and share the result with paint.
+- Axis and sync unit checks passed 8/8. Scheduler checks passed 251 with one skipped under Preact and 252 under React. The initial margin fixture inherited Classic's label margins and lane padding. Isolated those styles before testing the independent 4px borders and shrinkage.
+- Compared the seven transitions with 88d016595. Placement and hook counts matched for every action. The measured tall row returned at y=83, height 151 in every sampled mounted frame. First more-link measurement moved the lane from 59 to 82px in both builds. Browser layouts varied, including 4 to 2 for adding a limit and 1 to 2 for scrolling away in this sample. No speed claim from one run.

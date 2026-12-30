@@ -1,0 +1,58 @@
+import { useRef } from 'react'
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect'
+import { useAfterSize } from '../layout/useAfterSize'
+import { RefMap } from '../util/RefMap'
+
+export interface LaneComputation<Result> {
+  minHeight: number
+  settled: boolean
+  result: Result
+}
+
+// Only mounted lanes keep samples and placement caches. The scroll controller
+// retains their settled contribution independently across virtual unmounts.
+export function useComputedLanes<Row extends { key: string }, Cache, Result>(
+  createCache: (invalidate: () => void) => Cache,
+  computeLane: (row: Row, cache: Cache) => LaneComputation<Result>,
+  invalidate: () => void,
+) {
+  const schedule = useAfterSize(invalidate)
+  const mounted = useRef(new Map<string, Cache>())
+  const next = new Map<string, Cache>()
+  const computed = new Map<string, LaneComputation<Result>>()
+
+  useIsomorphicLayoutEffect(() => {
+    mounted.current = next
+  })
+
+  function compute(row: Row, cache: Cache) {
+    let lane = computed.get(row.key)
+    if (!lane) {
+      lane = computeLane(row, cache)
+      computed.set(row.key, lane)
+    }
+    return lane
+  }
+
+  return {
+    // New rows start with no samples. Use the retained height or the estimate
+    // until the first reports from their measurement boxes.
+    measure(row: Row) {
+      const cache = mounted.current.get(row.key)
+      return cache && compute(row, cache)
+    },
+    render(row: Row) {
+      const cache = mounted.current.get(row.key) ?? createCache(schedule)
+      next.set(row.key, cache)
+      return compute(row, cache).result
+    },
+  }
+}
+
+export function createLaneSamples(invalidate: () => void) {
+  return {
+    items: new RefMap<string, number>(invalidate),
+    controls: new RefMap<string, number>(invalidate),
+    extras: new RefMap<string, number>(invalidate),
+  }
+}

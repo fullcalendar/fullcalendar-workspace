@@ -1,0 +1,114 @@
+{
+  "mount": {
+    "placements": 16,
+    "resourceCellContent": 8,
+    "eventContent": 6,
+    "resourceLaneDidMount": 8,
+    "resourceLaneWillUnmount": 3,
+    "firstMounted": true,
+    "frames": [
+      {
+        "top": 83,
+        "height": 151
+      }
+    ],
+    "layouts": 4
+  },
+  "away": {
+    "placements": 9,
+    "resourceCellContent": 9,
+    "resourceLaneWillUnmount": 5,
+    "resourceLaneDidMount": 9,
+    "firstMounted": false,
+    "frames": [
+      {
+        "top": -5373,
+        "height": 151
+      }
+    ],
+    "layouts": 1
+  },
+  "return": {
+    "placements": 6,
+    "resourceCellContent": 5,
+    "resourceLaneWillUnmount": 9,
+    "eventContent": 6,
+    "resourceLaneDidMount": 5,
+    "firstMounted": true,
+    "frames": [
+      {
+        "top": 83,
+        "height": 151
+      }
+    ],
+    "layouts": 2
+  },
+  "limit": {
+    "placements": 9,
+    "moreLinkContent": 1,
+    "resourceCellContent": 2,
+    "resourceLaneDidMount": 2,
+    "firstMounted": true,
+    "frames": [
+      {
+        "top": 83,
+        "height": 151
+      },
+      {
+        "top": 83,
+        "height": 59
+      },
+      {
+        "top": 83,
+        "height": 82
+      }
+    ],
+    "layouts": 4
+  },
+  "unlimit": {
+    "placements": 9,
+    "eventContent": 4,
+    "resourceLaneWillUnmount": 2,
+    "firstMounted": true,
+    "frames": [
+      {
+        "top": 83,
+        "height": 82
+      },
+      {
+        "top": 83,
+        "height": 151
+      }
+    ],
+    "layouts": 3
+  },
+  "collapse": {
+    "placements": 7,
+    "resourceCellContent": 7,
+    "resourceLaneWillUnmount": 5,
+    "resourceLaneDidMount": 7,
+    "firstMounted": false,
+    "frames": [
+      {
+        "top": 83,
+        "height": 151
+      }
+    ],
+    "layouts": 2
+  },
+  "expand": {
+    "placements": 6,
+    "resourceCellContent": 5,
+    "resourceLaneWillUnmount": 7,
+    "eventContent": 6,
+    "resourceLaneDidMount": 5,
+    "firstMounted": true,
+    "frames": [
+      {
+        "top": 83,
+        "height": 151
+      }
+    ],
+    "layouts": 2
+  }
+}

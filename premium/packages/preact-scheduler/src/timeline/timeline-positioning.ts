@@ -1,3 +1,4 @@
+import { UniformAxis } from '@fullcalendar/preact/fullgrid/two-axis'
 import { addDays, asRoughMs, CoordRange, DateProfileGenerator, DateEnv, PlainMs, DateProfile, DateSpan, DateValueRange, multiplyDuration, ScrollTarget, startOfDay, ZonedMs } from '@fullcalendar/preact/protected-api'
 import { TimelineDateProfile } from './timeline-date-profile'
 import { Duration } from '@fullcalendar/preact/public-api'
@@ -23,6 +24,9 @@ export function computeSlotWidth(
   slatWidth: number | undefined,
   slotLiquid: boolean,
 ] {
+  if (!slatCnt) {
+    return [0, undefined, false]
+  }
   if (labelInnerWidth == null || viewportWidth == null) {
     return [undefined, undefined, false]
   }
@@ -212,10 +216,14 @@ export function computeTimelineHitData(
   generator: DateProfileGenerator,
 ): TimelineHitData | null {
   const x = isRtl ? canvasWidth - positionLeft : positionLeft
-  const slatIndex = Math.floor(x / slotWidth)
-  const slatLeft = slatIndex * slotWidth
-  const partial = (x - slatLeft) / slotWidth
-  const snap = slotToSnap(slatIndex, Math.max(0, partial), tDateProfile, generator, dateEnv)
+  const axis = new UniformAxis(tDateProfile.slots.length, slotWidth)
+  const hit = axis.hit(x)
+  if (!hit) {
+    return null
+  }
+  const slatIndex = hit.index
+  const slatLeft = axis.edge(slatIndex)
+  const snap = slotToSnap(slatIndex, hit.fraction, tDateProfile, generator, dateEnv)
   if (!snap) {
     return null
   }

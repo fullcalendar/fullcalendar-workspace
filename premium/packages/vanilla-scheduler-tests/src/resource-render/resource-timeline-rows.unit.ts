@@ -1,3 +1,4 @@
+import { computeRowGeometry } from '../../../../../standard/packages/preact/src/fullgrid/rows'
 import { findRowAt } from '../../../../../standard/packages/preact/src/fullgrid/findRowAt'
 import { describe, expect, it } from 'vitest'
 import { parseFieldSpecs } from '@fullcalendar/preact/protected-api'
@@ -5,7 +6,6 @@ import { buildResourceHierarchy } from '../../../preact-scheduler/src/resource/r
 import {
   buildRows,
   buildTableGroupColCells,
-  computeRowGeometry,
   isResourceRow,
   type RowModel,
 } from '../../../preact-scheduler/src/resource-timeline/rows'
@@ -204,7 +204,7 @@ describe('ResourceTimeline rows', () => {
       minTotal?: number,
       top = 0,
     ) {
-      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key] ?? 20, minTotal, top)
+      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key] ?? 20, minTotal, top, isResourceRow, 1)
 
       return { heights, tops, total }
     }
@@ -238,7 +238,7 @@ describe('ResourceTimeline rows', () => {
     it('takes a missing height as zero, a group cell\'s too', () => {
       const model = buildModel([{ id: 'a', g: 1 }, { id: 'b', g: 1 }, { id: 'c', g: 2 }, { id: 'd', g: 2 }], [{ field: 'g' }])
       const ownHeights: { [key: string]: any } = { a: 20, b: 0, c: NaN, d: undefined }
-      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key], undefined, -20)
+      const [heights, tops, total] = computeRowGeometry(model, (key) => ownHeights[key], undefined, -20, isResourceRow, 1)
 
       expect({ heights, tops, total }).toEqual({ heights: [20, 0, 0, 0], tops: [-20, 1, 2, 3], total: 23 })
       expect([0, 1, 2, 3].map((y) => findRowAt(heights, tops, y))).toEqual([1, 2, 3, -1])
@@ -392,7 +392,7 @@ describe('ResourceTimeline rows', () => {
       const ownHeights: { [key: string]: number } = { [A]: 106 }
 
       for (const top of [0, -7]) {
-        const [sharedHeights, sharedTops] = computeRowGeometry(model, (key) => ownHeights[key] ?? 18, 125, top)
+        const [sharedHeights, sharedTops] = computeRowGeometry(model, (key) => ownHeights[key] ?? 18, 125, top, isResourceRow, 1)
 
         // building A's last row ends at 106.00000000000001
         expect(sharedTops[2] + sharedHeights[2] - top).toBeGreaterThan(106)
@@ -402,7 +402,7 @@ describe('ResourceTimeline rows', () => {
 
     it('finds the row beside a stretched group cell', () => {
       const model = buildModel(FOUR_ROOMS, BUILDING_AND_FLOOR)
-      const [stretchedHeights, stretchedTops] = computeRowGeometry(model, () => 18, 583, 0)
+      const [stretchedHeights, stretchedTops] = computeRowGeometry(model, () => 18, 583, 0, isResourceRow, 1)
 
       expect([72, 218, 364, 510].map((y) => findRowAt(stretchedHeights, stretchedTops, y))).toEqual([0, 1, 2, 3])
     })

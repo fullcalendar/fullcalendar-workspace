@@ -1,15 +1,14 @@
+import { GridCell } from '@fullcalendar/preact/fullgrid/two-axis'
 import { joinClassNames } from '@fullcalendar/preact/public-api'
 import {
   CustomContent,
   generateClassName,
   getRevision,
-  usePartEl,
-  useReportedSize,
   useStableCallback,
   useViewContext,
 } from '@fullcalendar/preact/protected-api'
 import classNames from '@fullcalendar/preact/protected-styles'
-import { type ReactNode, createElement, memo, useMemo, type Ref } from 'react'
+import { type ReactNode, memo, useMemo, type Ref } from 'react'
 import { getResourceApi } from '../../../resource/api/ResourceApi'
 import { Resource } from '../../../resource/resource'
 import { ResourceIndent } from './ResourceIndent'
@@ -29,6 +28,7 @@ export interface ResourceCellProps extends AriaCellInput {
   width: number | undefined
   indentWidth: number | undefined
   borderStart: boolean
+  rowBorder?: string
   borderBottom?: boolean
   forPrint?: boolean
 }
@@ -46,8 +46,6 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     index: colSpec.index,
     view: context.viewApi,
   }), [props.resource, props.fieldValue, colSpec.field, colSpec.index, context])
-  let renderHookEl = usePartEl(colSpec, 'cell', renderProps)
-  let innerElRef = useReportedSize({ watchHeight: true, heightRef: props.innerHeightRef })
 
   let onExpanderClick = useStableCallback(() => {
     if (props.hasChildren) {
@@ -59,17 +57,22 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
     }
   })
 
-  return createElement(
-    forPrint ? 'td' : 'div',
-    {
-      ...buildAriaCellAttrs(props),
-      role: colSpec.isMain ? 'rowheader' : getAriaCellRole(props),
-      'data-resource-id': props.resource.id,
-      ref: renderHookEl.ref,
-      className: joinClassNames(
-        renderHookEl.className,
-        classNames.noMargin,
-        classNames.noPadding,
+  return (
+    <GridCell<'cell', ResourceCellInfo>
+      part="cell"
+      hooks={colSpec}
+      info={renderProps}
+      tag={forPrint ? 'td' : undefined}
+      attrs={{
+        ...buildAriaCellAttrs(props),
+        role: colSpec.isMain ? 'rowheader' : getAriaCellRole(props),
+        'data-resource-id': props.resource.id,
+        style: forPrint ? undefined : {
+          minWidth: 0,
+          width: props.width,
+        },
+      }}
+      className={joinClassNames(
         !forPrint && classNames.flexCol,
         classNames.alignStart,
         forPrint && context.options.resourceRowClass,
@@ -78,20 +81,15 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
         !props.borderStart && classNames.borderlessStart,
         !props.borderBottom && classNames.borderlessBottom,
         classNames.crop,
-      ),
-      style: forPrint ? undefined : {
-        minWidth: 0,
-        width: props.width,
-      },
-    },
-    <div
-      ref={innerElRef}
-      className={joinClassNames(
+      )}
+      heightRef={props.innerHeightRef}
+      rowBorder={props.rowBorder}
+      innerStyle={INNER_STYLE}
+      innerClass={joinClassNames(
         classNames.noShrink,
         classNames.whiteSpaceNoWrap,
         classNames.flexRow,
       )}
-      style={INNER_STYLE}
     >
       {colSpec.isMain && Boolean(props.indent) && (
         <ResourceIndent
@@ -119,7 +117,7 @@ export const ResourceCell = memo(function ResourceCell(props: ResourceCellProps)
         generator={colSpec.cellContent}
         fallback={renderFieldValue}
       />
-    </div>,
+    </GridCell>
   )
 })
 

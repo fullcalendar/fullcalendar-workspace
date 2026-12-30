@@ -73,7 +73,7 @@ try {
     window.show = async initialView => {
       const counts = {}
       const hooks = {}
-      for (const name of ['eventContent', 'resourceCellContent', 'resourceLaneDidMount', 'resourceLaneWillUnmount', 'slotHeaderContent', 'rowMoreLinkContent', 'dayCellContent']) {
+      for (const name of ['eventContent', 'resourceCellContent', 'resourceLaneDidMount', 'resourceLaneWillUnmount', 'slotHeaderContent', 'moreLinkContent', 'dayCellTopContent']) {
         hooks[name] = () => {
           counts[name] = (counts[name] || 0) + 1
           return true
@@ -85,7 +85,7 @@ try {
         plugins: [classic, daygrid, timegrid, multimonth, list, timeline, resourcetimeline, resourcedaygrid, resourcetimegrid],
         initialView, initialDate: '2027-03-30', now: '2027-03-30T10:00:00', height: 600,
         ...(initialView === 'timelineWeek' ? {
-          slotDuration: { days: 1 }, slotLabelFormat: [{ month: 'long' }, { week: 'short' }, { weekday: 'short' }],
+          slotDuration: { days: 1 }, slotHeaderFormat: [{ month: 'long' }, { week: 'short' }, { weekday: 'short' }],
         } : {}),
         ...(initialView === 'timelineDay' ? { nowIndicator: true } : {}),
         resources: [{ id: 'a', title: 'West', children: [{ id: 'b', title: 'Room 101' }] }, { id: 'c', title: 'East' }],
@@ -115,6 +115,11 @@ try {
         }))
       if (!visible) {
         throw new Error(view + ' has no visible Design event')
+      }
+    }
+    if (view === 'timelineWeek') {
+      for (const text of ['March', 'April', 'W 13']) {
+        await page.getByText(text, { exact: true }).first().waitFor({ state: 'visible', timeout: 3000 })
       }
     }
     await page.screenshot({ path: resolve(out, view + '.png') })
