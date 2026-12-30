@@ -29,6 +29,7 @@ See the [printing notes](./PRINT.md), [unreleased changelog](../../standard/CHAN
 
 | Topic | Revisit when | Scope held back |
 | --- | --- | --- |
+| RTL page autoscroll | Before closing [#4837](https://github.com/fullcalendar/fullcalendar/issues/4837) | Scrollable calendar panes now handle RTL offsets. When the entire page overflows horizontally, the window still uses raw negative scroll offsets. Cover both directions and document-relative pointer coordinates together. |
 | F3 · Keyboard navigation across virtual windows | Before releasing managed navigation | Decide how to reach unmounted rows, bookings and more-links in both directions, including focus recovery when scrolling. Evaluate navigation cost without assuming the reference branch’s `reportItems` API. |
 | F2, F3 · Public keyboard policy | Nested and ordinary views have reliable keyboard and assistive-technology results | Per-view option name and defaults, explicit overrides for nested rows, general navigation inside cells, focus ownership for editors and `info.isFocused`. Keep `eventInteractive` independent. |
 | A1 · Timeline width options | Next breaking release | The [existing v8 ticket](/Users/adam/Code/fullcalendar-architecture/planning/features/timeline-slot-width.md) covers clamping natural widths with `slotMinWidth` and `slotMaxWidth`, a fixed `slotWidth`, and unused space after a cap. Preserve v7 behavior now. |

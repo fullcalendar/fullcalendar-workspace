@@ -81,7 +81,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 
 ### Dragging, Selecting and Clicking
 
-- FIX: Dragging near a horizontal edge in an RTL calendar now scrolls in the pointer's direction without jumping back to the start (#4837).
+- FIX: Dragging near the left or right edge of a scrollable RTL calendar pane now scrolls that pane in the pointer's direction without jumping back to the start.
 - FIX: After dropping over a different pane, a subsequent `scrollToTime` request now stays anchored when slot widths change.
 - FIX: When a drag moves between a scrollable header and the calendar body, auto-scrolling now continues from the current position and keeps the panes aligned.
 - FIX: Changing options during a drag could make a drop in the same calendar fire `eventLeave` and `eventReceive`
