@@ -2,7 +2,7 @@ import { memo, type CSSProperties, type Ref } from 'react'
 import { generateClassName } from '../../render-hook/render-hook-types'
 import { RefMap } from '../../util/RefMap'
 import { joinClassNames } from '../../util/html'
-import { useViewOptions } from '../../context/useGranularContexts'
+import { useViewContext } from '../../context/useViewContext'
 import classNames from '../../styles.module.css'
 import { DayGridContentProps } from './daygrid-layout-props'
 import { DayGridHeaderRows } from './DayGridHeaderRows'
@@ -27,7 +27,8 @@ export interface DayGridLayoutPrintProps extends DayGridContentProps {
 }
 
 export const DayGridLayoutPrint = memo(function DayGridLayoutPrint(props: DayGridLayoutPrintProps) {
-  const options = useViewOptions()
+  const { options, pluginHooks } = useViewContext()
+  const { PrintGrid } = pluginHooks.printRenderer
   const tableDisplayInfo = {
     borderlessX: props.borderlessX,
     borderlessTop: props.borderlessTop,
@@ -36,17 +37,12 @@ export const DayGridLayoutPrint = memo(function DayGridLayoutPrint(props: DayGri
   }
 
   return (
-    <table
+    <PrintGrid
       role="presentation"
-      className={joinClassNames(
-        generateClassName(options.tableClass, tableDisplayInfo),
-        classNames.printTable,
-      )}
+      className={generateClassName(options.tableClass, tableDisplayInfo)}
       style={props.style}
+      widths={props.cellRows[0].map(() => undefined)}
     >
-      <colgroup>
-        {props.cellRows[0].map((cell) => <col key={cell.key} />)}
-      </colgroup>
       {props.showHeader && (
         <thead
           ref={props.headerElRef}
@@ -101,6 +97,6 @@ export const DayGridLayoutPrint = memo(function DayGridLayoutPrint(props: DayGri
         cellIsMicro={props.cellIsMicro}
         rowHeightRefMap={props.rowHeightRefMap}
       />
-    </table>
+    </PrintGrid>
   )
 })

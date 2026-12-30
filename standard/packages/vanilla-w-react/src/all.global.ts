@@ -1,6 +1,7 @@
 import * as Preact from 'react'
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime'
 import * as FullGrid from '@fullcalendar/react/fullgrid/two-axis'
+import * as FullGridPrint from '@fullcalendar/react/fullgrid/print'
 import * as FullGridTree from '@fullcalendar/react/fullgrid/tree'
 import * as ProtectedApi from '@fullcalendar/react/protected-api'
 import * as ProtectedStyles from '@fullcalendar/react/protected-styles'
@@ -18,6 +19,7 @@ export { Calendar } from './all'
 export {
   Preact,
   FullGrid,
+  FullGridPrint,
   FullGridTree,
   ProtectedApi,
   ProtectedStyles,

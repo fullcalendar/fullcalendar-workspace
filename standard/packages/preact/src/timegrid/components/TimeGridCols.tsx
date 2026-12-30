@@ -101,38 +101,42 @@ export const TimeGridCols = memo(function TimeGridCols(props: TimeGridColsProps)
       className={joinClassNames(props.className, classNames.flexRow)}
       ref={rootElRef as any}
     >
-      {props.cells.map((cell, col) => (
-        <TimeGridCol
-          key={cell.key}
-          dateProfile={props.dateProfile}
-          nowMs={props.nowMs}
-          todayRange={props.todayRange}
-          date={cell.date}
-          isMajor={cell.isMajor}
-          axis={props.axis}
-          renderProps={cell.renderProps}
-          attrs={cell.attrs}
-          dateSpanProps={cell.dateSpanProps}
-          isStack={props.isStack}
-          borderStart={Boolean(col)}
-          isNarrow={props.cellIsNarrow}
-          isMicro={props.cellIsMicro}
-
-          // content
-          fgEventSegs={props.fgEventSegsByCol[col]}
-          bgEventSegs={props.bgEventSegsByCol[col]}
-          businessHourSegs={props.businessHourSegsByCol[col]}
-          nowIndicatorSegs={props.nowIndicatorSegsByCol[col]}
-          dateSelectionSegs={props.dateSelectionSegsByCol[col]}
-          eventDrag={props.eventDragByCol[col]}
-          eventResize={props.eventResizeByCol[col]}
-          eventSelection={props.eventSelection}
-
-          // dimensions
-          width={props.colWidth}
-          slatHeight={props.slatHeight}
-        />
-      ))}
+      {renderTimeGridCols(props)}
     </div>
   )
 })
+
+export function renderTimeGridCols(props: TimeGridColsProps) {
+  return props.cells.map((cell, col) => (
+    <TimeGridCol
+      key={cell.key}
+      dateProfile={props.dateProfile}
+      nowMs={props.nowMs}
+      todayRange={props.todayRange}
+      date={cell.date}
+      isMajor={cell.isMajor}
+      axis={props.axis}
+      renderProps={cell.renderProps}
+      attrs={cell.attrs}
+      dateSpanProps={cell.dateSpanProps}
+      isStack={props.isStack}
+      borderStart={Boolean(col)}
+      isNarrow={props.cellIsNarrow}
+      isMicro={props.cellIsMicro}
+
+      // content
+      fgEventSegs={props.fgEventSegsByCol[col]}
+      bgEventSegs={props.bgEventSegsByCol[col]}
+      businessHourSegs={props.businessHourSegsByCol[col]}
+      nowIndicatorSegs={props.nowIndicatorSegsByCol[col]}
+      dateSelectionSegs={props.dateSelectionSegsByCol[col]}
+      eventDrag={props.eventDragByCol[col]}
+      eventResize={props.eventResizeByCol[col]}
+      eventSelection={props.eventSelection}
+
+      // dimensions
+      width={props.colWidth}
+      slatHeight={props.slatHeight}
+    />
+  ))
+}

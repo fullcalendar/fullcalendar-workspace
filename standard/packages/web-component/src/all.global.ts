@@ -3,6 +3,7 @@
 import * as Preact from './preact'
 import * as PreactJSXRuntime from 'preact/jsx-runtime'
 import * as FullGrid from 'fullcalendar/fullgrid/two-axis'
+import * as FullGridPrint from 'fullcalendar/fullgrid/print'
 import * as FullGridTree from 'fullcalendar/fullgrid/tree'
 import * as ProtectedApi from 'fullcalendar/protected-api'
 import * as ProtectedStyles from 'fullcalendar/protected-styles'
@@ -25,6 +26,7 @@ export {
   PreactJSXRuntime,
   FullCalendarElement,
   FullGrid,
+  FullGridPrint,
   FullGridTree,
   ProtectedApi,
   ProtectedStyles,

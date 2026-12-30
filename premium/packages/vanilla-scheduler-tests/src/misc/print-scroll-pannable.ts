@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getHorizontalScroller } from '../lib/models/timeline-layout'
 import { Calendar } from 'fullcalendar'
 import { initCalendar } from '@fullcalendar-tests/standard/src/lib/calendar'
 import { queryPart } from '@fullcalendar-tests/standard/src/lib/models/events'
@@ -42,6 +43,24 @@ describe('scroll position across printing, with dayMinWidth', () => {
   it('keeps where the user scrolled a timeGrid', async () => {
     const calendar = initCalendar({ ...options, initialView: 'timeGridWeek', scrollTime: '00:00' })
     await testScrollAcrossPrint(calendar, 'slotLane')
+  })
+
+  it.each(['timeGridWeek', 'dayGridMonth'])('keeps horizontal scroll in %s', async (initialView) => {
+    const calendar = initCalendar({ ...options, initialView, dayMinWidth: 300 })
+    const body = () => getHorizontalScroller(queryPart(calendar.el, initialView === 'timeGridWeek' ? 'dayLane' : 'dayCell')!)
+    await waitForSettle()
+    await wheelScroll(body(), 0, 300)
+    const x = body().scrollLeft
+    expect(x).toBeGreaterThan(0)
+    calendar.trigger('_beforeprint')
+    await waitForSettle()
+    calendar.trigger('_afterprint')
+    await waitForSettle()
+    expect(body().scrollLeft).toBe(x)
+    expect(getHorizontalScroller(queryPart(calendar.el, 'dayHeader')!).scrollLeft).toBe(x)
+    if (initialView === 'timeGridWeek') {
+      expect(getHorizontalScroller(queryPart(calendar.el, 'dayCell')!).scrollLeft).toBe(x)
+    }
   })
 
   async function testScrollAcrossPrint(calendar: Calendar, partInScroller: string) {

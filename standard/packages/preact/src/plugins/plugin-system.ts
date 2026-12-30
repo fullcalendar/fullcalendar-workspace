@@ -44,6 +44,7 @@ const HOOK_COMBINERS: { [Name in keyof PluginHooks]-?: HookCombiner } = {
   initialView: takeFirst,
   elementDraggingImpl: (value0, value1) => value0 || value1, // no plugin supplying one gives undefined
   optionChangeHandlers: assign,
+  printRenderer: takeFirst,
   horizontalGrid: takeFirst,
   scrollerSyncerClass: takeFirst,
   listenerRefiners: assign,
@@ -60,6 +61,7 @@ const HOOK_DEFAULTS: Partial<PluginHooks> = {
   initialView: '',
   validationScoper: null,
   cmdFormatter: null,
+  printRenderer: null,
   horizontalGrid: null,
   scrollerSyncerClass: null,
 }

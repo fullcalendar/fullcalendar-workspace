@@ -64,7 +64,11 @@ export class Calendar extends CalendarApiImpl {
         this.vdomRoot.render(
           <StrictMode>
             <RenderId.Provider value={this.customContentRenderId}>
-              <CalendarMediaRoot emitter={currentData.emitter}>
+              <CalendarMediaRoot
+                emitter={currentData.emitter}
+                canPrint={Boolean(currentData.pluginHooks.printRenderer)}
+                getRoot={() => this.el}
+              >
                 {(forPrint: boolean) => {
                   const options = currentData.calendarOptions
                   const isRtl = options.direction === 'rtl'

@@ -47,7 +47,7 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 ### Views
 
 - FIX: When you show day headers, the all-day row or a sticky scrollbar after scrolling horizontally, the new section now starts at the visible dates.
-- CHANGE: In TimeGrid and Resource TimeGrid, move padding and margins from `dayLaneClass` to `dayLaneInnerClass`. Outer lanes now ignore both to keep dates aligned, including disabled dates.
+- CHANGE: In TimeGrid and Resource TimeGrid, move padding and margins from `dayLaneClass` to `dayLaneInnerClass`. Outer lanes now ignore both to keep dates aligned, including disabled dates. Use margins to inset positioned events on screen.
 - FEATURE: `slotPrecision` in TimeGrid, Timeline and Resource Timeline controls how events and the now indicator fit into slots. Choose `'slot'` to fill each touched slot, `'day'` for individual days on a larger date axis, or `'time'` for actual times. The default `'auto'` keeps the existing rounding rules. `nowIndicatorSnap` is deprecated. Explicit booleans still override indicator positioning in v7
 - CHANGE: Timeline groups consecutive visible days into multi-day slots. With weekends hidden, Friday and Monday can share a two-day slot. In v7, multiples of seven days still count calendar days. Use `{ weeks: 1 }` to align weeks to `firstDay`, with `slotPrecision: 'day'` for daily bars (#6925)
 - FIX: Timeline header and body slots agree across hidden dates. Changing `snapDuration` changes interaction steps without moving bars. Dates near the end of a month use its actual length
@@ -61,6 +61,12 @@ v7.1.5 patched these React lifecycle bugs (#8112, #8092) in the old class compon
 - FIX: TimeGrid: a week-number header label taller than it is wide (a custom `weekNumberHeaderContent`, for example) widened the time axis to the label's height
 - FIX: A one-day view (DayGrid, TimeGrid or List) with `dateAlignment: 'week'` and the week's first day hidden (`weekends: false`, for example) threw an error. It now shows the week's first visible day
 - FIX: MultiMonth: `singleMonthDidMount` was never called, and `singleMonthWillUnmount` received no `el` and no month info
+
+### Printing
+
+- FIX: With Adaptive, a fixed calendar height no longer cuts off long printed tables. Returning from print restores horizontal scrolling in TimeGrid and returns focus to the previously focused booking when available.
+- CHANGE: Printed Resource Timeline views keep the slot headers, bookings, business hours and background events. Vertical lines between time slots now appear only on screen. A group can span pages with its label on the first page. A room taller than one page can break between rows of bookings.
+- CHANGE: In TimeGrid and Resource TimeGrid, printed grid layouts show hour marks on the time axis only. Day headers appear once. Firefox defaults to stacked events. If you force `eventPrintLayout: 'grid'` in Firefox, keep the layout to one page and check print preview. Events starting on later pages can be missing.
 
 ### Editing events
 

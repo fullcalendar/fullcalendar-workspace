@@ -91,13 +91,13 @@ interface TimelinePrintBandBaseProps {
   timeCanvasClipStart?: number
 }
 
-export interface TimelinePrintEventBandProps extends TimelinePrintBandBaseProps {
+interface TimelinePrintEventBandProps extends TimelinePrintBandBaseProps {
   band: PrintEventBand<TimelineSourceSeg>
   heightRefMap: RefMap<string, number>
 }
 
 /** Renders one independently page-breakable Timeline print event band. */
-export function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
+function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
   const dateEnv = useDateEnv()
   const { band } = props
 
@@ -146,13 +146,13 @@ export function TimelinePrintEventBand(props: TimelinePrintEventBandProps) {
   )
 }
 
-export interface TimelinePrintMoreLinkBandProps extends TimelinePrintBandBaseProps {
+interface TimelinePrintMoreLinkBandProps extends TimelinePrintBandBaseProps {
   band: PrintMoreLinkBand<TimelineSourceSeg>
   heightRefMap: RefMap<string, number>
 }
 
 /** Renders Timeline's final independently page-breakable print more-link band. */
-export function TimelinePrintMoreLinkBand(props: TimelinePrintMoreLinkBandProps) {
+function TimelinePrintMoreLinkBand(props: TimelinePrintMoreLinkBandProps) {
   const { band } = props
 
   return (

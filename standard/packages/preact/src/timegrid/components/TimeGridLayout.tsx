@@ -102,12 +102,10 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
     [slatMetas, dateProfile.slotMinTime, dateProfile.slotMaxTime, options.slotDuration, options.snapDuration, options.slotPrecision, options.nowIndicatorSnap],
   )
 
-  const dayScrollerRef = useRef<ScrollerInterface | null>(null)
   const timeScrollerRef = useRef<ScrollerInterface | null>(null)
   const slatHeightRef = useRef<number | null>(null)
   const scroll = useInitialScroll<Duration>({
     scrollerRef: timeScrollerRef,
-    resetXScrollerRef: dayScrollerRef, // pannable only
     isEnabled: !props.forPrint,
     createInitial: () => options.scrollTime,
     resetKey: dateProfile,
@@ -219,7 +217,6 @@ export const TimeGridLayout = memo(function TimeGridLayout(props: TimeGridLayout
         <TimeGridLayoutPannable
           {...commonLayoutProps}
           dayMinWidth={dayMinWidth}
-          dayScrollerRef={dayScrollerRef}
         />
       ) : (
         <TimeGridLayoutNormal {...commonLayoutProps} />

@@ -6,6 +6,7 @@ import { memo, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Resource } from '../../../resource/resource'
 import { TimelineDateProfile } from '../../../timeline/timeline-date-profile'
 import { TimelineFg, createTimelinePlacement, type TimelineLaneLayout } from '../../../timeline/components/TimelineFg'
+import { TimelinePrintFg } from '../../../timeline/components/TimelinePrintFg'
 import { TimelineBg } from '../../../timeline/components/TimelineBg'
 import { TimelineLaneSlicer } from '../../../timeline/TimelineLaneSlicer'
 import { ResourceLaneContentArgInput, ResourceLaneInfo } from '../../info-types'
@@ -75,7 +76,7 @@ export function computeResourceLane(
 
 export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps) {
   const { resource, computed: { slicedProps, layout } } = props
-  const lane = useResourceLane(resource, slicedProps)
+  const lane = useResourceLane(resource, slicedProps, false)
   const { options } = lane
   const handleTopEl = useReportedSize({ watchHeight: true, heightRef: layout.samples.extras.createRef('top') })
   const handleBottomEl = useReportedSize({ watchHeight: true, heightRef: layout.samples.extras.createRef('bottom') })
@@ -110,7 +111,6 @@ export const ResourceLane = memo(function ResourceLane(props: ResourceLaneProps)
 
       layout={layout}
     />,
-    false,
     handleTopEl,
     handleBottomEl,
   )
@@ -162,6 +162,7 @@ row's other cells
 export function useResourceLane(
   resource: Resource,
   slicedProps: ReturnType<TimelineLaneSlicer['sliceProps']>,
+  print: boolean,
 ) {
   const context = useViewContext()
   const { options } = context
@@ -176,13 +177,13 @@ export function useResourceLane(
   )
   const dateSpanProps = useMemo(() => buildResourceDateSpanProps(resource.id), [resource.id])
 
-  return { options, renderProps, eventRenderProps, dateSpanProps, slicedProps }
+  return { options, renderProps, eventRenderProps, dateSpanProps, slicedProps, print }
 }
 
 export function usePrintResourceLane(resource: Resource, props: SplittableProps, dateProfile: DateProfile, profile: TimelineDateProfile) {
   const [slicer] = useState(() => new TimelineLaneSlicer())
   const context = useViewContext()
-  return useResourceLane(resource, sliceLane(slicer, props, context, dateProfile, profile))
+  return useResourceLane(resource, sliceLane(slicer, props, context, dateProfile, profile), true)
 }
 
 function sliceLane(slicer: TimelineLaneSlicer, input: SplittableProps, context: ViewContext, dateProfile: DateProfile, profile: TimelineDateProfile) {
@@ -195,6 +196,7 @@ function sliceLane(slicer: TimelineLaneSlicer, input: SplittableProps, context: 
 export type ResourceLaneParts = ReturnType<typeof useResourceLane>
 
 interface ResourceLaneAxisProps {
+  dateProfile: DateProfile
   tDateProfile: TimelineDateProfile
   nowMs: ZonedMs
   todayRange: DayRange
@@ -210,13 +212,12 @@ export function renderResourceLaneInner(
   lane: ResourceLaneParts,
   axis: ResourceLaneAxisProps,
   clipStart: number | undefined,
-  clipEnd: number | undefined,
-  events: ReactNode,
-  forPrint: boolean,
+  clipEnd?: number,
+  events?: ReactNode,
   topElRef?: Ref<HTMLDivElement>,
   bottomElRef?: Ref<HTMLDivElement>,
 ): ReactNode {
-  const { options, renderProps, eventRenderProps, slicedProps } = lane
+  const { options, renderProps, eventRenderProps, slicedProps, print: forPrint } = lane
   const bg = (
     <TimelineBg
       tDateProfile={axis.tDateProfile}
@@ -256,7 +257,20 @@ export function renderResourceLaneInner(
           generator={options.resourceLaneTopContent}
         />
       </div>
-      {events}
+      {lane.print ? (
+        <TimelinePrintFg
+          dateProfile={axis.dateProfile}
+          tDateProfile={axis.tDateProfile}
+          nowMs={axis.nowMs}
+          todayRange={axis.todayRange}
+          fgEventSegs={slicedProps.fgEventSegs}
+          eventSelection={slicedProps.eventSelection}
+          dateSpanProps={lane.dateSpanProps}
+          renderProps={eventRenderProps}
+          slotWidth={axis.slotWidth}
+          timeCanvasClipStart={clipStart}
+        />
+      ) : events}
       <div ref={bottomElRef} className={joinClassNames(classNames.flexCol, classNames.noShrink)}>
         <CustomContent
           tag='div'

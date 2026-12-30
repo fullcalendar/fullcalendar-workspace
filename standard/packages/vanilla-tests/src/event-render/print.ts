@@ -98,3 +98,19 @@ it('all-day print bands shrink on a second print of the same row', async () => {
     expect(height).toBeLessThan(first[i])
   })
 })
+
+it.each(['ltr', 'rtl'] as const)('aligns printed multi-day events at the first column in %s', async direction => {
+  const calendar = initCalendar({
+    initialView: 'dayGridWeek', initialDate: '2025-01-01', firstDay: 0, direction,
+    events: [{ start: '2024-12-29', end: '2025-01-01' }],
+  })
+  await waitForSettle()
+  calendar.trigger('_beforeprint')
+  const cells = queryParts(calendar.el, 'dayCell')
+  const first = cells[0].getBoundingClientRect()
+  const third = cells[2].getBoundingClientRect()
+  const event = getVisibleEventEls(calendar.el)[0].getBoundingClientRect()
+  expect(Math.abs(event.left - Math.min(first.left, third.left))).toBeLessThan(5)
+  expect(Math.abs(event.right - Math.max(first.right, third.right))).toBeLessThan(5)
+  calendar.trigger('_afterprint')
+})

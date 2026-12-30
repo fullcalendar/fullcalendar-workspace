@@ -1,0 +1,36 @@
+{
+  "node": "v24.22.1",
+  "esbuild": "0.15.18",
+  "skeleton": 9445,
+  "skeletonGzip": 2571,
+  "sizes": {
+    "daygrid": 75564,
+    "timegrid": 83648,
+    "multimonth": 75800,
+    "list": 58893,
+    "timeline": 92089,
+    "resource-timeline": 113642,
+    "resource-daygrid": 85124,
+    "resource-timegrid": 93859,
+    "daygrid+scrollgrid": 77520,
+    "timegrid+scrollgrid": 85596,
+    "daygrid+timegrid": 83662,
+    "resource-timeline+adaptive": 114036,
+    "timegrid+resource-timeline+adaptive": 118134
+  },
+  "raw": {
+    "daygrid": 220864,
+    "timegrid": 253389,
+    "multimonth": 220757,
+    "list": 168671,
+    "timeline": 277949,
+    "resource-timeline": 347350,
+    "resource-daygrid": 249892,
+    "resource-timegrid": 284509,
+    "daygrid+scrollgrid": 226785,
+    "timegrid+scrollgrid": 259302,
+    "daygrid+timegrid": 253398,
+    "resource-timeline+adaptive": 348636,
+    "timegrid+resource-timeline+adaptive": 362448
+  }
+}

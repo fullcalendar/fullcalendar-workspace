@@ -22,6 +22,7 @@ import { GenericRefiners, GenericListenerRefiners } from '../options/refine'
 import { Dictionary } from '../util/object'
 import { CalendarOptions } from '../options/options'
 import { CalendarData } from '../store/data-types'
+import type { printRenderer } from '../fullgrid/print'
 import type { Grid } from '../fullgrid/Grid'
 import { ScrollerSyncerClass } from '../fullgrid/scroller-types'
 
@@ -61,6 +62,7 @@ export interface PluginInput {
   initialView?: string
   elementDraggingImpl?: ElementDraggingClass
   optionChangeHandlers?: OptionChangeHandlerMap
+  printRenderer?: typeof printRenderer
   horizontalGrid?: typeof Grid
   scrollerSyncerClass?: ScrollerSyncerClass
   // NOTE: the LWC wrapper (standard/packages/lwc-calendar) reads these key
@@ -101,6 +103,7 @@ export interface PluginHooks {
   initialView: string
   elementDraggingImpl?: ElementDraggingClass
   optionChangeHandlers: OptionChangeHandlerMap
+  printRenderer: typeof printRenderer | null
   horizontalGrid: typeof Grid | null
   scrollerSyncerClass: ScrollerSyncerClass | null
   listenerRefiners: GenericListenerRefiners

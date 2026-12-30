@@ -27,6 +27,7 @@ type CalendarPropsInternal = CalendarOptions & { id?: string }
 export type CalendarProps = PropsWithoutRef<CalendarPropsInternal> & { ref?: Ref<CalendarRef> }
 
 export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef, CalendarPropsInternal>((props, ref) => {
+  const root = React.useRef<HTMLDivElement>(null)
   const baseId = useStableId(props.id) // for DOM ids
 
   const [_revision, setRevision] = useState('')
@@ -88,7 +89,7 @@ export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef
   const data = store.update(optionOverrides, /* isRendering = */ true)
 
   return (
-    <CalendarMediaRoot emitter={data.emitter}>
+    <CalendarMediaRoot emitter={data.emitter} canPrint={Boolean(data.pluginHooks.printRenderer)} getRoot={() => root.current}>
       {(forPrint: boolean) => {
         const options = data.calendarOptions
         const isRtl = options.direction === 'rtl'
@@ -96,6 +97,7 @@ export const Calendar: FunctionComponent<CalendarProps> = forwardRef<CalendarRef
 
         return (
           <div
+            ref={root}
             dir={isRtl ? 'rtl' : undefined}
             className={className}
             style={{ height: options.height }}

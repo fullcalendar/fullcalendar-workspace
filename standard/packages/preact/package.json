@@ -60,6 +60,9 @@
       "./fullgrid/two-axis": {
         "format": "module"
       },
+      "./fullgrid/print": {
+        "format": "module"
+      },
       "./fullgrid/tree": {
         "format": "module"
       },

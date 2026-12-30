@@ -6,13 +6,22 @@ import { setRef } from '../../util/vdom'
 import { useLatest } from '../../hooks/useLatest'
 
 // Header tiers use numeric keys, slats use date strings, and the all-day label has its own key.
-export function useTimeGridAxis() {
+export function useTimeGridAxis(forPrint: boolean) {
   const [axisWidth, setAxisWidth] = useMeasuredState()
   const [slatInnerHeight, setSlatInnerHeight] = useMeasuredState()
   const labelWidths = useMaxSize<number | string>(setAxisWidth)
   const slatHeights = useMaxSize<string>(setSlatInnerHeight)
 
-  return { axisWidth, slatInnerHeight, labelWidths, slatHeights }
+  // Removing the screen labels empties both size maps. Keep their last
+  // committed measurements until the screen can report again.
+  const screen = useRef({ axisWidth, slatInnerHeight })
+  useIsomorphicLayoutEffect(() => {
+    if (!forPrint) {
+      screen.current = { axisWidth, slatInnerHeight }
+    }
+  }, [forPrint, axisWidth, slatInnerHeight])
+
+  return { ...(forPrint ? screen.current : { axisWidth, slatInnerHeight }), labelWidths, slatHeights }
 }
 
 /*

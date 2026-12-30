@@ -14,7 +14,6 @@ import { ResourceTimelineLayoutProps } from './resource-timeline-layout-props'
 import { memo, useMemo, useState } from 'react'
 import { TimelineHeaderRow } from '../../timeline/components/TimelineHeaderRow'
 import { TimelineBg } from '../../timeline/components/TimelineBg'
-import { TimelineSlats } from '../../timeline/components/TimelineSlats'
 import { DimConfig, serializeDimConfig } from '../col-positioning'
 import { buildTableGroupColCells } from '@fullcalendar/preact/fullgrid/tree'
 import { isResourceRow } from '../rows'
@@ -33,6 +32,7 @@ export interface ResourceTimelineLayoutPrintProps extends ResourceTimelineLayout
 
 export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutPrint(props: ResourceTimelineLayoutPrintProps) {
   const context = useViewContext()
+  const { PrintGrid } = context.pluginHooks.printRenderer
   const [, setRenderCount] = useState(0)
   const [headerHeight, setHeaderHeight] = useState<number | undefined>(undefined)
   const [dividerWidth, setDividerWidth] = useState<number | undefined>(undefined)
@@ -133,7 +133,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
               rowLevel={rowLevel}
               cells={cells}
               slotWidth={slotWidth}
-              innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowIndex)}
+              innerHeightRef={timelineHeaderRowInnerHeightMap.createRef(rowLevel)}
             />
           )
         })}
@@ -185,20 +185,10 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
         )}
         style={{
           top: headerHeight ?? 0,
-          // Compensates for Firefox miscomputing absolute height with repeated print headers.
-          bottom: '-5%',
+          bottom: 0,
           insetInlineStart: timelineViewportInsetStart,
         }}
       >
-        <TimelineSlats
-          dateProfile={dateProfile}
-          tDateProfile={tDateProfile}
-          nowDate={nowDate}
-          nowMs={props.nowMs}
-          todayRange={todayRange}
-          slotWidth={slotWidth}
-          clipStart={timeCanvasClipStart}
-        />
         <TimelineBg
           tDateProfile={tDateProfile}
           nowMs={props.nowMs}
@@ -214,24 +204,14 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
         />
       </div>
 
-      <table
+      <PrintGrid
+        widths={[...colSpecs.map((_, i) => resourceColWidths?.[i]), dividerWidth, undefined]}
         className={joinClassNames(
           generateClassName(options.tableClass, tableDisplayInfo),
-          classNames.printTable,
           classNames.rel,
           classNames.z1,
         )}
       >
-        <colgroup>
-          {colSpecs.map((_colSpec, colIndex) => (
-            <col
-              key={colIndex}
-              style={{ width: resourceColWidths?.[colIndex] }}
-            />
-          ))}
-          <col style={{ width: dividerWidth }} />
-          <col />
-        </colgroup>
         <thead
           ref={handleHeaderEl}
           className={generateClassName(options.tableHeaderClass, {
@@ -347,7 +327,7 @@ export const ResourceTimelineLayoutPrint = memo(function ResourceTimelineLayoutP
             }
           })}
         </tbody>
-      </table>
+      </PrintGrid>
     </ViewContainer>
   )
 })

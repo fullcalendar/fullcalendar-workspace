@@ -84,6 +84,11 @@ This will prevent all ancestors from customizing their box size unless they use 
   flex-wrap: wrap !important;
 }
 
+/* A fixed screen height makes flex layouts shrink and crop long printed tables. */
+.calendarPrintRoot {
+  height: auto !important;
+}
+
 /* HACK for Safari. Can't do break-inside:avoid with flexbox items, likely b/c it's not standard:
    https://stackoverflow.com/a/60256345 */
 .calendarPrintRoot .safeTiles > * {

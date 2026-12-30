@@ -31,7 +31,7 @@ import { TimeGridSlatHeader } from "./TimeGridSlatHeader"
 import { TimeGridSlatLane } from "./TimeGridSlatLane"
 import { TimeGridWeekNumber } from "./TimeGridWeekNumber"
 import { computeSlatHeight, computeNowIndicatorDayDate } from './time-geometry'
-import { computeTimeGridPrintMode } from '../print-mode'
+import { TimeGridPrint } from './TimeGridPrint'
 import { computeViewBorderless } from '../../views/view-borderless'
 import { useSlatHeightReport, useTimeGridAxis } from './useTimeGridAxis'
 import { settleRequestAnimationFrame } from '../../util/settle'
@@ -80,7 +80,7 @@ The TimeGrid layout without dayMinWidth: one vertical scroller, with the axis in
 */
 export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: TimeGridLayoutNormalProps) {
   const options = useViewOptions()
-  const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis()
+  const { axisWidth, slatInnerHeight, labelWidths, slatHeights } = useTimeGridAxis(props.forPrint)
   const [totalWidth, setTotalWidth] = useState<number | undefined>(undefined)
   const [clientWidth, setClientWidth] = useMeasuredState()
   const [clientHeight, setClientHeight] = useMeasuredState()
@@ -122,7 +122,7 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
 
   const slatCnt = props.axis.slats.length
   const [slatHeight, slatLiquidHeight] = computeSlatHeight(
-    verticalScrolling && options.expandRows,
+    !getIsHeightAuto(options) && options.expandRows,
     slatCnt,
     options.slotMinHeight,
     slatInnerHeight,
@@ -135,18 +135,6 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
 
   const rowsNotExpanding = verticalScrolling && !options.expandRows &&
     clientHeight != null && clientHeight > totalSlatHeight
-
-  const printStackEnabled = computeTimeGridPrintMode(forPrint, options.eventPrintLayout) === 'stack'
-
-  const absPrint = forPrint && !printStackEnabled
-  const simplePrint = forPrint && printStackEnabled
-
-  // for printing
-  // in Chrome, slats and columns both need abs positioning within a relative container for them
-  // to sync across pages, and the relative container needs an explicit height
-  // in Firefox, same applies, but the flex-row for the cells has trouble spanning across page,
-  // so we need to set explicit height on flex-row and all parents
-  const forcedBodyHeight = absPrint ? totalSlatHeight : undefined
 
   const { cellIsNarrow, cellIsMicro } = computeDayGridColumns(props.cells.length, clientWidth, undefined, options)
 
@@ -310,154 +298,152 @@ export const TimeGridLayoutNormal = memo(function TimeGridLayoutNormal(props: Ti
         )}
         {/* SLATS
         -----------------------------------------------------------------------------------------*/}
-        <VerticalGrid
-          bounded={verticalScrolling}
-          bodyClass={joinClassNames(classNames.rel, classNames.z0)}
-          bodyRef={props.timeScrollerRef as any}
-          clientWidthRef={setClientWidth}
-          clientHeightRef={setClientHeight}
-        >
-          <div // canvas (grows b/c of filler at bottom)
-            className={joinClassNames(
-              classNames.flexCol,
-              classNames.grow,
-              classNames.rel,
-            )}
-            style={{
-              // in print mode, this div creates the height and everything is absolutely positioned within
-              // we need to do this so that slats positioning synces with events's positioning
-              // otherwise, get out of sync on second page
-              height: forcedBodyHeight,
-            }}
+        {forPrint ? (
+          <TimeGridPrint
+            {...props}
+            axisWidth={axisWidth}
+            slatHeight={slatHeight}
+            cellIsNarrow={cellIsNarrow}
+            cellIsMicro={cellIsMicro}
+          />
+        ) : (
+          <VerticalGrid
+            bounded={verticalScrolling}
+            bodyClass={joinClassNames(classNames.rel, classNames.z0)}
+            bodyRef={props.timeScrollerRef as any}
+            clientWidthRef={setClientWidth}
+            clientHeightRef={setClientHeight}
           >
-            <div
-              role='row'
+            <div // canvas (grows b/c of filler at bottom)
               className={joinClassNames(
-                classNames.flexRow,
-                !simplePrint && classNames.fill,
+                classNames.flexCol,
+                classNames.grow,
+                classNames.rel,
               )}
             >
               <div
-                role='rowheader'
-                className={classNames.contentBox}
-                style={{ width: axisWidth }}
+                role='row'
+                className={joinClassNames(
+                  classNames.flexRow,
+                  classNames.fill,
+                )}
               >
-                <div className={classNames.srOnly}>{options.timedText}</div>
-              </div>
-              <div
-                className={generateClassName(options.slotHeaderDividerClass, {
-                  inTableHeader: false,
-                  options: { dayMinWidth: options.dayMinWidth },
-                })}
-              />
-              <TimeGridCols
-                dateProfile={props.dateProfile}
-                nowMs={props.nowMs}
-                todayRange={props.todayRange}
-                cells={props.cells}
-                axis={props.axis}
-                isStack={printStackEnabled}
-                className={classNames.liquid}
-
-                // content
-                fgEventSegsByCol={props.fgEventSegsByCol}
-                bgEventSegsByCol={props.bgEventSegsByCol}
-                businessHourSegsByCol={props.businessHourSegsByCol}
-                nowIndicatorSegsByCol={props.nowIndicatorSegsByCol}
-                dateSelectionSegsByCol={props.dateSelectionSegsByCol}
-                eventDragByCol={props.eventDragByCol}
-                eventResizeByCol={props.eventResizeByCol}
-                eventSelection={props.eventSelection}
-
-                // dimensions
-                slatHeight={slatHeight}
-                cellIsNarrow={cellIsNarrow}
-                cellIsMicro={cellIsMicro}
-              />
-            </div>
-
-            {!simplePrint && (
-              <>
                 <div
-                  aria-hidden
-                  className={joinClassNames(
-                    classNames.flexCol,
-                    (verticalScrolling && options.expandRows) && classNames.grow,
-                    absPrint
-                      ? classNames.fillX // will assume top:0, height will be decided naturally
-                      : classNames.rel, // needs abs/rel for zIndex
-                  )}
+                  role='rowheader'
+                  className={classNames.contentBox}
+                  style={{ width: axisWidth }}
                 >
-                  {props.axis.slats.map((slatMeta, slatI) => (
+                  <div className={classNames.srOnly}>{options.timedText}</div>
+                </div>
+                <div
+                  className={generateClassName(options.slotHeaderDividerClass, {
+                    inTableHeader: false,
+                    options: { dayMinWidth: options.dayMinWidth },
+                  })}
+                />
+                <TimeGridCols
+                  dateProfile={props.dateProfile}
+                  nowMs={props.nowMs}
+                  todayRange={props.todayRange}
+                  cells={props.cells}
+                  axis={props.axis}
+                  isStack={false}
+                  className={classNames.liquid}
+
+                  // content
+                  fgEventSegsByCol={props.fgEventSegsByCol}
+                  bgEventSegsByCol={props.bgEventSegsByCol}
+                  businessHourSegsByCol={props.businessHourSegsByCol}
+                  nowIndicatorSegsByCol={props.nowIndicatorSegsByCol}
+                  dateSelectionSegsByCol={props.dateSelectionSegsByCol}
+                  eventDragByCol={props.eventDragByCol}
+                  eventResizeByCol={props.eventResizeByCol}
+                  eventSelection={props.eventSelection}
+
+                  // dimensions
+                  slatHeight={slatHeight}
+                  cellIsNarrow={cellIsNarrow}
+                  cellIsMicro={cellIsMicro}
+                />
+              </div>
+
+              <div
+                aria-hidden
+                className={joinClassNames(
+                  classNames.flexCol,
+                  (verticalScrolling && options.expandRows) && classNames.grow,
+                  classNames.rel, // needs abs/rel for zIndex
+                )}
+              >
+                {props.axis.slats.map((slatMeta, slatI) => (
+                  <div
+                    key={slatMeta.key}
+                    className={joinClassNames(
+                      slatLiquidHeight && classNames.liquid,
+                      classNames.flexRow,
+                    )}
+                    style={{
+                      height: slatLiquidHeight ? undefined : slatHeight
+                    }}
+                  >
                     <div
-                      key={slatMeta.key}
-                      className={joinClassNames(
-                        slatLiquidHeight && classNames.liquid,
-                        classNames.flexRow,
-                      )}
-                      style={{
-                        height: slatLiquidHeight ? undefined : slatHeight
-                      }}
+                      // the pannable version of TimeGrid has axis labels all consecutive in one column
+                      // simulate this for the non-pannable version
+                      className={classNames.flexCol}
+                      style={{ width: axisWidth }}
                     >
-                      <div
-                        // the pannable version of TimeGrid has axis labels all consecutive in one column
-                        // simulate this for the non-pannable version
-                        className={classNames.flexCol}
-                        style={{ width: axisWidth }}
-                      >
-                        <TimeGridSlatHeader
-                          {...slatMeta /* FYI doesn't need isoTimeStr */}
-                          key={slatMeta.key}
-                          innerWidthRef={labelWidths.createRef(slatMeta.key)}
-                          innerHeightRef={slatHeights.createRef(slatMeta.key)}
-                          borderTop={Boolean(slatI)}
-                          isNarrow={cellIsNarrow}
-                          height={slatLiquidHeight ? undefined : slatHeight}
-                          liquidHeight={slatLiquidHeight}
-                        />
-                      </div>
-                      <div
-                        className={generateClassName(options.slotHeaderDividerClass, {
-                          inTableHeader: false,
-                          options: { dayMinWidth: options.dayMinWidth },
-                        })}
-                        style={{ visibility: 'hidden' }}
-                        // ^TODO: className?
-                        // invisible because dayLanes show the line
-                      />
-                      <TimeGridSlatLane
+                      <TimeGridSlatHeader
                         {...slatMeta /* FYI doesn't need isoTimeStr */}
                         key={slatMeta.key}
+                        innerWidthRef={labelWidths.createRef(slatMeta.key)}
+                        innerHeightRef={slatHeights.createRef(slatMeta.key)}
                         borderTop={Boolean(slatI)}
+                        isNarrow={cellIsNarrow}
+                        height={slatLiquidHeight ? undefined : slatHeight}
+                        liquidHeight={slatLiquidHeight}
                       />
                     </div>
-                  ))}
-                </div>
+                    <div
+                      className={generateClassName(options.slotHeaderDividerClass, {
+                        inTableHeader: false,
+                        options: { dayMinWidth: options.dayMinWidth },
+                      })}
+                      style={{ visibility: 'hidden' }}
+                      // ^TODO: className?
+                      // invisible because dayLanes show the line
+                    />
+                    <TimeGridSlatLane
+                      {...slatMeta /* FYI doesn't need isoTimeStr */}
+                      key={slatMeta.key}
+                      borderTop={Boolean(slatI)}
+                    />
+                  </div>
+                ))}
+              </div>
 
-                {rowsNotExpanding && (
-                  <div
-                    className={joinClassNames(
-                      generateClassName(options.fillerClass, { inTableHeader: false }),
-                      classNames.borderlessX,
-                      classNames.borderlessBottom,
-                      classNames.liquid,
-                    )}
-                  />
-                )}
+              {rowsNotExpanding && (
+                <div
+                  className={joinClassNames(
+                    generateClassName(options.fillerClass, { inTableHeader: false }),
+                    classNames.borderlessX,
+                    classNames.borderlessBottom,
+                    classNames.liquid,
+                  )}
+                />
+              )}
 
-                {nowIndicatorDayDate != null && (
-                  <TimeGridNowIndicator
-                    header
-                    nowDate={nowDate}
-                    dayDate={nowIndicatorDayDate}
-                    axis={props.axis}
-                    totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
-                  />
-                )}
-              </>
-            )}
-          </div>
-        </VerticalGrid>
+              {nowIndicatorDayDate != null && (
+                <TimeGridNowIndicator
+                  header
+                  nowDate={nowDate}
+                  dayDate={nowIndicatorDayDate}
+                  axis={props.axis}
+                  totalHeight={slatHeight != null ? slatHeight * slatCnt : undefined}
+                />
+              )}
+            </div>
+          </VerticalGrid>
+        )}
       </div>
       <Ruler widthRef={handleTotalWidth} />
     </>

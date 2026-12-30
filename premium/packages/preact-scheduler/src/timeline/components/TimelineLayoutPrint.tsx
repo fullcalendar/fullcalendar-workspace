@@ -20,6 +20,7 @@ export interface TimelineLayoutPrintProps extends TimelineLayoutProps {
 
 export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: TimelineLayoutPrintProps) {
   const context = useViewContext()
+  const { PrintGrid } = context.pluginHooks.printRenderer
   const [headerHeight, setHeaderHeight] = useState<number | undefined>(undefined)
   const handleHeaderEl = useReportedSize({
     watchHeight: true,
@@ -62,8 +63,7 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
         )}
         style={{
           top: headerHeight ?? 0,
-          // Compensates for Firefox miscomputing absolute height with repeated print headers.
-          bottom: '-5%',
+          bottom: 0,
         }}
       >
         <TimelineSlats
@@ -88,10 +88,9 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
         />
       </div>
 
-      <table
+      <PrintGrid widths={[undefined]}
         className={joinClassNames(
           generateClassName(options.tableClass, tableDisplayInfo),
-          classNames.printTable,
           classNames.rel,
           classNames.z1,
         )}
@@ -158,7 +157,7 @@ export const TimelineLayoutPrint = memo(function TimelineLayoutPrint(props: Time
             </td>
           </tr>
         </tbody>
-      </table>
+      </PrintGrid>
     </ViewContainer>
   )
 })
